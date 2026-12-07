@@ -2,14 +2,14 @@
    1枚の画面ぶんを裏の canvas に1回だけ描き、モニターごとに写す（2P 側は180度回して写す＝対戦台方式） */
 window.BELT = window.BELT || {};
 BELT.hud = (function () {
-  let cv = null, cx = null, off = null, ox = null, rects = [], w = null, msgs = [], pops = [], praise = 0, card = null, dev = false, boxes = false, fps = 60, fpsN = 0, fpsT = 0, dpr = 1;
+  let hinted = {}, cv = null, cx = null, off = null, ox = null, rects = [], w = null, msgs = [], pops = [], praise = 0, card = null, dev = false, boxes = false, fps = 60, fpsN = 0, fpsT = 0, dpr = 1;
   const T = () => BELT.TUNING;
   function init() {
     if (!cv) { cv = document.createElement('canvas'); cv.id = 'beltHud'; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4'; document.body.appendChild(cv); cx = cv.getContext('2d'); off = document.createElement('canvas'); ox = off.getContext('2d'); }
     cv.style.display = 'block'; msgs = [];
     try { dev = localStorage.getItem('crimeFight.beltDev') === '1'; boxes = localStorage.getItem('crimeFight.beltBox') === '1'; } catch (e) { }
   }
-  function start(world) { w = world; msgs = []; pops = []; praise = 0; card = null; }
+  function start(world) { w = world; msgs = []; pops = []; praise = 0; card = null; hinted = {}; }
   // 始めに数秒だけ出す遊び方。lines：[見出し, 説明] の並び。ポーズ中は時間が進まない
   function howto(lines) { card = { lines, t: 0, life: 7 }; }
   function paintCard(g, W, H, u, dt) {
@@ -47,7 +47,10 @@ BELT.hud = (function () {
       case 'comboEnd': say(e.n + ' HIT ボーナス +' + e.pts, { col: '#ffd400', y: .5, life: 1.2, size: .8 }); break;
       case 'secBonus': say('区切りクリア　タイム +' + e.time + (e.nohit ? '　ノーダメージ +' + e.nohit : ''), { col: '#7fffb0', y: .52, life: 2, size: .7 }); break;
       case 'cont': msgs = []; say('CONTINUE（' + e.n + '回目）', { col: '#ffd400', size: 1.3, life: 1.6 }); break;
-      case 'spawn': { const D = BELT.ENEMIES[e.kind]; if (D.boss) say(D.title || D.name, { col: '#ff8a7a', y: .3, life: 2.4, size: 1 }); break; }
+      case 'spawn': { const D = BELT.ENEMIES[e.kind]; if (D.boss) say(D.title || D.name, { col: '#ff8a7a', y: .3, life: 2.4, size: 1 }); else if (D.hint && !hinted[e.kind]) { hinted[e.kind] = Object.keys(hinted).length + 1; say(D.hint, { col: '#9fe6ff', y: .6 + .07 * (hinted[e.kind] - 1), life: 2.6, size: .7 }); } break; }
+      case 'blastHit': if (e.chain >= 2) { msgs = msgs.filter(m => !m.chain); say('連鎖 ×' + e.chain, { col: '#ff8a2a', y: .56, life: 1, size: .8, chain: true }); } if (e.n >= 2 || e.ko) say('BLAST ×' + e.n + (e.ko ? '　K.O. +' + e.ko * BELT.TUNING.haz.bonusKO : ''), { col: '#ffb02a', y: .46, life: 1.3, size: .9 }); break;
+      case 'guardBreak': say('GUARD BREAK', { col: '#9fe6ff', y: .5, life: .9, size: .8 }); break;
+      case 'riderWarn': if (e.hint && !hinted['r:' + e.hint]) { hinted['r:' + e.hint] = Object.keys(hinted).length + 1; say(e.hint, { col: '#ffd400', y: .6 + .07 * (hinted['r:' + e.hint] - 1), life: 2.4, size: .75 }); } break;
       case 'revive': say('復活！', { col: '#7f7', y: .5 }); break;
       case 'down': say('仲間を起こせ：近くでしゃがむ', { col: '#fc6', y: .62, life: 2.4, size: .7 }); break;
       case 'clear': if (e.perfect) say('PERFECT', { size: 1.6, col: '#7fffb0', life: 1.6, y: .45, delay: .4 }); say('SLASH!', { size: 2.2, col: '#ff3a3a', life: 1.6, y: .3 }); say('STAGE CLEAR', { size: 1.6, col: '#ffd400', life: 99, delay: 1 }); break;
@@ -126,6 +129,8 @@ BELT.hud = (function () {
     if (fl) { fl.t += dt; if (fl.t > fl.life) fl = null; else { g.fillStyle = 'rgba(' + fl.col + ',' + (.55 * (1 - fl.t / fl.life)).toFixed(2) + ')'; g.fillRect(0, 0, W, H); } }
     // 点数
     font(7, true); text(String(w.score.pts).padStart(7, '0'), W / 2, 4 * u, '#fff', 'center');
+    if (w.st.bonusMax > 0) { const sec = Math.ceil(w.st.bonusT / 60), pc = w.st.bonusPct; font(10, true); text('BONUS ' + sec, W / 2, 14 * u, sec <= 5 && !w.st.clear ? '#ff5a4a' : '#ffd400', 'center'); // ボーナスステージ：残り時間と破壊率
+      g.fillStyle = '#222'; g.fillRect(W * .3, 29 * u, W * .4, 5 * u); g.fillStyle = '#ff7a2a'; g.fillRect(W * .3, 29 * u, W * .4 * pc / 100, 5 * u); font(5, true); text('破壊率 ' + pc + '%', W / 2, 35 * u, '#fff', 'center'); }
     // GO→
     if (w.st.goT > 0 && (w.st.goT >> 4) & 1) { font(20, true); text('GO →', W - 10 * u, H * .42, '#ffd400', 'right'); }
     // 案内

@@ -46,6 +46,8 @@ BELT.TUNING = {
   dead: { cost: 50 },
   // ネガティブペナルティ：敵がいるのに下がり続けると（negF フレーム）テンション0
   neg: { negF: 200 },
+  // ステージの仕掛け（DESIGN 27章）：爆発樽の爆発・炎の柱・ベルトコンベア。数値の基本は stage の hazards と items.js の PROPS.barrel.explode
+  haz: { blastDelay: 3, chainDelay: 6, chainWin: 40, bonusKO: 200, bonusGB: 150, fireTick: 24, fireHalf: .55, fireFeet: .45, dropHalf: .7, riderHalf: .9, riderTop: .9, convEdge: .05 },
   startSword: true,      // 始めから剣を持つ（確かめ用に切れる）
   // でかい物：続けて出す段・歩きの遅さ（倍率）・大回転の出だしの無敵
   heavy: { chain: ['h_swing', 'h_back', 'h_slam'], walk: .72, spinInv: 12 },
@@ -119,3 +121,5 @@ BELT.TUNING = {
   // 入力（記録・再生の確認）
   hashEvery: 60,
 };
+// 横切る乗り物が画面を端から端まで走り抜けるフレーム数（画面の幅＋前後2mずつ）。sim と描画で同じ計算を使う
+BELT.riderRun = h => Math.ceil((2 * BELT.TUNING.screenHalf + 4) / h.speed * 60);

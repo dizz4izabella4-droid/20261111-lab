@@ -2,7 +2,7 @@
    状態（world）は読むだけ。モーション（姿勢）は格闘の Fighter.render をそのまま使う（判定に影響しない） */
 window.BELT = window.BELT || {};
 BELT.view = (function () {
-  let C, THREE, S, bg0 = null, w = null, root = null, secs = [], itemM = new Map(), projM = new Map(), propM = new Map(), heldM = new Map(), view = { cx: null }, shake = 0, tSec = 0, fin = null, beatT = 0;
+  let C, THREE, S, bg0 = null, w = null, root = null, secs = [], itemM = new Map(), projM = new Map(), propM = new Map(), hazM = new Map(), heldM = new Map(), shM = new Map(), view = { cx: null }, shake = 0, tSec = 0, fin = null, beatT = 0;
   const T = () => BELT.TUNING;
   const LMB = c => new THREE.MeshLambertMaterial({ color: c }), BSC = (c, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c }, o || {}));
   const MAT = {};
@@ -135,7 +135,7 @@ BELT.view = (function () {
   function start(world, core) {
     C = core; THREE = C.THREE; S = C.S; w = world; view = { cx: null }; shake = 0; endFinish();
     if (root) S.remove(root); root = new THREE.Group(); S.add(root); C.ROOM.visible = false;
-    secs = w.stage.sections.map(() => null); itemM.clear(); projM.clear(); propM.clear(); heldM.forEach(m => m.parent && m.parent.remove(m)); heldM.clear();
+    secs = w.stage.sections.map(() => null); itemM.clear(); projM.clear(); propM.clear(); hazM.clear(); heldM.forEach(m => m.parent && m.parent.remove(m)); heldM.clear(); shM.forEach(m => m.parent && m.parent.remove(m)); shM.clear();
     BELT.shards.init(C); for (const id of [...MON.use.keys()]) monRelease(id);
     for (const D of Object.values(BELT.ENEMIES)) if (D.monster) monBuf(D.monster.file); // 先に読んでおく
     for (const e of w.pl.concat(w.en)) { e.f.R.root.visible = false; }
@@ -149,17 +149,19 @@ BELT.view = (function () {
     const k = Math.min(1, fin.t / .15, (fin.life - fin.t) / .35), dx = Math.max(-2, Math.min(2, fin.x - view.cx));
     C.cam.position.x += dx * .55 * k; C.cam.zoom = 1 + (fin.zoom != null ? fin.zoom : fin.boss ? .45 : .28) * k; C.cam.updateProjectionMatrix();
   }
-  function stop() { endFinish(); fxStop(); C && C.fxClear(); for (const id of [...MON.use.keys()]) monRelease(id); if (root) S.remove(root); root = null; BELT.shards.dispose(); heldM.forEach(m => m.parent && m.parent.remove(m)); heldM.clear(); if (C) { C.ROOM.visible = true; if (bg0 !== null) S.background = bg0; bg0 = null; } }
+  function stop() { endFinish(); fxStop(); C && C.fxClear(); for (const id of [...MON.use.keys()]) monRelease(id); if (root) S.remove(root); root = null; BELT.shards.dispose(); heldM.forEach(m => m.parent && m.parent.remove(m)); heldM.clear(); shM.forEach(m => m.parent && m.parent.remove(m)); shM.clear(); if (C) { C.ROOM.visible = true; if (bg0 !== null) S.background = bg0; bg0 = null; } }
 
   /* ---------- 舞台（区画ごとに作り、通り過ぎたら消す） ---------- */
   function buildSection(i) {
     const s = w.stage.sections[i], g = new THREE.Group(), L = T().laneZ, x0 = s.x0, x1 = s.x1, W = x1 - x0, cx = (x0 + x1) / 2, back = L[0] - 1.4;
     root.add(g);
-    const PAL = { alley: [0x55524e, 0x6a3a2a], dock: [0x44484c, 0x24405a], inside: [0xb59a82, 0x9aa08e], boss: [0x7a6a5a, 0x6a5868], warehouse: [0x6e6a64, 0x56606a], office: [0x5e5048, 0x4a3c4c] }[s.look] || [0xb59a82, 0x9aa08e];
-    if (s.look === 'alley' || s.look === 'dock') {
+    const PAL = { alley: [0x55524e, 0x6a3a2a], dock: [0x44484c, 0x24405a], inside: [0xb59a82, 0x9aa08e], boss: [0x7a6a5a, 0x6a5868], warehouse: [0x6e6a64, 0x56606a], office: [0x5e5048, 0x4a3c4c], yard: [0x4a4846, 0x34404c], lot: [0x4a4c50, 0x2e3846], factory: [0x5c5852, 0x4c565e], furnace: [0x3c302c, 0x5c2e1e] }[s.look] || [0xb59a82, 0x9aa08e];
+    if (s.look === 'alley' || s.look === 'dock' || s.look === 'yard' || s.look === 'lot') {
       const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, 9), tex('plaster', W / 2, 4.5, PAL[0])); fl.rotation.x = -Math.PI / 2; fl.position.set(cx, 0, 1); g.add(fl);
       box(W, 4.5, .3, tex('wood', W / 3, 1.5, PAL[1]), cx, 2.25, back, g);
       if (s.look === 'dock') for (let x = x0 + 1.5; x < x1; x += 4.3) { box(1.1, 1.1, 1.1, LMB(0x7a5a3a), x, .55, back + .8, g); if ((x | 0) % 2) box(.9, .9, .9, LMB(0x8a6a44), x + .1, 1.55, back + .8, g); } // 積んだ木箱 // レンガ風の壁
+      if (s.look === 'yard') for (let x = x0 + 2; x < x1; x += 3.6) { box(.6, .9, .6, LMB((x | 0) % 2 ? 0x2f5aa0 : 0x8a3a2a), x, .45, back + .8, g); if ((x | 0) % 3 === 0) box(.22, 1.1, .22, LMB(0x3a8a5a), x + .6, .55, back + .8, g); } // 資材置き場：積んだドラム缶とボンベ
+      if (s.look === 'lot') for (let x = x0 + 1.0; x < x1; x += 2.6) box(.12, .02, 3.4, BSC(0xe4e4e4), x, .02, 0, g); // 駐車場：白い線
       box(W, .12, .4, LMB(0x8c8a84), cx, .06, L[2] + 1.2, g); // 歩道の縁
       if (s.look === 'alley') {
       for (let x = x0 + 1; x < x1; x += 3.2) box(.06, .9, .06, LMB(0xd8c020), x, .45, L[0] - .8, g);
@@ -174,6 +176,8 @@ BELT.view = (function () {
       box(.25, 3.4, 4, tex('plaster', 1, 1, 0x8a8478), x0, 1.7, back + 2, g);
       if (i === w.stage.sections.length - 1) box(.25, 3.4, 4, tex('plaster', 1, 1, 0x8a8478), x1, 1.7, back + 2, g);
       if (s.look === 'warehouse') for (let x = x0 + 2; x < x1; x += 5.5) { box(2.2, .08, .7, LMB(0x3a3a40), x, 1.2, back + .5, g); box(2.2, .08, .7, LMB(0x3a3a40), x, 2.2, back + .5, g); box(.6, .5, .5, LMB(0x8a6a44), x - .5, 1.5, back + .5, g); box(.5, .6, .5, LMB(0x7a5a3a), x + .6, .3, back + .5, g); } // 棚
+      if (s.look === 'factory') { box(W, .18, .18, LMB(0x6a6e74), cx, 2.7, back + .3, g); box(W, .12, .12, LMB(0x8a6a2a), cx, 2.3, back + .3, g); box(W, .3, .9, LMB(0x2e2e34), cx, .15, back + .9, g); for (let x = x0 + 3; x < x1; x += 6) box(.25, 2.8, .25, LMB(0x4a4e54), x, 1.4, back + .3, g); } // 工場：天井の配管・ベルトコンベア・支柱
+      if (s.look === 'furnace') { box(W * .7, 1.5, .08, BSC(0xff7a20), cx, 1.5, back + .16, g); box(W * .7, .1, .1, LMB(0x2a2022), cx, 2.35, back + .2, g); box(W * .7, .1, .1, LMB(0x2a2022), cx, .7, back + .2, g); } // 溶鉱炉：奥で燃える炉
       // チョーク線（殺人現場）
       if (s.look === 'inside') { const chalk = new THREE.LineBasicMaterial({ color: 0xe8e6df }), pts = [[0, 0], [.6, .1], [1.1, -.2], [1.6, .3], [1.2, .5], [.5, .45], [0, .3]].map(p => new THREE.Vector3(x0 + 9 + p[0], .014, L[1] + p[1] - .2)); g.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), chalk)); }
     }
@@ -194,11 +198,67 @@ BELT.view = (function () {
       case 'aquarium': box(1.1, .6, .6, frame, pr.x, .3, backZ + .4, g); g.userData.glass = box(1.0, .7, .55, BSC(0x2f9ad0, { transparent: true, opacity: .55, depthWrite: false }), pr.x, .95, backZ + .4, g); break;
       case 'crate': g.userData.glass = box(.7, .7, .7, LMB(0x9a6a3a), pr.x, .35, (pr.lane === 0 ? backZ + .3 : z), g); break;
       case 'fluorescent': g.userData.glass = box(1.2, .06, .12, BSC(0xf4fff8), pr.x, 2.45, z, g); break;
+      case 'barrel': { const zb = pr.lane === 0 ? backZ + .3 : z, m1 = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .9, 12), mat('barrel', () => LMB(0x8a1810))); m1.position.set(pr.x, .45, zb); g.add(m1); g.userData.glass = m1;
+        const m2 = new THREE.Mesh(new THREE.CylinderGeometry(.31, .31, .12, 12), mat('barrelBand', () => BSC(0xffd400))); m2.position.set(0, .1, 0); m1.add(m2); break; } // 赤い樽に黄色い帯（爆発物）
+      case 'car': { const zb = pr.lane === 0 ? backZ + .3 : z, grp = new THREE.Group(); grp.position.set(pr.x, 0, zb);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.3, .5, 1.05), LMB(0x2a6aa8)); body.position.y = .5; const cab = new THREE.Mesh(new THREE.BoxGeometry(1.15, .42, .9), LMB(0x1c4a78)); cab.position.set(-.1, .95, 0); grp.add(body, cab);
+        const wh = mat('carWheel', () => LMB(0x151515)); for (const [dx, dz] of [[-.75, .5], [.75, .5], [-.75, -.5], [.75, -.5]]) { const wm = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .16, 10), wh); wm.rotation.x = Math.PI / 2; wm.position.set(dx, .27, dz); grp.add(wm); }
+        g.add(grp); g.userData.glass = grp; g.userData.car = [body, cab]; break; } // ボーナスの車：壊れるほど暗くなり、煙と火花が出る
+      case 'monitor': box(1.0, .8, .12, frame, pr.x, 1.2, backZ + .05, g); g.userData.glass = box(.85, .62, .03, BSC(0x7fd0a8, { transparent: true, opacity: .55, depthWrite: false }), pr.x, 1.2, backZ + .13, g); break;
       case 'bigWindow': box(3.2, 2.5, .1, frame, pr.x, 1.45, backZ, g); g.userData.glass = box(3.0, 2.3, .03, BSC(0x88b8e8, { transparent: true, opacity: .4, depthWrite: false }), pr.x, 1.45, backZ + .08, g); break;
     }
     root.add(g); return g;
   }
-  function propBroken(pr) { const m = propM.get(pr.id); if (!m || m.userData.done) return; m.userData.done = true; const gl = m.userData.glass; if (gl) { gl.visible = false; if (BELT.PROPS[pr.kind].look === 'trash') { gl.visible = true; gl.scale.y = .5; gl.position.y = .22; gl.rotation.z = .4; } } } // 割れた枠だけ残す
+  function propBroken(pr) { const m = propM.get(pr.id); if (!m || m.userData.done) return; m.userData.done = true; const gl = m.userData.glass; if (gl) { gl.visible = false; if (BELT.PROPS[pr.kind].look === 'trash') { gl.visible = true; gl.scale.y = .5; gl.position.y = .22; gl.rotation.z = .4; } if (BELT.PROPS[pr.kind].look === 'car') { gl.visible = true; gl.scale.y = .5; gl.rotation.z = 0; gl.traverse(o => { if (o.material && o.material.color) o.material.color.setHex(0x141416); }); } } } // 割れた枠だけ残す
+  /* ---------- ステージの仕掛け（見た目だけ。位置と周期は状態の hz、時刻は w.score.frames から） ---------- */
+  function hazMake(h) {
+    const g = new THREE.Group(), z = T().laneZ[h.lane];
+    if (h.kind === 'conveyor') { // 床に敷いた帯。矢印が流れる向きへ動く
+      const len = h.x1 - h.x0, k = document.createElement('canvas'); k.width = 128; k.height = 64; const c = k.getContext('2d');
+      c.fillStyle = '#26262c'; c.fillRect(0, 0, 128, 64); c.fillStyle = '#e8b820'; c.fillRect(0, 0, 128, 4); c.fillRect(0, 60, 128, 4);
+      for (let i = 0; i < 2; i++) { const x = i * 64 + 14; c.beginPath(); if (h.dir > 0) { c.moveTo(x, 12); c.lineTo(x + 22, 32); c.lineTo(x, 52); c.lineTo(x + 12, 52); c.lineTo(x + 34, 32); c.lineTo(x + 12, 12); } else { c.moveTo(x + 34, 12); c.lineTo(x + 12, 32); c.lineTo(x + 34, 52); c.lineTo(x + 22, 52); c.lineTo(x, 32); c.lineTo(x + 22, 12); } c.closePath(); c.fill(); }
+      const t = new THREE.CanvasTexture(k); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len, 1);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(len, .86), new THREE.MeshBasicMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -1 })); m.rotation.x = -Math.PI / 2; m.position.set((h.x0 + h.x1) / 2, .02, z); g.add(m); g.userData.tex = t;
+    } else if (h.kind === 'rider') { // 横切る乗り物（バイク・フォークリフト）：走っている間だけ見える。予告は進入側の床の赤い光
+      const fork = h.look === 'forklift', body = new THREE.Mesh(new THREE.BoxGeometry(fork ? 1.9 : 1.6, fork ? .9 : .55, .8), LMB(fork ? 0xb07810 : 0x20262e)); body.position.y = fork ? .6 : .5;
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(.35, fork ? 1.3 : .4, .7), LMB(fork ? 0x44444a : 0xd0d0a8)); nose.position.set(h.dir * (fork ? 1.1 : .9), fork ? .7 : .6, 0); // 進む側の先端（フォーク／ヘッドライト）
+      const veh = new THREE.Group(); veh.add(body, nose); veh.position.z = z; veh.visible = false; g.add(veh);
+      const mk = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .8), new THREE.MeshBasicMaterial({ color: 0xff2a10, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); mk.rotation.x = -Math.PI / 2; mk.position.set(0, .03, z); g.add(mk);
+      g.userData.veh = veh; g.userData.mk = mk;
+    } else if (h.kind === 'drop') { // 落下物：床の影が濃くなりながら、箱（コンテナ／プレス機）が落ちてくる
+      const sh = new THREE.Mesh(new THREE.CircleGeometry(.7, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .15, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); sh.rotation.x = -Math.PI / 2; sh.position.set(h.x, .03, z);
+      const press = h.look === 'press', bx = new THREE.Mesh(new THREE.BoxGeometry(press ? 1.2 : 1.1, press ? .5 : .7, press ? .9 : .8), LMB(press ? 0x2c3036 : 0x7a2410)); bx.position.set(h.x, 5, z); bx.visible = false;
+      g.add(sh, bx); g.userData.sh = sh; g.userData.bx = bx;
+    } else if (h.kind === 'fire') { // 炎の柱：足元の輪が赤く脈打って（予告）、そのあと燃える
+      const ring = new THREE.Mesh(new THREE.RingGeometry(.36, .54, 20), new THREE.MeshBasicMaterial({ color: 0x8a3a1a, transparent: true, opacity: .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); ring.rotation.x = -Math.PI / 2; ring.position.set(h.x, .03, z);
+      const fl = new THREE.Mesh(new THREE.ConeGeometry(.45, 2.2, 10), new THREE.MeshBasicMaterial({ color: 0xff8a20, transparent: true, opacity: .85, depthWrite: false })); fl.position.set(h.x, 1.1, z); fl.visible = false;
+      g.add(ring, fl); g.userData.ring = ring; g.userData.fl = fl;
+    }
+    root.add(g); return g;
+  }
+  function carFrame() { // ボーナスの車：体力が減るほど暗く・傾き、半分を切ると煙、4分の1を切ると火花
+    for (const pr of w.props) { const P = BELT.PROPS[pr.kind]; if (!P.bonus || pr.broken) continue; const m = propM.get(pr.id); if (!m || !m.userData.car) continue;
+      const r = pr.hp / P.hp, tone = r > .66 ? [0x2a6aa8, 0x1c4a78] : r > .33 ? [0x4a5a6a, 0x34424e] : [0x1e1e22, 0x141418], z = T().laneZ[pr.lane];
+      m.userData.car[0].material.color.setHex(tone[0]); m.userData.car[1].material.color.setHex(tone[1]); m.userData.glass.rotation.z = (1 - r) * .05;
+      if (r < .5 && w.frame % 7 === 0) BELT.shards.smoke(pr.x, z, .8); if (r < .25 && w.frame % 5 === 0) BELT.shards.spark(pr.x + (Math.random() - .5) * 1.6, .9, z, false, 0xff7a20); } }
+  function hazFrame() {
+    if (!hazM.size) return; const fr = w.score.frames, z = T().laneZ;
+    for (const h of w.hz) { const g = hazM.get(h.id); if (!g) continue;
+      if (h.kind === 'conveyor') g.userData.tex.offset.x = (-h.dir * h.speed * fr / 60) % 1;
+      else if (h.kind === 'rider') { const veh = g.userData.veh, mk = g.userData.mk;
+        if (w.st.sec !== h.sec) { veh.visible = false; mk.material.opacity = 0; continue; }
+        const run = BELT.riderRun(h), p = (fr + (h.off || 0)) % h.period, s0 = h.period - run, half = T().screenHalf;
+        if (p >= s0) { veh.visible = true; veh.position.x = w.st.cx - h.dir * (half + 2) + h.dir * h.speed * (p - s0) / 60; mk.material.opacity = 0; }
+        else { veh.visible = false; if (p >= s0 - h.warn) { mk.position.x = w.st.cx - h.dir * (half - 1.0); mk.material.opacity = (fr >> 2) & 1 ? .85 : .25; } else mk.material.opacity = 0; } }
+      else if (h.kind === 'drop') { const p = (fr + (h.off || 0)) % h.period, f0 = h.period - h.warn, sh = g.userData.sh, bx = g.userData.bx;
+        if (p >= f0) { const u = (p - f0) / h.warn; bx.visible = true; bx.position.y = .4 + (1 - u * u) * 4.4; sh.material.opacity = .2 + .55 * u; sh.scale.setScalar(1.4 - .45 * u); } else { bx.visible = false; sh.material.opacity = .12; sh.scale.setScalar(1); } }
+      else if (h.kind === 'fire') {
+        const p = (fr + (h.off || 0)) % h.period, on0 = h.period - h.on, ring = g.userData.ring, fl = g.userData.fl;
+        if (p >= on0) { const u = (p - on0) / h.on, env = Math.min(1, (p - on0) / 6) * (u > .88 ? (1 - u) / .12 : 1), fk = 1 + Math.sin(fr * .9) * .08;
+          ring.material.color.setHex(0xffa030); ring.material.opacity = .9; ring.scale.setScalar(1); fl.visible = true; fl.scale.set(fk, Math.max(.01, env), fk); fl.position.y = 1.1 * Math.max(.01, env);
+          if (fr % 3 === 0) BELT.shards.spark(h.x + (Math.random() - .5) * .5, .6 + Math.random() * 1.4, z[h.lane], false, 0xffa030); }
+        else { fl.visible = false; if (p >= on0 - h.warn) { ring.material.color.setHex((fr >> 2) & 1 ? 0xffe05a : 0xff2a10); ring.material.opacity = .95; ring.scale.setScalar(1 + .14 * Math.abs(Math.sin(fr * .3))); } else { ring.material.color.setHex(0x8a3a1a); ring.material.opacity = .6; ring.scale.setScalar(1); } }
+      } } }
   /* ---------- アイテム ---------- */
   function itemMesh(kind) {
     const L = BELT.ITEMS[kind].look, m = LMB(L.color); let geo;
@@ -220,8 +280,8 @@ BELT.view = (function () {
     if (!w) return; const M = w.M, t = T();
     // 区画：見える範囲だけ
     w.stage.sections.forEach((s, i) => { const need = s.x1 > w.st.cx - t.screenHalf - 3 && s.x0 < w.st.cx + t.screenHalf + 6;
-      if (need && !secs[i]) { secs[i] = buildSection(i); for (const pr of w.props) if (pr.sec === i && !propM.has(pr.id)) { propM.set(pr.id, propMesh(pr)); if (pr.broken) propBroken(pr); } }
-      if (!need && secs[i]) { root.remove(secs[i]); secs[i].traverse(o => o.geometry && o.geometry.dispose()); secs[i] = null; for (const pr of w.props) if (pr.sec === i && propM.has(pr.id)) { root.remove(propM.get(pr.id)); propM.delete(pr.id); } } });
+      if (need && !secs[i]) { secs[i] = buildSection(i); for (const pr of w.props) if (pr.sec === i && !propM.has(pr.id)) { propM.set(pr.id, propMesh(pr)); if (pr.broken) propBroken(pr); } for (const h of w.hz) if (h.sec === i && !hazM.has(h.id)) hazM.set(h.id, hazMake(h)); }
+      if (!need && secs[i]) { root.remove(secs[i]); secs[i].traverse(o => o.geometry && o.geometry.dispose()); secs[i] = null; for (const pr of w.props) if (pr.sec === i && propM.has(pr.id)) { root.remove(propM.get(pr.id)); propM.delete(pr.id); } for (const h of w.hz) if (h.sec === i && hazM.has(h.id)) { const m = hazM.get(h.id); root.remove(m); m.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); hazM.delete(h.id); } } });
     for (const pr of w.props) if (pr.broken) propBroken(pr);
     // 格闘家（姿勢は格闘の render。ヒットストップ中の揺れも同じ）
     C.hitstop = w.hitstop;
@@ -239,6 +299,9 @@ BELT.view = (function () {
       if (e.team === 0 && e.fd && (w.frame % 4 === 0)) BELT.shards.spark(f.x + f.facing * .3, f.y + 1, M.z(e), false, 0x5aff8a, true); // フォルトレスのバリア
       if (f.state === 'attack' && f.atk && f.atk.def === BELT.MV.h_spin) f.R.root.rotation.y += Math.min(f.atk.f, 40) * .45; // 大回転は体ごと回す（見た目だけ）
       // 持っている物（右手）
+      { const want = e.team === 1 && BELT.ENEMIES[e.kind] && BELT.ENEMIES[e.kind].shield, sm = shM.get(e.id); // 盾持ち：左手に大きな盾の板
+        if (want && !sm) { const o = new THREE.Mesh(new THREE.BoxGeometry(.06, .8, .5), mat('shield', () => LMB(0x2c4258))); o.position.set(.1, -.15, .2); f.R.wr[0].add(o); shM.set(e.id, o); }
+        else if (!want && sm) { sm.parent && sm.parent.remove(sm); shM.delete(e.id); } }
       const hm = heldM.get(e.id);
       if (e.hold) { if (!hm || hm.userData.kind !== e.hold.kind) { if (hm) hm.parent && hm.parent.remove(hm); const o = itemMesh(e.hold.kind); o.userData.kind = e.hold.kind; o.rotation.x = Math.PI / 2; o.position.set(0, -.1, .05); if (BELT.ITEMS[e.hold.kind].kind === 'heavy') { const L = o.userData.L; o.position.set(0, -.05, L.h * .42); } f.R.wr[1].add(o); heldM.set(e.id, o); } }
       else if (hm) { hm.parent && hm.parent.remove(hm); heldM.delete(e.id); }
@@ -254,6 +317,7 @@ BELT.view = (function () {
       if (!o) { o = q.kind === 'item' ? itemMesh(q.item) : new THREE.Mesh(new THREE.SphereGeometry(q.kind === 'bullet' ? .04 : .2, 6, 4), BSC(q.kind === 'bullet' ? 0xfff2a0 : 0xff5a1e)); root.add(o); projM.set(q.id, o); }
       o.position.set(q.x, q.y + (q.kind === 'flame' ? 0 : .1), M.z(q)); if (q.kind === 'item') { o.rotation.z += q.vx * dt * (q.mode === 'roll' ? -2 : 1.5); } }
     for (const [id, o] of projM) if (!seenP.has(id)) { root.remove(o); projM.delete(id); }
+    hazFrame(); carFrame();
     fxFrame(dt);
     // イベント（見た目と音）
     for (const e of w.ev) onEvent(e); w.ev.length = 0;
@@ -279,9 +343,10 @@ BELT.view = (function () {
           if (P.look === 'aquarium') BELT.shards.burst(e.x, e.y, e.z, 12, { color: 0x3fa0e0, size: .6, power: .6 }); shake = Math.max(shake, .03 * e.size); }
         else { BELT.sound.thud(P.mat || 'wood', e.size, pan(e.x)); BELT.shards.burst(e.x, e.y, e.z, 10, { color: 0x3d4a3a, size: 1.4 }); }
         break; }
-      case 'crack': BELT.sound.crack(e.size, pan(e.x)); BELT.shards.burst(e.x, 1.2, e.z, 4, { size: .6 }); break;
+      case 'crack': BELT.sound.crack(e.size, pan(e.x)); BELT.shards.burst(e.x, 1.2, e.z, 4, { size: .6 }); if (BELT.PROPS[e.kind] && BELT.PROPS[e.kind].bonus) { shake = Math.max(shake, .05); BELT.shards.burst(e.x, .9, e.z, 6, { color: 0xc8c8d0, size: .6 }); } break;
       case 'itemBreak': { const L = BELT.ITEMS[e.kind].look;
         if (e.how === 'shatter') { BELT.sound.glass(Math.min(.9, .5 + e.size * .4), pan(e.x)); BELT.shards.burst(e.x, e.y, e.z, 14, { color: L.color, size: .7 }); }
+        else if (e.how === 'blast') { /* 爆発の絵と音は blast イベント */ }
         else if (e.how === 'smoke') { BELT.sound.thud('smoke', 1, pan(e.x)); BELT.shards.smoke(e.x, e.z, 1.4); }
         else { BELT.sound.thud(BELT.ITEMS[e.kind].snd || 'wood', e.size, pan(e.x)); BELT.shards.burst(e.x, e.y, e.z, 10, { color: L.color, size: 1.3, power: .7 }); }
         break; }
@@ -319,6 +384,14 @@ BELT.view = (function () {
         break; }
       case 'rage': { flash(.5, true); lines(.6); const en = w.en.find(x => x.id === e.id); if (en) { recolor(en.f, 0xc8261e); C.fx('heat_flame_1', en.f.x, .8, w.M.z(en), { s: 1.8, life: .8, col: 0xff6060 }); } C.sfx('rc'); shake = Math.max(shake, .12); break; }
       case 'quake': chroma(.5); tilt(.04); ring(e.x, T().laneZ[1], 2.2, 0xd8c8a8); crack(e.x, T().laneZ[1], 1.6); C.sfx('heavy'); shake = Math.max(shake, .13); for (let i = -2; i <= 2; i++) BELT.shards.burst(e.x + i * .8, .08, T().laneZ[1], 5, { color: 0x8a7a66, size: .8, power: .5 }); break;
+      case 'blast': { const k = 1 + Math.min(e.gen, 3) * .12; flash(.55); lines(.5); chroma(.8); tilt(.04); ring(e.x, e.z, e.r * .75 * k, 0xffa030); ring(e.x, e.z, e.r * .45, 0xfff2c0);
+        C.fx('heat_burst', e.x, .9, e.z, { s: 2.6 * k }); BELT.shards.burst(e.x, .9, e.z, 44, { color: 0xffa030, w: 2, h: 1.6, size: 1.2, power: 1.4 }); BELT.shards.burst(e.x, .7, e.z, 16, { color: 0x6a6a70, w: 1.4, h: 1, size: 1.4, power: 1 }); BELT.shards.smoke(e.x, e.z, e.r * .9);
+        BELT.sound.thud('metalBig', 1.6, pan(e.x)); C.sfx('heavy'); shake = Math.max(shake, .15); buzz([60, 30, 120]); break; }
+      case 'impact': ring(e.x, e.z, 1, 0xd8c8a8); crack(e.x, e.z, 1); BELT.sound.thud('metalBig', 1.5, pan(e.x)); C.sfx('heavy'); shake = Math.max(shake, .12); tilt(.03); BELT.shards.burst(e.x, .1, e.z, 14, { color: 0x8a7a66, size: 1, power: .8 }); BELT.shards.smoke(e.x, e.z, 1); break;
+      case 'guardBreak': ring(e.x, e.z, .9, 0x9fe6ff); BELT.shards.burst(e.x, e.y, e.z, 12, { color: 0x9ab0c8, size: .8, power: 1.1 }); BELT.sound.glass ? BELT.sound.glass(.7, pan(e.x)) : BELT.sound.thud('metalBig', 1, pan(e.x)); shake = Math.max(shake, .05); chroma(.5); break;
+      case 'riderWarn': BELT.sound.thud('metalBig', .7, 0); break;
+      case 'riderGo': BELT.sound.thud('smoke', 1.6, pan(e.x)); shake = Math.max(shake, .06); break;
+      case 'fireOn': BELT.sound.thud('smoke', 1.2, pan(e.x)); BELT.shards.smoke(e.x, e.z, .8); break;
       case 'spawn': { const en = w.en.find(x => x.id === e.id); if (en) recolor(en.f, BELT.ENEMIES[e.kind].color); break; }
     }
     BELT.hud.onEvent(e);

@@ -18,6 +18,7 @@ BELT.ITEMS = {
   golf:   { name: 'ゴルフクラブ', kind: 'melee', move: 'w_golf', dur: 6, weight: .7, throwAs: 'straight', hit: 'golf', onBreak: 'crumble', snd: 'metal', look: { shape: 'rod', w: .04, h: 1.0, color: 0xb0b6c0 } },
   umbrella: { name: '傘', kind: 'melee', move: 'w_umbrella', dur: 10, weight: .5, throwAs: 'straight', hit: 'umbrella', onBreak: 'crumble', snd: 'wood', look: { shape: 'rod', w: .06, h: .95, color: 0x1a2a5a } },
   chain:  { name: '鎖', kind: 'melee', move: 'w_chain', dur: 8, weight: .9, throwAs: 'arc', hit: 'chain', onBreak: 'crumble', snd: 'metal', look: { shape: 'rod', w: .05, h: 1.3, color: 0x6a6a70 } },
+  wrench: { name: 'レンチ', kind: 'melee', move: 'w_wrench', dur: 8, weight: 1.3, throwAs: 'straight', hit: 'wrench', onBreak: 'crumble', snd: 'metal', look: { shape: 'rod', w: .06, h: .55, color: 0x9aa0a8 } },
   // 剣（kind: 'blade'）：始めから持っている。S・HS が剣の攻撃（moves.js の sword）、P・K・D は素手のまま。壊れない。P＋K で投げる、↓＋P で足元の武器と持ち替え。敵は拾わない
   sword:  { name: '剣', kind: 'blade', unbreak: true, dur: 999, weight: .8, throwAs: 'straight', hit: 'sword', pierce: true, onBreak: 'crumble', snd: 'metal', look: { shape: 'rod', w: .06, h: 1.05, color: 0xc9d6e8 } },
   // でかい物（両手でぶん回す）
@@ -28,7 +29,9 @@ BELT.ITEMS = {
   drum:   { name: 'ドラム缶', kind: 'heavy', move: 'h_swing', dur: 5, weight: 2.2, throwAs: 'roll', hit: 'drum', pierce: true, onBreak: 'crumble', snd: 'metalBig', look: { shape: 'cyl', w: .58, h: .88, color: 0x2f5aa0 } },
   lumber: { name: '角材', kind: 'heavy', move: 'h_swing', dur: 5, weight: 1.8, throwAs: 'straight', hit: 'lumber', pierce: true, onBreak: 'crumble', snd: 'wood', look: { shape: 'box', w: .11, h: 1.6, d: .11, color: 0xc89a5a, lay: true } },
   locker: { name: 'ロッカー', kind: 'heavy', move: 'h_swing', dur: 6, weight: 3.0, throwAs: 'arc', hit: 'locker', onBreak: 'crumble', snd: 'metalBig', look: { shape: 'box', w: .6, h: 1.75, d: .5, color: 0x5a6a7a, lay: true } },
+  cylinder: { name: 'ガスボンベ', kind: 'heavy', move: 'h_swing', dur: 5, weight: 2.4, throwAs: 'roll', hit: 'cylinder', pierce: true, onBreak: 'crumble', snd: 'metalBig', look: { shape: 'cyl', w: .22, h: 1.2, color: 0x3a8a5a, lay: true } },
   // 武器（投げる）
+  bomb:   { name: '爆弾', kind: 'throw', dur: 1, weight: 1.0, throwAs: 'arc', hit: 'bomb', onBreak: 'blast', blast: 'bomb', breakOnHit: true, snd: 'burst', look: { shape: 'cyl', w: .26, h: .26, color: 0x2a2a2e } }, // 投げると、着地か当たった所で爆発（敵も味方も巻き込む）
   bottle: { name: 'ビン', kind: 'throw', dur: 1, weight: .5, throwAs: 'arc', hit: 'bottle', onBreak: 'shatter', breakOnHit: true, snd: 'glassS', look: { shape: 'bottle', w: .09, h: .3, color: 0x2f7a3a } },
   brick:  { name: 'レンガ', kind: 'throw', dur: 2, weight: 1.4, throwAs: 'arc', hit: 'brick', onBreak: 'crumble', snd: 'stone', look: { shape: 'box', w: .22, h: .08, d: .1, color: 0xa0462e } },
   tire:   { name: 'タイヤ', kind: 'throw', dur: 3, weight: 1.6, throwAs: 'roll', hit: 'tire', onBreak: 'crumble', snd: 'rubber', look: { shape: 'ring', w: .6, h: .2, color: 0x1a1a1a } },
@@ -43,6 +46,7 @@ BELT.ITEMS = {
   donut:  { name: 'ドーナツ', kind: 'heal', heal: 10, look: { shape: 'ring', w: .16, h: .06, color: 0xe07ab0 } },
   coffee: { name: 'コーヒー', kind: 'heal', heal: 12, look: { shape: 'cyl', w: .09, h: .14, color: 0xf2efe6 } },
   burger: { name: 'ハンバーガー', kind: 'heal', heal: 30, look: { shape: 'disc', w: .2, h: .12, color: 0xc07a2c } },
+  bento:  { name: '工場の弁当', kind: 'heal', heal: 40, look: { shape: 'box', w: .28, h: .1, d: .2, color: 0xd8a850 } },
   medkit: { name: '救急箱', kind: 'heal', heal: 60, look: { shape: 'box', w: .4, h: .25, d: .25, color: 0xf4f4f4 } },
   // 得点
   badge:  { name: '証拠品バッジ', kind: 'score', pts: 500, look: { shape: 'disc', w: .14, h: .02, color: 0xe8c040 } },
@@ -60,5 +64,12 @@ BELT.PROPS = {
   aquarium:     { name: '水槽', hp: 2, glass: true, size: 1.1, w: 1.0, y0: .6, y1: 1.3, look: 'aquarium' },
   fluorescent:  { name: '蛍光灯', hp: 1, glass: true, size: .6, w: 1.2, y0: 2.3, y1: 2.5, look: 'fluorescent', hitAll: true },
   crate:        { name: '木箱', hp: 2, glass: false, size: .9, w: .7, y0: 0, y1: .75, look: 'crate', mat: 'wood' },
+  // 爆発樽：壊すと少し遅れて爆発（explode）。r＝横に届く距離（m）、lanes＝何ライン先まで、en／pl＝敵／味方に与えるダメージ、boss＝ボスへの倍率。近くの壊せる物と樽も巻き込む（連鎖）
+  barrel:       { name: '爆発樽', hp: 2, glass: false, size: 1.1, w: .6, y0: 0, y1: .95, look: 'barrel', mat: 'metal', explode: { r: 2.2, lanes: 1, en: 24, pl: 8, boss: .5 } },
+  // 車：ボーナスステージの的。どのラインからでも壊せる（hitAll）。bonus＝ステージの破壊率に数える
+  car:          { name: '車', hp: 120, glass: false, size: 1.5, w: 2.4, y0: 0, y1: 1.2, look: 'car', mat: 'metal', hitAll: true, bonus: true },
+  monitor:      { name: 'モニター', hp: 1, glass: true, size: .8, w: .9, y0: .8, y1: 1.6, look: 'monitor' },
   bigWindow:    { name: '大きなガラス窓', hp: 3, glass: true, size: 1.5, w: 3.0, y0: .3, y1: 2.6, look: 'bigWindow', big: true },
 };
+// 樽以外の爆発（投げた爆弾など）。r＝横の範囲(m)、lanes＝何ライン先まで（0＝同じラインだけ。ラインを変えればよけられる）、en／pl＝敵／味方へのダメージ、boss＝ボスへの倍率
+BELT.BLASTS = { bomb: { r: 1.7, lanes: 0, en: 22, pl: 10, boss: .5 } };

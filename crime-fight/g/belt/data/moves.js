@@ -38,6 +38,7 @@ BELT.makeMoves = function (C) {
     w_golf: lv(M('ゴルフクラブ', 'upper', 10, 4, 18, { reach: 1.05, dmg: 11, launch: true, prop: 2 }), 3),
     w_umbrella: lv(M('傘', 'jab', 5, 4, 10, { reach: 1.15, dmg: 6, push: .25, prop: 1 }), 2),
     w_chain: lv(M('鎖', 'hkick', 11, 6, 18, { reach: 1.5, dmg: 10, push: .5, prop: 2 }), 3),
+    w_wrench: lv(M('レンチ', 'cross', 8, 4, 15, { reach: .95, dmg: 12, push: .3, prop: 2 }), 3), // ステージ3（廃工場）
 
     // でかい物：攻撃を続けて ぶん回し → 振り戻し（隣のラインへ飛ばす）→ 叩きつけ（衝撃が全ラインに走る）。必殺で大回転
     h_swing: lv(M('ぶん回し', 'hkick', 13, 7, 22, { box: [-.3, 1.25, 0, 1.3], crush: true, dmg: 14, blow: 3.4, down: true, hs: 24, bs: 16, push: .7, prop: 4 }, { lunge: .4 }), 5),
@@ -62,10 +63,19 @@ BELT.makeMoves = function (C) {
     e_stab: M('ナイフ突き', 'jab', 14, 3, 22, { reach: .8, dmg: 9, push: .3, hs: 20, bs: 12 }, { windup: 'hook', lunge: 1.4 }),
     e_charge: M('突進', 'cross', 20, 10, 30, { reach: .85, dmg: 12, blow: 3.2, down: true, prop: 3, hs: 22, bs: 14 }, { windup: 'reach', lunge: 4.2, slide: true }),
     e_bottle: M('ビンを投げる', 'cross', 13, 1, 22, { reach: 0, dmg: 0 }, { hits: [], proj: { at: 13, item: 'bottle' } }),
+    // ステージ3の敵：溶接工のバーナー（短い間隔で3回あぶる）／とび職の足払い（下段。低い当たりなので跳べばよける）
+    e_torch: Object.assign(M('溶接バーナー', 'jab', 18, 4, 30, { reach: 1.15, dmg: 4 }, { windup: 'reach', lunge: .5 }), { total: 60,
+      hits: [18, 25, 32].map(st => H({ st, act: 4, reach: 1.15, dmg: 4, push: .1, hs: 14, bs: 10 })) }),
+    // ステージ2・3の敵：盾持ちのシールドバッシュ（押し出す）／爆弾魔の爆弾（投げる。着地か当たると爆発）
+    e_bash: M('シールドバッシュ', 'cross', 20, 4, 28, { reach: 1.0, dmg: 8, push: .8, hs: 20, bs: 14 }, { windup: 'reach', lunge: .5 }),
+    e_bomb: M('爆弾を投げる', 'cross', 13, 1, 22, { reach: 0, dmg: 0 }, { hits: [], proj: { at: 13, item: 'bomb' } }),
+    e_sweep: M('足払い', 'sweep', 26, 5, 30, { box: [-.1, 1.05, 0, .3], dmg: 9, h: 'low', down: true, hs: 22, bs: 14, push: .4 }, { windup: 'hook', lunge: .3 }),
     b_rush: M('ボスの突進', 'cross', 16, 10, 26, { reach: .9, dmg: 16, blow: 3.8, down: true, allLanes: true, prop: 4 }, { lunge: 5.2, slide: true }),
     b_slam: M('ボスの叩きつけ', 'upper', 36, 5, 34, { reach: 1.1, dmg: 18, launch: true, allLanes: true, prop: 4 }, { windup: 'over', strike: 'smash' }),
     // 怒ったボスの地ならし：長く振りかぶって、周りの床を全ライン叩く。当たりは低いので跳べばよける
     b_quake: M('ボスの地ならし', 'upper', 46, 6, 42, { box: [-2.2, 2.2, 0, .3], dmg: 16, blow: 2.4, down: true, h: 'mid', allLanes: true, prop: 2 }, { windup: 'over', strike: 'smash' }),
+    // 工場長の蒸気噴射：長く構えてから、前の全ラインを横になぎ払う（持続が長い）
+    b_steam: M('ボスの蒸気噴射', 'cross', 32, 14, 32, { box: [-.1, 2.0, 0, 1.3], dmg: 11, blow: 3.0, down: true, allLanes: true, hs: 22, bs: 14, push: .6, prop: 3 }, { windup: 'reach', strike: 'smash' }),
     b_hurl: M('ボスが物を投げる', 'upper', 20, 1, 26, { reach: 0, dmg: 0 }, { hits: [], proj: { at: 20, item: 'drum' } }),
   };
   // 剣を持っているときの S・HS（しゃがみ・空中も）：対戦の G と同じ考え方で、判定が体から離れて長く届く（体格比の箱 [前の端, 先の端, 下, 上]）
@@ -116,6 +126,9 @@ BELT.PROJ_HITS = {
   golf: { name: 'ゴルフクラブ', dmg: 10, h: 'mid', hs: 20, bs: 12, push: .4 },
   umbrella: { name: '傘', dmg: 7, h: 'mid', hs: 18, bs: 10, push: .3 },
   chain: { name: '鎖', dmg: 10, h: 'mid', hs: 20, bs: 12, push: .4 },
+  bomb: { name: '爆弾', dmg: 6, h: 'mid', hs: 20, bs: 12, push: .3 }, // 当たった分。本体は爆発（BELT.BLASTS.bomb）
+  wrench: { name: 'レンチ', dmg: 12, h: 'mid', hs: 20, bs: 12, push: .4 },
+  cylinder: { crush: true, name: 'ガスボンベ', dmg: 17, h: 'low', hs: 24, bs: 14, push: .6, down: true },
   pot: { name: '植木鉢', dmg: 11, h: 'mid', hs: 20, bs: 12, push: .3 },
   bigChair: { crush: true, name: 'でかい椅子', dmg: 18, h: 'mid', hs: 24, bs: 14, push: .7, down: true },
   pillar: { crush: true, name: '石の柱', dmg: 16, h: 'low', hs: 24, bs: 14, push: .6, down: true },

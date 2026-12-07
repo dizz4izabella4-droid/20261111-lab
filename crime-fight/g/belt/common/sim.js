@@ -96,6 +96,7 @@ BELT.sim = (function () {
     flyStep(w);
     grabStep(w);
     pushStep(w);
+    hazardStep(w);
     wallStep(w);
     if (w.posT > 0) w.posT--;
     if (w.dangerWait > 0 && !--w.dangerWait) { w.dangerT = T().danger.len; ev({ t: 'danger' }); } else if (w.dangerT > 0) w.dangerT--;
@@ -127,7 +128,8 @@ BELT.sim = (function () {
     S.sec = Math.max(0, w.stage.sections.findIndex(s => S.cx < s.x1));
     // 波
     const A = S.act;
-    if (A) {
+    if (A && A.tr.bonus) bonusStep(w, A);
+    else if (A) {
       const waves = A.tr.waves, alive = liveEn(w).length;
       while (A.wave < waves.length) {
         const wv = waves[A.wave];
@@ -147,6 +149,17 @@ BELT.sim = (function () {
         S.act = null;
       }
     }
+  }
+  // ボーナスステージ：制限時間のあいだに的（車）を壊す。壊し切るか時間切れでクリア。点＝破壊率×pctPts＋（壊し切ったら）残り秒×secPts
+  function bonusStep(w, A) {
+    const S = w.st, bn = A.tr.bonus, cars = w.props.filter(p => BELT.PROPS[p.kind].bonus);
+    if (!S.bonusMax) { S.bonusMax = cars.reduce((s, p) => s + BELT.PROPS[p.kind].hp, 0); S.bonusT = bn.time * 60; }
+    const left = cars.reduce((s, p) => s + Math.max(0, p.hp), 0); S.bonusPct = Math.min(100, Math.round((1 - left / S.bonusMax) * 100));
+    if (S.bonusT > 0) S.bonusT--;
+    if (left > 0 && S.bonusT > 0) return;
+    const full = left <= 0, sec = Math.ceil(S.bonusT / 60); S.bonusPts = S.bonusPct * bn.pctPts + (full ? sec * bn.secPts : 0); w.score.pts += S.bonusPts;
+    if (full) for (const c of cars) ev({ t: 'blast', x: c.x, z: T().laneZ[c.lane], r: 2.2, gen: 0 }); // 壊し切った爆発の演出（ダメージなし）
+    ev({ t: 'bonusEnd', pct: S.bonusPct, pts: S.bonusPts, sec, full }); ev({ t: 'clear', perfect: false }); S.clear = true; S.act = null;
   }
   // 区切りをクリアしたごほうび：速さと、被弾なし
   function secBonus(w) {
@@ -503,6 +516,7 @@ BELT.sim = (function () {
       if (D.hp > dmg) { D.hp -= dmg; if (a.f.atk) a.f.atk.contact = true; w.hitstop = Math.max(w.hitstop, 4); ev({ t: 'sfx', k: 'block' }); HIT.spark(D.x - dir * .15, D.y + .9, true, false); return 'armor'; }
     }
     const dx = Math.abs(D.x - a.f.x), hx = a.f.x + dir * Math.min(Math.max(dx, .2), (h.reach || .8) * .9);
+    const shieldUp = d.team === 1 && a.team === 0 && !!(BELT.ENEMIES[d.kind] || {}).shield && D.back; // ガードを上げている盾持ち（当てて通ったら「ガード崩し」）
     if (d.team === 1 && hh.crush && D.back) { D.back = false; if (D.state === 'block') D.state = 'idle'; } // でかい物はガードを崩す
     const counter = d.team === 1 && D.state === 'attack' && D.atk && D.atk.f < ((D.atk.def.hits[0] || D.atk.def.anim || { st: 0 }).st);
     if (counter && w.dangerT > 0 && a.team === 0) hh = Object.assign({}, hh, { dmg: hh.dmg * t.danger.mortal, launch: true });
@@ -514,6 +528,7 @@ BELT.sim = (function () {
     if (r === 'block' && d.team === 0 && d.fd) { a.f.vx = dir * T().fd.push; D.vx = 0; ev({ t: 'fd', x: D.x, z: zOf(d) }); } // フォルトレス：押し返す
     if (D.hp < hp0) ev({ t: 'dmg', x: D.x, y: D.y + 1.3 * d.scale, z: zOf(d), v: Math.round(hp0 - D.hp), pl: d.team === 0 });
     if (r !== 'hit') return r;
+    if (shieldUp) { w.score.gbreak++; w.score.pts += T().haz.bonusGB; w.hitstop = Math.max(w.hitstop, 6); ev({ t: 'guardBreak', x: D.x, y: D.y + 1.3 * d.scale, z: zOf(d) }); } // 盾持ちのガードを崩した
     if (d.team === 0) w.st.hurt = true;
     if (counter && a.team === 0) { w.hitstop = Math.max(w.hitstop, w.dangerT > 0 ? 28 : 14); ev({ t: 'counter', x: D.x, z: zOf(d), mortal: w.dangerT > 0 }); }
     if (d.team === 1 && d.wallT > 0 && D.state !== 'ko') { wallBreak(w, a, d); return r; }
@@ -572,10 +587,11 @@ BELT.sim = (function () {
   function breakItem(w, it, x, y, z) { const D = BELT.ITEMS[it.kind]; ev({ t: 'itemBreak', kind: it.kind, how: D.onBreak || 'crumble', x, y, z, size: (D.weight || 1) * .6 }); }
 
   /* ---------- 壊せる物 ---------- */
-  function damageProp(w, pr, n, x) {
-    const P = BELT.PROPS[pr.kind]; pr.hp -= n;
+  function damageProp(w, pr, n, x, gen) {
+    const P = BELT.PROPS[pr.kind]; pr.hp -= n; if (P.bonus) w.score.pts += 10 * n; // ボーナスの的は殴るたびに点
     if (pr.hp > 0) { ev({ t: 'crack', id: pr.id, kind: pr.kind, x, z: w.M.z(pr), size: P.size }); return; }
     pr.broken = true; if (P.glass) w.score.glass++;
+    if (P.explode) w.blasts.push({ x: pr.x, lane: pr.lane, kind: pr.kind, gen: gen || 0, t: gen ? T().haz.chainDelay : T().haz.blastDelay }); // 爆発樽：少し遅れて爆発（巻き込まれた樽は gen が増えて連鎖）
     w.hitstop = Math.max(w.hitstop, P.size >= 1.3 ? T().glassStopBig : T().glassStopSmall); // 大きなガラスはヒットストップ（状態の中）
     ev({ t: 'break', id: pr.id, kind: pr.kind, x: pr.x, hx: x, y: (P.y0 + P.y1) / 2, z: w.M.z(pr), size: P.size, glass: !!P.glass });
     if (pr.drop) w.items.push(BELT.world.newItem(w, pr.drop, pr.x, pr.lane === 0 ? 1 : pr.lane));
@@ -619,6 +635,7 @@ BELT.sim = (function () {
     q.ended = true; const D = BELT.ITEMS[q.item], z = w.M.z(q);
     if (broke || q.dur <= 0) {
       ev({ t: 'itemBreak', kind: q.item, how: D.onBreak || 'crumble', x: q.x, y: Math.max(.2, q.y), z, size: (D.weight || 1) * .7 });
+      if (D.blast) w.blasts.push({ x: q.x, lane: q.lane, kind: D.blast, gen: 0, t: T().haz.blastDelay }); // 爆弾：着地か当たった所で爆発
       if (D.onBreak === 'smoke' && D.smoke) { w.smoke.push({ x: q.x, lane: q.lane, r: D.smoke.r, t: 90 }); for (const e of w.en) if (e.alive && Math.abs(e.lane - q.lane) <= 1 && Math.abs(e.f.x - q.x) < D.smoke.r) e.stopT = Math.max(e.stopT, D.smoke.stopF); ev({ t: 'smoke', x: q.x, z, r: D.smoke.r }); }
       if (D.drop) w.items.push(BELT.world.newItem(w, D.drop, q.x, q.lane));
       return;
@@ -642,6 +659,74 @@ BELT.sim = (function () {
       }
       for (const pr of w.props) { if (pr.broken || f.hit.includes(-pr.id)) continue; const P = BELT.PROPS[pr.kind]; if (P.hitAll || pr.lane !== e.lane) continue;
         if (BELT.geom.overlap(box, BELT.geom.propBox(pr))) { f.hit.push(-pr.id); damageProp(w, pr, P.big ? 3 : 2, D.x); if (P.big) { D.vx *= .3; } } }
+    }
+  }
+
+  /* ---------- ステージの仕掛け（DESIGN 27章）：爆発樽・炎の柱・ベルトコンベア ----------
+     状態は w.blasts（爆発の予約）と w.score だけ。炎とコンベアは位置・周期・w.score.frames から決まる（乱数なし）。
+     ダメージは攻撃者のいない直接のダメージ（envHit。掴みの投げ throwHit と同じ作り）で、敵にも味方にも当たる */
+  function envHit(w, d, dmg, dir, o) {
+    const D = d.f, t = T(); o = o || {};
+    if (!d.alive || d.gone || d.down || d.held >= 0 || !C().hittable(D)) return false;
+    dmg = dmg * (d.team === 0 ? t.diff.dmg[w.diff] : 1) * D.ST.def; if (d.boss) dmg *= o.boss != null ? o.boss : .5;
+    dmg = Math.max(1, Math.round(dmg)); W.curZ = zOf(d);
+    D.hp = Math.max(0, D.hp - dmg); ev({ t: 'dmg', x: D.x, y: D.y + 1.3 * d.scale, z: zOf(d), v: dmg, pl: d.team === 0 });
+    if (d.team === 0) { w.st.hurt = true; if (isHeavy(d)) dropHeld(w, d); }
+    if (d.boss && D.hp > 0) { ev({ t: 'spark', x: D.x, y: D.y + 1.1, z: zOf(d), blocked: false, big: true, col: 0xff8a2a, scale: 1 }); return true; } // ボスはのけぞらない（ダメージだけ）
+    D.atk = null; D.endCombo(); const ko = D.hp <= 0;
+    D.state = ko ? 'ko' : 'down'; D.sf = 0; D.stun = 34; D.air = true; D.vx = dir * (o.blast ? 3.4 : 1.8); D.vy = o.blast ? 3.6 : 3.0; D.y = Math.max(D.y, .01);
+    d.fly = { by: -1, t: 40, hit: [] };
+    if (ko) { HIT.ko(null, D); if (d.team === 1) { w.score.haz++; w.score.pts += t.haz.bonusKO; } }
+    return true;
+  }
+  function explode(w, b) {
+    const X = (BELT.PROPS[b.kind] || {}).explode || BELT.BLASTS[b.kind], L = T().laneZ; let n = 0, ko = 0;
+    ev({ t: 'blast', x: b.x, z: L[b.lane], r: X.r, gen: b.gen });
+    w.hitstop = Math.max(w.hitstop, 8); w.chainN = w.chainT > 0 ? w.chainN + 1 : 1; w.chainT = T().haz.chainWin; w.score.chainMax = Math.max(w.score.chainMax, w.chainN); // 続けて爆発した数（連鎖）
+    for (const e of w.pl.concat(w.en)) {
+      if (!e.alive || e.gone || Math.abs(e.lane - b.lane) > X.lanes || (e.team === 1 && !e.entered)) continue;
+      const dx = e.f.x - b.x; if (Math.abs(dx) > X.r) continue;
+      const hp0 = e.f.hp; if (envHit(w, e, (e.team === 0 ? X.pl : X.en) * (1 - Math.abs(dx) / X.r * .4), Math.sign(dx) || 1, { blast: true, boss: X.boss })) { if (e.team === 1) n++; if (e.f.hp <= 0 && hp0 > 0) ko++; }
+    }
+    for (const pr of w.props) { if (pr.broken || Math.abs(pr.x - b.x) > X.r || Math.abs(pr.lane - b.lane) > X.lanes + 1) continue; damageProp(w, pr, 3, b.x, b.gen + 1); } // 近くのガラス・木箱・ほかの樽
+    if (n || w.chainN >= 2) ev({ t: 'blastHit', n, ko, chain: w.chainN });
+  }
+  function hazardStep(w) {
+    const t = T().haz, fr = w.score.frames, L = screenL(w), Rr = screenR(w), half = T().screenHalf;
+    if (w.chainT > 0) w.chainT--;
+    for (let i = w.blasts.length - 1; i >= 0; i--) { const b = w.blasts[i]; if (--b.t > 0) continue; w.blasts.splice(i, 1); explode(w, b); }
+    for (const h of w.hz) {
+      if (h.kind === 'conveyor') { // ベルトコンベア：同じラインの地面にいる人を流す（敵も味方も）
+        for (const e of w.pl.concat(w.en)) {
+          if (!e.alive || e.gone || e.lane !== h.lane || e.lm || e.held >= 0 || (e.team === 1 && !e.entered)) continue; const f = e.f;
+          if (f.y > t.convEdge || f.state === 'thrown' || f.x < h.x0 || f.x > h.x1) continue;
+          f.x = Math.max(L, Math.min(Rr, f.x + h.dir * h.speed * C().DT));
+        }
+      } else if (h.kind === 'rider') { // 横切る乗り物：warn フレームの予告のあと、画面（カメラ）の端から端まで走り抜け、通り道（同じライン）の足元にいる人を跳ね飛ばす
+        if (w.st.sec !== h.sec) continue; const run = BELT.riderRun(h), p = (fr + (h.off || 0)) % h.period, s0 = h.period - run;
+        if (p === s0 - h.warn) ev({ t: 'riderWarn', lane: h.lane, dir: h.dir, hint: h.hint, look: h.look });
+        if (p < s0) continue; if (p === s0) ev({ t: 'riderGo', x: w.st.cx - h.dir * (half + 2), z: T().laneZ[h.lane] });
+        const vx = w.st.cx - h.dir * (half + 2) + h.dir * h.speed * (p - s0) / 60;
+        for (const e of w.pl.concat(w.en)) {
+          if (!e.alive || e.gone || e.lane !== h.lane || e.lm || (e.team === 1 && !e.entered) || e.f.y > t.riderTop || Math.abs(e.f.x - vx) > t.riderHalf) continue;
+          envHit(w, e, h.dmg || (e.team === 0 ? 12 : 18), h.dir, { blast: true, boss: .5 });
+        }
+      } else if (h.kind === 'drop') { // 落下物：warn フレームかけて落ちてきて（予告の影が濃くなる）、落ちきる瞬間に足元の人に当たる。跳べばよける
+        if (Math.abs(h.x - w.st.cx) > T().screenHalf + 1 || (fr + (h.off || 0)) % h.period !== h.period - 1) continue;
+        ev({ t: 'impact', x: h.x, z: T().laneZ[h.lane], look: h.look || 'container' });
+        for (const e of w.pl.concat(w.en)) {
+          if (!e.alive || e.gone || e.lane !== h.lane || e.lm || (e.team === 1 && !e.entered) || e.f.y > t.fireFeet || Math.abs(e.f.x - h.x) > t.dropHalf) continue;
+          envHit(w, e, h.dmg || (e.team === 0 ? 11 : 20), Math.sign(e.f.x - h.x) || 1, { blast: true, boss: .5 });
+        }
+      } else if (h.kind === 'fire') { // 炎の柱：予告（warn）のあと on の間燃える。燃え始めと、燃えている間 fireTick ごとに、同じラインの足元にいる人に当たる（跳べばよける）
+        if (Math.abs(h.x - w.st.cx) > T().screenHalf + 1) continue; // 画面の外では動かさない
+        const p = (fr + (h.off || 0)) % h.period, on0 = h.period - h.on; if (p < on0 || (p - on0) % t.fireTick !== 0) continue;
+        if (p === on0) ev({ t: 'fireOn', x: h.x, z: T().laneZ[h.lane] });
+        for (const e of w.pl.concat(w.en)) {
+          if (!e.alive || e.gone || e.lane !== h.lane || e.lm || (e.team === 1 && !e.entered) || e.f.y > t.fireFeet || Math.abs(e.f.x - h.x) > t.fireHalf) continue;
+          envHit(w, e, h.dmg || (e.team === 0 ? 9 : 14), Math.sign(e.f.x - h.x) || 1, { fire: true, boss: .5 });
+        }
+      }
     }
   }
 

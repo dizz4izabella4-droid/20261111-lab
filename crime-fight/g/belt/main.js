@@ -65,7 +65,7 @@
     stageNo = o && o.stage != null ? Math.max(0, Math.min(BELT.STAGES.length - 1, o.stage)) : 0; carry = (o && o.carry) || null; diff = loadDiff();
     seed = sd >>> 0; w = newWorld(seed, false); acc = 0; paused = false; ending = false; record = null; menu.classList.remove('on');
     BELT.sim.enter(w); BELT.view.start(w, C); BELT.hud.start(w); if (!stageNo) BELT.hud.howto(howtoLines()); rewind();
-    BELT.hud.say('DUEL ' + (stageNo + 1) + '　' + w.stage.name, { col: '#fff', y: .42, life: 1.4, size: .9 });
+    BELT.hud.say(w.stage.bonus ? 'BONUS STAGE　車を壊せ！' : 'DUEL ' + (stageNo + 1) + '　' + w.stage.name, { col: w.stage.bonus ? '#ffd400' : '#fff', y: .42, life: 1.6, size: .9 });
     BELT.hud.say('HEAVEN or HELL', { col: '#fff', y: .36, life: 1.3, size: 1.3, delay: 1.2 });
     BELT.hud.say("LET'S ROCK", { col: '#ff3a3a', y: .36, life: 1.4, size: 1.8, delay: 2.5 });
   }
@@ -161,15 +161,15 @@
     if (!w || ending) return;
     if (paused) { paused = false; menu.classList.remove('on'); return; }
     paused = true;
-    const mc = Object.keys(loadMedals()).length; showMenu('<h3>ポーズ</h3><p style="margin:0 0 6px">メダル ' + mc + ' / ' + MEDAL_LIST.length + '</p><div class="row"><button data-a="go">続ける</button><button data-a="re">最初から</button><button data-a="df">難しさ ' + T().diff.names[loadDiff()] + '</button>' + (unlocked() > 0 ? '<button data-a="s2">ステージ2から</button>' : '') + '<button data-a="box">判定の箱 ' + (BELT.hud.boxes ? 'ON' : 'OFF') + '</button><button data-a="dev">開発表示 ' + (BELT.hud.dev ? 'ON' : 'OFF') + '</button><button data-a="ti">タイトルへ</button></div>' +
-      '<small>始めは剣を持っている：S・HS（しゃがみ・空中も）は剣の攻撃で長く届く。P＋K で剣を投げて素手に、落ちた剣は攻撃で拾える。剣を持ったまま ↓＋P で足元の武器と持ち替え。回復と点の物は触れれば取れる。<br>後ろ＋P＋K でフォルトレスディフェンス（ガードした相手を押し返す。テンションを使う）、ガード中に 前＋HS でデッドアングルアタック（テンション50）。下がり続けると NEGATIVE PENALTY。<br>テンション50でロマンキャンセル（RC）、100でRC＝覚醒必殺技、必殺＋RC＝一撃必殺。画面ロック中に吹き飛ばした敵は端に張り付き、叩くと WALL BREAK（ポジティブボーナス）。<br>難しさは「最初から」で変わります。武器は当てたあともう一度攻撃で2段目。でかい物（椅子・柱・ベンチ・標識・ロッカー）は攻撃を続けて3段、必殺で大回転、↓＋攻撃で投げる。<br>2人：同時に必殺で合体技。浮いた敵に当てたら↑でジャンプして追撃。掴まれたらボタン連打（2人なら相方が掴んだ敵を殴る）<br>キー：移動 矢印/WASD　P＝J K＝K S＝L HS＝I D＝O 必殺＝P RC＝Space 奥へ＝Q 手前へ＝E 全方位＝U　（F3 開発表示・F4 判定の箱）</small>',
-      { go: pause, re: () => begin(Date.now() & 0x7fffffff), s2: () => begin(Date.now() & 0x7fffffff, { stage: 1 }), df: () => { try { localStorage.setItem(DIFF, String((loadDiff() + 1) % 3)); } catch (e) { } paused = false; pause(); }, ti: quit, box: () => { BELT.hud.toggleBoxes(); paused = false; pause(); }, dev: () => { BELT.hud.toggleDev(); paused = false; pause(); } });
+    const mc = Object.keys(loadMedals()).length; showMenu('<h3>ポーズ</h3><p style="margin:0 0 6px">メダル ' + mc + ' / ' + MEDAL_LIST.length + '</p><div class="row"><button data-a="go">続ける</button><button data-a="re">最初から</button><button data-a="df">難しさ ' + T().diff.names[loadDiff()] + '</button>' + (unlocked() > 0 ? '<button data-a="s2">ステージ2から</button>' : '') + (unlocked() > 1 ? '<button data-a="s3">ステージ3から</button>' : '') + (unlocked() > 2 ? '<button data-a="s4">ボーナスから</button>' : '') + '<button data-a="box">判定の箱 ' + (BELT.hud.boxes ? 'ON' : 'OFF') + '</button><button data-a="dev">開発表示 ' + (BELT.hud.dev ? 'ON' : 'OFF') + '</button><button data-a="ti">タイトルへ</button></div>' +
+      '<small>始めは剣を持っている：S・HS（しゃがみ・空中も）は剣の攻撃で長く届く。P＋K で剣を投げて素手に、落ちた剣は攻撃で拾える。剣を持ったまま ↓＋P で足元の武器と持ち替え。回復と点の物は触れれば取れる。<br>赤い樽は壊すと爆発（敵も自分も巻き込む。3つ並べて連鎖）。ステージ3は、床のコンベアが同じラインの人を流し、炎の柱は足元の赤い輪が光ったあとに燃える（ラインを変えるか跳べばよける）。<br>後ろ＋P＋K でフォルトレスディフェンス（ガードした相手を押し返す。テンションを使う）、ガード中に 前＋HS でデッドアングルアタック（テンション50）。下がり続けると NEGATIVE PENALTY。<br>テンション50でロマンキャンセル（RC）、100でRC＝覚醒必殺技、必殺＋RC＝一撃必殺。画面ロック中に吹き飛ばした敵は端に張り付き、叩くと WALL BREAK（ポジティブボーナス）。<br>難しさは「最初から」で変わります。武器は当てたあともう一度攻撃で2段目。でかい物（椅子・柱・ベンチ・標識・ロッカー）は攻撃を続けて3段、必殺で大回転、↓＋攻撃で投げる。<br>2人：同時に必殺で合体技。浮いた敵に当てたら↑でジャンプして追撃。掴まれたらボタン連打（2人なら相方が掴んだ敵を殴る）<br>キー：移動 矢印/WASD　P＝J K＝K S＝L HS＝I D＝O 必殺＝P RC＝Space 奥へ＝Q 手前へ＝E 全方位＝U　（F3 開発表示・F4 判定の箱）</small>',
+      { go: pause, re: () => begin(Date.now() & 0x7fffffff), s2: () => begin(Date.now() & 0x7fffffff, { stage: 1 }), s3: () => begin(Date.now() & 0x7fffffff, { stage: 2 }), s4: () => begin(Date.now() & 0x7fffffff, { stage: 3 }), df: () => { try { localStorage.setItem(DIFF, String((loadDiff() + 1) % 3)); } catch (e) { } paused = false; pause(); }, ti: quit, box: () => { BELT.hud.toggleBoxes(); paused = false; pause(); }, dev: () => { BELT.hud.toggleDev(); paused = false; pause(); } });
   }
   /* ---------- ランクと最高記録（1人と2人で別。localStorage crimeFight.beltBest） ----------
      ランク：クリアしたときだけ。時間（3分以内3・4分以内2・5分半以内1）＋最大コンボ（15以上2・8以上1）
      ＋残り体力の平均（60以上3・30以上2・1以上1）− ダウンした回数 − コンティニュー×3。7以上S・5以上A・3以上B・ほかC */
   function rankOf(w) {
-    if (!w.st.clear) return null;
+    if (!w.st.clear || w.stage.bonus) return null; // ボーナスステージにランクはない
     const s = w.score, sec = s.frames / 60, hp = w.pl.reduce((a, p) => a + (p.down ? 0 : Math.max(0, p.f.hp)), 0) / w.pl.length;
     const n = (sec <= 180 ? 3 : sec <= 240 ? 2 : sec <= 330 ? 1 : 0) + (s.maxCombo >= 15 ? 2 : s.maxCombo >= 8 ? 1 : 0) + (hp >= 60 ? 3 : hp >= 30 ? 2 : hp > 0 ? 1 : 0) - s.downs - 3 * s.cont + (w.diff - 1);
     return n >= 7 ? 'S' : n >= 5 ? 'A' : n >= 3 ? 'B' : 'C';
@@ -179,18 +179,26 @@
   let record = null; // この回の結果（1回だけ記録する。再生して確かめた後の表示では書き直さない）
   const KEY = () => cpu ? 'cpu' : String(np), MEDALS = 'crimeFight.beltMedals';
   // メダル（実績）：結果の画面で判定し、端末に残す
+  const clr = w => w.st.clear && !w.stage.bonus; // ボーナスステージのクリアは、通常のクリア系メダルに数えない
   const MEDAL_LIST = [
-    ['ノーダウン', '一度も倒れずにクリア', (w, s) => w.st.clear && !s.downs],
-    ['ノーコンティニュー', 'コンティニューせずにクリア', (w, s) => w.st.clear && !s.cont],
-    ['スピード', '2分30秒以内にクリア', (w, s) => w.st.clear && s.frames <= 150 * 60],
+    ['破壊王', 'ボーナスステージで車を壊し切る', (w, s) => w.st.clear && w.stage.bonus && w.st.bonusPct >= 100],
+    ['ノーダウン', '一度も倒れずにクリア', (w, s) => clr(w) && !s.downs],
+    ['ノーコンティニュー', 'コンティニューせずにクリア', (w, s) => clr(w) && !s.cont],
+    ['スピード', '2分30秒以内にクリア', (w, s) => clr(w) && s.frames <= 150 * 60],
     ['30HIT', '30ヒット以上のコンボ', (w, s) => s.maxCombo >= 30],
     ['ガラス職人', 'ガラスを全部割る', (w, s) => s.glass >= w.props.filter(p => BELT.PROPS[p.kind].glass).length],
     ['合体技', '2人の合体技を決める', (w, s) => s.teams > 0],
     ['リレー名人', 'リレーを5回つなぐ', (w, s) => s.relayMax >= 5],
     ['ハイスコア', '1回で10万点', (w, s) => s.pts >= 100000],
-    ['港の倉庫', 'ステージ2をクリア', (w, s) => w.st.clear && w.stageNo >= 1],
-    ['むずかしいで制覇', 'むずかしいでステージ2をクリア', (w, s) => w.st.clear && w.stageNo >= 1 && w.diff === 2],
+    ['港の倉庫', 'ステージ2をクリア', (w, s) => clr(w) && w.stageNo >= 1],
+    ['むずかしいで制覇', 'むずかしいでステージ2をクリア', (w, s) => clr(w) && w.stageNo >= 1 && w.diff === 2],
     ['木箱割り', '木箱を5つ壊す', (w, s) => w.props.filter(p => p.broken && p.kind === 'crate').length >= 5],
+    ['廃工場', 'ステージ3をクリア', (w, s) => clr(w) && w.stageNo >= 2],
+    ['鉄人超え', 'むずかしいでステージ3をクリア', (w, s) => clr(w) && w.stageNo >= 2 && w.diff === 2],
+    ['ボンバー', '爆発と炎で敵を5体倒す', (w, s) => s.haz >= 5],
+    ['連鎖爆発', '爆発樽を3つ連鎖させる', (w, s) => s.chainMax >= 3],
+    ['ガード崩し', '盾持ちのガードを5回崩す', (w, s) => s.gbreak >= 5],
+    ['モニター破壊', 'モニターを5つ壊す', (w, s) => w.props.filter(p => p.broken && p.kind === 'monitor').length >= 5],
   ];
   function loadMedals() { try { return JSON.parse(localStorage.getItem(MEDALS)) || {}; } catch (e) { return {}; } }
   function keepBest() {
@@ -208,8 +216,9 @@
     const s = w.score, clear = w.st.clear;
     const last = stageNo >= BELT.STAGES.length - 1;
     if (clear && !BELT.controls.bot) try { localStorage.setItem(UNLOCK, String(Math.max(unlocked(), Math.min(BELT.STAGES.length - 1, stageNo + 1)))); } catch (e) { }
-    showMenu('<h3>' + (clear ? (last ? '全ステージクリア！' : 'ステージ' + (stageNo + 1) + ' クリア') : 'ゲームオーバー') + '</h3><table>' +
+    showMenu('<h3>' + (clear ? (w.stage.bonus ? 'ボーナスステージ終了！' : last ? '全ステージクリア！' : 'ステージ' + (stageNo + 1) + ' クリア') : 'ゲームオーバー') + '</h3><table>' +
       '<tr><td>ステージ</td><td>' + (stageNo + 1) + '　' + w.stage.name + '</td></tr><tr><td>難しさ</td><td>' + T().diff.names[w.diff] + '</td></tr>' +
+      (w.stage.bonus ? '<tr><td>破壊率</td><td>' + w.st.bonusPct + '%' + (w.st.bonusPct >= 100 ? '　<b style="color:#ffd400">完全破壊！</b>' : '') + '</td></tr><tr><td>ボーナス点</td><td>' + w.st.bonusPts + '</td></tr>' : '') +
       (record.rank ? '<tr><td>ランク</td><td style="font-size:1.8em;font-weight:900;color:#ffd400">' + record.rank + '</td></tr>' : '') +
       '<tr><td>最高得点' + '（' + (cpu ? 'CPUと' : np === 2 ? '2人' : '1人') + '）' + '</td><td>' + record.pts + (record.isNew ? '　<b style="color:#ff5a4a">更新！</b>' : '') + '</td></tr>' +
       (record.best ? '<tr><td>最高ランク</td><td>' + record.best + '</td></tr>' : '') +
