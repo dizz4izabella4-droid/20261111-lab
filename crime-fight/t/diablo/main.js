@@ -117,9 +117,9 @@
     b.classList.remove('vlay', 'cab', 'portrait', 'face'); b.classList.toggle('turn', touch && W > H && Math.min(W, H) < 600);
     if (np > 1) return resizeSplit(W, H, ds, px);
     split = null; ds.setProperty('--dsafe', '0px');
-    const head = 44, ctl0 = touch || H > W ? 225 : 0, avail = H - ctl0 - head;
+    const head = 44, ctl0 = touch || H > W ? 255 : 0, avail = H - ctl0 - head;
     let mw = W; const mh = Math.max(140, Math.min(avail, Math.round(W * 1.05))); if (mw / mh > 2.0) mw = Math.round(mh * 2.0);
-    const ctl = ctl0 ? Math.min(380, H - head - mh) : 0;
+    const ctl = ctl0 ? Math.min(400, H - head - mh) : 0;
     C.PIX.rot = false; C.PIX.setLayout(mw / mh, 0);
     ds.setProperty('--dx', px((W - mw) / 2)); ds.setProperty('--dw', px(mw)); ds.setProperty('--dTop', px(head)); ds.setProperty('--dH', px(mh)); ds.setProperty('--dctl', px(ctl));
     const asp = mw / mh, cam = C.cam; cam.aspect = asp; cam.fov = asp >= 1 ? T().camFov : 2 * Math.atan(Math.tan(T().camFov / 2 * Math.PI / 180) / asp * 1.0) * 180 / Math.PI; cam.updateProjectionMatrix(); // 縦長でも横の見える範囲は正方形のときと同じ
