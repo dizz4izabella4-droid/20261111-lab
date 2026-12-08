@@ -73,5 +73,48 @@ BELT.sound = (function () {
   // コンボの打撃に重ねる「キン」：ヒット数が増えるほど半音ずつ高くなる（24ヒットで2オクターブ上で止まる）
   function combo(n, pan) { init(); if (!AC || nodes > 40) return; const t = AC.currentTime + .003, f = 520 * Math.pow(2, Math.min(24, Math.max(0, n - 2)) / 12);
     tn(t, f, .07, { type: 'triangle', g: .07, a: .001 }); ping(t, f * 2.1, .06, .03, pan); }
-  return { init, glass, crack, thud, gun, grab, beat, combo, get voices() { return active.length; } };
+  // ダンジョンの出来事の効果音（合成。ファイルなし）。sim が出す出来事 e を受け取り、音のない出来事に音を付ける
+  // 既に C.sfx などで鳴っている出来事（打撃・壁・ガラス・木箱など）は render.js 側で鳴るので、ここでは足さない
+  const NOTE = n => 440 * Math.pow(2, (n - 69) / 12); // MIDI 番号 → Hz
+  function arp(t, notes, step, o) { notes.forEach((n, i) => { tn(t + i * step, NOTE(n), o.len || .16, { type: o.type || 'triangle', g: o.g || .16, a: .003 }); if (o.ping) ping(t + i * step, NOTE(n) * 2, .1, .03, o.pan); }); }
+  function dg(e, pan) {
+    if (!e) return; const k = e.t;
+    switch (k) {
+      case 'level': init(); if (!slot(3, .8)) return; arp(AC.currentTime + .01, [72, 76, 79, 84], .09, { g: .17, ping: 1, pan }); break;
+      case 'perk': case 'chosen': init(); if (!slot(2, .4)) return; arp(AC.currentTime + .01, k === 'perk' ? [67, 74, 79] : [72, 79], .07, { type: 'sine', g: .14 }); break;
+      case 'choose': init(); if (!slot(2, .4)) return; arp(AC.currentTime + .01, [64, 71], .1, { type: 'sine', g: .1, len: .2 }); break;
+      case 'pick': case 'share': init(); if (!slot(2, .3)) return; { const t = AC.currentTime + .005; tn(t, 660, .1, { type: 'sine', f2: 880, g: .16 }); tn(t + .08, 990, .14, { type: 'sine', g: .12 }); } break;
+      case 'bag': case 'spare': { init(); if (!slot(2, .4)) return; const t = AC.currentTime + .005, r = (e.it && e.it.rar) | 0; ping(t, 3200 + r * 500, .1, .05, pan); tn(t, 1320 + r * 150, .06, { type: 'square', g: .06, a: .001 });
+        if (r >= 1) tn(t + .06, 1760 + r * 150, .1, { type: 'triangle', g: .07 }); if (r >= 2) tn(t + .12, 2349, .16, { type: 'triangle', g: .08 }); if (r >= 3) { arp(t + .18, [79, 84, 88, 91], .06, { g: .1, ping: 1, pan }); nz(t + .18, .5, { type: 'highpass', f: 7000, g: .05, a: .05 }); } } break;
+      case 'bagFull': case 'weaker': init(); if (!slot(1, .2)) return; { const t = AC.currentTime + .005; tn(t, 220, .09, { type: 'square', f2: 180, g: .09 }); tn(t + .1, 196, .09, { type: 'square', f2: 150, g: .08 }); } break;
+      case 'equip': init(); if (!slot(2, .3)) return; { const t = AC.currentTime + .005; nz(t, .06, { type: 'bandpass', f: 2600, f2: 1200, q: 1.2, g: .22, a: .001 }); tn(t + .02, 520, .1, { type: 'triangle', f2: 780, g: .1 }); } break;
+      case 'stairs': init(); if (!slot(3, .8)) return; arp(AC.currentTime + .01, [60, 64, 67, 72], .12, { g: .12, len: .3, type: 'sine', ping: 1, pan }); break;
+      case 'descend': init(); if (!slot(3, .8)) return; { const t = AC.currentTime + .005; tn(t, 300, .7, { type: 'sine', f2: 70, g: .2 }); nz(t, .7, { type: 'lowpass', f: 1800, f2: 150, g: .22, a: .05 }); } break;
+      case 'floor': init(); if (!slot(2, .5)) return; { const t = AC.currentTime + .005; tn(t, 98, .35, { type: 'triangle', f2: 65, g: .22 }); nz(t, .3, { type: 'lowpass', f: 700, g: .2 }); } break;
+      case 'arena': case 'wave': init(); if (!slot(3, .6)) return; { const t = AC.currentTime + .005; tn(t, 110, .5, { type: 'sawtooth', f2: 82, g: .1 }); tn(t, 165, .5, { type: 'sawtooth', f2: 124, g: .06 }); nz(t, .25, { type: 'lowpass', f: 600, g: .3 }); tn(t + .24, 220, .22, { type: 'square', g: .07 }); } break;
+      case 'cleared': case 'arenaOK': init(); if (!slot(3, .7)) return; arp(AC.currentTime + .01, [67, 71, 74, 79], .08, { g: .15, ping: 1, pan }); break;
+      case 'challenge': init(); if (!slot(2, .4)) return; { const t = AC.currentTime + .005; for (let i = 0; i < 2; i++) tn(t + i * .12, 988, .08, { type: 'square', g: .07 }); } break;
+      case 'challengeFail': init(); if (!slot(3, .6)) return; { const t = AC.currentTime + .005; tn(t, 262, .25, { type: 'sawtooth', f2: 196, g: .12 }); tn(t + .2, 196, .4, { type: 'sawtooth', f2: 131, g: .12 }); } break;
+      case 'heatReady': case 'uniteReady': init(); if (!slot(2, .5)) return; { const t = AC.currentTime + .005; tn(t, 440, .35, { type: 'sine', f2: 880, g: .14 }); ping(t + .2, 3600, .2, .06, pan); tn(t + .25, 1320, .18, { type: 'triangle', g: .08 }); } break;
+      case 'heatEnd': init(); if (!slot(1, .4)) return; { const t = AC.currentTime + .005; tn(t, 520, .4, { type: 'sine', f2: 180, g: .12 }); nz(t, .35, { type: 'lowpass', f: 2500, f2: 300, g: .1 }); } break;
+      case 'unite': init(); if (!slot(3, 1)) return; { const t = AC.currentTime + .005; tn(t, 90, .6, { type: 'sine', f2: 45, g: .35 }); nz(t, .5, { type: 'lowpass', f: 2200, f2: 200, g: .35, a: .003 }); arp(t + .05, [60, 67, 72, 76, 79], .06, { g: .12, ping: 1, pan }); } break;
+      case 'hurt': init(); if (!slot(1, .2)) return; { const t = AC.currentTime + .003; tn(t, 150, .14, { type: 'sine', f2: 55, g: .3 }); nz(t, .07, { type: 'lowpass', f: 1400, f2: 400, g: .22 }); } break;
+      case 'second': init(); if (!slot(3, .6)) return; { const t = AC.currentTime + .005; tn(t, 62, .12, { f2: 40, g: .4 }); tn(t + .16, 70, .12, { f2: 44, g: .32 }); tn(t + .3, 523, .3, { type: 'triangle', f2: 784, g: .12 }); } break;
+      case 'down': init(); if (!slot(3, .8)) return; { const t = AC.currentTime + .005; tn(t, 392, .5, { type: 'sawtooth', f2: 98, g: .13 }); nz(t, .3, { type: 'lowpass', f: 900, f2: 120, g: .3 }); } break;
+      case 'revive': case 'rescue': init(); if (!slot(3, .8)) return; arp(AC.currentTime + .01, [60, 67, 72, 76], .08, { type: 'sine', g: .15, len: .22, ping: 1, pan }); break;
+      case 'over': init(); if (!slot(3, 1.4)) return; { const t = AC.currentTime + .005; [[311, 0], [261, .28], [233, .56], [196, .84]].forEach(([f, d]) => tn(t + d, f, .5, { type: 'sawtooth', f2: f * .95, g: .1 })); tn(t + .84, 98, 1, { type: 'sine', f2: 49, g: .25 }); } break;
+      case 'rest': init(); if (!slot(2, .8)) return; arp(AC.currentTime + .01, [64, 67, 71], .15, { type: 'sine', g: .1, len: .5 }); break;
+      case 'vault': init(); if (!slot(2, .7)) return; { const t = AC.currentTime + .005; nz(t, .15, { type: 'bandpass', f: 800, f2: 300, q: 1.5, g: .3 }); tn(t, 75, .4, { f2: 55, g: .25 }); ping(t + .2, 4000, .15, .05, pan); } break;
+      case 'nest': init(); if (!slot(2, .8)) return; { const t = AC.currentTime + .005; tn(t, 70, .7, { type: 'sawtooth', f2: 50, g: .12 }); tn(t + .05, 74, .7, { type: 'sawtooth', f2: 54, g: .1 }); nz(t, .6, { type: 'bandpass', f: 400, f2: 900, q: 2, g: .12, a: .2 }); } break;
+      case 'toss': init(); if (!slot(1, .2)) return; { const t = AC.currentTime + .003; nz(t, .12, { type: 'bandpass', f: 500, f2: 2400, q: .8, g: .16, a: .02 }); } break;
+      case 'screw': init(); if (!slot(2, .3)) return; { const t = AC.currentTime + .003; tn(t, 300, .22, { type: 'sawtooth', f2: 1500, g: .08 }); nz(t, .2, { type: 'highpass', f: 2500, f2: 6000, g: .12 }); } break;
+      case 'boom': init(); if (!slot(2, .6)) return; { const t = AC.currentTime + .003; tn(t, 110, .4, { type: 'sine', f2: 38, g: .4 }); nz(t, .35, { type: 'lowpass', f: 2400, f2: 150, g: .4, a: .002 }); } break;
+      case 'bossKO': init(); if (!slot(3, 1.4)) return; { const t = AC.currentTime + .005; tn(t, 80, 1, { type: 'sine', f2: 28, g: .45 }); nz(t, .9, { type: 'lowpass', f: 3000, f2: 100, g: .4, a: .002 }); arp(t + .35, [60, 64, 67, 72, 76, 79], .09, { g: .13, ping: 1, pan }); } break;
+      case 'clueBoss': init(); if (!slot(2, .5)) return; { const t = AC.currentTime + .005; tn(t, 130, .5, { type: 'sawtooth', f2: 98, g: .12 }); ping(t + .05, 2600, .3, .06, pan); } break;
+      case 'tenStep': init(); if (!slot(1, .15)) return; { const t = AC.currentTime + .003, n = Math.min(10, e.n | 0); tn(t, 600 + n * 80, .06, { type: 'square', g: .06, a: .001 }); } break;
+      case 'elecGo': init(); if (!slot(2, .4)) return; { const t = AC.currentTime + .003; nz(t, .25, { type: 'highpass', f: 3000, f2: 9000, g: .18, a: .001 }); tn(t, 900, .2, { type: 'sawtooth', f2: 200, g: .08 }); } break;
+      case 'pcrush': init(); if (!slot(2, .4)) return; { const t = AC.currentTime + .003; tn(t, 120, .25, { type: 'sine', f2: 45, g: .3 }); nz(t, .1, { type: 'lowpass', f: 1600, g: .3 }); } break;
+    }
+  }
+  return { init, dg, glass, crack, thud, gun, grab, beat, combo, get voices() { return active.length; } };
 })();

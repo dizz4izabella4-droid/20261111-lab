@@ -35,11 +35,15 @@ DIA.view = (function () {
     for (const [lk, list] of Object.entries(groups(fl))) { const fm = new THREE.InstancedMesh(fg, tex('floor', LOOK[lk].floor, true), list.length); list.forEach(([i, j], n) => { m4.makeTranslation((i + .5) * t, 0, (j + .5) * t); fm.setMatrixAt(n, m4); }); root.add(fm); }
     const wg = new THREE.BoxGeometry(t, hw, t); wallM = []; wallList = [];
     for (const [lk, list] of Object.entries(groups(wl))) { const wm = new THREE.InstancedMesh(wg, tex('plaster', LOOK[lk].wall), list.length); wm.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(wm); wallM.push(wm); wallList.push(list); }
-    cutRow = -1;
+    cutRow = -1; wallCur = wallTgt = null; wallAnim = false; wallHold.length = 0;
     // 階段（ボス部屋）
     if (D.stairs) { stairsM = new THREE.Group(); for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(1.4 - i * .3, .02, 1.4 - i * .3), BSC(i & 1 ? 0x222 : 0x111)); s.position.y = .012 + i * .004; stairsM.add(s); }
       const glow = new THREE.Mesh(new THREE.RingGeometry(.6, .75, 24), BSC(0x5ad8ff, { transparent: true, opacity: .8, side: THREE.DoubleSide })); glow.rotation.x = -Math.PI / 2; glow.position.y = .03; glow.visible = false; stairsM.userData.glow = glow; stairsM.add(glow);
-      stairsM.position.set(D.stairs.px, 0, D.stairs.pz); root.add(stairsM); }
+      stairsM.position.set(D.stairs.px, 0, D.stairs.pz); root.add(stairsM);
+      const flat = stairsM.children.filter(c => c.geometry && c.geometry.type === 'BoxGeometry'), glowM = stairsM.userData.glow, st = stairsM;
+      model('stairs').then(src => { if (!src || stairsM !== st) return; flat.forEach(c => st.remove(c)); st.add(fitModel(src, 1.5)); if (glowM) { glowM.scale.setScalar(1.6); glowM.position.y = .04; } }); // 石の階段（今までの平たい四角と差し替え）
+      model('lantern').then(src => { if (!src || stairsM !== st) return; for (const x of [-1.15, 1.15]) { const l = fitModel(src, .42); l.position.x = x; st.add(l); } }); // 階段の両わきのランタン
+    }
     // ロックの目印（敵の足元の輪）。2人のときは色を分け、自分の足元にも輪を出す（1P 黄・2P 水色）
     const ring = (a, b, col, o) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 20), BSC(col, { transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .02; root.add(m); return m; };
     lockMs = w.pl.map((p, i) => ring(.38 + i * .09, .45 + i * .09, PCOL[i], .7));
@@ -47,16 +51,51 @@ DIA.view = (function () {
     warns = w.en.map(() => ring(.3, .46, 0xff2a2a, .85)); // 攻撃の予告（出だしの間、足元が赤い）
     heats = w.pl.map(() => { const m = ring(.42, .62, 0xff7a20, .7); m.visible = false; return m; }); // ヒート中の足元の炎の輪
   }
+  /* ---------- 3Dモデル（実験室の「オブジェクト生成」で作った GLB）。読めなければ今までの形のまま ---------- */
+  const MODEL_URL = n => 'diablo/assets/models/' + n + '.glb', MODELS = {};
+  // GLB の材質（Standard）は、このゲームの明るい照明だと白飛びするので、箱や壁と同じ Lambert に置き換える（色・絵・頂点色・発光は引き継ぐ。絵のない部分は、このゲームの明るい照明で白飛びしないよう色を1.4割に落とす）
+  function lamb(o) { const cache = new Map(); o.traverse(m => { if (!m.isMesh) return; const f = x => { if (!x.isMeshStandardMaterial) return x; if (!cache.has(x)) { const l = new THREE.MeshLambertMaterial({ color: x.map ? x.color : x.color.clone().multiplyScalar(.14), map: x.map || null, vertexColors: x.vertexColors, emissive: x.emissive, emissiveMap: x.emissiveMap || null, transparent: x.transparent, opacity: x.opacity, side: x.side }); cache.set(x, l); } return cache.get(x); };
+      m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); }); return o; }
+  function model(n) { return MODELS[n] || (MODELS[n] = fetch(MODEL_URL(n)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('no model'))).then(ab => new Promise((ok, ng) => new THREE.GLTFLoader().parse(ab, '', g => ok(lamb(g.scene)), ng))).catch(() => null)); }
+  // 読んだ元を複製し、幅（x・z の大きいほう）が wid になる大きさにして、足もとを y=0・中心を原点にそろえる
+  function fitModel(src, wid, ry) { const o = src.clone(true), b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), k = wid / Math.max(sz.x, sz.z, .001); o.scale.multiplyScalar(k);
+    const b2 = new THREE.Box3().setFromObject(o); o.position.set(-(b2.min.x + b2.max.x) / 2, -b2.min.y, -(b2.min.z + b2.max.z) / 2); const g = new THREE.Group(); g.add(o); g.rotation.y = ry || 0; return g; }
   /* ---------- 拾う物・箱 ---------- */
   function itemMesh(it) {
     if (it.kind === 'clue') { const g = new THREE.Group(), f = new THREE.Mesh(new THREE.BoxGeometry(.34, .04, .44), LMB(0xf2e6c4)); g.add(f); const s = new THREE.Mesh(new THREE.BoxGeometry(.2, .05, .06), LMB(0xc03040)); s.position.set(0, .01, -.12); g.add(s);
       const ring = new THREE.Mesh(new THREE.RingGeometry(.34, .42, 20), BSC(0xff6ad5, { transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = -.2; g.add(ring); return g; }
-    if (it.kind === 'heal') { const H = DIA.HEALS[it.heal]; const o = new THREE.Mesh(it.heal === 'donut' ? new THREE.TorusGeometry(.13, .06, 6, 12) : new THREE.BoxGeometry(.34, .22, .26), LMB(H.color)); if (it.heal === 'donut') o.rotation.x = Math.PI / 2; return o; }
+    // 拾う物の形（どれも小さな部品の組み合わせ。足もとの輪・光の柱は lootDeco）。部品は mk(形, 色, x, y, z, 回転)
+    const mk = (g, geo, col, x, y, z, rx, ry, rz) => { const o = new THREE.Mesh(geo, LMB(col)); o.position.set(x || 0, y || 0, z || 0); o.rotation.set(rx || 0, ry || 0, rz || 0); g.add(o); return o; }, BX = (a, b, c) => new THREE.BoxGeometry(a, b, c), TR = (r, t, s) => new THREE.TorusGeometry(r, t, 8, s || 16);
+    if (it.kind === 'heal') {
+      const g = new THREE.Group();
+      if (it.heal === 'donut') { // ドーナツ：生地の輪＋ピンクのアイシング＋カラースプレー
+        mk(g, TR(.13, .06, 20), 0xb97a3c, 0, 0, 0, Math.PI / 2);
+        const ic = mk(g, TR(.13, .05, 20), 0xe0508c, 0, .028, 0, Math.PI / 2); ic.scale.z = .55;
+        [0xffe050, 0x6ad8ff, 0xffffff, 0x9cff6a, 0xffe050, 0xffffff, 0x6ad8ff].forEach((c, k) => { const a = k / 7 * Math.PI * 2 + .3; mk(g, BX(.035, .012, .012), c, Math.cos(a) * .13, .062, Math.sin(a) * .13, 0, a * 1.7); });
+      } else { // 救急箱：白い箱＋赤い十字＋持ち手＋留め金
+        mk(g, BX(.36, .2, .25), 0xf2f2f2, 0, 0, 0); mk(g, BX(.37, .014, .26), 0xa8a8b0, 0, .028, 0);
+        mk(g, BX(.13, .02, .04), 0xd02828, 0, .102, 0); mk(g, BX(.04, .02, .13), 0xd02828, 0, .102, 0);
+        { const h = mk(g, TR(.06, .012, 12), 0x8a8a92, 0, .1, 0, Math.PI / 2); h.scale.set(1.3, 1, .5); } // 持ち手
+        for (const x of [-.1, .1]) mk(g, BX(.045, .06, .02), 0xb0b0b8, x, .02, .13);
+      }
+      return g;
+    }
     if (it.kind === 'gear' && it.slot !== 'fist') { // 靴・上着・お守り。床の輪とレアの光の柱はレア度の色
       const g = new THREE.Group(), col = DIA.RARITY[it.rar].hex;
-      if (it.slot === 'shoes') for (const x of [-.09, .09]) { const s = new THREE.Mesh(new THREE.BoxGeometry(.12, .1, .26), LMB(0x5a4030)); s.position.x = x; g.add(s); }
-      if (it.slot === 'coat') { const c = new THREE.Mesh(new THREE.BoxGeometry(.4, .06, .34), LMB(0x34404a)); g.add(c); }
-      if (it.slot === 'charm') { const c = new THREE.Mesh(new THREE.BoxGeometry(.12, .18, .03), LMB(0xc03030)); g.add(c); const r = new THREE.Mesh(new THREE.TorusGeometry(.05, .012, 5, 10), LMB(0xd8b040)); r.position.y = .12; g.add(r); }
+      if (it.slot === 'shoes') for (const x of [-.1, .1]) { const bg = new THREE.Group(); bg.position.x = x; bg.rotation.y = x * 1.2; g.add(bg); // ブーツ：底・足の甲・つま先・筒・折り返し（つま先を少し開く）
+        mk(bg, BX(.11, .035, .28), 0x241a12, 0, -.05, 0); mk(bg, BX(.1, .06, .17), 0x6a4a32, 0, -.005, -.04);
+        const t = mk(bg, new THREE.SphereGeometry(.052, 10, 8), 0x6a4a32, 0, -.01, -.12); t.scale.set(1, .85, 1.1);
+        mk(bg, BX(.1, .13, .1), 0x6a4a32, 0, .04, .07); mk(bg, BX(.108, .022, .108), 0xd8d0c0, 0, .105, .07); mk(bg, BX(.05, .012, .1), 0xe8e0d0, 0, .02, -.03);
+      }
+      if (it.slot === 'coat') { // 上着：広げた身ごろ・両そで・えり・ファスナー・ボタン
+        mk(g, BX(.3, .05, .34), 0x34404a, 0, 0, 0); for (const sx of [-1, 1]) mk(g, BX(.2, .045, .1), 0x2c3640, sx * .23, 0, -.07, 0, sx * .45);
+        mk(g, BX(.16, .06, .06), 0x252d34, 0, .005, -.18); mk(g, BX(.016, .056, .32), 0xd8b040, 0, 0, 0);
+        for (const z of [-.08, .02, .12]) mk(g, new THREE.CylinderGeometry(.02, .02, .012, 8), 0xd8b040, .07, .03, z);
+      }
+      if (it.slot === 'charm') { // お守り：赤い袋・口の折り返し・金の帯と札・ひも・房
+        mk(g, BX(.13, .19, .035), 0xb82828, 0, 0, 0); mk(g, BX(.13, .035, .044), 0x8a1c1c, 0, .085, 0); mk(g, BX(.136, .014, .042), 0xd8b040, 0, .06, 0);
+        mk(g, BX(.05, .07, .04), 0xd8b040, 0, -.02, .003); mk(g, TR(.045, .01, 14), 0xd8b040, 0, .15, 0); mk(g, new THREE.CylinderGeometry(.012, .012, .06, 6), 0xd8b040, 0, -.13, 0); mk(g, new THREE.SphereGeometry(.018, 8, 6), 0xd8b040, 0, -.17, 0);
+      }
       return lootDeco(g, it, col); }
     const K = DIA.KNUCKLES[it.tier], g = new THREE.Group();
     for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(.05, .022, 5, 10), LMB(K.color)); r.position.x = (i - 1.5) * .1; g.add(r); }
@@ -77,7 +116,20 @@ DIA.view = (function () {
       const in1 = new THREE.Mesh(new THREE.BoxGeometry(.22, .04, .28), LMB(p.clue ? 0xc03040 : 0xd8b040)); in1.position.y = .33; g.add(in1);
       if (p.clue) { const r = new THREE.Mesh(new THREE.RingGeometry(.5, .58, 20), BSC(0xff6ad5, { transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.position.y = .02; g.add(r); }
       return g; }
-    const b = new THREE.Mesh(new THREE.BoxGeometry(.7, .7, .7), tex('wood', 0xa07848)); b.position.y = .35; g.add(b); return g; }
+    // 宝箱：木の胴＋かまぼこ型のふた＋鉄の帯＋金の錠前（正面が +z＝見下ろしのカメラ側）。大きさは今までの箱と同じくらい（幅.7・高さ約.57）
+    const wood = tex('wood', 0x6a3c1c), woodLid = tex('wood', 0x93602f), iron = LMB(0x2c2c34), gold = LMB(0xe0b030), add = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); g.add(o); return o; };
+    add(new THREE.BoxGeometry(.7, .34, .46), wood, 0, .17, 0); // 胴
+    add(new THREE.BoxGeometry(.74, .05, .5), iron, 0, .025, 0); // 足もとの鉄の枠
+    const lid = (r, len, mat, x) => { const o = add(new THREE.CylinderGeometry(r, r, len, 18, 1, false, 0, Math.PI), mat, x, .34, 0); o.rotation.z = Math.PI / 2; return o; }; // 半円柱のふた（軸は横向き）
+    lid(.23, .7, woodLid, 0);
+    add(new THREE.BoxGeometry(.72, .03, .475), iron, 0, .34, 0); // 胴とふたの継ぎ目
+    for (const x of [-.22, .22]) { lid(.238, .07, iron, x); add(new THREE.BoxGeometry(.07, .35, .475), iron, x, .175, 0); } // 鉄の帯（ふたと胴）
+    for (const x of [-.35, .35]) for (const z of [-.23, .23]) add(new THREE.BoxGeometry(.05, .05, .05), gold, x, .06, z); // 金の鋲
+    add(new THREE.BoxGeometry(.12, .15, .04), gold, 0, .31, .235); // 錠前の板
+    add(new THREE.BoxGeometry(.03, .06, .045), LMB(0x2a1a08), 0, .3, .237); // 鍵穴
+    g.rotation.y = (((p.id | 0) * 37) % 7 - 3) * .05; // 少しずつ向きをずらす
+    if ((p.id | 0) % 3 === 1) { const chest = g.children.slice(); model('barrel').then(src => { if (!src) return; chest.forEach(c => g.remove(c)); g.add(fitModel(src, .62)); }); } // 3つに1つは樽（同じ「壊せる箱」。見た目だけ）
+    return g; }
   // 両手のメリケンサック（手首の子）
   function fists(e) {
     const eq = e.equip, have = fistM.get(e.id);
@@ -162,7 +214,7 @@ DIA.view = (function () {
       o.position.set(it.px, .22 + Math.abs(Math.sin(now * 2 + it.id)) * .06, it.pz); if (it.kind === 'knuckles' || it.kind === 'gear') o.rotation.y = now * 1.5; }
     for (const [id, o] of itemM) if (!seen.has(id)) { root.remove(o); itemM.delete(id); }
     for (const p of w.props) { let o = propM.get(p.id); if (!o && !p.broken) { o = propMesh(p); o.position.set(p.px, 0, p.pz); root.add(o); propM.set(p.id, o); } if (o && p.broken) { root.remove(o); propM.delete(p.id); } }
-    cutaway();
+    cutaway(dt);
     if (stairsM) stairsM.userData.glow.visible = !!(w.dg.stairs && w.dg.stairs.open);
     for (const e of w.ev) onEvent(e); w.ev.length = 0;
     BELT.shards.update(dt);
@@ -193,12 +245,47 @@ DIA.view = (function () {
   }
   // 手前の壁を低くする（見下ろしでキャラが隠れないように。ディアブロ風の切り抜き）。プレイヤーの行が変わったときだけ並べ直す
   const m4c = { m: null };
-  function cutaway() {
-    if (!wallM) return; const t = T().tile, at = w.pl.map(p => [Math.floor(p.px / t), Math.floor(p.pz / t)]), key = at.join(); if (key === cutRow) return; cutRow = key;
-    const m = m4c.m || (m4c.m = new THREE.Matrix4()), hw = T().wallH;
-    wallM.forEach((wm, g) => { wallList[g].forEach(([i, j], n) => { const low = at.some(([col, row]) => j > row && Math.abs(i - col) <= 7 && j - row <= 6), h = low ? .12 : 1; m.makeScale(1, h, 1); m.setPosition((i + .5) * t, hw * h / 2, (j + .5) * t); wm.setMatrixAt(n, m); }); wm.instanceMatrix.needsUpdate = true; });
+  // 手前の壁を低くする。切り替わりのとき壁が一瞬で上下して「動く」ように見えたので、
+  // ①プレイヤーのいるマスは境目を少し越えるまで変えない（境目をうろうろしても切り替わらない）
+  // ②高さはなめらかに近づける（約0.15秒）。階を作り直した直後だけは一瞬で合わせる
+  let wallCur = null, wallTgt = null, wallAnim = false; const wallHold = [];
+  function cutaway(dt) {
+    if (!wallM) return; const t = T().tile, hw = T().wallH;
+    const at = w.pl.map((p, i) => { const h = wallHold[i], fx = p.px / t, fz = p.pz / t;
+      const c = h && Math.abs(fx - (h[0] + .5)) < .5 + .3 ? h[0] : Math.floor(fx), r = h && Math.abs(fz - (h[1] + .5)) < .5 + .3 ? h[1] : Math.floor(fz); return wallHold[i] = [c, r]; }), key = at.join();
+    const m = m4c.m || (m4c.m = new THREE.Matrix4()), set = (wm, n, i, j, h) => { m.makeScale(1, h, 1); m.setPosition((i + .5) * t, hw * h / 2, (j + .5) * t); wm.setMatrixAt(n, m); };
+    if (key !== cutRow) {
+      const fresh = cutRow === -1; cutRow = key;
+      if (!wallCur || fresh) { wallCur = wallM.map((wm, g) => new Float32Array(wallList[g].length).fill(1)); wallTgt = wallM.map((wm, g) => new Float32Array(wallList[g].length).fill(1)); }
+      wallM.forEach((wm, g) => wallList[g].forEach(([i, j], n) => { wallTgt[g][n] = at.some(([col, row]) => j > row && Math.abs(i - col) <= 7 && j - row <= 6) ? .12 : 1; }));
+      if (fresh) { wallM.forEach((wm, g) => { wallList[g].forEach(([i, j], n) => { wallCur[g][n] = wallTgt[g][n]; set(wm, n, i, j, wallCur[g][n]); }); wm.instanceMatrix.needsUpdate = true; }); wallAnim = false; return; }
+      wallAnim = true;
+    }
+    if (!wallAnim) return; const step = Math.min(dt || .016, .05) * 6; let moving = false;
+    wallM.forEach((wm, g) => { let ch = false; const cur = wallCur[g], tg = wallTgt[g];
+      for (let n = 0; n < cur.length; n++) { const d = tg[n] - cur[n]; if (d === 0) continue; cur[n] = Math.abs(d) <= step ? tg[n] : cur[n] + Math.sign(d) * step; if (cur[n] !== tg[n]) moving = true; const [i, j] = wallList[g][n]; set(wm, n, i, j, cur[n]); ch = true; }
+      if (ch) wm.instanceMatrix.needsUpdate = true; });
+    if (!moving) wallAnim = false;
   }
   const pan = x => Math.max(-1, Math.min(1, (x - (view.cx || x)) / 5)) * .7;
+  // 簡単なエフェクト（絵・破片の既存の部品だけ。進行には関係しない）。位置は出来事のプレイヤー／階段／生きているプレイヤーの中心
+  function dgFx(e) {
+    const p = e.pi != null ? w.pl[e.pi] : null, at = p ? [p.px, p.pz] : null;
+    const mid = () => { const a = w.pl.filter(q => q.alive && !q.down); if (!a.length) return null; return [a.reduce((m, q) => m + q.px, 0) / a.length, a.reduce((m, q) => m + q.pz, 0) / a.length]; };
+    const ring = (x, z, col, s) => C.fx('shock_ring', x, .03, z, { floor: 1, s: s || 2, col });
+    switch (e.t) {
+      case 'level': if (at) { ring(at[0], at[1], 0xffd400, 3); C.fx('ko_star', at[0], 1.4, at[1], { s: 2, col: 0xffe08a }); BELT.shards.spark(at[0], 1.2, at[1], true, 0xffe08a); } break;
+      case 'pick': case 'share': if (at) { C.fx('ink_green', at[0], 1, at[1], { s: 1.3 }); BELT.shards.spark(at[0], 1, at[1], false, 0x8cff9c); } break;
+      case 'equip': if (at) { ring(at[0], at[1], 0x9cd8ff, 1.6); BELT.shards.spark(at[0], 1, at[1], false, 0x9cd8ff); } break;
+      case 'bag': case 'spare': { const r = (e.it && e.it.rar) | 0; if (at) { const col = [0xffffff, 0x6aa8ff, 0xffd84a, 0xff9a3a][r]; BELT.shards.spark(at[0], 1, at[1], r >= 2, col); if (r >= 2) ring(at[0], at[1], col, 1.4 + r * .4); } break; }
+      case 'stairs': { const st = w.dg && w.dg.stairs; if (st) { ring(st.px, st.pz, 0x5ad8ff, 3); C.fx('ink_cyan', st.px, 1, st.pz, { s: 2 }); } break; }
+      case 'wave': case 'cleared': case 'arenaOK': { const m = mid(); if (m) ring(m[0], m[1], e.t === 'wave' ? 0xff6a4a : 0x9cff9c, e.t === 'wave' ? 3.2 : 2.6); break; }
+      case 'heatReady': if (at) { C.fx(C.fxPick('heat_flame_1', 'heat_flame_2'), at[0], .8, at[1], { s: 1.4, life: .6 }); ring(at[0], at[1], 0xffb060, 1.8); } break;
+      case 'revive': if (at) { ring(at[0], at[1], 0x9cff9c, 2.4); C.fx('ink_green', at[0], 1, at[1], { s: 1.6 }); } break;
+      case 'down': if (at) { C.fx(C.fxPick('dust_1', 'dust_2'), at[0], .35, at[1], { s: 1.4 }); } break;
+      case 'second': if (at) { C.fx('ko_star', at[0], 1.3, at[1], { s: 1.6, col: 0xffe08a }); ring(at[0], at[1], 0xffffff, 2); } break;
+    }
+  }
   function onEvent(e) {
     switch (e.t) {
       case 'sfx': C.sfx(e.k); break;
@@ -227,6 +314,8 @@ DIA.view = (function () {
       case 'pick': case 'equip': C.sfx('land'); break;
       case 'spawn': { const en = w.en.find(x => x.id === e.id); if (en) recolor(en.f, e.elite ? 0xe0b030 : DIA.ENEMIES[e.kind].color); break; }
     }
+    dgFx(e); // 絵のなかった出来事に簡単なエフェクトを付ける
+    if (BELT.sound.dg) BELT.sound.dg(e, pan(e.x != null ? e.x : (view.cx || 0))); // 音のなかった出来事に効果音を付ける（合成）
     DIA.hud.onEvent(e);
   }
   // 敵の色（入れ物を使い回すので、出てくるたびに塗り直す。tint と同じ 0.6 倍）
