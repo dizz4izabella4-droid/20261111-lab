@@ -32,6 +32,8 @@ export class StructureCourse {
       solar:   { 0xd1d5db: 'solar',      0x6b7280: 'metal_dark' },
       rings:   { 0x9ca3af: 'armor' },
     }[name] || {};
+    // 白っぽく飛びやすい組み合わせだけ少し暗くする
+    const DIM = { ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0 };
     const loader = new THREE.TextureLoader();
     const cache = {};
     const tex = (n) => cache[n] || (cache[n] = (() => {
@@ -40,7 +42,7 @@ export class StructureCourse {
     const seen = new Set(); let panelInst = null;
     this.group.traverse(o => { const m = o.material; if (!m || seen.has(m)) return; seen.add(m);
       const key = MAP[m.color.getHex()];
-      if (key) { m.map = tex(key); m.color.set(0xffffff); if (key === 'solar') panelInst = o; }
+      if (key) { m.map = tex(key); m.color.set(DIM[name + key] || 0xffffff); if (key === 'solar') panelInst = o; }
       // 内部は太陽光が届かないので、画像そのものを弱く自己発光させて見えるようにする
       m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.35;
       if (key === 'pipes') { m.emissiveMap = tex('pipes_emissive'); m.emissiveIntensity = 1.0; }
