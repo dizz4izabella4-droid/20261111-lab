@@ -1,0 +1,77 @@
+import * as THREE from 'three';
+
+const _v = new THREE.Vector3();
+const $ = (id) => document.getElementById(id);
+
+export class HUD {
+  constructor() {
+    this.root = $('hud');
+    this.el = {
+      fpm: $('fpm'), stick: $('stick'), spd: $('spd'), gval: $('gval'), gbar: $('gbar').firstElementChild,
+      thr: $('thr').firstElementChild, boost: $('boost'), boostI: $('boost').firstElementChild,
+      fa: $('mFA'), form: $('mFORM'), xform: $('xform'), bst: $('mBST'), brk: $('mBRK'), shield: $('shield'), hull: $('hull'),
+      cc: $('ccCount'), chain: $('ccChain'), pts: $('acePts'), nm: $('nearmiss'), home: $('home'), w2: $('w2'), w3: $('w3'),
+      warn: $('warn'), prompt: $('prompt'),
+    };
+    this.warnText = ''; this.promptText = '';
+  }
+  show(on) { this.root.classList.toggle('hidden', !on); }
+
+  marker(el, worldPos, cam, label, edge = true) {
+    _v.copy(worldPos).project(cam);
+    const behind = _v.z > 1;
+    let x = _v.x, y = _v.y;
+    if (behind) { x = -x; y = -y; }
+    const m = 0.92;
+    const off = behind || Math.abs(x) > m || Math.abs(y) > m;
+    if (off && !edge) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    if (off) {
+      const k = m / Math.max(Math.abs(x), Math.abs(y), 1e-6); x *= k; y *= k;
+      el.classList.add('edge'); el.style.setProperty('--a', `${Math.atan2(x, y)}rad`);
+    } else el.classList.remove('edge');
+    el.style.transform = `translate(${(x * 0.5 + 0.5) * innerWidth}px, ${(-y * 0.5 + 0.5) * innerHeight}px)`;
+    if (label !== undefined) { const em = el.querySelector('em'); if (em) em.textContent = label; }
+  }
+
+  update(d, cam) {
+    const e = this.el;
+    // flight path marker
+    _v.copy(d.pos).addScaledVector(d.vel, 2).project(cam);
+    if (d.speed > 15 && _v.z < 1) { e.fpm.style.display = ''; e.fpm.style.transform = `translate(${(_v.x * 0.5 + 0.5) * innerWidth}px, ${(-_v.y * 0.5 + 0.5) * innerHeight}px)`; }
+    else e.fpm.style.display = 'none';
+    e.stick.style.transform = `translate(${d.stick.x * 110}px, ${d.stick.y * 110}px)`;
+    e.spd.textContent = String(Math.round(d.speed)).padStart(3, '0');
+    e.gval.textContent = d.g.toFixed(1);
+    e.gbar.style.width = `${Math.min(100, d.g / 12 * 100)}%`;
+    e.thr.style.height = `${d.throttle * 100}%`;
+    e.boostI.style.width = `${d.boost * 100}%`;
+    e.boost.classList.toggle('lock', d.boostLock);
+    const fl = d.xf ? 'TRANSFORM' : d.form === 'ms' ? 'MS' : 'CRUISE';
+    if (e.form.textContent !== fl) e.form.textContent = fl;
+    e.form.className = d.xf ? 'xf' : d.form === 'ms' ? 'ms' : 'cr';
+    if (d.xf) { e.xform.style.display = ''; e.xform.textContent = d.xf.to === 'ms' ? 'CRUISE ▶ MS' : 'MS ▶ CRUISE'; e.xform.style.setProperty('--k', d.xf.k); }
+    else e.xform.style.display = 'none';
+    e.fa.textContent = d.drift ? 'FA OFF' : 'FA ON'; e.fa.classList.toggle('drift', d.drift); e.fa.classList.toggle('on', !d.drift);
+    e.bst.classList.toggle('on', d.boosting); e.brk.classList.toggle('on', d.brake);
+    e.shield.firstElementChild.style.width = `${d.shield}%`; e.shield.classList.toggle('low', d.shield < 30);
+    e.hull.firstElementChild.style.width = `${d.hull}%`; e.hull.classList.toggle('low', d.hull < 40);
+    e.cc.textContent = d.closeCalls; e.chain.textContent = `×${d.chain}`; e.pts.textContent = d.pts;
+    if (d.homePos) this.marker(e.home, d.homePos, cam, d.homeDist < 1000 ? `${Math.round(d.homeDist)}m` : `${(d.homeDist / 1000).toFixed(1)}km`);
+    e.home.style.display = d.homePos ? e.home.style.display : 'none';
+    for (const [el, w] of [[e.w2, d.wing[0]], [e.w3, d.wing[1]]]) {
+      if (w && w.state !== 'docked') this.marker(el, w.pos, cam, undefined, false); else el.style.display = 'none';
+    }
+    if (d.warn !== this.warnText) { this.warnText = d.warn; e.warn.textContent = d.warn; e.warn.classList.toggle('blink', !!d.warn); }
+    if (d.prompt !== this.promptText) { this.promptText = d.prompt; e.prompt.textContent = d.prompt; }
+  }
+
+  nearMiss(gap, chain, razor) {
+    const div = document.createElement('div');
+    div.className = 'nm' + (razor ? ' razor' : '');
+    div.innerHTML = `${razor ? 'RAZOR PASS' : 'CLOSE CALL'}<small>${gap.toFixed(1)}m${chain > 1 ? `  ×${chain}` : ''}</small>`;
+    this.el.nm.prepend(div);
+    while (this.el.nm.children.length > 4) this.el.nm.lastChild.remove();
+    setTimeout(() => div.remove(), 1500);
+  }
+}

@@ -1,0 +1,883 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+import { clamp, damp, smoothstep } from './util.js';
+import { panelTextures, rockTexture, solarTexture, containerTexture, setAniso } from './textures.js';
+import { createSpace, SUN_DIR } from './space.js';
+import { buildCarrier, CARRIER } from './models.js';
+import { buildMobileSuit, poseMS, MS_CROUCH_H, MS_STAND_H } from './ms.js';
+import { DebrisField } from './debris.js';
+import { Cockpit } from './cockpit.js';
+import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
+import { AudioSys } from './audio.js';
+import { Radio } from './radio.js';
+import { Bgm } from './bgm.js';
+import { TouchControls } from './touch.js';
+import { Input } from './input.js';
+import { Player, FLIGHT, FLIGHT_DEFAULT } from './player.js';
+import { Range, RANGE_Z0 } from './range.js';
+import { StructureCourse, COURSES } from './course.js';
+import { TunePanel } from './tune.js';
+import { Wingman } from './wingmen.js';
+import { HUD } from './hud.js';
+import { PadMap } from './padmap.js';
+
+const $ = (id) => document.getElementById(id);
+const loadMsg = $('loadmsg'), startBtn = $('start'), rangeBtn = $('startRange');
+const tick = (msg) => { loadMsg.textContent = msg; return new Promise(r => setTimeout(r, 16)); };
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const _m3 = V(0, 0, 0), _m4 = V(0, 0, 0), _v = V(0, 0, 0), _v2 = V(0, 0, 0), _cp = V(0, 0, 0), _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
+const EYE = V(0, 3.2, -0.7);
+const PLAYER_R = 6.5;
+const DECK_POS_Y = 40 + 1.4 + 8.1;
+const FIELD_R = 9000;
+
+// ---------------------------------------------------------------- final screen shader
+const FinalShader = {
+  uniforms: {
+    tDiffuse: { value: null }, time: { value: 0 }, ca: { value: 0.004 }, gBlack: { value: 0 }, dmg: { value: 0 },
+    sunPos: { value: new THREE.Vector2(0.5, 0.5) }, sunVis: { value: 0 }, blur: { value: 0 }, aspect: { value: 1.7 }, glitch: { value: 0 },
+  },
+  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse; uniform float time, ca, gBlack, dmg, sunVis, blur, aspect, glitch; uniform vec2 sunPos; varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+    vec3 sampleCA(vec2 uv){ vec2 c=uv-0.5; vec2 o=c*ca*(0.3+dot(c,c)*2.0);
+      return vec3(texture2D(tDiffuse, uv+o).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv-o).b); }
+    void main(){
+      vec2 uv=vUv;
+      if(glitch>0.01){ float row=floor(uv.y*46.0), fr=floor(time*24.0);
+        float gb=step(0.78, hash(vec2(row, fr))); uv.x+=(hash(vec2(row+3.0, fr))-0.5)*0.05*glitch*gb; }
+      vec2 c=uv-0.5;
+      vec3 col=sampleCA(uv);
+      if(glitch>0.01) col+=(hash(uv*vec2(731.0,377.0)+time)-0.5)*0.12*glitch;
+      if(blur>0.01){ vec3 acc=col; float r2=dot(c,c);
+        for(int i=1;i<6;i++){ float k=float(i)/5.0*blur*0.05*r2*3.0; acc+=sampleCA(uv-c*k); }
+        col=acc/6.0; }
+      // lens flare from the sun
+      if(sunVis>0.001){
+        vec2 d=vec2((uv.x-sunPos.x)*aspect, uv.y-sunPos.y);
+        float streak=exp(-abs(d.y)*110.0)*exp(-abs(d.x)*1.6);
+        col+=vec3(0.55,0.75,1.0)*streak*0.45*sunVis;
+        float halo=smoothstep(0.32,0.30,length(d))*smoothstep(0.26,0.31,length(d));
+        col+=vec3(0.5,0.6,1.0)*halo*0.05*sunVis;
+        vec2 axis=vec2(0.5)-sunPos;
+        float ts[5]; ts[0]=0.55; ts[1]=0.95; ts[2]=1.35; ts[3]=1.65; ts[4]=2.15;
+        float rs[5]; rs[0]=0.025; rs[1]=0.06; rs[2]=0.018; rs[3]=0.09; rs[4]=0.04;
+        vec3 cs[5]; cs[0]=vec3(1.0,0.7,0.3); cs[1]=vec3(0.3,0.6,1.0); cs[2]=vec3(0.6,1.0,0.6); cs[3]=vec3(0.5,0.4,1.0); cs[4]=vec3(1.0,0.5,0.4);
+        for(int i=0;i<5;i++){ vec2 gp=sunPos+axis*ts[i]; float l=length(vec2((uv.x-gp.x)*aspect, uv.y-gp.y));
+          col+=cs[i]*smoothstep(rs[i], rs[i]*0.55, l)*0.05*sunVis; }
+      }
+      // vignette
+      float v=length(c*vec2(aspect*0.75,1.0));
+      col*=mix(1.0, smoothstep(1.05,0.25,v), 0.5);
+      // G blackout tunnel
+      float gl=dot(col,vec3(0.299,0.587,0.114));
+      col=mix(col, vec3(gl)*0.6, gBlack*0.7);
+      col*=1.0-gBlack*smoothstep(0.1,0.65,v*(0.7+gBlack*0.6));
+      // damage
+      col=mix(col, col*vec3(1.4,0.35,0.3)+vec3(0.15,0.0,0.0), dmg*0.55);
+      col+=vec3(0.5,0.02,0.0)*dmg*smoothstep(0.3,0.9,v);
+      // grain
+      col+=(hash(uv*vec2(1733.0,977.0)+fract(time)*31.0)-0.5)*0.014;
+      gl_FragColor=vec4(col,1.0);
+    }`,
+};
+
+// ---------------------------------------------------------------- boot
+async function boot() {
+  await tick('レンダラ初期化…');
+  const canvas = $('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const PRS = [1, 1.25, 1.5, 2];
+  let prIdx = devicePixelRatio > 1.4 ? 2 : 0;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, PRS[prIdx]));
+  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+
+  await tick('地球を生成中…');
+  const space = createSpace(renderer);
+
+  await tick('テクスチャ生成中…');
+  const T = {
+    fighter: panelTextures({ size: 1024, seed: 3, base: [232, 234, 238], minPanel: 36, grime: 0.16 }),
+    hull: panelTextures({ size: 1024, seed: 7, base: [196, 200, 206], minPanel: 28, grime: 0.42 }),
+  };
+  await tick('テクスチャ生成中…（2）');
+  T.deck = panelTextures({ size: 1024, seed: 11, base: [140, 145, 152], minPanel: 48, grime: 0.5 });
+  T.hulk = panelTextures({ size: 1024, seed: 23, base: [170, 174, 180], minPanel: 24, grime: 0.55, burn: 0.5 });
+  await tick('テクスチャ生成中…（3）');
+  T.wreck = panelTextures({ size: 512, seed: 19, base: [208, 208, 204], minPanel: 20, grime: 0.5, burn: 0.55, decals: false });
+  T.cockpit = panelTextures({ size: 512, seed: 31, base: [128, 132, 138], minPanel: 22, grime: 0.22 });
+  T.rock = rockTexture(5); T.solar = solarTexture(); T.container = containerTexture();
+
+  await tick('母艦とデブリ帯を配置中…');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.5, 40000);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envRT = pmrem.fromScene(space.scene, 0, 1, 400000);
+  scene.environment = envRT.texture;
+
+  const sun = new THREE.DirectionalLight(0xfff3e4, 4.2);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 1, far: 3000 });
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.8;
+  scene.add(sun, sun.target);
+  scene.add(new THREE.HemisphereLight(0x060912, 0x1b3254, 0.4));
+
+  const carrier = buildCarrier(T); scene.add(carrier.group);
+  const field = new DebrisField(scene, T, { seed: 42, radius: 8500, clear: 1300 });
+
+  const player = new Player();
+  const playerModel = buildMobileSuit(T, 'lead'); scene.add(playerModel);
+  const pTrails = playerModel.userData.nozzles.main.map(() => new Trail(scene, 26, 0.35));
+  const wing = [
+    new Wingman(scene, buildMobileSuit(T, 'two'), V(-42, -6, 34), 'L2', new THREE.Color(1.4, 0.9, 0.4)),
+    new Wingman(scene, buildMobileSuit(T, 'three'), V(42, -6, 34), 'L3', new THREE.Color(1.4, 0.6, 1.5)),
+  ];
+
+  let range = new Range(scene); range.group.visible = false; const baseRange = range; let courseName = null;
+  let tune = null;
+
+  await tick('コックピット組み立て中…');
+  const cockpit = new Cockpit(T); cockpit.setEnvironment(envRT.texture);
+  const streaks = new SpeedStreaks(scene);
+  const particles = new Particles(scene);
+  const explosions = new Explosions(scene, particles);
+  const shake = new Shake();
+  const audio = new AudioSys();
+  const radio = new Radio(audio);
+  const bgm = new Bgm(audio);
+  const input = new Input(canvas);
+  const lastInp = input.out;
+  const hud = new HUD();
+  const padmap = new PadMap($('hud'));
+  // スマホ（タッチ端末、または ?touch）: 画面タッチ操作を有効にする
+  const isTouch = matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(location.search);
+  const doPause = () => { if (S.title) return; S.paused = !S.paused; $('pause').classList.toggle('hidden', !S.paused); if (S.range && tune) tune.show(S.paused); };
+  const touch = isTouch ? new TouchControls({ onPause: doPause }) : null;
+  if (touch) { input.touch = touch; prIdx = 0; renderer.setPixelRatio(1); }
+  renderer.info.autoReset = false;
+
+  // ---------------------------------------------------------------- post
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(innerWidth, innerHeight);
+  const bgPass = new RenderPass(space.scene, space.camera);
+  const mainPass = new RenderPass(scene, camera); mainPass.clear = false; mainPass.clearDepth = true;
+  const cockPass = new RenderPass(cockpit.scene, cockpit.camera); cockPass.clear = false; cockPass.clearDepth = true;
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.42, 0.4, 1.3);
+  const finalPass = new ShaderPass(FinalShader);
+  // guard: a single NaN/Inf pixel would black out the whole frame through the bloom chain
+  const scrubPass = new ShaderPass({ uniforms: { tDiffuse: { value: null } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv);
+      if(any(isnan(c))||any(isinf(c))) c=vec4(0.0,0.0,0.0,1.0); gl_FragColor=vec4(min(c.rgb,vec3(80.0)),1.0); }` });
+  composer.addPass(bgPass); composer.addPass(mainPass); composer.addPass(cockPass); composer.addPass(scrubPass);
+  composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(finalPass);
+
+  function resize() {
+    renderer.setSize(innerWidth, innerHeight, false);
+    composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    cockpit.camera.aspect = camera.aspect; cockpit.camera.updateProjectionMatrix();
+    finalPass.uniforms.aspect.value = camera.aspect;
+    space.setPixelRatio(renderer.getPixelRatio());
+    particles.mat.uniforms.scale.value = innerHeight * renderer.getPixelRatio() * 0.9;
+  }
+  addEventListener('resize', resize); resize();
+
+  // ---------------------------------------------------------------- game state
+  const S = {
+    mode: 'title', t: 0, view: 'cockpit', paused: false, hadLock: false,
+    score: { cc: 0, chain: 0, lastT: -99, pts: 0 }, near: new Map(), land: null, impactT: 0, dmg: 0,
+    flightT: 0, kickAvail: false, prox: 9999, perf: { fps: 60, ms: 16, calls: 0, tris: 0 }, thr: [0, 0, 0, 0, 0, 0, 0, 0], chatT: 40, offerT: 0, hulkSaid: new Set(), wingSched: [], launchDist: 0, fov: 72, time: 0,
+    title: true, prevInp: { p: 0, y: 0, r: 0 }, glitch: 0, range: false, rangeLast: new THREE.Vector3(), pPrev: new THREE.Vector3(),
+  };
+  const chase = { q: new THREE.Quaternion(), pos: V(0, 0, 0) };
+  const fadeEl = $('fade');
+  const fade = (on) => { fadeEl.style.opacity = on ? 1 : 0; };
+
+  function setupLaunch() {
+    player.reset();
+    player.pos.set(CARRIER.catX[0], DECK_POS_Y, CARRIER.catStartZ); player.quat.identity();
+    wing[0].dock(CARRIER.catX[1], CARRIER.catStartZ, DECK_POS_Y);
+    wing[1].dock(CARRIER.catX[1], CARRIER.catStartZ + 55, DECK_POS_Y);
+    cockpit.setBoot(0); S.glitch = 0;
+    carrier.shuttle.position.z = CARRIER.catStartZ;
+    S.mode = 'prep'; S.t = 0; S.land = null; S.near.clear(); S.wingSched = []; S.flightT = 0;
+    pTrails.forEach(t => t.reset());
+    radio.clear();
+    cockpit.headPos.set(0, 0, 0); cockpit.headVel.set(0, 0, 0);
+  }
+
+  function nearMiss(minGap, pan, thresh) {
+    const now = S.time;
+    S.score.cc++;
+    S.score.chain = now - S.score.lastT < 4 ? S.score.chain + 1 : 1;
+    S.score.lastT = now;
+    const razor = minGap < 2.5;
+    S.score.pts += Math.round((thresh - minGap) * 12 * S.score.chain * (player.speed / 200)) + (razor ? 200 : 0);
+    hud.nearMiss(minGap, S.score.chain, razor); mlog(`${razor ? 'RAZOR' : 'GRAZE'} ${minGap.toFixed(1)}m`, 'g');
+    audio.whoosh(pan, razor ? 1.2 : 0.8);
+    shake.add(razor ? 0.3 : 0.16);
+    if (razor) radio.say('razor', 2);
+    else if (S.score.chain >= 3 && S.score.chain % 3 === 0) radio.say('chain', 2);
+    else if (Math.random() < 0.4) radio.say('near', 1);
+  }
+
+  function hitPlayer(dmg, point) {
+    player.damage(dmg); mlog(`IMPACT ${dmg.toFixed(0)}`, 'w');
+    S.dmg = Math.min(1, S.dmg + dmg / 40); S.impactT = 0.7; S.glitch = Math.min(1, (S.glitch || 0) + dmg / 25);
+    audio.impact(clamp(dmg / 25, 0.3, 1.2)); shake.add(clamp(dmg / 35, 0.25, 0.9)); input.rumble(clamp(dmg / 30, 0.3, 1), 0.5, 220);
+    particles.emit(point, _v2.copy(player.vel).multiplyScalar(0.3), 60, 40, new THREE.Color(4, 2.2, 0.8), 0.35, 0.7);
+    if (player.hull < 35) radio.say('hull_low', 3); else if (player.shield < 25) radio.say('shield_low', 3); else if (dmg > 6) radio.say('hit', 2);
+  }
+
+  function respawnItem(it) {
+    const cl = field.clusters[Math.random() * field.clusters.length | 0];
+    it.pos.set(Math.random() - 0.5, (Math.random() - 0.5) * 0.6, Math.random() - 0.5).multiplyScalar(cl.sigma * 2).add(cl.c);
+    if (it.pos.distanceTo(player.pos) < 1500) it.pos.add(_v.set(0, 2000, 0));
+    it.scale = it.baseScale; it.r = it.baseR; it.dead = false; it.vel.set(0, 0, 0);
+  }
+
+  // ---------------------------------------------------------------- collisions & near misses
+  function physicsWorld(dt) {
+    const sp = player.speed;
+    const thresh = 7 + sp * 0.035;
+    for (const tr of S.near.values()) tr.seen = false;
+    field.query(player.pos, 40 + sp * 0.1, (it) => {
+      if (it.dead) return;
+      const gap = field.dist(it, player.pos, _cp) - PLAYER_R;
+      if (gap < 0) {
+        const n = _v.copy(player.pos).sub(_cp); const l = n.length() || 1; n.divideScalar(l);
+        player.pos.addScaledVector(n, -gap + 0.05);
+        const relV = _v2.copy(player.vel).sub(it.vel); const vn = relV.dot(n);
+        let tr = S.near.get(it); if (!tr) S.near.set(it, tr = { min: 0, seen: true, hit: true, pan: 0 }); tr.hit = true; tr.seen = true;
+        if (vn < 0) {
+          const mp = 300, mi = it.static ? Infinity : it.mass;
+          const j = -(1.35) * vn / (1 / mp + 1 / mi);
+          player.vel.addScaledVector(n, j / mp);
+          if (!it.static) it.vel.addScaledVector(n, -j / mi);
+          const share = it.static ? 1 : mi / (mi + mp);
+          const dmg = clamp(-vn * 0.15 * share + 2, 2, 70);
+          const point = _v.copy(_cp).addScaledVector(n, it.r);
+          if (!it.static && it.mass < 40 && -vn > 140) { // smash small debris
+            it.dead = true; it.baseScale = it.baseScale || it.scale; it.baseR = it.baseR || it.r; it.scale = 0.0001; it.r = 0;
+            explosions.spawn(point, 3); audio.explosion(0.35);
+            setTimeout(() => respawnItem(it), 25000);
+            hitPlayer(dmg * 0.4, point);
+          } else if (S.time - (it.hitT || -9) > 0.25) { it.hitT = S.time; hitPlayer(dmg, point); }
+        }
+        return;
+      }
+      const relSp = _v2.copy(player.vel).sub(it.vel).length();
+      if (gap < thresh && relSp > 70) {
+        let tr = S.near.get(it);
+        if (!tr) { tr = { min: gap, seen: true, hit: false, pan: 0 }; S.near.set(it, tr); }
+        tr.min = Math.min(tr.min, gap); tr.seen = true;
+        _v.copy(it.pos).sub(player.pos).applyQuaternion(_q.copy(player.quat).invert());
+        tr.pan = clamp(_v.x / (Math.abs(_v.z) + Math.abs(_v.x) + 1), -1, 1);
+      }
+    });
+    for (const [it, tr] of S.near) {
+      if (tr.seen) continue;
+      if (!tr.hit) nearMiss(tr.min, tr.pan, thresh);
+      S.near.delete(it);
+    }
+    // carrier
+    if (S.mode === 'flight') {
+      const p = player.pos;
+      for (const b of CARRIER.boxes) {
+        _cp.set(clamp(p.x, b[0], b[3]), clamp(p.y, b[1], b[4]), clamp(p.z, b[2], b[5]));
+        let d = p.distanceTo(_cp);
+        if (d < PLAYER_R) {
+          let n;
+          if (d < 1e-3) { // inside: push along smallest axis
+            const pen = [p.x - b[0], b[3] - p.x, p.y - b[1], b[4] - p.y, p.z - b[2], b[5] - p.z];
+            const k = pen.indexOf(Math.min(...pen)); n = [V(-1, 0, 0), V(1, 0, 0), V(0, -1, 0), V(0, 1, 0), V(0, 0, -1), V(0, 0, 1)][k];
+            p.addScaledVector(n, pen[k] + PLAYER_R);
+          } else { n = _v.copy(p).sub(_cp).divideScalar(d); p.addScaledVector(n, PLAYER_R - d); }
+          const vn = player.vel.dot(n);
+          if (vn < 0) { player.vel.addScaledVector(n, -1.4 * vn); hitPlayer(clamp(-vn * 0.12 + 3, 3, 70), _cp.clone()); }
+        }
+      }
+    }
+  }
+
+  /** 高速でも小さなデブリを素通りしないよう、移動経路を約10m刻みで調べる */
+  const _sw = V(0, 0, 0);
+  function sweepWorld(dt) {
+    const d = S.pPrev.distanceTo(player.pos), n = Math.min(6, Math.ceil(d / 10));
+    if (n > 1) {
+      _sw.copy(player.pos);
+      for (let k = 1; k < n; k++) {
+        player.pos.lerpVectors(S.pPrev, _sw, k / n);
+        const before = player.sinceHit; physicsWorld(dt);
+        if (player.sinceHit === 0 && before !== 0) return; // 衝突した地点で止める
+      }
+      player.pos.copy(_sw);
+    }
+    physicsWorld(dt);
+  }
+
+  /** 最寄りの障害物までの隙間（m） */
+  function proxDist() {
+    let best = 9999;
+    if (S.range) { for (const bx of range.boxes) best = Math.min(best, Range.closest(bx.b, player.pos, _cp) - PLAYER_R); }
+    else {
+      for (const b of CARRIER.boxes) { _cp.set(clamp(player.pos.x, b[0], b[3]), clamp(player.pos.y, b[1], b[4]), clamp(player.pos.z, b[2], b[5])); best = Math.min(best, player.pos.distanceTo(_cp) - PLAYER_R); }
+      field.query(player.pos, 300, (it) => { if (!it.dead) best = Math.min(best, field.dist(it, player.pos, _cp) - PLAYER_R); });
+    }
+    return Math.max(0, best);
+  }
+
+  // ---------------------------------------------------------------- 飛行テスト場
+  function setupRange(first, name) {
+    if (first) {
+      S.range = true;
+      if (name) { courseName = name; range = new StructureCourse(scene, name); } else { courseName = null; range = baseRange; range.group.visible = true; }
+      carrier.group.visible = false; field.meshes.forEach(m => (m.visible = false)); field.hulks.forEach(h => (h.group.visible = false));
+      wing.forEach(w => (w.model.visible = false));
+      tune = new TunePanel(FLIGHT, FLIGHT_DEFAULT);
+    }
+    cockpit.setBoot(1.1); S.glitch = 0;
+    player.reset(); player.throttle = 0.65;
+    if (courseName) { player.pos.copy(range.spawn); player.quat.setFromAxisAngle(V(0, 1, 0), range.yaw); }
+    else { player.pos.set(0, 0, RANGE_Z0 + 150); player.quat.identity(); }
+    player.vel.set(0, 0, -250).applyQuaternion(player.quat); player.prevVel.copy(player.vel);
+    S.mode = 'flight'; S.t = 0; S.flightT = 0; S.near.clear(); S.score.cc = 0; S.score.chain = 0; S.score.pts = 0; S.score.lastT = -99;
+    range.resetGates(); S.rangeLast.copy(player.pos);
+    pTrails.forEach(t => t.reset());
+  }
+
+  function physicsRange(dt) {
+    const R = PLAYER_R, prev = S.rangeLast, p = player.pos;
+    // 1) 衝突（高速でも壁を抜けないよう、移動経路を4m刻みで調べる）
+    const steps = Math.max(1, Math.ceil(prev.distanceTo(p) / 4));
+    const end = _v2.copy(p);
+    let hit = false;
+    for (let k = 1; k <= steps && !hit; k++) {
+      p.lerpVectors(prev, end, k / steps);
+      for (const bx of range.boxes) {
+        const b = bx.b, d = Range.closest(b, p, _cp);
+        if (d >= R) continue;
+        let n;
+        if (d < 1e-3) { // 中心が箱の内側: 最も浅い面から押し出す
+          const pen = [p.x - b[0], b[3] - p.x, p.y - b[1], b[4] - p.y, p.z - b[2], b[5] - p.z];
+          const i = pen.indexOf(Math.min(...pen));
+          n = [V(-1, 0, 0), V(1, 0, 0), V(0, -1, 0), V(0, 1, 0), V(0, 0, -1), V(0, 0, 1)][i];
+          p.addScaledVector(n, pen[i] + R);
+        } else { n = _v.copy(p).sub(_cp).divideScalar(d); p.addScaledVector(n, R - d); }
+        const vn = player.vel.dot(n);
+        if (vn < 0) { player.vel.addScaledVector(n, -1.35 * vn); hitPlayer(clamp(-vn * 0.12 + 3, 3, 70), _cp.clone()); player.hull = 100; player.shield = 100; }
+        hit = true; break;
+      }
+    }
+    // 2) かすめ判定（柱・ゲート枠だけ。回廊の壁は対象外）
+    const sp = player.speed, thresh = 7 + sp * 0.035;
+    for (const tr of S.near.values()) tr.seen = false;
+    for (const bx of range.boxes) {
+      if (!bx.graze) continue;
+      const b = bx.b;
+      if (p.x < b[0] - 60 || p.x > b[3] + 60 || p.y < b[1] - 60 || p.y > b[4] + 60 || p.z < b[2] - 60 || p.z > b[5] + 60) continue;
+      const gap = Range.closest(b, p, _cp) - R;
+      if (gap < 0 || gap >= thresh || sp < 70) continue;
+      let tr = S.near.get(bx); if (!tr) { tr = { min: gap, seen: true, hit: false, pan: 0 }; S.near.set(bx, tr); }
+      tr.min = Math.min(tr.min, gap); tr.seen = true;
+      _v.copy(_cp).sub(p).applyQuaternion(_q.copy(player.quat).invert());
+      tr.pan = clamp(_v.x / (Math.abs(_v.z) + Math.abs(_v.x) + 1), -1, 1);
+    }
+    for (const [k, tr] of S.near) { if (tr.seen) continue; nearMiss(tr.min, tr.pan, thresh); S.near.delete(k); }
+    // 3) ゲート通過
+    if (range.checkGates(prev, p)) { audio.beep(1500, 0.12); mlog(`GATE ${range.passed}/${range.gates.length}`, 'g'); }
+    prev.copy(p);
+  }
+
+  // ---------------------------------------------------------------- 操縦（巡航形態 / MS形態 共通）
+  const mlog = (t, k) => cockpit.hud360.log(t, k);
+  const kickN = V(0, 0, 0), kickP = V(0, 0, 0), _kc = V(0, 0, 0), _kn = V(0, 0, 0), _qd = V(0, 0, 0);
+  const dustCol = new THREE.Color(1.1, 1.15, 1.3);
+  /** 進みたい方向 dir に対して、背中側に蹴れる面があるか。あれば kickN/kickP に入れて true */
+  function findKick(dir, apply) {
+    const reach = FLIGHT.kickRange + PLAYER_R; let best = reach, hitItem = null;
+    const test = (d, cp, item) => {
+      if (d >= best) return;
+      _kn.copy(player.pos).sub(cp); const l = _kn.length(); if (l < 1e-3) return; _kn.divideScalar(l);
+      if (_kn.dot(dir) < 0.3) return; // 蹴る方向と面の向きが合わない
+      best = d; kickN.copy(_kn); kickP.copy(cp); hitItem = item;
+    };
+    if (S.range) { for (const bx of range.boxes) test(Range.closest(bx.b, player.pos, _kc), _kc, null); }
+    else {
+      for (const b of CARRIER.boxes) { _kc.set(clamp(player.pos.x, b[0], b[3]), clamp(player.pos.y, b[1], b[4]), clamp(player.pos.z, b[2], b[5])); test(player.pos.distanceTo(_kc), _kc, null); }
+      field.query(player.pos, reach + 60, (it) => {
+        if (it.dead || it.r < 5) return;
+        const d = field.dist(it, player.pos, _kc); if (d >= best) return;
+        _kc.addScaledVector(_qd.copy(player.pos).sub(_kc).normalize(), it.r); // 表面の点
+        test(d, _kc, it);
+      });
+    }
+    if (best >= reach) return false;
+    if (apply && hitItem && !hitItem.static) hitItem.vel.addScaledVector(kickN, -Math.min(220, FLIGHT.kickSpeed * 300 / hitItem.mass));
+    return true;
+  }
+
+  function pilot(dt, inp, chatty) {
+    if (inp.drift) { player.drift = !player.drift; if (chatty) radio.say(player.drift ? 'drift_on' : 'drift_off', 3, true); audio.beep(player.drift ? 700 : 1100, 0.09); }
+    if (inp.barrel && player.startRoll(inp.barrel)) { audio.whoosh(-0.6 * inp.barrel, 0.5); input.rumble(0.1, 0.4, 200); if (chatty && Math.random() < 0.25) radio.say('roll', 1); }
+    if (inp.qb && player.form === 'ms' && !player.xf) {
+      player.inputDir(inp, _qd);
+      const kick = findKick(_qd, true);
+      const r = player.quickBoost(_qd, kick ? { n: kickN } : null);
+      if (r === 'kick') {
+        mlog('WALL KICK', 'k');
+        audio.impact(0.75); audio.boostKick(); shake.add(0.55); input.rumble(1, 0.6, 220);
+        particles.emit(kickP, _v.copy(kickN).multiplyScalar(18), 26, 70, dustCol, 1.6, 1.1);
+        particles.emit(kickP, _v.set(0, 0, 0), 60, 30, new THREE.Color(3, 2, 1), 0.4, 0.35);
+      } else if (r === 'qb') {
+        mlog('QUICK BOOST');
+        audio.boostKick(); audio.whoosh(clamp(_v.copy(_qd).applyQuaternion(_q.copy(player.quat).invert()).x, -1, 1), 0.6); shake.add(0.3); input.rumble(0.55, 0.5, 140);
+      } else audio.beep(380, 0.08, 0.04);
+    }
+    S.pPrev.copy(player.pos);
+    player.update(dt, inp);
+    for (const e of player.events) {
+      if (e === 'boostStart') { mlog('BOOST ON'); audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
+      if (e === 'overheat') { radio.say('boost_heat', 3); mlog('BOOST OVERHEAT', 'w'); }
+      if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; radio.say(player.xf.to === 'ms' ? 'xform_ms' : 'xform_cruise', 3, true); mlog(`XFORM > ${player.xf.to.toUpperCase()}`, 'k'); }
+      if (e === 'xformEnd') { mlog('XFORM LOCK', 'k'); audio.impact(0.45); shake.add(0.35); input.rumble(0.8, 0.3, 160); }
+      if (e === 'flip') { mlog('AMBAC FLIP'); audio.whoosh(0, 0.7); audio.impact(0.25); shake.add(0.25); input.rumble(0.35, 0.6, 300); }
+    }
+  }
+
+  // ---------------------------------------------------------------- landing autopilot
+  function startLanding(kind) {
+    player.form = 'cruise'; player.xf = null; player.qb = null; player.flip = null;
+    if (kind === 'auto') {
+      const wps = []; const side = player.pos.x >= 0 ? 1 : -1;
+      if (player.pos.z < 700) { wps.push(V(side * 430, 240, clamp(player.pos.z, -800, 700)), V(side * 430, 240, 1500)); }
+      wps.push(V(0, 120, 1350));
+      S.land = { phase: 'nav', wps };
+      radio.say('rtb_start', 3, true);
+    } else {
+      S.land = { phase: 'roll', v: Math.max(40, -player.vel.z) };
+      radio.say('rtb_manual', 3, true); audio.clunk(); shake.add(0.3);
+    }
+    S.mode = 'landing'; S.t = 0; player.drift = false;
+  }
+  const lookQ = (dir, up = V(0, 1, 0)) => _q.setFromRotationMatrix(_m.lookAt(V(0, 0, 0), dir, up));
+
+  function updateLanding(dt) {
+    const L = S.land;
+    player.prevVel.copy(player.vel);
+    if (L.phase === 'nav' || L.phase === 'glide') {
+      const tgt = L.phase === 'nav' ? L.wps[0] : V(0, CARRIER.deckY + MS_STAND_H + 3, 285);
+      const dir = _v.copy(tgt).sub(player.pos); const dist = dir.length(); dir.normalize();
+      if (L.phase === 'glide') dir.lerp(V(0, 0, -1), 0.35).normalize();
+      player.quat.slerp(lookQ(dir), 1 - Math.exp(-2.4 * dt));
+      const spd = L.phase === 'nav' ? 240 : clamp(70 + dist * 0.12, 85, 200);
+      const fwd = _v2.set(0, 0, -1).applyQuaternion(player.quat);
+      player.vel.lerp(fwd.multiplyScalar(spd), 1 - Math.exp(-2.5 * dt));
+      player.pos.addScaledVector(player.vel, dt);
+      if (L.phase === 'nav' && dist < 140) { L.wps.shift(); if (!L.wps.length) L.phase = 'glide'; }
+      if (L.phase === 'glide' && player.pos.z < 300 && Math.abs(player.pos.y - (CARRIER.deckY + MS_STAND_H + 3)) < 12) {
+        L.phase = 'roll'; L.v = Math.max(60, -player.vel.z); audio.clunk(); shake.add(0.35);
+      }
+    } else if (L.phase === 'roll') {
+      L.v = Math.max(0, L.v - 70 * dt);
+      player.pos.x = damp(player.pos.x, 0, 3, dt); player.pos.y = damp(player.pos.y, CARRIER.deckY + MS_STAND_H, 6, dt);
+      player.quat.slerp(_q.identity(), 1 - Math.exp(-4 * dt));
+      player.vel.set(0, 0, -L.v); player.pos.addScaledVector(player.vel, dt);
+      if (L.v <= 0) { L.phase = 'stop'; L.t = 0; radio.say('landed', 3, true); }
+    } else if (L.phase === 'stop') {
+      L.t += dt; player.vel.set(0, 0, 0);
+      if (L.t > 2.5) fade(true);
+      if (L.t > 3.6) { setupLaunch(); fade(false); }
+    }
+    player.angVel.set(0, 0, 0);
+    player.boosting = false; player.brake = L.phase === 'roll';
+    player.postStep(dt);
+  }
+
+  // ---------------------------------------------------------------- per-frame logic
+  function updateGame(dt) {
+    const inp = input.out; // frame() で毎フレーム poll 済み
+    S.t += dt;
+    let warn = '', prompt = '';
+
+    // global keys
+    if (inp.view) { S.view = S.view === 'cockpit' ? 'chase' : 'cockpit'; audio.beep(900); }
+    if (input.hit('KeyN')) { radio.setVoice(!radio.voiceOn); audio.beep(radio.voiceOn ? 1300 : 600); }
+    if (input.hit('KeyH')) $('help').classList.toggle('hidden');
+    if (input.hit('KeyP')) { prIdx = (prIdx + 1) % PRS.length; renderer.setPixelRatio(Math.min(devicePixelRatio, PRS[prIdx])); resize(); }
+
+    if (S.mode === 'prep') {
+      cockpit.setBoot(clamp((S.t - 0.4) / 2.0, 0, 1) * 1.07);
+      if (S.t > 0.4 && !S.bootSnd) { S.bootSnd = true; audio.beep(600, 0.4, 0.04); }
+      if (S.t > 0.6 && !S.said1) { S.said1 = true; radio.say('boot', 2, true); }
+      if (S.t > 2.4 && !S.said2) { S.said2 = true; radio.say('launch_ready', 2, true); }
+      const ready = S.t > 3.0;
+      carrier.updateLights(dt, ready ? 'ready' : 'idle', 0);
+      if (ready) prompt = 'SHIFT／RT（ブースト）でカタパルト発進';
+      player.throttle = clamp(player.throttle + inp.throttleDelta * dt * 0.6, 0, 1);
+      player.prevVel.copy(player.vel); player.postStep(dt);
+      if (ready && (inp.boost)) {
+        S.mode = 'launch'; S.t = 0; S.launchDist = 0; audio.catapult(); input.rumble(0.7, 0.4, 2200); radio.say('launch_go', 3, true); shake.add(0.35);
+        S.said1 = S.said2 = S.bootSnd = false; cockpit.setBoot(1.1);
+      }
+    } else if (S.mode === 'launch') {
+      const a = 165 * smoothstep(0, 0.18, S.t);
+      player.prevVel.copy(player.vel);
+      player.vel.z -= a * dt; player.pos.addScaledVector(player.vel, dt);
+      S.launchDist = CARRIER.catStartZ - player.pos.z;
+      carrier.shuttle.position.z = player.pos.z;
+      carrier.updateLights(dt, 'launch', S.launchDist / 700);
+      player.throttle = 1; player.vibration = 1;
+      player.postStep(dt);
+      player.vibration = 1.4;
+      if (player.pos.z < CARRIER.bowZ) {
+        S.mode = 'flight'; S.t = 0; player.throttle = 0.8; shake.add(0.25);
+        S.wingSched = [[1.4, () => wing[0].launch()], [2.9, () => wing[1].launch()], [3.6, () => radio.say('wing_launch', 2, true)], [10, () => radio.say('formation', 2, true)], [16, () => radio.say('brief', 2, true)]];
+      }
+    } else if (S.mode === 'flight' && S.range) {
+      S.flightT += dt;
+      if (input.hit('KeyR') || input.gpHit.r3) { setupRange(false); audio.beep(800, 0.1); }
+      pilot(dt, inp, false);
+      physicsRange(dt);
+      if (courseName) { const q = player.pos; prompt = `${range.label}　x ${Math.round(q.x)}  y ${Math.round(q.y)}  z ${Math.round(q.z)}`; }
+      else { const sAlong = Math.round(RANGE_Z0 - player.pos.z); prompt = `コース ${sAlong} m　ゲート ${range.passed}/${range.gates.length}`; }
+    } else if (S.mode === 'flight') {
+      S.flightT += dt;
+      for (let i = S.wingSched.length - 1; i >= 0; i--) if (S.t >= S.wingSched[i][0]) { S.wingSched[i][1](); S.wingSched.splice(i, 1); }
+      if (S.t > 1.2 && carrier.shuttle.position.z < CARRIER.catStartZ) carrier.shuttle.position.z = Math.min(CARRIER.catStartZ, carrier.shuttle.position.z + 200 * dt);
+      carrier.updateLights(dt, 'idle', 0);
+      // actions
+      pilot(dt, inp, true);
+      sweepWorld(dt);
+      const dHome = player.pos.distanceTo(V(0, 0, 0));
+      // manual deck capture
+      const p = player.pos, fz = _v.set(0, 0, -1).applyQuaternion(player.quat).z;
+      if (Math.abs(p.x) < 42 && p.y > CARRIER.deckY + 4 && p.y < CARRIER.deckY + 24 && p.z > -380 && p.z < 295 && player.speed < 120 && fz < -0.75) startLanding('manual');
+      else if (dHome < 3000 && S.flightT > 20) {
+        prompt = 'L／十字キー上：自動着艦';
+        if (inp.land) startLanding('auto');
+        if (S.flightT > 60 && S.time > S.offerT) { S.offerT = S.time + 120; radio.say('rtb_offer', 1); }
+      } else if (inp.land) { audio.beep(400, 0.15); S.farT = 1.6; }
+      if (S.farT > 0) { S.farT -= dt; prompt = '母艦から遠すぎます（3km以内で着艦できます）'; }
+      // boundary
+      const dist = player.pos.length();
+      if (dist > FIELD_R) { warn = 'LEAVING AREA'; radio.say('leave', 3); }
+      if (dist > FIELD_R + 1500) player.vel.addScaledVector(_v.copy(player.pos).normalize(), -160 * dt);
+      // zone callouts
+      const cl = field.clusterAt(player.pos);
+      if (cl && !cl.announced) { cl.announced = true; radio.say('dense', 2); setTimeout(() => (cl.announced = false), 180000); }
+      field.hulks.forEach((h, i) => { if (!S.hulkSaid.has(i) && h.group.position.distanceTo(player.pos) < 700) { S.hulkSaid.add(i); if (i === 0 || S.hulkSaid.size === 1) radio.say('hulk', 2); } });
+      // chatter
+      if (!radio.busy()) { S.chatT -= dt; if (S.chatT <= 0) { S.chatT = 45 + Math.random() * 40; radio.say('chatter', 1); } }
+      if (player.hull <= 0) {
+        S.mode = 'down'; S.t = 0; explosions.spawn(player.pos.clone(), 14); audio.explosion(1.3); shake.add(1);
+        radio.clear(); radio.say('down', 3, true); S.downPos = player.pos.clone();
+      }
+    } else if (S.mode === 'landing') {
+      carrier.updateLights(dt, 'idle', 0);
+      updateLanding(dt);
+      prompt = !S.land ? '' : S.land.phase === 'stop' ? '帰還完了' : '自動着艦中…';
+    } else if (S.mode === 'down') {
+      player.vel.multiplyScalar(Math.exp(-dt)); player.pos.addScaledVector(player.vel, dt);
+      prompt = '機体大破 ― 予備機で再出撃します';
+      if (S.t > 4.2) fade(true);
+      if (S.t > 5.2) { setupLaunch(); fade(false); }
+    }
+
+    // warnings
+    if (S.mode === 'flight') {
+      if (player.hull < 35) warn = 'HULL CRITICAL';
+      else if (player.shield < 25 && player.sinceHit < 6) warn = 'SHIELD LOW';
+      else if (player.boostLock) warn = warn || 'BOOST OVERHEAT';
+      if (S.impactT > 0) warn = warn || 'IMPACT';
+    }
+    S.impactT -= dt;
+    audio.warning(S.mode === 'flight' && player.hull < 35);
+
+    // wingmen
+    for (const w of wing) w.update(dt, player, field, camera.position);
+
+    S.warn = warn; S.prompt = prompt;
+  }
+
+  // ---------------------------------------------------------------- camera
+  function updateCamera(dt) {
+    const sh = shake.update(dt);
+    const boostK = player.boosting ? 1 : 0;
+    if (window.__camOverride) { window.__camOverride(camera); cockPass.enabled = false; playerModel.visible = true; return; }
+    if (S.title) {
+      const a = S.time * 0.045;
+      camera.position.set(Math.sin(a) * 820 - 150, 140 + Math.sin(S.time * 0.11) * 50, Math.cos(a) * 820 + 60);
+      camera.lookAt(0, 30, -60);
+      camera.fov = 50; camera.updateProjectionMatrix();
+      cockPass.enabled = false; playerModel.visible = true;
+      return;
+    }
+    if (S.mode === 'down') {
+      const a = S.t * 0.4;
+      camera.position.copy(S.downPos).add(_v.set(Math.sin(a) * 90, 30, Math.cos(a) * 90));
+      camera.lookAt(S.downPos); cockPass.enabled = false; playerModel.visible = false;
+      return;
+    }
+    const msK = player.xf ? (player.xf.to === 'ms' ? player.xf.t / FLIGHT.transformTime : 1 - player.xf.t / FLIGHT.transformTime) : player.form === 'ms' ? 1 : 0;
+    const targetFov = (S.view === 'cockpit' ? 72 : 65) - msK * 6 + boostK * 7 + (player.qb ? 5 : 0) + (S.mode === 'launch' ? 6 : 0);
+    S.fov = damp(S.fov, targetFov, 4, dt);
+    camera.fov = S.fov; camera.updateProjectionMatrix();
+    cockpit.camera.fov = S.fov; cockpit.camera.updateProjectionMatrix();
+    if (S.view === 'cockpit') {
+      cockpit.updateHead(dt, player, sh);
+      camera.position.copy(EYE).add(cockpit.headPos).applyQuaternion(player.quat).add(player.pos);
+      camera.quaternion.copy(player.quat).multiply(cockpit.headQuat);
+      cockPass.enabled = true; playerModel.visible = false;
+    } else {
+      chase.q.slerp(player.quat, 1 - Math.exp(-6 * dt));
+      const back = 34 + boostK * 8 - (player.brake ? 5 : 0);
+      camera.position.copy(_v.set(0, 8, back).applyQuaternion(chase.q)).add(player.pos);
+      const look = _v2.set(0, 4, -70).applyQuaternion(chase.q).add(player.pos);
+      _m.lookAt(camera.position, look, _v.set(0, 1, 0).applyQuaternion(chase.q));
+      camera.quaternion.setFromRotationMatrix(_m);
+      camera.quaternion.multiply(_q.setFromEuler(new THREE.Euler(sh.x, sh.y, sh.z)));
+      cockPass.enabled = false; playerModel.visible = true;
+    }
+    camera.updateMatrixWorld();
+  }
+
+  // ---------------------------------------------------------------- render data
+  let radarT = 0; const radar = [];
+  function mfdData() {
+    radarT -= 1;
+    if (radarT <= 0) {
+      radarT = 5; radar.length = 0;
+      const iq = _q.copy(player.quat).invert();
+      for (const it of (S.range ? [] : field.items)) {
+        if (it.dead) continue;
+        _v.copy(it.pos).sub(player.pos); if (_v.lengthSq() > 2500 * 2500) continue;
+        _v.applyQuaternion(iq); radar.push({ x: _v.x, z: _v.z, y: _v.y, r: it.r, kind: it.kind });
+        if (radar.length > 350) break;
+      }
+    }
+    const iq = _q.copy(player.quat).invert();
+    const wingL = wing.filter(w => w.state !== 'docked').map(w => { const l = _v.copy(w.pos).sub(player.pos).applyQuaternion(iq); return { x: l.x, z: l.z }; });
+    const home = _v2.copy(player.pos).negate().applyQuaternion(iq);
+    const down = _v.set(0, -1, 0).applyQuaternion(iq);
+    // 360度モニター用の実測値
+    const fwd = _v.set(0, 0, -1).applyQuaternion(player.quat), rgt = _v2.set(1, 0, 0).applyQuaternion(player.quat), upv = _m3.set(0, 1, 0).applyQuaternion(player.quat);
+    const R2D = 180 / Math.PI, lv = _m4.copy(player.vel).applyQuaternion(iq), sp = player.speed;
+    const ii = lastInp, ms = player.form === 'ms', bst = player.boosting ? 1 : 0, tg = S.thr;
+    const tt = ms ? [Math.max(ii.fwd, bst), ii.rev, Math.max(ii.slideY, 0), Math.max(-ii.slideY, 0), Math.max(-ii.slideX, 0), Math.max(ii.slideX, 0), Math.max(ii.roll, 0), Math.max(-ii.roll, 0)]
+      : [Math.max(player.throttle * 0.7, bst), player.brake ? 1 : 0, Math.max(ii.pitch, 0), Math.max(-ii.pitch, 0), Math.max(ii.yaw, 0), Math.max(-ii.yaw, 0), Math.max(ii.roll, 0), Math.max(-ii.roll, 0)];
+    for (let k = 0; k < 8; k++) tg[k] += (tt[k] - tg[k]) * 0.35;
+    return {
+      form: player.form, xf: !!player.xf, boosting: player.boosting,
+      hdg: (Math.atan2(fwd.x, -fwd.z) * R2D + 360) % 360, pit: Math.asin(clamp(fwd.y, -1, 1)) * R2D, rol: Math.atan2(-rgt.y, upv.y) * R2D,
+      aoa: sp > 5 ? Math.acos(clamp(_cp.copy(player.vel).divideScalar(sp).dot(fwd), -1, 1)) * R2D : 0, slip: sp > 5 ? Math.atan2(lv.x, -lv.z) * R2D : 0,
+      rates: { x: player.angVel.x * R2D, y: player.angVel.y * R2D, z: player.angVel.z * R2D },
+      gl: { x: player.accelLocal.x / 32, y: player.accelLocal.y / 32, z: player.accelLocal.z / 32 }, lv: { x: lv.x, y: lv.y, z: lv.z },
+      pos: player.pos, prox: S.prox, time: S.time, thrust: ms ? Math.max(ii.fwd, bst) : Math.max(player.throttle, bst),
+      qbReady: player.qbCd <= 0 && !player.boostLock && player.boost >= FLIGHT.qbCost, kick: S.kickAvail, thr: tg, perf: S.perf,
+      radar, wing: wingL, home: { x: home.x, z: home.z },
+      pitch: Math.asin(clamp(down.z, -1, 1)), bank: Math.atan2(down.x, -down.y),
+      speed: player.speed, g: player.g, drift: player.drift, throttle: player.throttle,
+      shield: player.shield, hull: player.hull, boost: player.boost, boostLock: player.boostLock,
+      warn: S.warn === 'IMPACT' ? '' : S.warn,
+    };
+  }
+
+  const puffCol = new THREE.Color(1.4, 1.5, 1.7);
+  function puff(ms) {
+    const r = ms.userData.rcs; const o = r[Math.random() * r.length | 0];
+    o.getWorldPosition(_v); _v2.copy(_v).sub(ms.position).normalize().multiplyScalar(25);
+    particles.emit(_v, _v2, 6, 4, puffCol, 1.2, 0.35);
+  }
+  const ray = new THREE.Raycaster();
+  function updateSunFlare() {
+    _v.copy(camera.position).addScaledVector(SUN_DIR, 20000).project(camera);
+    let vis = 0;
+    if (_v.z < 1 && Math.abs(_v.x) < 1.3 && Math.abs(_v.y) < 1.3) {
+      vis = 1 - smoothstep(0.85, 1.3, Math.max(Math.abs(_v.x), Math.abs(_v.y)));
+      if (space.sunBehindEarth()) vis = 0;
+      else if (!S.range) { ray.set(camera.position, SUN_DIR); ray.far = 3000; if (ray.intersectObjects(carrier.occluders, false).length) vis = 0; }
+    }
+    const u = finalPass.uniforms;
+    u.sunVis.value = damp(u.sunVis.value, vis, 10, 1 / 60);
+    u.sunPos.value.set(_v.x * 0.5 + 0.5, _v.y * 0.5 + 0.5);
+  }
+
+  // ---------------------------------------------------------------- loop
+  let last = performance.now();
+  const TEST = new URLSearchParams(location.search).has('test');
+  if (TEST) { renderer.setPixelRatio(0.5); resize(); }
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const raw = (now - last) / 1000; let dt = Math.min(0.05, raw); last = now;
+    bgm.update(Math.min(0.1, raw), radio.busy() && !S.title && !S.paused);
+    if (touch) touch.show(!S.title && !S.paused);
+    if (raw > 0 && raw < 1) { const P = S.perf; P.fps += (1 / raw - P.fps) * 0.1; P.ms += (raw * 1000 - P.ms) * 0.1; }
+    renderer.info.reset();
+    if (input.hit('F3')) $('perf').classList.toggle('hidden');
+    input.poll(player.form);
+    if (input.hit('KeyB') || input.gpHit.left) padmap.toggle();
+    padMenus();
+    if (S.paused || window.__hold) dt = 0;
+    simulate(dt);
+    input.endFrame();
+    if (!window.__noRender) composer.render();
+    S.perf.calls = renderer.info.render.calls; S.perf.tris = renderer.info.render.triangles;
+    S.perfT = (S.perfT || 0) + raw; if (S.perfT > 0.5) { S.perfT = 0; $('perf').textContent = `FPS ${S.perf.fps.toFixed(0)}  ${S.perf.ms.toFixed(1)}ms  draw ${S.perf.calls}  tri ${(S.perf.tris / 1000).toFixed(0)}k  px×${renderer.getPixelRatio()}   [F3]`; }
+  }
+  // パッドでのタイトル・一時停止・調整パネル操作
+  function padMenus() {
+    const g = input.gpHit;
+    if (S.title) {
+      if (!S.starting && g.a && !startBtn.disabled) { S.starting = true; startBtn.click(); }
+      if (!S.starting && g.x && !rangeBtn.disabled) { S.starting = true; rangeBtn.click(); }
+      return;
+    }
+    if (tune && tune.open) {
+      if (g.view || g.b) { tune.show(false); S.paused = false; $('pause').classList.add('hidden'); return; }
+      if (g.up) tune.nav(-1); if (g.down) tune.nav(1);
+      const lr = input.pad ? (input.pad.buttons[15]?.pressed ? 1 : input.pad.buttons[14]?.pressed ? -1 : 0) : 0;
+      S.tuneRep = lr ? (S.tuneRep || 0) + 1 : 0;
+      if (lr && (S.tuneRep === 1 || (S.tuneRep > 18 && S.tuneRep % 3 === 0))) tune.stepValue(lr);
+      return;
+    }
+    if (g.view && S.range && tune) { if (input.locked) document.exitPointerLock(); tune.show(true); S.paused = true; $('pause').classList.remove('hidden'); return; }
+    if (g.menu) { S.paused = !S.paused; $('pause').classList.toggle('hidden', !S.paused); }
+  }
+  function simulate(dt) {
+    S.time += dt;
+    if (!S.title && dt > 0) updateGame(dt);
+    else if (S.title) { carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }
+    field.update(dt);
+    updateCamera(dt);
+    camera.updateMatrixWorld();
+    if (!S.title) {
+      document.body.classList.toggle('ms', player.xf ? player.xf.to === 'ms' : player.form === 'ms');
+      if ((S.frameN = (S.frameN || 0) + 1) % 4 === 0) S.prox = proxDist();
+      let ka = false;
+      if (S.mode === 'flight' && player.form === 'ms' && !player.xf) {
+        player.inputDir(lastInp, _qd); ka = findKick(_qd, false) && player.qbCd <= 0;
+      }
+      S.kickAvail = ka;
+      const ke = $('kick');
+      if (ka) {
+        _v.copy(kickP).project(camera); let kx = _v.x, ky = _v.y; if (_v.z > 1) { kx = -kx; ky = -ky; }
+        const m = Math.max(Math.abs(kx) / 0.62, Math.abs(ky) / 0.7, 1e-6); if (m > 1 || _v.z > 1) { kx /= m; ky /= m; } // 画面外なら縁に寄せて方向を示す
+        ke.style.display = 'block'; ke.style.transform = `translate(${(kx * 0.5 + 0.5) * innerWidth}px, ${(-ky * 0.5 + 0.5) * innerHeight}px)`;
+      }
+      else ke.style.display = 'none';
+      padmap.update(player.form, input.pad, player.form === 'ms');
+    } else document.body.classList.remove('ms');
+    // models & fx
+    playerModel.position.copy(player.pos); playerModel.quaternion.copy(player.quat); playerModel.updateMatrixWorld();
+    const pmode = S.title || S.mode === 'prep' ? 'crouch' : S.mode === 'launch' ? 'launch' : (S.mode === 'landing' && S.land && (S.land.phase === 'roll' || S.land.phase === 'stop')) ? 'stand' : 'fly';
+    poseMS(playerModel, dt || 0.016, { mode: pmode, angVel: player.angVel, boost: player.boosting || S.mode === 'launch', brake: player.brake && pmode === 'fly', throttle: player.throttle, speed: player.speed });
+    playerModel.updateMatrixWorld();
+    pTrails.forEach((tr, i) => { tr.intensity = 0; tr.update(dt, playerModel.userData.nozzles.main[i].getWorldPosition(_v), camera.position); });
+    // RCS puffs (attitude verniers)
+    if (dt > 0 && !S.title) {
+      const rcsK = Math.abs(lastInp.pitch - S.prevInp.p) + Math.abs(lastInp.yaw - S.prevInp.y) + Math.abs(lastInp.roll - S.prevInp.r);
+      S.prevInp.p = lastInp.pitch; S.prevInp.y = lastInp.yaw; S.prevInp.r = lastInp.roll;
+      if (S.view === 'chase' && rcsK > 0.04 && Math.random() < 0.6) puff(playerModel);
+      for (const w of wing) if (w.accel > 160 && Math.random() < 0.25) puff(w.model);
+    }
+    streaks.update(camera.position, S.mode === 'prep' || S.title ? _v.set(0, 0, 0) : player.vel);
+    particles.update(dt); explosions.update(dt);
+    // lights
+    sun.target.position.copy(camera.position); sun.position.copy(camera.position).addScaledVector(SUN_DIR, 1500);
+    space.update(dt, camera);
+    S.glitch = Math.max(0, (S.glitch || 0) - dt * 1.5);
+    cockpit.updateLighting(player.quat, SUN_DIR, S.mode === 'flight' && player.hull < 35, S.glitch);
+    cockpit.updateControls(lastInp, player.throttle);
+
+    if (!S.title && S.view === 'cockpit') cockpit.updateMFD(dt, mfdData());
+    // post uniforms
+    const u = finalPass.uniforms;
+    u.time.value = S.time; u.glitch.value = S.glitch;
+    S.dmg = Math.max(0, S.dmg - dt * 1.6); u.dmg.value = S.dmg;
+    u.gBlack.value = damp(u.gBlack.value, player.gSustain * 0.9, 5, dt || 0.016);
+    u.blur.value = damp(u.blur.value, player.boosting && !S.title ? 1 : S.mode === 'launch' ? 0.8 : 0, 6, dt || 0.016);
+    u.ca.value = 0.0012 + u.blur.value * 0.004 + S.dmg * 0.01;
+    updateSunFlare();
+    // audio
+    if (audio.ready) audio.engine({ throttle: player.throttle, boost: player.boosting || S.mode === 'launch', brake: player.brake, speed: player.speed, on: !S.title && S.mode !== 'down' });
+    if (!S.title) {
+      radio.update(dt);
+      hud.update({
+        pos: player.pos, vel: player.vel, speed: player.speed, stick: input.stick, g: player.g, throttle: player.throttle,
+        boost: player.boost, boostLock: player.boostLock, drift: player.drift, boosting: player.boosting, brake: player.brake,
+        form: player.form, xf: player.xf ? { to: player.xf.to, k: player.xf.t / FLIGHT.transformTime } : null,
+        shield: player.shield, hull: player.hull, closeCalls: S.score.cc, chain: S.time - S.score.lastT < 4 ? S.score.chain : 0, pts: S.score.pts,
+        homePos: !S.range && (S.mode === 'flight' || S.mode === 'landing') ? V(0, 40, 0) : null, homeDist: player.pos.length(),
+        wing, warn: S.warn || '', prompt: S.prompt || '',
+      }, camera);
+    }
+  }
+
+  // ---------------------------------------------------------------- start / pause
+  input.onLockChange = (locked) => {
+    if (locked) { S.hadLock = true; if (tune) tune.show(false); if (S.paused) { S.paused = false; $('pause').classList.add('hidden'); } }
+    else if (!S.title && S.hadLock) { S.paused = true; $('pause').classList.remove('hidden'); if (S.range && tune) tune.show(true); }
+  };
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && !S.title && !input.locked) { S.paused = !S.paused; $('pause').classList.toggle('hidden', !S.paused); if (S.range && tune) tune.show(S.paused); }
+    if (e.code === 'KeyT' && S.range && !S.title) {
+      if (input.locked) document.exitPointerLock();
+      else if (!S.hadLock) { tune.show(!tune.open); S.paused = tune.open; } // ポインタ固定が使えない環境
+      else { tune.show(false); input.requestLock(); }
+    }
+  });
+  canvas.addEventListener('click', () => { if (!S.title && !input.locked) input.requestLock(); });
+  $('pause').addEventListener('click', () => { S.paused = false; $('pause').classList.add('hidden'); input.requestLock(); });
+
+  $('help').innerHTML = document.querySelector('.keys').innerHTML + '<div><b>P</b>画質（解像度）切替</div>';
+
+  startBtn.addEventListener('click', () => {
+    audio.init(); bgm.set('launch');
+    input.requestLock();
+    fade(true);
+    setTimeout(() => {
+      $('title').classList.add('hidden');
+      S.title = false; setupLaunch(); hud.show(true); fade(false);
+    }, 650);
+  });
+
+  const startCourse = (name) => {
+    audio.init(); bgm.set(name ? 'course:' + name : 'range'); input.requestLock(); fade(true);
+    setTimeout(() => { $('title').classList.add('hidden'); S.title = false; setupRange(true, name); hud.show(true); fade(false); }, 650);
+  };
+  rangeBtn.addEventListener('click', () => startCourse(null));
+  for (const [k, v] of Object.entries(COURSES)) { const b = document.createElement('button'); b.className = 'cbtn'; b.textContent = v.label; b.dataset.course = k; b.onclick = () => startCourse(k); $('courses').appendChild(b); }
+
+  // BGM: ブラウザは操作があるまで音を出せないので、タイトルで最初に触れた時点から流す
+  const bgmKick = () => { audio.init(); bgm.set(S.title ? 'title' : 'flight'); };
+  for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, bgmKick, { once: true });
+  const bv = $('bgmVol'), bo = $('bgmOn');
+  bv.value = Math.round(bgm.vol * 100); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF';
+  bv.addEventListener('input', () => bgm.setVolume(bv.value / 100));
+  bo.addEventListener('click', () => { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; });
+  $('bgmbox').addEventListener('click', (e) => e.stopPropagation());   // 触っても再開しない
+  addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; } });
+
+  // initial pose on deck for the title fly-by
+  setupLaunch(); S.mode = 'title';
+  wing[0].dock(CARRIER.catX[1], CARRIER.catStartZ, DECK_POS_Y);
+  requestAnimationFrame(frame);
+  loadMsg.textContent = '準備完了';
+  startBtn.disabled = false; rangeBtn.disabled = false;
+  window.__game = { get range() { return range; }, bgm, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
+}
+
+boot().catch((e) => { console.error(e); loadMsg.textContent = 'エラー: ' + e.message; });

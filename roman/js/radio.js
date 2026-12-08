@@ -1,0 +1,148 @@
+// Radio chatter: English speech (Web Speech API) + Japanese subtitles. The player never speaks.
+export const SPK = {
+  CTRL: { tag: 'ALBATROSS CONTROL', ja: '母艦管制', color: '#ffd27a', voice: 'f2', pitch: 1.0, rate: 1.04 },
+  L2: { tag: 'LANCER 2 / VIKTOR', ja: '2番機', color: '#9fd6ff', voice: 'm', pitch: 0.92, rate: 1.06 },
+  L3: { tag: 'LANCER 3 / MINA', ja: '3番機', color: '#ffa8d8', voice: 'f', pitch: 1.12, rate: 1.1 },
+  AI: { tag: 'SYSTEM', ja: '機体AI', color: '#9effc1', voice: 'ai', pitch: 0.62, rate: 1.0 },
+};
+
+const L = (s, en, ja) => ({ s, en, ja });
+// each key: list of variants; each variant: a sequence of lines (an exchange)
+export const LINES = {
+  boot: [[L('AI', 'Main generator online. All systems nominal.', 'メイン動力起動。全システム正常。')]],
+  launch_ready: [[
+    L('CTRL', 'Lancer One, catapult one is yours. Deck is clear. Launch at your discretion.', 'ランサー1、第1カタパルトを譲渡。デッキクリア。発進のタイミングは任せる。'),
+  ]],
+  launch_go: [[L('AI', 'Catapult engaged.', 'カタパルト接続。'), L('CTRL', 'Lancer One, launch confirmed. Good luck out there.', 'ランサー1、発進を確認。幸運を。')]],
+  wing_launch: [[L('L2', 'Lancer Two, launching!', 'ランサー2、出るぞ！'), L('L3', 'Lancer Three, right behind you.', 'ランサー3、続きます。')]],
+  formation: [[L('L2', 'Two, on your left wing.', '2番機、左につきました。'), L('L3', 'Three, holding right. Lead, the floor is yours.', '3番機、右を維持。隊長、どうぞお好きに。')]],
+  brief: [[
+    L('CTRL', 'Albatross to Lancer flight. The debris belt is your playground today. Free flight, no live targets.', 'アルバトロスよりランサー隊へ。本日はデブリ帯で自由飛行。実弾目標はなし。'),
+    L('L2', 'So we just go dance with rocks?', 'つまり岩と踊ってこいってことか？'),
+    L('CTRL', 'Correct. Try not to bring any of them home.', 'その通り。お土産に持ち帰らないように。'),
+  ]],
+  near: [
+    [L('L2', 'Whoa, that was closer than it looked!', 'うおっ、見た目より近かったぞ！')],
+    [L('L3', 'Nice line, Lead.', 'いいラインです、隊長。')],
+    [L('L2', 'You are threading needles out there!', '針の穴を通してやがる！')],
+    [L('L3', 'I felt that one from here.', 'こっちまでヒヤッとしました。')],
+    [L('L2', 'Show-off.', '見せつけやがって。')],
+    [L('CTRL', 'Lancer One, Albatross. Please stop scaring my deck crew.', 'ランサー1、こちら母艦。整備班が青ざめている。ほどほどにしてくれ。')],
+    [L('L3', 'Clean pass. Not even a scratch.', 'きれいに抜けました。傷ひとつなし。')],
+  ],
+  razor: [
+    [L('L3', 'That was less than a meter! Are you even human?', '1メートル切ってましたよ！人間ですか？')],
+    [L('L2', 'Paint-swap distance! Unbelievable.', '塗装がこすれる距離だぞ！信じられん。')],
+  ],
+  chain: [
+    [L('L3', 'Three in a row. I am not following you through there.', '3連続…私はそこ、ついていきませんからね。')],
+    [L('L2', 'Okay, now you are just showing off.', 'わかった、もう完全に見せびらかしだな。')],
+    [L('CTRL', 'Albatross copies. The bridge is taking bets on you now.', '母艦了解。艦橋で賭けが始まったぞ。')],
+  ],
+  hit: [
+    [L('AI', 'Impact. Shield absorbing.', '被弾。シールドで吸収。')],
+    [L('L2', 'Lead, you okay?', '隊長、大丈夫か？')],
+    [L('L3', 'Careful! That one bit back.', '気をつけて！今のは噛みついてきました。')],
+  ],
+  shield_low: [[L('AI', 'Warning. Shield critical.', '警告。シールド残量わずか。')]],
+  hull_low: [[L('AI', 'Warning. Hull integrity compromised.', '警告。機体損傷、危険域。'), L('L2', 'Lead, ease off! You are falling apart!', '隊長、無茶するな！機体がもたないぞ！')]],
+  xform_ms: [[L('AI', 'Transforming. Mobile suit mode.', '変形。モビルスーツモード。')]],
+  xform_cruise: [[L('AI', 'Transforming. Cruise mode.', '変形。巡航モード。')]],
+  boost_heat: [[L('AI', 'Boost overheat. Cooling.', 'ブースト過熱。冷却中。')]],
+  drift_on: [
+    [L('AI', 'Flight assist, off.', 'フライトアシスト、オフ。')],
+    [L('AI', 'Flight assist, off.', 'フライトアシスト、オフ。'), L('L3', 'Going manual? Bold.', '手動ですか。大胆ですね。')],
+  ],
+  drift_off: [[L('AI', 'Flight assist, on.', 'フライトアシスト、オン。')]],
+  roll: [[L('L2', 'Nice roll!', 'いいロールだ！')], [L('L3', 'Pretty.', 'きれい。')]],
+  dense: [
+    [L('L3', 'Heavy debris ahead. Watch your spacing.', '前方、デブリ密集。間隔に注意。')],
+    [L('L2', 'Thick field coming up. Stay sharp.', '濃いのが来るぞ。気を抜くな。')],
+  ],
+  hulk: [[L('L2', 'That is what is left of the Corvina. Big ship, bad day.', 'あれはコルヴィナの残骸だ。でかい船の、最悪の日の成れの果てさ。')]],
+  leave: [[L('CTRL', 'Lancer One, you are leaving the training zone. Turn back.', 'ランサー1、訓練空域を離脱しつつある。引き返せ。')]],
+  chatter: [
+    [L('L3', 'The aurora is active tonight. Look ahead, over the horizon.', '今夜はオーロラが出ています。前方、地平線の向こう。'), L('L2', 'Pretty. Still cold, though.', 'きれいだな。寒そうだけど。')],
+    [L('L2', 'You know, this whole belt used to be a satellite yard.', 'このデブリ帯、昔は衛星の造船所だったんだってさ。'), L('L3', 'Then somebody had a very bad day.', 'それから誰かが、ひどい一日を過ごしたわけですね。')],
+    [L('CTRL', 'Albatross maintaining station. Recovery window is open whenever you want it.', '母艦は定位置を維持。いつでも着艦を受け入れる。')],
+    [L('L3', 'Sunrise in about forty minutes. Best view in the system.', 'あと40分くらいで日の出です。ここからが一番の眺め。')],
+    [L('L2', 'Lead, the new unit handles great. Even I can tell from here.', '隊長、新型の動き、ここから見てもいいのがわかるぜ。')],
+  ],
+  rtb_offer: [[L('CTRL', 'Lancer One, you are inside the recovery zone. Press for auto-recovery when ready.', 'ランサー1、着艦圏内に入った。準備ができたら自動着艦を。')]],
+  rtb_start: [[L('AI', 'Auto-landing sequence initiated.', '自動着艦シーケンス開始。'), L('CTRL', 'Lancer One, approach cleared. Guide lights are on.', 'ランサー1、進入を許可。誘導灯点灯。')]],
+  rtb_manual: [[L('CTRL', 'Nice approach, Lancer One. Deck has you.', '見事な進入だ、ランサー1。デッキで受け止める。')]],
+  landed: [[L('CTRL', 'Welcome home, Lancer One.', 'おかえり、ランサー1。'), L('L2', 'Two, coming in behind you.', '2番機、続いて着艦する。')]],
+  down: [[L('L2', 'Lead! LEAD!', '隊長！隊長！'), L('CTRL', 'Ejection confirmed. Recovery team is moving. Spare unit to catapult one.', '脱出を確認。回収班が向かう。予備機を第1カタパルトへ。')]],
+};
+
+const COOLDOWN = { near: 9, razor: 14, chain: 25, hit: 6, roll: 30, drift_on: 4, drift_off: 4, boost_heat: 10, xform_ms: 1, xform_cruise: 1, shield_low: 15, hull_low: 25, dense: 30, leave: 15, chatter: 1, rtb_offer: 60 };
+
+export class Radio {
+  constructor(audio) {
+    this.audio = audio; this.queue = []; this.cur = null; this.cool = {}; this.gap = 0;
+    this.voices = {}; this.voiceOn = true;
+    this.el = document.getElementById('subs');
+    this.who = this.el.querySelector('.who'); this.ja = this.el.querySelector('.ja'); this.en = this.el.querySelector('.en');
+    this.synth = window.speechSynthesis || null;
+    if (this.synth) { this.pickVoices(); this.synth.onvoiceschanged = () => this.pickVoices(); }
+    this.idx = {};
+  }
+  pickVoices() {
+    const all = this.synth.getVoices().filter(v => /^en[-_]/i.test(v.lang) || /^en$/i.test(v.lang));
+    if (!all.length) return;
+    const find = (names) => { for (const n of names) { const v = all.find(v => v.name.toLowerCase().includes(n)); if (v) return v; } return null; };
+    const m = find(['daniel', 'alex', 'aaron', 'arthur', 'fred', 'google uk english male', 'guy', 'david', 'mark', 'male']) || all[0];
+    const f = find(['samantha', 'ava', 'allison', 'google us english', 'zira', 'aria', 'jenny', 'susan', 'female']) || all[Math.min(1, all.length - 1)];
+    const f2 = find(['karen', 'moira', 'serena', 'tessa', 'kate', 'google uk english female', 'libby', 'sonia']) || f;
+    const ai = find(['ralph', 'zarvox', 'trinoids', 'fred', 'albert']) || m;
+    this.voices = { m, f, f2, ai };
+  }
+  setVoice(on) { this.voiceOn = on; if (!on && this.synth) this.synth.cancel(); }
+
+  /** say(key, priority) — priority 3 = warnings, 2 = normal, 1 = chatter */
+  say(key, pri = 2, force = false) {
+    const now = performance.now() / 1000;
+    if (!force && this.cool[key] && now < this.cool[key]) return false;
+    const vars = LINES[key]; if (!vars) return false;
+    if (this.queue.length >= 3) {
+      const low = this.queue.reduce((a, b) => (a.pri <= b.pri ? a : b));
+      if (low.pri >= pri) return false;
+      this.queue.splice(this.queue.indexOf(low), 1);
+    }
+    if (pri <= 1 && (this.cur || this.queue.length)) return false;
+    this.cool[key] = now + (COOLDOWN[key] ?? 8);
+    // cycle variants so repeats are rare
+    const i = (this.idx[key] = ((this.idx[key] ?? Math.floor(Math.random() * vars.length)) + 1) % vars.length);
+    for (const line of vars[i]) this.queue.push({ ...line, pri });
+    return true;
+  }
+  clear() { this.queue.length = 0; if (this.synth) this.synth.cancel(); this.cur = null; this.el.classList.remove('on'); this.audio.static(false); }
+  busy() { return !!this.cur || this.queue.length > 0; }
+
+  update(dt) {
+    if (this.cur) {
+      this.cur.t += dt;
+      const done = this.cur.ended || (!this.cur.speaking && this.cur.t > this.cur.dur) || this.cur.t > this.cur.dur + 6;
+      if (done) { this.audio.squelch(true); this.audio.static(false); this.cur = null; this.gap = 0.35; this.hideT = 1.4; }
+      return;
+    }
+    if (this.hideT > 0) { this.hideT -= dt; if (this.hideT <= 0 && !this.queue.length) this.el.classList.remove('on'); }
+    if (this.gap > 0) { this.gap -= dt; return; }
+    const line = this.queue.shift(); if (!line) return;
+    const sp = SPK[line.s];
+    this.who.textContent = `${sp.tag}  ·  ${sp.ja}`; this.who.style.color = sp.color;
+    this.ja.textContent = line.ja; this.en.textContent = line.en;
+    this.el.classList.add('on');
+    this.audio.squelch(false); this.audio.static(true);
+    const cur = this.cur = { t: 0, dur: Math.max(1.6, line.en.length * 0.068), speaking: false, ended: false };
+    if (this.synth && this.voiceOn && this.voices.m) {
+      const u = new SpeechSynthesisUtterance(line.en);
+      u.voice = this.voices[sp.voice] || this.voices.m; u.lang = u.voice.lang;
+      u.pitch = sp.pitch; u.rate = sp.rate; u.volume = 1;
+      u.onstart = () => { cur.speaking = true; };
+      u.onend = () => { cur.ended = true; };
+      u.onerror = () => { cur.speaking = false; };
+      setTimeout(() => this.synth.speak(u), 90);
+    }
+  }
+}

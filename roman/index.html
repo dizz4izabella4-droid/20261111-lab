@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ロマン | izのおもちゃ箱</title>
+<meta name="claude:search" content="3D space flight action game in the browser. Pilot an original humanoid mobile suit: launch from an orbital carrier's catapult, fly with two wingmen through a debris belt above Earth with aurora and sunlight, and dodge rocks for close-call points from a panoramic all-around monitor cockpit that sways with G-forces. Includes radio chatter in English voice with Japanese subtitles, boost, air brake, inertial drift, barrel rolls and auto-landing.">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rajdhani@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/share-tech-mono@5/400.css">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="edge"></div>
+<div id="perf"></div>
+<div id="hud" class="hidden">
+  <svg id="reticle" viewBox="-60 -60 120 120">
+    <circle r="22" class="ln" />
+    <path d="M-40 0 H-28 M28 0 H40 M0 -40 V-28 M0 28 V40" class="ln" />
+    <circle r="1.6" class="fill" />
+  </svg>
+  <svg id="fpm" viewBox="-30 -20 60 40">
+    <circle r="7" class="ln2" />
+    <path d="M-22 0 H-7 M7 0 H22 M0 -7 V-15" class="ln2" />
+  </svg>
+  <div id="stick"></div>
+
+  <div id="leftCol">
+    <div class="lbl">SPD</div><div id="spd" class="big">000</div><div class="unit">m/s</div>
+    <div class="lbl" style="margin-top:14px">G</div><div id="gval" class="mid">1.0</div>
+    <div id="gbar"><i></i></div>
+  </div>
+  <div id="rightCol">
+    <div class="lbl">THR</div>
+    <div id="thr"><i></i></div>
+    <div class="lbl" style="margin-top:10px">BOOST</div>
+    <div id="boost"><i></i></div>
+  </div>
+  <div id="modes">
+    <span id="mFORM" class="cr">CRUISE</span><span id="mFA">FA ON</span><span id="mBST">BOOST</span><span id="mBRK">BRAKE</span>
+  </div>
+  <div id="status">
+    <div class="row"><span>SHIELD</span><div class="bar" id="shield"><i></i></div></div>
+    <div class="row"><span>HULL</span><div class="bar" id="hull"><i></i></div></div>
+  </div>
+  <div id="score">
+    <div><span class="lbl">CLOSE CALLS</span> <b id="ccCount">0</b></div>
+    <div><span class="lbl">CHAIN</span> <b id="ccChain">×0</b></div>
+    <div><span class="lbl">ACE PTS</span> <b id="acePts">0</b></div>
+  </div>
+  <div id="nearmiss"></div>
+  <div id="home" class="mk"><div class="d"></div><span>HOME</span><em></em></div>
+  <div id="w2" class="mk wing"><div class="d"></div><span>2</span></div>
+  <div id="w3" class="mk wing"><div class="d"></div><span>3</span></div>
+  <div id="kick"><div class="d"></div><span>KICK</span></div>
+  <div id="xform" style="display:none"></div>
+  <div id="warn"></div>
+  <div id="prompt"></div>
+</div>
+
+<div id="subs"><div class="who"></div><div class="ja"></div><div class="en"></div></div>
+<div id="fade"></div>
+
+<div id="title">
+  <div class="tbox">
+    <div class="small">IZ TOY BOX — SPACE FLIGHT ACTION</div>
+    <h1>ORBITAL LANCER</h1>
+    <div class="sub">第1段階　箱庭フライト（デブリ帯の自由飛行）</div>
+    <div id="loadmsg">読み込み中…</div>
+    <button id="start" disabled>出撃する</button>
+    <button id="startRange" disabled>飛行テスト場</button>
+    <div id="courses"><span>巨大構造物テスト：</span></div>
+    <div class="rangeNote">飛行テスト場：グリッド壁の回廊・柱の林・ゲート列で、距離感と操縦感を確かめる（T／ビューボタン＝調整パネル、R／右スティック押込＝スタート位置へ）</div>
+    <div class="touchnote">スマホ操作（仮）：左下ゾーン＝左スティック／右下ゾーン＝右スティック（触った所に出ます）。上段のボタン：LT・LB・ドリフト／RT・RB・A・B・変形、中央Ⅱ＝一時停止。巡航：左＝ピッチ・ロール、右の上下＝スロットル。MS：右＝向き、左＝スライド。横向きでプレイしてください。</div>
+    <div class="keys">
+      <div class="kc">
+        <div class="kh">共通</div>
+        <div><b>マウス</b>機体の向き</div>
+        <div><b>X</b>変形（巡航⇄MS）</div>
+        <div><b>F</b>慣性ドリフト</div>
+        <div><b>V</b>視点</div>
+        <div><b>L</b>自動着艦</div>
+        <div><b>N</b>無線音声</div>
+        <div><b>H / Esc</b>説明／停止</div>
+      </div>
+      <div class="kc">
+        <div class="kh">巡航形態</div>
+        <div><b>A / D</b>ロール</div>
+        <div><b>W / S</b>スロットル</div>
+        <div><b>Shift</b>ブースト・発進</div>
+        <div><b>Space</b>エアブレーキ</div>
+        <div><b>Q / E</b>バレルロール</div>
+      </div>
+      <div class="kc">
+        <div class="kh">MS形態</div>
+        <div><b>W / S</b>前進／逆噴射</div>
+        <div><b>A / D</b>左右スライド</div>
+        <div><b>Space / C</b>上昇／下降</div>
+        <div><b>Q / E</b>ロール</div>
+        <div><b>Shift</b>タップ＝クイックブースト<br>（壁際なら壁蹴り）<br>長押し＝ブースト</div>
+        <div><b>Z</b>AMBAC反転</div>
+      </div>
+    </div>
+    <div class="note">Xboxコントローラー：Aで出撃・Xでテスト場。Y＝変形、左スティック押込＝ドリフト、十字上＝着艦、十字下＝視点、メニュー＝停止<br>
+      巡航：左スティック＝上下・ロール、LB/RB＝左右、右スティック上下＝スロットル、RT＝ブースト、LT＝ブレーキ、A＝バレルロール<br>
+      MS：右スティック＝向き、左スティック＝スライド、RT＝前進、LT＝逆噴射、A＝クイックブースト（長押しでブースト）、B＝AMBAC反転、LB/RB＝ロール</div>
+
+  </div>
+</div>
+
+<div id="pause" class="hidden"><div>一時停止中</div><small>クリックで再開</small><div id="bgmbox"><button id="bgmOn" type="button">BGM ON</button><input id="bgmVol" type="range" min="0" max="100" step="1"><span>M：BGM切替</span></div></div>
+<div id="help" class="hidden"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

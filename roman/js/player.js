@@ -1,0 +1,185 @@
+import * as THREE from 'three';
+import { clamp, damp, moveTowards } from './util.js';
+
+const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _t = new THREE.Vector3();
+const _dq = new THREE.Quaternion(), _iq = new THREE.Quaternion();
+
+export const FLIGHT = {
+  pitchRate: 1.75, yawRate: 1.15, rollRate: 3.3,
+  minSpeed: 50, cruiseSpeed: 300, boostSpeed: 800, brakeSpeed: 25,
+  rollTime: 0.55, rollKick: 75,
+  // translation (FA ON = nose-following; FA OFF = inertial drift)
+  latDamp: 2.3,        // FA ON: sideways velocity decay /s (smaller = slides more)
+  accelUp: 150, accelDown: 100, boostAccel: 520, brakeAccel: 300, boostKick: 70,
+  driftBoostAccel: 480, driftThrust: 90, driftMax: 1000,
+  // MS形態（人型）: 向きと移動を分けて操る
+  msPitchRate: 2.3, msYawRate: 2.3, msRollRate: 2.6,
+  msFwdMax: 260, msRevMax: 110, msSlideMax: 170, msAccel: 240,
+  msBoostSpeed: 650, msBoostAccel: 650,
+  qbSpeed: 260, qbTime: 0.12, qbCost: 0.08, qbCooldown: 0.15,
+  kickSpeed: 400, kickRange: 15,
+  // 特注機（僚機より一世代新しい推進系）: ゲージは長持ち・すぐ戻る
+  boostDrain: 0.11, boostRecharge: 0.5, boostLockRecharge: 0.3, boostResume: 0.3, unlimited: 0,
+  flipTime: 0.35, transformTime: 0.5,
+};
+export const FLIGHT_DEFAULT = { ...FLIGHT };
+
+export class Player {
+  constructor() {
+    this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.quat = new THREE.Quaternion();
+    this.angVel = new THREE.Vector3(); this.prevVel = new THREE.Vector3();
+    this.accelLocal = new THREE.Vector3(); this.accelSm = new THREE.Vector3();
+    this.reset();
+  }
+  reset() {
+    this.vel.set(0, 0, 0); this.prevVel.set(0, 0, 0); this.angVel.set(0, 0, 0); this.accelLocal.set(0, 0, 0); this.accelSm.set(0, 0, 0);
+    this.throttle = 0.65; this.boost = 1; this.boostLock = false; this.boostDelay = 0; this.boosting = false; this.brake = false;
+    this.form = 'cruise'; this.xf = null; this.qb = null; this.qbCd = 0; this.flip = null; this.flipCd = 0; this.holdT = 0;
+    this.boostDir = new THREE.Vector3(0, 0, -1);
+    this.drift = false; this.shield = 100; this.hull = 100; this.sinceHit = 99;
+    this.roll = { t: 0, dir: 0, on: false, cd: 0 };
+    this.g = 1; this.gSustain = 0; this.vibration = 0; this.events = [];
+  }
+  get fwd() { return _f.set(0, 0, -1).applyQuaternion(this.quat); }
+  get speed() { return this.vel.length(); }
+
+  /** 入力から MS 形態の移動方向（ワールド）を out に入れる。入力がなければ機首方向 */
+  inputDir(inp, out) {
+    out.set(inp.slideX, inp.slideY, -inp.fwd + inp.rev);
+    if (out.lengthSq() < 0.04) out.set(0, 0, -1);
+    return out.normalize().applyQuaternion(this.quat);
+  }
+
+  /** クイックブースト。kick={n} を渡すと壁蹴り（ゲージ消費なし・強い）。成功で 'qb' / 'kick' */
+  quickBoost(dir, kick) {
+    const F = FLIGHT;
+    if (this.form !== 'ms' || this.xf || this.qbCd > 0) return null;
+    let sp;
+    if (kick) { const vn = this.vel.dot(kick.n); if (vn < 0) this.vel.addScaledVector(kick.n, -vn); sp = F.kickSpeed; }
+    else { if (this.boostLock || this.boost < F.qbCost) return null; if (!F.unlimited) this.boost -= F.qbCost; this.boostDelay = 0.6; sp = F.qbSpeed; }
+    this.qb = { dir: dir.clone(), acc: sp / F.qbTime, t: F.qbTime };
+    this.qbCd = F.qbCooldown;
+    return kick ? 'kick' : 'qb';
+  }
+
+  startRoll(dir) {
+    if (this.form !== 'cruise' || this.xf) return false;
+    if (this.roll.on || this.roll.cd > 0) return false;
+    this.roll.on = true; this.roll.t = 0; this.roll.dir = dir; this.roll.cd = 0.25;
+    _r.set(1, 0, 0).applyQuaternion(this.quat);
+    this.vel.addScaledVector(_r, -dir * FLIGHT.rollKick);
+    return true;
+  }
+
+  /** inp: Input.out（形態ごとに読み替え済み） */
+  update(dt, inp) {
+    const F = FLIGHT;
+    this.events.length = 0;
+    // ---- 変形（0.5秒。その間は推力なし・旋回半減）
+    if (inp.xform && !this.xf && !this.roll.on && !this.flip) { this.xf = { t: 0, to: this.form === 'ms' ? 'cruise' : 'ms' }; this.events.push('xformStart'); }
+    if (this.xf) { this.xf.t += dt; if (this.xf.t >= F.transformTime) { this.form = this.xf.to; this.xf = null; this.events.push('xformEnd'); } }
+    const ms = this.form === 'ms', xfK = this.xf ? 0.5 : 1;
+    this.throttle = clamp(this.throttle + inp.throttleDelta * dt * 0.6, 0, 1);
+    this.qbCd -= dt; this.flipCd -= dt;
+    // ---- boost gauge（MS形態は「押し続け」0.18秒以上でブースト）
+    this.holdT = inp.boost ? this.holdT + dt : 0;
+    const wantBoost = (ms ? this.holdT > 0.18 : inp.boost) && !this.boostLock && this.boost > 0 && !this.xf;
+    if (wantBoost && !this.boosting) { this.events.push('boostStart'); if (!ms) this.vel.addScaledVector(this.fwd, F.boostKick); }
+    this.boosting = wantBoost;
+    if (this.boosting) { if (!F.unlimited) this.boost -= dt * F.boostDrain; this.boostDelay = 0.5; if (this.boost <= 0) { this.boost = 0; this.boostLock = true; this.events.push('overheat'); } }
+    else { this.boostDelay -= dt; if (this.boostDelay <= 0) this.boost = Math.min(1, this.boost + dt * (this.boostLock ? F.boostLockRecharge : F.boostRecharge)); if (this.boostLock && this.boost > F.boostResume) this.boostLock = false; }
+    this.brake = !ms && inp.brake;
+
+    // ---- rotation
+    let tp, ty, tr, resp;
+    if (ms) { tp = inp.pitch * F.msPitchRate; ty = inp.yaw * F.msYawRate; tr = inp.roll * F.msRollRate; resp = 12; }
+    else {
+      tp = inp.pitch * F.pitchRate; ty = inp.yaw * F.yawRate; tr = inp.roll * F.rollRate; resp = 7;
+      if (this.boosting) { tp *= 0.72; ty *= 0.72; }
+      if (this.brake) { tp *= 1.2; ty *= 1.2; }
+      if (this.drift) { tp *= 1.12; ty *= 1.12; }
+    }
+    tp *= xfK; ty *= xfK; tr *= xfK;
+    // AMBAC反転: 手足の反動でその場で180°向き直る（進む向きはそのまま）
+    if (ms && inp.flip && !this.flip && this.flipCd <= 0 && !this.xf) { this.flip = { t: 0 }; this.events.push('flip'); }
+    this.angVel.x = damp(this.angVel.x, tp, resp, dt);
+    if (this.flip) {
+      this.flip.t += dt; const T = F.flipTime, u = clamp(this.flip.t / T, 0, 1);
+      this.angVel.y = (Math.PI * Math.PI / (2 * T)) * Math.sin(Math.PI * u);
+      if (u >= 1) { this.flip = null; this.flipCd = 0.4; this.angVel.y = 0; }
+    } else this.angVel.y = damp(this.angVel.y, ty, resp, dt);
+    this.roll.cd -= dt;
+    if (this.roll.on) {
+      this.roll.t += dt; const T = F.rollTime;
+      const u = clamp(this.roll.t / T, 0, 1);
+      this.angVel.z = this.roll.dir * (Math.PI * 2 / T) * (Math.PI / 2) * Math.sin(Math.PI * u);
+      if (u >= 1) { this.roll.on = false; this.roll.cd = 0.35; this.angVel.z = 0; }
+    } else this.angVel.z = damp(this.angVel.z, tr, ms ? 10 : 9, dt);
+    const ang = this.angVel.length() * dt;
+    if (ang > 1e-7) { _t.copy(this.angVel).normalize(); _dq.setFromAxisAngle(_t, ang); this.quat.multiply(_dq).normalize(); }
+
+    // ---- translation
+    const fwd = _f.set(0, 0, -1).applyQuaternion(this.quat);
+    this.prevVel.copy(this.vel);
+    if (this.qb) { this.vel.addScaledVector(this.qb.dir, this.qb.acc * Math.min(dt, this.qb.t)); this.qb.t -= dt; if (this.qb.t <= 0) this.qb = null; }
+    if (ms) {
+      // 目標速度: 左スティック/WASD のスライド＋前進・逆噴射。ブースト中は入力方向へ高速
+      if (this.boosting) this.inputDir(inp, this.boostDir);
+      if (!this.xf) {
+        let acc;
+        if (this.boosting) { _u.copy(this.boostDir).multiplyScalar(F.msBoostSpeed); acc = F.msBoostAccel; }
+        else { _u.set(inp.slideX * F.msSlideMax, inp.slideY * F.msSlideMax, -inp.fwd * F.msFwdMax + inp.rev * F.msRevMax).applyQuaternion(this.quat); acc = F.msAccel; }
+        if (!this.drift) {
+          // FA ON: 姿勢制御が目標速度へ寄せる（手を離せば止まる）。クイックブースト中は寄せない
+          if (!this.qb) { _r.copy(_u).sub(this.vel); const l = _r.length(), st = acc * dt; if (l > 1e-6) this.vel.addScaledVector(_r, Math.min(1, st / l)); }
+        } else {
+          // FA OFF: 入力はそのまま推力。止める力は働かない
+          if (this.boosting) this.vel.addScaledVector(this.boostDir, F.msBoostAccel * dt);
+          else { _r.set(inp.slideX, inp.slideY, -inp.fwd + inp.rev); if (_r.lengthSq() > 1) _r.normalize(); this.vel.addScaledVector(_r.applyQuaternion(this.quat), F.msAccel * dt); }
+          const s = this.vel.length(); if (s > F.driftMax) this.vel.multiplyScalar(F.driftMax / s);
+        }
+      }
+    } else if (!this.drift) {
+      const target = this.brake ? F.brakeSpeed : this.boosting ? F.boostSpeed : F.minSpeed + this.throttle * (F.cruiseSpeed - F.minSpeed);
+      const vF = this.vel.dot(fwd);
+      _t.copy(this.vel).addScaledVector(fwd, -vF); // lateral
+      const acc = this.xf ? 0 : this.boosting ? F.boostAccel : this.brake ? F.brakeAccel : vF < target ? F.accelUp : F.accelDown;
+      const nvF = moveTowards(vF, target, acc * dt);
+      _t.multiplyScalar(Math.exp(-(this.brake ? F.latDamp * 1.4 : this.roll.on ? F.latDamp * 0.35 : F.latDamp) * dt));
+      this.vel.copy(fwd).multiplyScalar(nvF).add(_t);
+    } else if (!this.xf) {
+      if (this.boosting) this.vel.addScaledVector(fwd, F.driftBoostAccel * dt);
+      else if (inp.thrust) this.vel.addScaledVector(fwd, F.driftThrust * dt);
+      if (this.brake) this.vel.multiplyScalar(Math.exp(-1.5 * dt));
+      const s = this.vel.length(); if (s > F.driftMax) this.vel.multiplyScalar(F.driftMax / s);
+    }
+    this.pos.addScaledVector(this.vel, dt);
+    this.postStep(dt);
+  }
+
+  /** shared by scripted motion (catapult, autopilot) */
+  postStep(dt) {
+    if (dt <= 0) return;
+    _t.copy(this.vel).sub(this.prevVel).divideScalar(dt);
+    const al = _t.length(); if (al > 600) _t.multiplyScalar(600 / al); // 瞬間的な蹴りで計器・頭の揺れが振り切れないように
+    // centripetal from rotation of the velocity vector is included automatically
+    this.accelSm.lerp(_t, 1 - Math.exp(-12 * dt));
+    _iq.copy(this.quat).invert();
+    this.accelLocal.copy(this.accelSm).applyQuaternion(_iq);
+    const a = this.accelSm.length();
+    this.g = damp(this.g, 1 + a / 32, 6, dt);
+    // positive load (pulling up) -> blackout pressure
+    const load = this.accelLocal.y / 32;
+    this.gSustain = clamp(this.gSustain + (load > 6 ? (load - 6) * 0.25 : -0.6) * dt, 0, 1);
+    this.vibration = damp(this.vibration, this.boosting || this.qb ? 1 : this.xf ? 0.8 : this.brake ? 0.4 : 0.05, 8, dt);
+    this.sinceHit += dt;
+    if (this.sinceHit > 4 && this.shield < 100) this.shield = Math.min(100, this.shield + dt * 14);
+  }
+
+  damage(amount) {
+    this.sinceHit = 0;
+    const s = Math.min(this.shield, amount);
+    this.shield -= s; amount -= s;
+    this.hull = Math.max(0, this.hull - amount * 0.8);
+  }
+}

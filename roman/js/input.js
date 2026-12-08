@@ -1,0 +1,136 @@
+import { clamp } from './util.js';
+
+// Keyboard + mouse (virtual stick, pointer lock when possible) + gamepad (Xbox standard mapping).
+// poll(form) で、巡航形態（'cruise'）と MS 形態（'ms'）それぞれの操作に読み替える。
+//
+// Xbox  巡航形態: 左スティック=ピッチ・ロール / LB・RB=ヨー / 右スティック上下=スロットル
+//                 RT=ブースト / LT=エアブレーキ / A=バレルロール
+//       MS形態  : 右スティック=向き / 左スティック=上下左右スライド / RT=前進 / LT=逆噴射
+//                 A=タップでクイックブースト・長押しでブースト / B=AMBAC反転 / LB・RB=ロール
+//       共通    : Y=変形 / 左スティック押し込み=慣性ドリフト / 十字上=着艦 / 十字下=視点
+//                 メニュー=一時停止 / ビュー=調整パネル（テスト場）
+const BTN = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, view: 8, menu: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 };
+
+export class Input {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.keys = new Set(); this.pressed = new Set();
+    this.stick = { x: 0, y: 0 }; this.locked = false;
+    this.wheel = 0;
+    this.out = { pitch: 0, yaw: 0, roll: 0, throttleDelta: 0, boost: false, brake: false, thrust: false,
+      slideX: 0, slideY: 0, fwd: 0, rev: 0, qb: false, flip: false, barrel: 0, xform: false, drift: false, view: false, land: false };
+    this.gpPrev = {}; this.gpHit = {}; this.pad = null; this.padActive = false;
+    addEventListener('keydown', (e) => {
+      if (['Space', 'ShiftLeft', 'ShiftRight', 'Tab'].includes(e.code)) e.preventDefault();
+      if (!this.keys.has(e.code)) this.pressed.add(e.code);
+      this.keys.add(e.code); this.padActive = false;
+    });
+    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('blur', () => this.keys.clear());
+    addEventListener('mousemove', (e) => {
+      if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) this.padActive = false;
+      if (this.locked) {
+        this.stick.x += e.movementX / 320; this.stick.y += e.movementY / 320;
+        const l = Math.hypot(this.stick.x, this.stick.y); if (l > 1) { this.stick.x /= l; this.stick.y /= l; }
+      } else {
+        const s = Math.min(innerWidth, innerHeight) * 0.36;
+        let x = (e.clientX - innerWidth / 2) / s, y = (e.clientY - innerHeight / 2) / s;
+        const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+        this.stick.x = x; this.stick.y = y;
+      }
+    });
+    addEventListener('wheel', (e) => { this.wheel += Math.sign(e.deltaY); }, { passive: true });
+    document.addEventListener('pointerlockchange', () => {
+      this.locked = document.pointerLockElement === this.canvas;
+      if (this.locked) { this.stick.x = 0; this.stick.y = 0; }
+      this.onLockChange && this.onLockChange(this.locked);
+    });
+  }
+  requestLock() {
+    try { const p = this.canvas.requestPointerLock && this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* iframe may forbid */ }
+  }
+  centerStick() { this.stick.x = 0; this.stick.y = 0; }
+  down(code) { return this.keys.has(code); }
+  hit(code) { return this.pressed.has(code); }
+
+  /** 振動（対応ブラウザのみ）。strong=低周波モーター, weak=高周波モーター, 0..1 */
+  rumble(strong, weak, ms) {
+    const gp = this.pad; const va = gp && gp.vibrationActuator;
+    if (gp && gp.virtual) { try { navigator.vibrate && navigator.vibrate(Math.min(120, ms * Math.max(strong, weak) + 10)); } catch (e) {} return; }
+    if (!va || !va.playEffect) return;
+    try { const p = va.playEffect('dual-rumble', { duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) }); if (p && p.catch) p.catch(() => {}); } catch (e) { /* unsupported */ }
+  }
+
+  _readPad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    let gp = pads && Array.from(pads).find(p => p && p.connected);
+    if (!gp && this.touch && this.touch.active) { gp = this.touch.pad(); this.padActive = true; }   // スマホ: 画面タッチ=仮想パッド
+    this.pad = gp || null; this.gpHit = {};
+    if (!gp) return null;
+    const val = (i) => (gp.buttons[i] ? gp.buttons[i].value || (gp.buttons[i].pressed ? 1 : 0) : 0);
+    const bt = (i) => val(i) > 0.3;
+    for (const [name, i] of Object.entries(BTN)) {
+      const b = bt(i); if (b && !this.gpPrev[i]) { this.gpHit[name] = true; this.padActive = true; } this.gpPrev[i] = b;
+    }
+    const ax = (i) => { const v = gp.axes[i] || 0; return Math.abs(v) < 0.12 ? 0 : v; };
+    const P = { ax, bt, val, lx: ax(0), ly: ax(1), rx: ax(2), ry: ax(3) };
+    if (P.lx || P.ly || P.rx || P.ry || val(6) > 0.1 || val(7) > 0.1) this.padActive = true;
+    return P;
+  }
+
+  poll(form = 'cruise') {
+    const k = (c) => this.keys.has(c), h = (c) => this.pressed.has(c);
+    const curve = (v) => { const a = Math.abs(v), dz = 0.05; if (a < dz) return 0; const t = (a - dz) / (1 - dz); return Math.sign(v) * (t * 0.45 + t * t * 0.55); };
+    const o = this.out;
+    const ms = form === 'ms';
+    const P = this._readPad();
+    const useMouse = !(P && this.padActive);
+    // ---- keyboard / mouse
+    let pitch = useMouse ? -curve(this.stick.y) : 0, yaw = useMouse ? -curve(this.stick.x) : 0;
+    if (k('ArrowUp')) pitch = -1; if (k('ArrowDown')) pitch = 1;
+    if (k('ArrowLeft')) yaw = 1; if (k('ArrowRight')) yaw = -1;
+    const shift = k('ShiftLeft') || k('ShiftRight');
+    let roll, thr = 0, boost = shift, brake = false, slideX = 0, slideY = 0, fwd = 0, rev = 0, qb = false, flip = false, barrel = 0;
+    if (ms) {
+      roll = (k('KeyQ') ? 1 : 0) - (k('KeyE') ? 1 : 0);
+      slideX = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0);
+      slideY = (k('Space') ? 1 : 0) - (k('KeyC') ? 1 : 0);
+      fwd = k('KeyW') ? 1 : 0; rev = k('KeyS') ? 1 : 0;
+      qb = h('ShiftLeft') || h('ShiftRight'); flip = h('KeyZ');
+    } else {
+      roll = (k('KeyA') ? 1 : 0) - (k('KeyD') ? 1 : 0);
+      thr = (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0);
+      brake = k('Space');
+      barrel = h('KeyQ') ? 1 : h('KeyE') ? -1 : 0;
+    }
+    if (this.wheel) { thr += -this.wheel * 3; this.wheel = 0; }
+    let xform = h('KeyX'), drift = h('KeyF'), view = h('KeyV'), land = h('KeyL');
+
+    // ---- gamepad
+    if (P) {
+      const g = this.gpHit;
+      if (ms) {
+        if (P.rx || P.ry) { pitch = -curve(P.ry); yaw = -curve(P.rx); }
+        if (P.lx) slideX = curve(P.lx);
+        if (P.ly) slideY = -curve(P.ly);
+        fwd = Math.max(fwd, P.val(BTN.rt)); rev = Math.max(rev, P.val(BTN.lt));
+        if (P.bt(BTN.lb)) roll = 1; if (P.bt(BTN.rb)) roll = -1;
+        if (P.bt(BTN.a)) boost = true;
+        if (g.a) qb = true; if (g.b) flip = true;
+      } else {
+        if (P.lx || P.ly) { pitch = curve(P.ly); roll = -curve(P.lx); } // 巡航は飛行機式: 手前に引くと機首上げ
+        if (P.bt(BTN.lb)) yaw = 1; if (P.bt(BTN.rb)) yaw = -1;
+        if (P.ry) thr = -P.ry * 1.5;
+        if (P.bt(BTN.rt)) boost = true; if (P.bt(BTN.lt)) brake = true;
+        if (g.a) barrel = P.lx < -0.2 ? 1 : -1;
+      }
+      if (g.y) xform = true; if (g.l3) drift = true; if (g.up) land = true; if (g.down) view = true;
+    }
+    o.pitch = clamp(pitch, -1, 1); o.yaw = clamp(yaw, -1, 1); o.roll = clamp(roll, -1, 1);
+    o.throttleDelta = thr; o.boost = boost; o.brake = brake; o.thrust = !ms && (k('KeyW') || (P && P.val(BTN.rt) > 0.3));
+    o.slideX = clamp(slideX, -1, 1); o.slideY = clamp(slideY, -1, 1); o.fwd = clamp(fwd, 0, 1); o.rev = clamp(rev, 0, 1);
+    o.qb = qb; o.flip = flip; o.barrel = barrel; o.xform = xform; o.drift = drift; o.view = view; o.land = land;
+    return o;
+  }
+  endFrame() { this.pressed.clear(); }
+}

@@ -1,0 +1,304 @@
+import * as THREE from 'three';
+import { GLSL_NOISE, rng } from './util.js';
+import { glowTexture } from './textures.js';
+
+// Background universe, rendered first in its own scene (units: km).
+// Earth radius 6371, we orbit 400 km above. The playfield (meters) is mapped in with scale 0.001.
+export const SUN_DIR = new THREE.Vector3(0.5, 0.15, 0.85).normalize();
+
+const EQUI = /* glsl */`
+vec2 equi(vec3 p){ return vec2(atan(p.x,p.z)/6.2831853+0.5, asin(clamp(p.y,-1.0,1.0))/3.14159265+0.5); }
+vec4 sampleEq(sampler2D t, vec3 p){
+  vec2 uv=equi(p); vec2 uv2=vec2(fract(uv.x+0.5)-0.5, uv.y);
+  vec2 dx=dFdx(uv), dy=dFdy(uv), dx2=dFdx(uv2), dy2=dFdy(uv2);
+  if(abs(dx2.x)+abs(dy2.x) < abs(dx.x)+abs(dy.x)){ dx=dx2; dy=dy2; }
+  return textureGrad(t, uv, dx, dy);
+}
+vec3 rotY(vec3 p, float a){ float c=cos(a), s=sin(a); return vec3(c*p.x+s*p.z, p.y, -s*p.x+c*p.z); }
+`;
+
+function bakeEarth(renderer) {
+  const W = 4096, H = 2048;
+  const mk = () => new THREE.WebGLRenderTarget(W, H, {
+    generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter,
+    wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, depthBuffer: false });
+  const rtA = mk(), rtB = mk();
+  rtA.texture.anisotropy = rtB.texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { mode: { value: 0 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+    fragmentShader: GLSL_NOISE + /* glsl */`
+      uniform int mode; varying vec2 vUv;
+      void main(){
+        float lon=(vUv.x-0.5)*6.2831853, lat=(vUv.y-0.5)*3.14159265;
+        vec3 p=vec3(cos(lat)*sin(lon), sin(lat), cos(lat)*cos(lon));
+        vec3 q=p*1.7;
+        vec3 w=vec3(fbm(q+vec3(3.1),4), fbm(q+vec3(7.7,1.1,2.0),4), fbm(q+vec3(1.3,5.5,8.0),4));
+        float h=fbm(q+w*0.7, 10);
+        float land=smoothstep(0.035,0.06,h);
+        float alat=abs(p.y);
+        if(mode==0){
+          float dry=fbm(p*2.6+vec3(5.0),6)*0.5+0.5;
+          float band=1.0-abs(alat-0.32)*3.0;
+          vec3 green=vec3(0.05,0.10,0.03), forest=vec3(0.025,0.06,0.02), desert=vec3(0.42,0.30,0.16), tundra=vec3(0.20,0.18,0.14);
+          vec3 lc=mix(green, forest, smoothstep(0.4,0.6,fbm(p*9.0,5)*0.5+0.5));
+          lc=mix(lc, desert, smoothstep(0.5,0.68, dry+band*0.15));
+          lc=mix(lc, tundra, smoothstep(0.55,0.75,alat));
+          lc=mix(lc, vec3(0.15,0.13,0.11), smoothstep(0.22,0.4,h));
+          lc*=0.8+0.4*(fbm(p*40.0,4)*0.5+0.5);
+          gl_FragColor=vec4(pow(lc, vec3(1.0/2.2)), clamp(h*0.5+0.5,0.0,1.0));
+        } else {
+          vec3 cp=p*2.6;
+          vec3 cw=vec3(fbm(cp*0.6,3), fbm(cp*0.6+vec3(4.0),3), 0.0);
+          float c=fbm(cp+cw*1.2, 9);
+          c+=0.16*sin(p.y*18.0+fbm(p*3.0,3)*4.0);
+          c=max(c, (fbm(p*14.0,5)-0.1)*0.6);
+          float city=smoothstep(0.62,0.9, snoise(p*140.0)*0.5+0.5)*smoothstep(0.35,0.8, fbm(p*16.0,3)*0.5+0.5);
+          city=max(city, smoothstep(0.82,0.95, snoise(p*420.0)*0.5+0.5)*0.6*smoothstep(0.3,0.7,fbm(p*20.0,3)*0.5+0.5));
+          city*=land*(1.0-smoothstep(0.7,0.8,alat));
+          float ice=smoothstep(0.8,0.86, alat+fbm(p*7.0,4)*0.06);
+          gl_FragColor=vec4(clamp(c*0.5+0.5,0.0,1.0), city, ice, 1.0);
+        }
+      }`,
+    depthTest: false, depthWrite: false,
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+  const sc = new THREE.Scene(); sc.add(quad);
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const prev = renderer.getRenderTarget();
+  mat.uniforms.mode.value = 0; renderer.setRenderTarget(rtA); renderer.render(sc, cam);
+  mat.uniforms.mode.value = 1; renderer.setRenderTarget(rtB); renderer.render(sc, cam);
+  renderer.setRenderTarget(prev);
+  mat.dispose(); quad.geometry.dispose();
+  return { tA: rtA.texture, tB: rtB.texture };
+}
+
+export function createSpace(renderer) {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(72, 1, 1, 400000);
+  const R = 6371, ALT = 400;
+  const earthCenter = new THREE.Vector3(0, -(R + ALT), 0);
+  const poleAxis = new THREE.Vector3(0, 0.788, -0.616).normalize();
+  const sunDir = SUN_DIR.clone();
+  const { tA, tB } = bakeEarth(renderer);
+
+  // ---------- Earth
+  const earthMat = new THREE.ShaderMaterial({
+    uniforms: { tA: { value: tA }, tB: { value: tB }, sunDir: { value: sunDir }, sunObj: { value: new THREE.Vector3() }, spin: { value: 0 }, cloudShift: { value: 0 } },
+    vertexShader: /* glsl */`
+      varying vec3 vObjN; varying vec3 vWN; varying vec3 vWP;
+      void main(){ vObjN=normalize(position); vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz;
+        vWN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*wp; }`,
+    fragmentShader: GLSL_NOISE + EQUI + /* glsl */`
+      uniform sampler2D tA, tB; uniform vec3 sunDir, sunObj; uniform float spin, cloudShift;
+      varying vec3 vObjN; varying vec3 vWN; varying vec3 vWP;
+      float detail(vec3 p){ return snoise(p*170.0)*0.5+snoise(p*430.0)*0.3+snoise(p*1150.0)*0.2; }
+      void main(){
+        vec3 o=normalize(vObjN);
+        vec3 p=rotY(o, spin), pc=rotY(o, spin+cloudShift);
+        vec3 N=normalize(vWN), V=normalize(cameraPosition-vWP);
+        float NdL=dot(N,sunDir);
+        float dist=length(cameraPosition-vWP);
+        float dk=1.0-smoothstep(500.0,2600.0,dist);
+        vec4 A=sampleEq(tA,p); vec3 landCol=pow(A.rgb, vec3(2.2)); float h=A.a*2.0-1.0;
+        vec4 B=sampleEq(tB,p);
+        float dl=dk>0.001 ? detail(p)*dk : 0.0;
+        h+=dl*0.035;
+        float land=smoothstep(0.035,0.055,h);
+        float depth=smoothstep(0.05,-0.35,h);
+        vec3 ocean=mix(vec3(0.02,0.12,0.2), vec3(0.002,0.018,0.06), depth);
+        ocean=mix(ocean, vec3(0.03,0.2,0.24), smoothstep(0.0,0.035,h)*0.7);
+        landCol*=1.0+dl*0.5;
+        vec3 alb=mix(ocean, landCol, land);
+        alb=mix(alb, vec3(0.75,0.8,0.86), B.b);
+        // clouds: baked large scale field + real-time detail for crisp edges
+        float cf=sampleEq(tB,pc).r*2.0-1.0;
+        float dc=dk>0.001 ? detail(pc*1.3+vec3(7.0))*dk : 0.0;
+        float clouds=smoothstep(0.08,0.42, cf+dc*0.16);
+        clouds*=0.85+0.15*dc;
+        float day=smoothstep(-0.10,0.22,NdL);
+        float diff=max(NdL,0.0);
+        vec3 col=alb*(diff*1.8+0.003);
+        vec3 H=normalize(sunDir+V);
+        float nh=max(dot(N,H),0.0);
+        float glint=pow(nh,260.0)*5.0+pow(nh,28.0)*0.18;
+        col+=vec3(1.0,0.88,0.7)*glint*(1.0-land)*(1.0-B.b)*(1.0-clouds)*step(0.0,NdL);
+        float term=smoothstep(0.3,0.0,NdL)*smoothstep(-0.12,0.04,NdL);
+        vec3 cloudCol=vec3(0.96,0.97,1.0)*(diff*1.55+0.002);
+        cloudCol*=mix(vec3(1.0), vec3(1.0,0.48,0.22), term);
+        vec3 pcs=rotY(normalize(o+sunObj*0.004), spin+cloudShift);
+        float cs=smoothstep(0.08,0.42,sampleEq(tB,pcs).r*2.0-1.0);
+        col*=1.0-cs*0.45*day;
+        col=mix(col, cloudCol, clouds);
+        float city=B.g*(1.0-day)*(1.0-clouds*0.85)*land;
+        col+=vec3(1.0,0.62,0.28)*city*1.6;
+        float fres=pow(1.0-max(dot(N,V),0.0), 5.0);
+        col=mix(col, vec3(0.3,0.55,1.0)*day*0.6, fres*0.35);
+        gl_FragColor=vec4(col,1.0);
+      }`,
+  });
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(R, 384, 192), earthMat);
+  earth.position.copy(earthCenter);
+  earth.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), poleAxis);
+  scene.add(earth);
+  earthMat.uniforms.sunObj.value.copy(sunDir).applyQuaternion(earth.quaternion.clone().invert());
+
+  // ---------- atmosphere shells
+  const RA = R + 120;
+  const atmMat = new THREE.ShaderMaterial({
+    uniforms: { sunDir: { value: sunDir }, center: { value: earthCenter }, R: { value: R }, RA: { value: RA } },
+    vertexShader: `varying vec3 vWP; void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
+    fragmentShader: /* glsl */`uniform vec3 sunDir, center; uniform float R, RA; varying vec3 vWP;
+      void main(){
+        vec3 ro=cameraPosition-center, rd=normalize(vWP-cameraPosition);
+        float b=dot(ro,rd), c=dot(ro,ro)-RA*RA, hh=b*b-c;
+        if(hh<=0.0) discard;
+        float sq=sqrt(hh); float t0=max(-b-sq,0.0), t1=-b+sq;
+        float c2=dot(ro,ro)-R*R, h2=b*b-c2; bool hitE=false;
+        if(h2>0.0){ float te=-b-sqrt(h2); if(te>0.0){ t1=min(t1,te); hitE=true; } }
+        float L=max(t1-t0,0.0);
+        // closest approach altitude -> density
+        float tm=clamp(-b,t0,t1); vec3 pm=ro+rd*tm; float alt=length(pm)-R;
+        float dens=exp(-max(alt,0.0)/28.0);
+        float od=L*dens/260.0;
+        if(hitE) od=L/(RA-R)*0.04;
+        float sc=1.0-exp(-od);
+        vec3 n=normalize(pm); float s=dot(n,sunDir);
+        float lit=hitE ? smoothstep(-0.04,0.3,s) : smoothstep(-0.28,0.2,s);
+        vec3 col=mix(vec3(1.0,0.35,0.1), vec3(0.22,0.48,1.0), hitE ? smoothstep(-0.08,0.12,s) : smoothstep(-0.12,0.3,s));
+        col=mix(col, vec3(0.75,0.85,1.0), pow(sc,4.0)*0.4);
+        gl_FragColor=vec4(col*sc*lit*1.5,1.0);
+      }`,
+    blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
+  });
+  const atm = new THREE.Mesh(new THREE.SphereGeometry(RA, 512, 256), atmMat);
+  atm.position.copy(earthCenter); scene.add(atm);
+
+  // ---------- aurora (sun-fixed oval around the pole)
+  const auroraLat = 23 * Math.PI / 180;
+  const aR = R * Math.sin(auroraLat), aH = 320;
+  const aGeo = new THREE.CylinderGeometry(aR, aR, aH, 720, 1, true);
+  const auroraMat = new THREE.ShaderMaterial({
+    uniforms: { time: { value: 0 }, sunDir: { value: sunDir }, center: { value: earthCenter } },
+    vertexShader: /* glsl */`
+      uniform float time; varying vec2 vUv; varying vec3 vWP;
+      void main(){ vUv=uv; vec3 p=position;
+        float a=uv.x*6.2831853;
+        float wob=sin(a*7.0+time*0.07)*90.0+sin(a*19.0-time*0.11)*35.0+sin(a*53.0+time*0.3)*10.0;
+        p.xz*=1.0+wob/${aR.toFixed(1)};
+        vec4 wp=modelMatrix*vec4(p,1.0); vWP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
+    fragmentShader: GLSL_NOISE + /* glsl */`
+      uniform float time; uniform vec3 sunDir, center; varying vec2 vUv; varying vec3 vWP;
+      void main(){
+        float y=vUv.y, a=vUv.x;
+        float rays=0.55+0.45*snoise(vec3(a*900.0, y*1.5, time*0.25));
+        rays*=0.6+0.4*snoise(vec3(a*260.0, 0.0, time*0.08));
+        float pch=smoothstep(-0.25,0.6, snoise(vec3(a*22.0, 0.0, time*0.02)));
+        float base=smoothstep(0.0,0.06,y)*pow(clamp(1.0-y,0.0,1.0),1.6);
+        float edge=smoothstep(0.0,0.03,y)*(1.0-smoothstep(0.03,0.12,y));
+        vec3 green=vec3(0.15,1.0,0.45), red=vec3(0.85,0.15,0.55);
+        vec3 c=mix(green, red, smoothstep(0.35,0.95,y));
+        c+=vec3(0.6,1.0,0.8)*edge*0.8;
+        float night=1.0-smoothstep(-0.25,0.15, dot(normalize(vWP-center), sunDir));
+        float I=base*rays*pch*night*1.6;
+        gl_FragColor=vec4(c*I,1.0);
+      }`,
+    blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const aurora = new THREE.Mesh(aGeo, auroraMat);
+  aurora.quaternion.copy(earth.quaternion);
+  aurora.position.copy(earthCenter).addScaledVector(poleAxis, R * Math.cos(auroraLat) + 100 + aH / 2);
+  scene.add(aurora);
+
+  // ---------- milky way + stars
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(300000, 64, 32), new THREE.ShaderMaterial({
+    uniforms: {},
+    vertexShader: `varying vec3 vD; void main(){ vD=normalize(position); vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position=p.xyww; }`,
+    fragmentShader: GLSL_NOISE + /* glsl */`varying vec3 vD;
+      void main(){ vec3 d=normalize(vD);
+        vec3 bn=normalize(vec3(0.3,0.85,0.42));
+        float b=dot(d,bn);
+        float band=exp(-pow(b/0.16,2.0));
+        float n=fbm(d*3.0,6)*0.5+0.5;
+        float dust=smoothstep(0.45,0.8,fbm(d*6.0+vec3(3.0),5)*0.5+0.5);
+        vec3 c=vec3(0.55,0.6,0.8)*band*n*0.028*(1.0-dust*0.8);
+        c+=vec3(0.9,0.6,0.4)*band*exp(-pow(b/0.05,2.0))*n*0.025;
+        c+=vec3(0.25,0.12,0.4)*smoothstep(0.55,0.9,fbm(d*1.5+vec3(9.0),4)*0.5+0.5)*0.03;
+        gl_FragColor=vec4(c,1.0); }`,
+    side: THREE.BackSide, depthWrite: false,
+  }));
+  sky.renderOrder = -10; scene.add(sky);
+
+  const NS = 14000, r = rng(77);
+  const sp = new Float32Array(NS * 3), ss = new Float32Array(NS), sc = new Float32Array(NS * 3);
+  const bn = new THREE.Vector3(0.3, 0.85, 0.42).normalize();
+  for (let i = 0; i < NS; i++) {
+    let v = new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1);
+    if (v.lengthSq() > 1 || v.lengthSq() < 0.01) { i--; continue; }
+    v.normalize();
+    if (r() < 0.35) { v.addScaledVector(bn, -v.dot(bn) * (0.85 + r() * 0.15)).normalize(); }
+    v.multiplyScalar(250000); sp.set([v.x, v.y, v.z], i * 3);
+    const m = Math.pow(r(), 6);
+    ss[i] = 0.9 + m * 3.2;
+    const t = r();
+    const c = t < 0.2 ? [1.0, 0.75, 0.55] : t < 0.75 ? [1, 0.97, 0.92] : [0.7, 0.82, 1.0];
+    const br = 0.1 + m * 2.4;
+    sc.set([c[0] * br, c[1] * br, c[2] * br], i * 3);
+  }
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  sg.setAttribute('size', new THREE.BufferAttribute(ss, 1));
+  sg.setAttribute('scol', new THREE.BufferAttribute(sc, 3));
+  const starMat = new THREE.ShaderMaterial({
+    uniforms: { pr: { value: renderer.getPixelRatio() } },
+    vertexShader: `attribute float size; attribute vec3 scol; uniform float pr; varying vec3 vC;
+      void main(){ vC=scol; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position=p.xyww; gl_PointSize=size*pr; }`,
+    fragmentShader: `varying vec3 vC; void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.0,d); gl_FragColor=vec4(vC*a*a,1.0); }`,
+    blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
+  });
+  const stars = new THREE.Points(sg, starMat); stars.renderOrder = -9; stars.frustumCulled = false;
+  scene.add(stars);
+
+  // ---------- moon
+  const moonDir = new THREE.Vector3(-0.45, 0.32, -0.83).normalize();
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(1500, 96, 48), new THREE.ShaderMaterial({
+    uniforms: { sunDir: { value: sunDir } },
+    vertexShader: `varying vec3 vN; varying vec3 vO; void main(){ vO=normalize(position); vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: GLSL_NOISE + `uniform vec3 sunDir; varying vec3 vN; varying vec3 vO;
+      void main(){ float m=fbm(vO*2.5,4); float cr=fbm(vO*14.0,4);
+        vec3 c=vec3(0.55,0.54,0.52)*(0.75+0.25*cr)*(1.0-smoothstep(0.0,0.35,m)*0.45);
+        float l=max(dot(normalize(vN),sunDir),0.0);
+        gl_FragColor=vec4(c*l*1.4,1.0); }`,
+  }));
+  moon.position.copy(moonDir).multiplyScalar(120000); scene.add(moon);
+
+  // ---------- sun
+  const glow = glowTexture(256, [[0, 'rgba(255,255,255,1)'], [0.08, 'rgba(255,250,235,0.85)'], [0.25, 'rgba(255,220,170,0.18)'], [1, 'rgba(255,200,150,0)']]);
+  const sunCore = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(14, 12.5, 10.5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  sunCore.scale.setScalar(5200); sunCore.position.copy(sunDir).multiplyScalar(200000);
+  const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(1.1, 0.95, 0.8), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  sunHalo.scale.setScalar(52000); sunHalo.position.copy(sunCore.position);
+  scene.add(sunHalo, sunCore);
+
+  let t = 0;
+  const tmpV = new THREE.Vector3();
+  return {
+    scene, camera, sunDir, earthCenter, R, ALT, earth,
+    update(dt, mainCam) {
+      t += dt;
+      earthMat.uniforms.spin.value = t * 0.0009;
+      earthMat.uniforms.cloudShift.value = t * 0.00025;
+      auroraMat.uniforms.time.value = t;
+      camera.quaternion.copy(mainCam.quaternion);
+      camera.fov = mainCam.fov; camera.aspect = mainCam.aspect; camera.updateProjectionMatrix();
+      camera.position.copy(mainCam.position).multiplyScalar(0.001);
+    },
+    setPixelRatio(pr) { starMat.uniforms.pr.value = pr; },
+    /** is the sun hidden behind the Earth from the current bg camera? */
+    sunBehindEarth() {
+      const o = camera.position, L = earthCenter.clone().sub(o);
+      const tca = L.dot(sunDir); if (tca < 0) return false;
+      const d2 = L.lengthSq() - tca * tca; return d2 < (R + 40) * (R + 40);
+    },
+  };
+}
