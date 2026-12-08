@@ -21,10 +21,40 @@ export class StructureCourse {
     this.spawn = new THREE.Vector3(...r.spawn); this.bounds = r.bounds;
     // 機体は -Z が前。出発点が -Z 側にある構造物は +Z へ向ける
     this.yaw = (this.spawn.z < -1 && name !== 'colony') ? Math.PI : 0;
-    // 照明に頼らず見えるよう、格子を弱く自己発光させる（内部は太陽光が届かないため）
-    const seen = new Set();
-    this.group.traverse(o => { const m = o.material; if (m && !seen.has(m)) { seen.add(m);
-      m.emissive = new THREE.Color(0x9aa8b8); m.emissiveMap = m.map; m.emissiveIntensity = 0.4; m.needsUpdate = true; } });
+    this._applyTextures(name);
+  }
+  _applyTextures(name) {
+    // 構造物ごと・材質(色)ごとに画像を割り当てる。タイルは structures.js 側のUVで 100m/繰り返し
+    const MAP = {
+      trench:  { 0x9ca3af: 'metal_dark', 0xb4bac4: 'metal_dark', 0x6b7280: 'armor' },
+      colony:  { 0xb4bac4: 'ivy_wall',   0x9ca3af: 'armor',      0x6b7280: 'rock' },
+      reactor: { 0x9ca3af: 'pipes',      0x6b7280: 'metal_dark' },
+      solar:   { 0xd1d5db: 'solar',      0x6b7280: 'metal_dark' },
+      rings:   { 0x9ca3af: 'armor' },
+    }[name] || {};
+    const loader = new THREE.TextureLoader();
+    const cache = {};
+    const tex = (n) => cache[n] || (cache[n] = (() => {
+      const t = loader.load('textures/tex_' + n + '.webp');
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })());
+    const seen = new Set(); let panelInst = null;
+    this.group.traverse(o => { const m = o.material; if (!m || seen.has(m)) return; seen.add(m);
+      const key = MAP[m.color.getHex()];
+      if (key) { m.map = tex(key); m.color.set(0xffffff); if (key === 'solar') panelInst = o; }
+      // 内部は太陽光が届かないので、画像そのものを弱く自己発光させて見えるようにする
+      m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.35;
+      if (key === 'pipes') { m.emissiveMap = tex('pipes_emissive'); m.emissiveIntensity = 1.0; }
+      m.needsUpdate = true; });
+    // 太陽光パネル：一部を「壊れた版」に差し替える（見た目だけ。当たり判定は同じ）
+    if (name === 'solar' && panelInst && panelInst.isInstancedMesh) {
+      const idx = []; for (let i = 0; i < panelInst.count; i++) if ((i * 7 + 3) % 4 === 0) idx.push(i);
+      const bm = panelInst.material.clone(); bm.map = tex('solar_broken'); bm.emissiveMap = bm.map; bm.needsUpdate = true;
+      const br = new THREE.InstancedMesh(panelInst.geometry, bm, idx.length);
+      const mat = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+      idx.forEach((i, j) => { panelInst.getMatrixAt(i, mat); br.setMatrixAt(j, mat); panelInst.setMatrixAt(i, zero); });
+      panelInst.instanceMatrix.needsUpdate = true; br.instanceMatrix.needsUpdate = true;
+      this.group.add(br);
+    }
   }
   resetGates() {}
   checkGates() { return false; }
