@@ -491,6 +491,25 @@ body.vlay:not(.face) #hbox [data-d="u"]{left:min(14vw,60px);bottom:4px;width:min
 body.vlay:not(.face) #spBtns{bottom:calc(var(--sb) + var(--u) * 2 + 62px)}
 body.vlay.ctrlC:not(.face) #spBtns{bottom:calc(var(--sb) + var(--c) * 2 + 62px)}
 body.vlay:not(.face) #spBtns #bT,body.vlay:not(.face) #spBtns #bRC,body.vlay:not(.face) #spBtns #bPR,body.vlay:not(.face) #spBtns #bAS{height:50px!important;font-size:14px!important}
+
+/* レッスン（2026-12-08） */
+#lsBar,#lsCard{display:none}
+body.lesson.scr-play #lsBar{display:block}body.lesson #trPanel,body.lesson #inLog,body.lesson #dev{display:none!important}
+#lsBar{position:fixed;left:50%;transform:translateX(-50%);top:84px;width:min(520px,94vw);z-index:4;pointer-events:none;text-align:center}
+#lsBar .lb{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--panel);border:1px solid #4a4032;padding:4px 8px;pointer-events:auto}
+#lsBar .lb span{font-size:11px;color:var(--dim)}#lsBar .lb b{color:var(--gold);font-size:15px}#lsBar .lb em{font-style:normal;font-weight:900;font-size:15px;color:#fff}
+#lsBar .lb button{margin-left:auto;padding:2px 8px;font-size:11px}
+#lsHow{display:inline-block;margin-top:3px;background:rgba(0,0,0,.55);padding:2px 8px;font-size:12px;color:#fff}
+#lsHint{min-height:0;font-size:13px;font-weight:900;color:#ffdf6a;-webkit-text-stroke:.5px #2a1a08;opacity:0}#lsHint.on{animation:lsh 2.6s ease-out}
+@keyframes lsh{0%{opacity:0}8%{opacity:1}75%{opacity:1}100%{opacity:0}}
+#lsCard.on{display:flex;position:fixed;inset:0;z-index:30;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:12px}
+#lsCard .lc{width:min(460px,94vw);max-height:90vh;overflow:auto;background:#1d1812;border:1px solid var(--gold);padding:14px 16px;text-align:left}
+#lsCard small{color:var(--dim);font-size:12px}#lsCard h3{margin:4px 0 8px;font-size:22px;color:var(--gold)}
+#lsCard p{margin:0 0 10px;font-size:14px;line-height:1.65}#lcHow{background:#2a2219;padding:8px 10px;font-size:13px}
+#lsCard .lrow{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin-top:6px}#lsCard .lrow button{padding:11px 4px;font-size:15px;font-weight:900}
+#lcGo{background:linear-gradient(#ff6a4a,#d8432a);color:#fff;border:1px solid #ff9a7a}#lcQuit{display:block;margin:12px auto 0;font-size:12px;padding:4px 10px;background:none;border:0;color:var(--dim);text-decoration:underline}
+#lsCard button:disabled{opacity:.35}
+body.vlay #lsBar{top:calc(var(--my) + var(--mh) + 6px)}
 </style>
 </head>
 <body class="scr-title attract">
@@ -568,6 +587,8 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <div id="rot">横向きにすると広く見えます</div>
 <div id="turn"><div><span>📱</span>スマホは<b>縦向き</b>で遊びます。<br>画面を縦にしてください。</div></div>
 
+<div id="lsBar"><div class="lb"><span id="lsNo"></span><b id="lsTitle"></b><em id="lsGoal"></em><button id="lsOpen">説明</button></div><div id="lsHow"></div><div id="lsHint"></div></div>
+<div id="lsCard"><div class="lc"><small id="lcNo"></small><h3 id="lcTitle"></h3><p id="lcText"></p><p id="lcHow"></p><div class="lrow"><button id="lcPrev">‹ まえ</button><button id="lcGo">はじめる</button><button id="lcNext">つぎ ›</button></div><button id="lcQuit">レッスンをやめる</button></div></div>
 <div id="trPanel">
  <div id="trTop"><b style="color:var(--gold)">トレーニング</b><div id="dummy"></div><div id="dummyRev"></div><button id="trGauge">ゲージ</button><button id="trRec">録画</button><button id="trBox">判定</button><button id="trCfg" onclick="document.getElementById('trPanel').classList.toggle('cfg')">設定</button><button id="trReset">位置リセット</button><button id="trSlots" onclick="document.getElementById('trPanel').classList.toggle('open')" style="display:none">技の登録</button><button id="trExit">トレーニングを出る</button><div id="trInfo"></div></div>
  <div id="fmWrap"><canvas id="fmeter" width="560" height="30"></canvas><div id="fmInfo"></div></div><div id="slotsWrap"><div id="slots"></div><p class="how" style="margin:6px 0 0">「モーション」で撮った動き（JSON・dizz-mocap-v1）を3秒まで使えます。手先・足先が前へ速く伸びきった瞬間が当たりになります。</p></div>
@@ -595,6 +616,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <button data-go="arcade" class="red"><b>アーケード</b><small>CPUと勝ち抜き</small></button>
   <button data-go="free"><b>フリー対戦</b><small>1人／2人</small></button>
   <button data-go="train"><b>トレーニング</b><small>技の練習・登録</small></button>
+  <button id="tLesson" class="lsn"><b>レッスン</b><small>基本の攻防を順に体験</small></button>
  </div>
  <h2 id="tHead"></h2>
 

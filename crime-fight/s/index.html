@@ -491,6 +491,25 @@ body.vlay:not(.face) #hbox [data-d="u"]{left:min(14vw,60px);bottom:4px;width:min
 body.vlay:not(.face) #spBtns{bottom:calc(var(--sb) + var(--u) * 2 + 62px)}
 body.vlay.ctrlC:not(.face) #spBtns{bottom:calc(var(--sb) + var(--c) * 2 + 62px)}
 body.vlay:not(.face) #spBtns #bT,body.vlay:not(.face) #spBtns #bRC,body.vlay:not(.face) #spBtns #bPR,body.vlay:not(.face) #spBtns #bAS{height:50px!important;font-size:14px!important}
+
+/* レッスン（2026-12-08） */
+#lsBar,#lsCard{display:none}
+body.lesson.scr-play #lsBar{display:block}body.lesson #trPanel,body.lesson #inLog,body.lesson #dev{display:none!important}
+#lsBar{position:fixed;left:50%;transform:translateX(-50%);top:84px;width:min(520px,94vw);z-index:4;pointer-events:none;text-align:center}
+#lsBar .lb{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--panel);border:1px solid #4a4032;padding:4px 8px;pointer-events:auto}
+#lsBar .lb span{font-size:11px;color:var(--dim)}#lsBar .lb b{color:var(--gold);font-size:15px}#lsBar .lb em{font-style:normal;font-weight:900;font-size:15px;color:#fff}
+#lsBar .lb button{margin-left:auto;padding:2px 8px;font-size:11px}
+#lsHow{display:inline-block;margin-top:3px;background:rgba(0,0,0,.55);padding:2px 8px;font-size:12px;color:#fff}
+#lsHint{min-height:0;font-size:13px;font-weight:900;color:#ffdf6a;-webkit-text-stroke:.5px #2a1a08;opacity:0}#lsHint.on{animation:lsh 2.6s ease-out}
+@keyframes lsh{0%{opacity:0}8%{opacity:1}75%{opacity:1}100%{opacity:0}}
+#lsCard.on{display:flex;position:fixed;inset:0;z-index:30;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:12px}
+#lsCard .lc{width:min(460px,94vw);max-height:90vh;overflow:auto;background:#1d1812;border:1px solid var(--gold);padding:14px 16px;text-align:left}
+#lsCard small{color:var(--dim);font-size:12px}#lsCard h3{margin:4px 0 8px;font-size:22px;color:var(--gold)}
+#lsCard p{margin:0 0 10px;font-size:14px;line-height:1.65}#lcHow{background:#2a2219;padding:8px 10px;font-size:13px}
+#lsCard .lrow{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin-top:6px}#lsCard .lrow button{padding:11px 4px;font-size:15px;font-weight:900}
+#lcGo{background:linear-gradient(#ff6a4a,#d8432a);color:#fff;border:1px solid #ff9a7a}#lcQuit{display:block;margin:12px auto 0;font-size:12px;padding:4px 10px;background:none;border:0;color:var(--dim);text-decoration:underline}
+#lsCard button:disabled{opacity:.35}
+body.vlay #lsBar{top:calc(var(--my) + var(--mh) + 6px)}
 </style>
 <!--IZ-GAME-BASE:START-->
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -779,6 +798,8 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <div id="rot">横向きにすると広く見えます</div>
 <div id="turn"><div><span>📱</span>スマホは<b>縦向き</b>で遊びます。<br>画面を縦にしてください。</div></div>
 
+<div id="lsBar"><div class="lb"><span id="lsNo"></span><b id="lsTitle"></b><em id="lsGoal"></em><button id="lsOpen">説明</button></div><div id="lsHow"></div><div id="lsHint"></div></div>
+<div id="lsCard"><div class="lc"><small id="lcNo"></small><h3 id="lcTitle"></h3><p id="lcText"></p><p id="lcHow"></p><div class="lrow"><button id="lcPrev">‹ まえ</button><button id="lcGo">はじめる</button><button id="lcNext">つぎ ›</button></div><button id="lcQuit">レッスンをやめる</button></div></div>
 <div id="trPanel">
  <div id="trTop"><b style="color:var(--gold)">トレーニング</b><div id="dummy"></div><div id="dummyRev"></div><button id="trGauge">ゲージ</button><button id="trRec">録画</button><button id="trBox">判定</button><button id="trCfg" onclick="document.getElementById('trPanel').classList.toggle('cfg')">設定</button><button id="trReset">位置リセット</button><button id="trSlots" onclick="document.getElementById('trPanel').classList.toggle('open')" style="display:none">技の登録</button><button id="trExit">トレーニングを出る</button><div id="trInfo"></div></div>
  <div id="fmWrap"><canvas id="fmeter" width="560" height="30"></canvas><div id="fmInfo"></div></div><div id="slotsWrap"><div id="slots"></div><p class="how" style="margin:6px 0 0">「モーション」で撮った動き（JSON・dizz-mocap-v1）を3秒まで使えます。手先・足先が前へ速く伸びきった瞬間が当たりになります。</p></div>
@@ -806,6 +827,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <button data-go="arcade" class="red"><b>アーケード</b><small>CPUと勝ち抜き</small></button>
   <button data-go="free"><b>フリー対戦</b><small>1人／2人</small></button>
   <button data-go="train"><b>トレーニング</b><small>技の練習・登録</small></button>
+  <button id="tLesson" class="lsn"><b>レッスン</b><small>基本の攻防を順に体験</small></button>
  </div>
  <h2 id="tHead"></h2>
 
@@ -1928,7 +1950,9 @@ class Fighter {
   }
   endCombo() { this.jugOn = false; this.scStart = 0; this.scAdd = 0; this.combo = 0; this.comboDmg = 0; this.wallBounced = false; this.wallSplat = false; this.crumple = false; this.air = false; this.jug = 0; this.comboMul = 1; this.wallDmg = 0; this.wallStuck = false; }
   stepAttack(inp, canAct) {
-    const a = this.atk, d = a.def, G = MODE === 'G', NM = this.normals(), f = this.facing; a.f++;
+    const a = this.atk, d = a.def, G = MODE === 'G', NM = this.normals(), f = this.facing;
+    if (a.armFrz > 0) { a.armFrz--; if (this.grounded) this.vx = 0; return; } // S：飛び道具をアーマーで受けた（ドライブインパクトだけ止まる）
+    a.f++;
     if (d.proj && a.f === d.proj.at && FX) FX.fire(this, d.proj);
     if (d.projs && FX) for (const p of d.projs) if (a.f === p.at) FX.fire(this, p);
     if (d.rush) { const st = d.hits[0].st; this.vx = !a.contact && a.f >= st && a.f < d.rush.until && this.grounded ? d.rush.dist * BODY / ((d.rush.until - st) * DT) * f : 0; } // SA3：相手に届くまで走る
@@ -2949,9 +2973,13 @@ const PUSH_K = 1 / (DT * (1 / (1 - .82))); // 食らい・ガード中は毎フ�
 /* ---------- 手ごたえ：技の強さの段（0 弱・1 中・2 強・3 必殺・4 超必殺）で、止まる時間・揺れ・カメラ・火花・音・のけぞりを変える ----------
    止まる時間は両者とも止まるので、有利不利（フレーム）は変わらない */
 const HIT_STOP = [7, 10, 13, 12, 20], GUARD_STOP = [5, 7, 9, 9, 12], SHAKE = [.012, .03, .065, .055, .12], SPARK_S = [.7, 1, 1.4, 1.25, 1.7];
+/* S（2026-12-08）：元ネタは止まる時間が「ボタンの強さ」で決まる（弱9・中11・強13前後）。ガードでも同じだけ止まる */
+const HIT_STOP_S = [9, 11, 13, 12, 20], GUARD_STOP_S = [9, 11, 13, 12, 16];
+const hitStopOf = (t, guard) => MODE === 'S' ? (guard ? GUARD_STOP_S : HIT_STOP_S)[t] : (guard ? GUARD_STOP : HIT_STOP)[t];
 let camKick = 0; // カメラを一瞬寄せる量（updateCamera で減っていく）
 function hitTier(a, h, o) {
   if (o && o.super) return 4; const d = a.atk && a.state === 'attack' ? a.atk.def : null; if ((d && (d.sa)) ) return 4; if ((o && (o.sp || o.proj)) || (d && d.sp)) return 3;
+  if (MODE === 'S' && d) { if (d.id === 'di' || d.id === 'rev') return 2; const m = /([LMH])[PK]$/.exec(d.id || ''); if (m) return 'LMH'.indexOf(m[1]); } // S：技の強さ（弱・中・強）。ターゲットコンボはその段のボタン
   const th = MODE === 'T' ? [5, 8] : MODE === 'G' ? [5, 9] : [5, 8], dm = h.dmg || 0; return dm >= th[1] ? 2 : dm >= th[0] ? 1 : 0;
 }
 /* 当たり判定は「両者の当たりを先に調べてから、まとめて当てる」（2026-12-04）。
@@ -2999,8 +3027,13 @@ function landHit(a, d, h, name, dir, hx, o) {
     return 'block';
   }
   if (SF && dAir && d.air && d.state === 'hit' && d.jugOn && !h.ub && !((h.jl != null ? h.jl : -1) >= (d.jug || 0))) return 'miss'; // 空中追撃：技の上限（Shoryu の juggle）が相手の値以上なら当たる
-  if (SF && !proj && !h.di && d.state === 'attack' && d.atk && d.atk.def.armor && (d.atk.armorHits || 0) < d.atk.def.armor && (d.atk.def.armorW ? d.atk.f + 1 >= d.atk.def.armorW[0] && d.atk.f + 1 <= d.atk.def.armorW[1] : d.atk.f < d.atk.def.hits[0].st + d.atk.def.hits[0].act)) { // アーマーは出だし〜持続だけ（硬直中はない） // ドライブインパクトのアーマー
-    d.atk.armorHits = (d.atk.armorHits || 0) + 1; const ab = Math.min(d.hp - 1, Math.round(h.dmg * .5)); d.hp -= ab; d.white = (d.white || 0) + ab; d.whiteT = 0; HIT_OUT.fx('armor', d.x + d.facing * .2, d.y + 1.1, { s: 1 }); /* 受けたダメージは白い回復分 */ hitstop = 6; HIT_OUT.spark(hx, d.y + 1, false, false, 0x9cff6a); HIT_OUT.sfx('block'); return 'hit';
+  // アーマー（ドライブインパクトなど）：出だし〜持続の2発まで。2026-12-08 元ネタどおりに直した：相手のドライブインパクト・飛び道具も受け止める（返しのインパクトが勝つ・弾をインパクトで抜ける）。
+  // スーパーアーツとドライブリバーサルはアーマーを割る。飛び道具を受けたときは、受けた側だけ6F止まる（相手の硬直は進む）
+  const armorBreak = !!(o && o.super) || !!(a.atk && a.state === 'attack' && a.atk.def.id === 'rev');
+  if (SF && !armorBreak && d.state === 'attack' && d.atk && d.atk.def.armor && (d.atk.armorHits || 0) < d.atk.def.armor && (d.atk.def.armorW ? d.atk.f + 1 >= d.atk.def.armorW[0] && d.atk.f + 1 <= d.atk.def.armorW[1] : d.atk.f < d.atk.def.hits[0].st + d.atk.def.hits[0].act)) { // アーマーは出だし〜持続だけ（硬直中はない）
+    d.atk.armorHits = (d.atk.armorHits || 0) + 1; const ab = Math.min(d.hp - 1, Math.round(h.dmg * .5)); d.hp -= ab; d.white = (d.white || 0) + ab; d.whiteT = 0; HIT_OUT.fx('armor', d.x + d.facing * .2, d.y + 1.1, { s: 1 }); /* 受けたダメージは白い回復分 */ if (proj) d.atk.armFrz = 6; else hitstop = Math.max(hitstop, h.di ? 10 : 6); HIT_OUT.spark(hx, d.y + 1, false, false, 0x9cff6a); HIT_OUT.sfx('block');
+    if (h.di && d.atk.def.id === 'di') { HIT_OUT.banner(d, 'インパクト返し', 'di'); d.st.diBack = (d.st.diBack || 0) + 1; }
+    return 'hit';
   }
   const guarding = (d.back || (MODE === 'T' && d.ng)) && (d.free() || d.state === 'block' || (G && (d.state === 'jump' || d.state === 'airdash')));
   let blocked = false;
@@ -3015,7 +3048,7 @@ function landHit(a, d, h, name, dir, hx, o) {
       if (!just && !fd) d.risc = Math.min(100, (d.risc || 0) + (GG.riscBlock + h.dmg * GG.riscDmg) * (dAir ? 1.5 : 1));
       if (dAir) { d.airBlk = true; d.airIB = just; }
       if (fd) HIT_OUT.banner(d, 'FD', 'jg');
-    } hitstop = GUARD_STOP[tierB]; shake = Math.max(shake, SHAKE[tierB] * .35); HIT_OUT.sfx('block'); HIT_OUT.spark(hx, hy, true, just, just ? 0xffffff : 0, dir > 0, SPARK_S[tierB] * .9);
+    } hitstop = hitStopOf(tierB, true); shake = Math.max(shake, SHAKE[tierB] * .35); HIT_OUT.sfx('block'); HIT_OUT.spark(hx, hy, true, just, just ? 0xffffff : 0, dir > 0, SPARK_S[tierB] * .9);
     if (just) { HIT_OUT.banner(d, GV ? 'INSTANT BLOCK' : 'JUST GUARD', 'jg'); if (G) d.tension = Math.min(100, d.tension + 6); }
     else if (GV && fd) { }
     else if (SF) { // 削り（元ネタ準拠）：スーパーアーツはいつも、必殺技（飛び道具・ドライブインパクトを含む）はバーンアウト中だけ、ダメージの25%。通常技は削らない。削りで K.O. もある
@@ -3096,7 +3129,7 @@ function landHit(a, d, h, name, dir, hx, o) {
   if (DEV || game.mode === 'training') game.lastHit.adv = SF && d.jugOn && d.kdAdv != null && d.state === 'hit' && d.air ? 'ダウン（' + (d.hkd ? 'ハード・' : '') + '+' + d.kdAdv + 'F）' : d.state === 'down' ? 'ダウン（起き上がりまで ' + (d.stun + 20 - remain >= 0 ? '+' : '') + (d.stun + 20 - remain) + 'F）' : d.air ? '浮き' : d.stun - remain;
   { // 手ごたえ（強さの段）。ドライブインパクトのクラッシュなど、もっと長い値が入っていればそちらを使う
     const tier = hitTier(a, h, o); d.hitTier = tier;
-    hitstop = Math.max(hitstop, HIT_STOP[tier] + (counter ? 3 : 0) + (punish ? 6 : 0));
+    hitstop = Math.max(hitstop, hitStopOf(tier) + (counter ? 3 : 0) + (punish ? 6 : 0));
     shake = Math.max(shake, SHAKE[tier] * (counter || punish ? 1.6 : 1));
     if (tier >= 2 || counter || punish) camKick = Math.max(camKick, punish && tier >= 2 ? .16 : counter || punish ? .09 : tier >= 4 ? .14 : .06);
     if (punish && tier >= 2 && !slowMoT) slowMoT = 16; // 強攻撃のパニッシュカウンターは短いスロー
@@ -3147,6 +3180,7 @@ const DIFF_GS = [{ react: .08, think: [32, 52] }, { react: .22, think: [18, 34] 
 let diff = 1; try { const v = localStorage.getItem('crimeFight.diff'); if (v != null && +v >= 0 && +v <= 2) diff = +v; } catch (e) { }
 // CPU：基本攻撃だけのとき（BASIC_ONLY）は、必殺技・技・スーパーアーツの代わりに通常技を出し、P／K を強弱に振り分ける
 function cpuInput(me, op, ai) {
+  if (MODE === 'S') { const dv = typeof ARCADE !== 'undefined' && ARCADE && !ARCADE.challenge ? ARCADE.diff : game.demo ? (game.demoDv != null ? game.demoDv : 1) : diff; return cpuS(me, op, ai || game.ai, dv); } // S：スト6の戦い方をする CPU（cpu_s.js、2026-12-08）
   const inp = cpuInputRaw(me, op, ai);
   if (MODE === 'S') { const rnd = Math.random; if (inp.P) { if (rnd() < .45) { inp.P = 0; inp.HP = 1; } } if (inp.K) { inp.K = 0; inp.LK = 1; } return inp; } // P→弱／中、K→強
   if (MODE === 'G') { const rnd = Math.random; if (inp.K) { const r = rnd(); inp.K = 0; if (r < .3) inp.HP = 1; else if (r < .65) inp.LK = 1; else if (r < .9) inp.K = 1; else inp.D = 1; } }
@@ -3250,6 +3284,7 @@ function cpuInputRaw(me, op, ai) {
 const DUMMY = { stand: '立つ', guard: 'ガード', cguard: 'しゃがみガード', rguard: 'ランダムガード', jump: 'ジャンプ', parry: 'パリィ（S）／FD（G）', replay: '録画を再生', cpu: 'CPU' };
 let dummyMode = 'stand';
 function dummyInput(me, op) {
+  if (LESSON) return lessonDummy(me, op); // レッスン（lesson.js）
   if (dummyMode === 'cpu') return cpuInput(me, op);
   if (dummyMode === 'replay') return revInput(me, replayInput(me));
   const inp = { l: 0, r: 0, u: 0, d: 0 }, BK = me.facing > 0 ? 'l' : 'r';
@@ -3320,7 +3355,7 @@ function step() {
     if (Math.abs(P2.x - P1.x) < minD - .01) { const l = P1.x < P2.x ? P1 : P2, r = l === P1 ? P2 : P1; if (l.x <= STAGE_L + .01) r.x = l.x + minD; else l.x = r.x - minD; }
   }
   game.t++; if (slowMoT > 0) slowMoT--;
-  if (tr || DEV) trainRecord(H); if (tr) recFrame(H);
+  if (tr || DEV) trainRecord(H); if (tr) recFrame(H); if (tr && LESSON) lessonTick();
   if (tr) { [P1, P2].forEach(p => { if (p.free() && p.combo === 0 && p.hp < 100) p.hp = Math.min(100, p.hp + 1.5); if (MODE === 'G' && p.free()) { p.tension = Math.min(100, p.tension + .5); p.burst = Math.min(100, p.burst + .5); } if (trGaugeMax) { p.tension = 100; p.burst = 100; p.drive = SF_DRIVE; p.burnout = false; p.sa = SF_SA; }
     if (MODE === 'S' && p.free() && p.combo === 0) { p.drive = Math.min(SF_DRIVE, p.drive + .05); if (p.drive >= SF_DRIVE) p.burnout = false; p.sa = Math.min(SF_SA, (p.sa || 0) + .01); } }); }
   else if (game.mode === 'intro') { if (game.t === 1) voice(game.wins[0] === 1 && game.wins[1] === 1 ? 'final_round' : 'round_' + Math.min(5, game.round)); /* デモの印（game.demo）が付いてから鳴らす */ if (game.t === 70) { show('FIGHT!', '', 'fight'); voice('fight'); } if (game.t >= 110) { hideMsg(); game.mode = 'fight'; game.t = 0; } }
@@ -3511,6 +3546,309 @@ function revInput(me, inp) {
   if (dummyRev === 'tech') inp.T = 1; else if (dummyRev === 'dp') inp.SP = 'dp'; else if (dummyRev === 'mash') inp.P = 1;
   else if (dummyRev === 'parry' && MODE === 'S') { inp.PR = 1; inp.PRe = 1; }
   return inp;
+}
+
+/* ---- cpu_s.js ---- */
+/* ===== S の CPU（2026-12-08 作り直し）：スト6の基本の戦い方をする相手 =====
+   以前は T・G と共通の大ざっぱな頭脳（P／K を振り分けるだけ）で、ほとんどガードせず殴り合いになっていた
+   （CPU 同士6ラウンドで ガード約1回／ラウンド・被弾約7回、コンボは1〜2発、ドライブラッシュ2回）。
+   ここではルークの技の届く距離（判定の箱）を見て、次の順に考える。
+   1. 投げられた・ダウン：投げ抜け／後ろ起き上がり
+   2. 相手のドライブインパクト：見てから返す（インパクト返し）
+   3. 跳んできた相手：着地点を先読みして 2強P／弱ライジングアッパーで落とす。落とさないなら立ちガード
+   4. 相手の技の硬直：間に合う いちばん痛い技で返す（ガードした技は見てすぐ、空振りは見てから）
+   5. 自分の技が当たった：見てからルークの実戦コンボへ（ガードされたら止める・ラッシュで攻め続ける）
+   6. ドライブラッシュ中：届いたら強P・投げ
+   7. 有利なとき：投げ／シミー／暴れ潰し（reads.js の読み）。起き攻めも同じ
+   8. 相手の技の出だし・飛び道具：届くならガード（中段は見てから立つ）・パリィ・インパクトで抜ける
+   9. 差し合い：相手の技が届かない距離で歩いて間合いを測り、届く距離で 2中K・5中P・5強P を置く
+   難易度は「反応の速さ・確率」と「使う仕組みの幅」で分ける（CPU_S）。
+   入力はモダンの4ボタン（P＝弱・HP＝中・LK＝強）と方向。必殺技は名前（inp.SP＝'fkH' など。コマンドと同じ扱い＝等倍）、
+   スーパーアーツは inp.X（1〜3）、パリィ PR／PRe、ドライブインパクト RC、投げ T */
+const CPU_S = [
+  // react：見てから動くまで（F）／guard：届く距離でガードを選ぶ割合／stand：中段・跳びを見て立つ／aa：対空／pun：ガードした技への確定反撃／whiff：空振りへの差し返し
+  // diBack：インパクト返し／diProj：弾をインパクトで抜ける／diWall：バーンアウトの相手を壁で潰す／dr：コンボ・固めでラッシュ／drRaw：パリィからのラッシュ（1Fあたり）
+  // parry：飛び道具・固めをパリィ／pp：パーフェクトパリィを狙う／confirm：当たったのを見てコンボ／sa：スーパーアーツを使う／tech：投げ抜け
+  // poke：差し合いで技を置く／think：差し合いで考える間（F）／fb：サンドブラスト／jump：跳び込み
+  { name: 'やさしい', react: 24, guard: .35, stand: .3, aa: .2, pun: .25, whiff: .08, diBack: .06, diProj: 0, diWall: .15, dr: 0, drRaw: 0, parry: .04, pp: 0, confirm: .5, sa: .35, tech: .12, poke: .45, think: [12, 24], fb: .25, jump: .06, mash: .25 },
+  { name: 'ふつう', react: 17, guard: .72, stand: .62, aa: .55, pun: .7, whiff: .35, diBack: .45, diProj: .12, diWall: .6, dr: .45, drRaw: .003, parry: .15, pp: .03, confirm: .85, sa: .8, tech: .35, poke: .5, think: [12, 26], fb: .35, jump: .05, mash: .12 },
+  { name: 'つよい', react: 12, guard: .9, stand: .85, aa: .88, pun: .95, whiff: .65, diBack: .85, diProj: .3, diWall: .95, dr: .8, drRaw: .006, parry: .25, pp: .12, confirm: 1, sa: 1, tech: .5, poke: .6, think: [8, 16], fb: .35, jump: .04, mash: .05 },
+];
+/* 技の届く距離（体の中心どうし・m）。相手の体の前の端（0.15）まで */
+const sReach = id => { const d = NORMALS.S[id] || SPECIALS.S[id]; let r = 0; for (const h of d.hits) if (h.box) r = Math.max(r, h.box[1]); return (r + .15) * BODY; };
+/* 判定の箱が「いまの相手の食らい判定」に届くか（相手の伸びた手足も含む。lead：自分が前へ進む分 m） */
+function sCanHit(me, def, op, lead) {
+  const hb = hurtBoxes(op), f = me.facing, L = lead || 0;
+  for (const h of def.hits) {
+    if (!h.box) continue; const b = h.box, base = def.boxAbs ? 0 : me.y;
+    const x0 = me.x + f * (b[0] * BODY), x1 = me.x + f * (b[1] * BODY + L), ax0 = Math.min(x0, x1), ax1 = Math.max(x0, x1), ay0 = base + b[2] * BODY, ay1 = base + b[3] * BODY;
+    if (hb.some(q => ax0 <= q[1] && ax1 >= q[0] && ay0 <= q[3] && ay1 >= q[2])) return true;
+  }
+  return false;
+}
+/* 反撃・つなぎの候補（ダメージの大きい順）。F＝発生、in＝出す入力、route＝当たったあとの続き（sRoute） */
+const S_PUN = [
+  { id: 'sa2', F: 5, sa: 2, inp: { X: 2 } },
+  { id: '5HP', F: 10, inp: { LK: 1 } },
+  { id: '2HP', F: 7, inp: { LK: 1, d: 1 } },
+  { id: '5MP', F: 9, inp: { HP: 1 } },
+  { id: '2MP', F: 6, inp: { HP: 1, d: 1, bk: 1 } },
+  { id: '5LP', F: 7, inp: { P: 1 } },
+  { id: '2LP', F: 4, inp: { P: 1, d: 1 } },
+];
+const sNew = () => ({ T: 0, mv: null, mvT: 0, seenAtk: null, atkRoll: null, seenJump: null, jumpRoll: null, seenProj: null, projRoll: null, route: null, routeT: 0, lastRouted: null, plan: null, blocked: 0, drPlan: null, tech: null, parryT: 0, backRise: null, okiPlan: null, aaPress: 0 });
+function cpuS(me, op, ai, dv) {
+  const C = CPU_S[dv] || CPU_S[1], a = ai.s || (ai.s = sNew()), rnd = Math.random; a.T++;
+  const inp = { l: 0, r: 0, u: 0, d: 0, P: 0, HP: 0, LK: 0, K: 0, S: 0, RC: 0, T: 0, SP: 0, X: 0, PR: 0, PRe: 0, OD: 0, uE: 0, dashF: 0, dashB: 0 };
+  const f = me.facing, FW = f > 0 ? 'r' : 'l', BK = f > 0 ? 'l' : 'r', dx = Math.abs(op.x - me.x), NM = NORMALS.S;
+  const put = o => { if (!o) return inp; for (const k in o) { if (k === 'bk') inp[BK] = 1; else if (k === 'fw') inp[FW] = 1; else inp[k] = o[k]; } return inp; };
+  const guard = (stand) => { inp[BK] = 1; if (!stand) inp.d = 1; return inp; };
+  const free = me.free() && me.grounded;
+  const opAtk = op.state === 'attack' && op.atk ? op.atk : null, oDef = opAtk ? opAtk.def : null;
+  const oHits = oDef ? (oDef.hits.length ? oDef.hits : oDef.anim ? [oDef.anim] : []) : [], oEnd = oHits.length ? Math.max(...oHits.map(h => h.st + h.act)) : 0;
+  const oRemain = opAtk ? (opAtk.endAt || oDef.total) - opAtk.f : 0;
+  // 相手の新しい技・跳び・弾を「見た」フレームを覚える（反応は見てから react フレーム後）
+  if (opAtk !== a.seenAtk) { a.seenAtk = opAtk; a.atkT = a.T; a.atkRoll = rnd(); a.punRoll = rnd(); a.diRoll = rnd(); }
+  const atkSeen = opAtk ? a.T - a.atkT : 0;
+  if (op.state !== 'block') a.prDone = false;
+  const jumping = (op.state === 'prejump' && op.pj !== 0) || (op.state === 'jump') || (op.state === 'attack' && oDef && oDef.air);
+  if (jumping && !a.jumpOn) { a.jumpOn = true; a.jumpT = a.T; a.jumpRoll = rnd(); a.aaRoll = rnd(); } else if (!jumping) a.jumpOn = false;
+
+  // ---- 1. 投げられた・ダウン・起き上がり ----
+  if (me.state === 'thrown') { if (me.sf <= 1) a.tech = rnd() < C.tech; if (a.tech && me.sf === 3 + (dv === 0 ? 3 : 0)) inp.T = 1; return inp; }
+  if (me.state === 'down') { if (me.sf <= 1) a.backRise = rnd() < [.2, .35, .45][dv]; if (a.backRise) inp[BK] = 1; return inp; }
+  if (me.state === 'getup') { a.wake = 'getup'; return guard(); } // 起き上がり：基本はガード（起きた最初のフレームで、読みの投げ抜け・無敵技を決める）
+  if (me.state === 'hit') return inp;
+  // ---- ブロック中：基本はガードを続ける。終わり際にリバーサル・暴れ・投げ抜け ----
+  if (me.state === 'block') {
+    guard(!me.crouchBlock); a.wake = 'block';
+    if (me.drive >= 3 && op.combo === 0 && opAtk && dv >= 1 && rnd() < .004 * dv && nearWall(me.x, -f, 1.0)) { inp.RC = 1; } // 壁際で固められたらドライブリバーサル（まれ）
+    return inp;
+  }
+  // ---- パリィの構え：決めたフレームだけ押し続ける。ラッシュの予定があれば前ステップ ----
+  if (me.state === 'parry') { if (a.plan && a.plan.k === 'rawDR' && me.sf >= 1) { inp.PR = 1; inp.dashF = 1; a.drPlan = a.plan.after; a.plan = null; return inp; } if (a.parryT > 0) { a.parryT--; inp.PR = 1; } return inp; }
+
+  // ---- 2. 相手のドライブインパクト：見てから返す ----
+  if (oDef && oDef.id === 'di' && free && opAtk.f < oEnd) {
+    if (atkSeen >= C.react && a.diRoll < C.diBack && me.drive >= 1 && !me.burnout && opAtk.f <= 30) { inp.RC = 1; return inp; }
+    return guard();
+  }
+  // ---- 5. 自分の技が当たった・ガードされた：コンボ／止める ----
+  if (me.state === 'attack' && me.atk) {
+    const at = me.atk;
+    if (at.contact && a.lastRouted !== at) {
+      if (a.route !== at) { a.route = at; a.routeT = 0; } a.routeT++;
+      const wait = Math.min(3, Math.max(0, C.react - 10)); // 当たったのを見てから（止まっている間も見ている。止まり明けの数フレーム）
+      if (a.routeT > wait) { a.lastRouted = at; const nx = sRoute(me, op, C, a, dv, dx); if (nx) { put(nx); if (nx.PRe) a.drPlan = nx.drPlan; } }
+    }
+    // 跳び込み：降りてきたら当てる
+    if (at.def.air) { }
+    return inp;
+  }
+  if (me.state === 'jump' && !me.airAtkUsed) { // 跳び込みの空中技：相手が届くところで出す
+    if (me.vy < 0 && dx < 1.2 && me.y < 1.3) { inp.LK = 1; if (rnd() < .5) inp.d = 1; }
+    return inp;
+  }
+  // ---- 6. ドライブラッシュ中 ----
+  if (me.state === 'drush') {
+    const plan = a.drPlan || '5HP';
+    if (plan === 'throw') { if (dx <= SFM.throwX[1] * .95) { inp.T = 1; a.drPlan = null; } }
+    else if (plan === '2LP') { if (dx <= sReach('2LP') * .95 || me.sf >= 14) { put({ P: 1, d: 1 }); a.drPlan = null; } }
+    else if (plan === '2MK') { if (dx <= sReach('2MK') * .95 || me.sf >= 14) { put({ HP: 1, d: 1 }); a.drPlan = null; } }
+    else { if (dx <= sReach('5HP') * .9 || me.sf >= 14) { put({ LK: 1 }); a.drPlan = null; } }
+    return inp;
+  }
+  if (!free) return inp;
+  const wake = a.wake; a.wake = null; // ガード・起き上がりが終わった最初のフレームか
+
+  // ここから下は自分が動けるとき
+  // ---- 3. 跳んできた相手：対空 ----
+  if (jumping && (op.x - me.x) * (op.vx || (op.pj || 0) * op.facing) < 0 || (jumping && dx < .9 * BODY)) {
+    const seen = a.T - a.jumpT;
+    if (a.aaRoll < C.aa) { if (seen >= C.react) { const k = sAntiAir(me, op, dv); if (k) return put(k); } return inp; } // 落とすと決めたら、新しい技は出さずにその場で待つ（後ろに入れると下がってしまう）
+    if (seen >= C.react && a.jumpRoll < C.stand + .1) { a.lastStand = true; return guard(true); }
+    if (op.state === 'jump' && op.vy < 0 && op.y < 1.4) { a.lastStand = a.jumpRoll < C.stand; return guard(a.lastStand); }
+    return seen >= C.react ? guard(true) : inp; // 跳んで近づいてくる相手には、新しい技（弾・置き技）を出さない
+  }
+  // ---- 4. 相手の技の硬直：確定反撃・差し返し ----
+  if (opAtk && opAtk.f >= oEnd && oRemain > 0 && !(oDef.air && op.y > .1)) {
+    const blockedByMe = opAtk.contact, ok = blockedByMe ? a.punRoll < C.pun : (a.punRoll < C.whiff && opAtk.f - oEnd >= Math.max(0, C.react - 8));
+    if (ok) { const k = sPunish(me, op, oRemain); if (k) return put(k); }
+  }
+  if (op.state === 'throw' && op.thr && !op.thr.tgt && op.thr.f > 7) { const k = sPunish(me, op, 32 - op.thr.f); if (k && a.punRoll < C.whiff + .2) return put(k); } // 投げの空振り
+  // 相手がのけぞっている（自分の技が当たったあと・パーフェクトパリィのあと）：つなぐ
+  if ((op.state === 'hit' && op.grounded && !op.air && op.stun > 0) || (op.state === 'block' && me.ppT > 0 && op.stun >= 8)) {
+    if (a.linkFor !== op.combo + ':' + op.state) { a.linkFor = op.combo + ':' + op.state; a.linkRoll = rnd(); }
+    const k = sPunish(me, op, op.stun); if (k && a.linkRoll < C.confirm + .1) return put(k);
+  }
+  // ガード・起き上がりが終わった最初のフレーム：基本はガード。読みで投げ抜け（投げを入れる）・暴れ・無敵技
+  if (wake) { const w = wake, r = rnd();
+    if (dx < 1.0 && !(op.state === 'block')) { if (r < C.tech * (w === 'getup' ? .5 : .35)) return put({ T: 1 }); if (r < C.tech * .5 + C.mash * .5) return put({ P: 1, d: 1 }); }
+    if (w === 'getup' && dv >= 1 && r > 1 - [0, .04, .08][dv] && me.drive >= 2 && dx < 1.4) return put({ SP: 'upL', OD: 1 });
+  }
+  // ---- 壁際でバーンアウトの相手：インパクトで潰す ----
+  if (op.burnout && me.drive >= 1 && !me.burnout && dx < 2.0 && nearWall(op.x, Math.sign(op.x - me.x), 1.2) && op.state !== 'hit' && op.state !== 'down' && rnd() < C.diWall * .08) { inp.RC = 1; return inp; }
+  // ---- 7. 有利なとき（相手がガード硬直中）：投げ／シミー／暴れ潰し ----
+  if (op.state === 'block' && op.stun > 0 && dx < 1.6 && !op.crumple) { const k = sPressure(me, op, a, C, dv, dx); if (k) return put(k); }
+  if (a.plan && a.plan.until > a.T) { const k = sPlanStep(me, op, a, C, dx); if (k) return put(k); } else a.plan = null;
+  // 起き攻め
+  if (op.state === 'down' || op.state === 'getup') { const k = sOki(me, op, a, C, dv, dx); return put(k); } else a.okiPlan = null;
+  // 相手のパリィ構え・前ステップ・ラッシュ：投げ・暴れ
+  if (op.state === 'parry' && dx < 1.2 && op.sf >= Math.max(1, C.react - 10) && rnd() < C.whiff + .2) { inp.T = 1; return inp; }
+  if ((op.state === 'drush' || op.state === 'sdash') && dx < 1.7 && rnd() < C.mash + C.whiff * .5) return put({ P: 1, d: 1 });
+  // ---- 8. 相手の技の出だし・飛び道具 ----
+  const proj = typeof PROJ !== 'undefined' ? PROJ.find(q => q.owner === op && Math.sign(me.x - q.x) === q.dir) : null;
+  if (proj) {
+    if (proj !== a.seenProj) { a.seenProj = proj; a.projT = a.T; a.projRoll = rnd(); }
+    const pd = Math.abs(me.x - proj.x), seen = a.T - a.projT;
+    if (seen <= 2 && a.projRoll < C.diProj && dx < 2.1 && me.drive >= 2 && !me.burnout) { inp.RC = 1; return inp; } // 出た瞬間にインパクト（読み）
+    if (pd < 1.6 && seen >= C.react - 6 && a.projRoll < C.diProj + C.parry && me.drive >= 1 && !me.burnout) { inp.PR = 1; inp.PRe = 1; a.parryT = 10; return inp; } // パリィで受ける（ドライブが増える）
+    if (pd < 2.2) return guard(true);
+  }
+  if (opAtk && opAtk.f < oEnd) {
+    const reach = Math.max(...oHits.map(h => h.box ? h.box[1] : .6)) * BODY + .15 * BODY + (oDef.lunge ? oDef.lunge * (oHits[0].st + 2) * DT : 0) + (oDef.travel ? 1.2 : 0) + .25;
+    if (dx < reach) {
+      const over = oHits.some(h => h.h === 'over'), low = oHits.some(h => h.h === 'low'), noticed = atkSeen >= C.react;
+      if (dv >= 1 && noticed && a.atkRoll < C.pp && oHits[0] && oHits[0].st - opAtk.f >= 1 && oHits[0].st - opAtk.f <= 2 && me.drive >= 1 && !me.burnout) { inp.PR = 1; inp.PRe = 1; a.parryT = 4; return inp; } // パーフェクトパリィ（狙う）
+      if (a.mv === 'guard' || (noticed && a.atkRoll < C.guard) || a.atkRoll < C.guard * .6) { a.lastStand = over && (noticed ? a.atkRoll < C.stand : a.atkRoll < C.stand * .3); return guard(a.lastStand && !low); }
+    }
+  }
+  // 相手が近くて自分が不利・五分：ガードか暴れ
+  // ---- 9. 差し合い ----
+  return put(sNeutral(me, op, a, C, dv, dx));
+}
+/* 当たったあと・ガードされたあとの続き（ルークの実戦コンボ） */
+function sRoute(me, op, C, a, dv, dx) {
+  const at = me.atk, id = at.def.id, hit = at.hitConfirm, n = op.combo, rnd = Math.random, sp = s => ({ SP: s });
+  if (hit) {
+    if (rnd() > C.confirm) return null; // 見逃し（やさしいほど多い）
+    const lethal = op.hp <= 32, sa3 = me.sa >= 3 && (lethal || dv === 2 || rnd() < C.sa * .5) && rnd() < C.sa;
+    if (['fkH', 'fkM', 'fkL', 'nc', 'sbM', 'sbL', 'sbH', 'fkHh', 'fkMh'].includes(id) && sa3 && n <= 4) return { X: 3 };
+    switch (id) {
+      case '2LP': return n < 3 ? { P: 1, d: 1 } : sp('fkL');
+      case '5LP': return { P: 1 };
+      case '5LP~MP': return { LK: 1 };
+      case '2MP': return sp('fkL');
+      case '2MK': if (me.drive >= 4 && !me.burnout && rnd() < C.dr) return { PRe: 1, drPlan: '5HP' }; return sp(dx < 1.45 ? 'fkL' : 'sbL');
+      case '5HP': case '4HP': return sp(dx < 1.9 ? 'fkH' : 'sbM');
+      case '2HP': return op.air ? null : sp('fkM');
+      case '5MP': if (me.sa >= 1 && (lethal || (me.sa >= 2 && rnd() < .35)) && rnd() < C.sa) return { X: me.sa >= 2 && dx < sReach('sa2') - .05 ? 2 : 1 }; return { HP: 1 }; // SA2 は届くときだけ（SA1 は遠くまで）
+      case '5MP~MP': case '5MP~MP~MP': return { HP: 1 };
+      case '6HP': return { LK: 1 };
+      case 'j.HP': case 'j.HK': case 'j.MP': return null; // 着地してからつなぐ（cpuS の「のけぞっている」）
+    }
+    return null;
+  }
+  // ガードされた：弱は2回まで刻む、2中K はラッシュで攻め続ける（ドライブ3本）か弱サンドブラスト、ほかは止める
+  a.blocked++;
+  if (id === '2LP' && n === 0 && (at.def === NORMALS.S['2LP']) && rnd() < .55) return { P: 1, d: 1 };
+  if (id === '2MK' && me.drive >= 4 && !me.burnout && rnd() < C.dr * .6) return { PRe: 1, drPlan: rnd() < .5 ? 'throw' : '2LP' };
+  if (id === '2MK' && rnd() < .25) return sp('sbL');
+  return null;
+}
+/* 反撃・つなぎ：残り win フレームに間に合い、届く技でいちばん痛いもの */
+function sPunish(me, op, win) {
+  for (const c of S_PUN) {
+    if (c.sa && (me.sa || 0) < c.sa) continue; if (c.F > win) continue;
+    const def = c.id === 'sa2' ? NORMALS.S.sa2 : NORMALS.S[c.id]; if (!sCanHit(me, def, op, c.id === 'sa2' ? 0 : .02)) continue;
+    if (c.sa && op.hp > 40 && Math.random() < .5) continue; // スーパーアーツはとどめ寄りに
+    return c.inp;
+  }
+  return null;
+}
+/* 対空：相手の着地までの動きを先読みし、技の持続が体に重なるなら今押す */
+function sAntiAir(me, op, dv) {
+  const g = SFM.g, B = BODY, f = me.facing;
+  let x = op.x, y = op.y, vx = op.vx, vy = op.vy;
+  if (op.state === 'prejump') { const left = Math.max(0, SFM.preJ - op.sf); vy = SFM.vy; vx = op.pj * (op.pj < 0 ? SFM.vxB : SFM.vx) * op.facing; y = 0; /* 跳ぶまでの残り left フレームは動かない */ x = op.x; return null; }
+  const at = n => { let yy = y, vv = vy; for (let i = 0; i < n; i++) { vv -= g * DT; yy += vv * DT; } return [x + vx * n * DT, yy]; };
+  const opts = dv >= 1 && Math.random() < [0, .35, .6][dv] ? ['upL', '2HP'] : ['2HP', 'upL'];
+  for (const id of opts) {
+    const def = id === 'upL' ? SPECIALS.S.upL : NORMALS.S['2HP'], h = def.hits[0], b = h.box;
+    for (let k = h.st; k < h.st + Math.min(h.act, 4); k++) {
+      const [px, py] = at(k); if (py <= .05) break;
+      const ax0 = Math.min(me.x + f * b[0] * B, me.x + f * b[1] * B), ax1 = Math.max(me.x + f * b[0] * B, me.x + f * b[1] * B), ay0 = b[2] * B, ay1 = b[3] * B;
+      if (ax0 <= px + .15 * B && ax1 >= px - .15 * B && ay0 <= py + 1.0 * B && ay1 >= py + .15 * B) return id === 'upL' ? { SP: 'upL' } : { LK: 1, d: 1 };
+    }
+  }
+  return null;
+}
+/* 有利な間合い（相手がガード硬直中）：読みで投げ・シミー・暴れ潰し・続けて刻む */
+function sPressure(me, op, a, C, dv, dx) {
+  if (!a.prDone) { a.prDone = true; const PL = readPlan(op, 'block', dv); a.plan = { k: PL, until: a.T + 40, t0: a.T }; me.readT = 50; }
+  return sPlanStep(me, op, a, C, dx);
+}
+function sPlanStep(me, op, a, C, dx) {
+  const P = a.plan; if (!P) return null; const FW = me.facing > 0 ? 'r' : 'l', BK = me.facing > 0 ? 'l' : 'r';
+  switch (P.k) {
+    case 'throw': if (dx > SFM.throwX[1] * .9) return { [FW]: 1 }; if (op.state !== 'block' || op.stun <= 1) { a.plan = null; return { T: 1 }; } return {};
+    case 'shimmy': if (a.T - P.t0 < 14) return { [BK]: 1 }; if (op.state === 'throw' && op.thr && !op.thr.tgt) return { LK: 1 }; return a.T - P.t0 < 30 ? { [BK]: 1, d: 1 } : (a.plan = null, {});
+    case 'meaty': if (op.state === 'block' && op.stun > 2) return { d: 1 }; a.plan = null; return dx < sReach('2MP') ? { HP: 1, d: 1, [BK]: 1 } : { LK: 1 };
+    case 'anti': if (a.T - P.t0 < 26) return { [BK]: 1, d: 1 }; a.plan = null; return {};
+    case 'dash': a.plan = null; return dx > 1.2 ? { dashF: 1 } : { P: 1, d: 1 };
+    case 'rawDR': return null;
+  }
+  a.plan = null; return null;
+}
+/* 起き攻め：相手のくせ（reads.js）を読んで 重ね／投げ／シミー／対空待ち／前ステップ */
+function sOki(me, op, a, C, dv, dx) {
+  const FW = me.facing > 0 ? 'r' : 'l', BK = me.facing > 0 ? 'l' : 'r';
+  if (op.state === 'down') { if (dx > 1.0 * BODY) return { [FW]: 1 }; return {}; }
+  if (a.okiPlan == null) { a.okiPlan = readPlan(op, 'wake', dv); a.okiT = a.T; me.readT = 50; }
+  const PL = a.okiPlan, s = op.stun;
+  if (dx > 1.1 * BODY && s > 8) return { [FW]: 1 };
+  if (PL === 'meaty') return s === 6 ? { HP: 1, d: 1, [BK]: 1 } : {};
+  if (PL === 'throw') return s === 3 ? { T: 1 } : dx > SFM.throwX[1] * .9 ? { [FW]: 1 } : {};
+  if (PL === 'shimmy') { if (s <= 2) { a.plan = { k: 'shimmy', until: a.T + 40, t0: a.T - (2 - s) }; } return {}; }
+  if (PL === 'anti') { if (s <= 1) a.plan = { k: 'anti', until: a.T + 30, t0: a.T }; return { [BK]: 1, d: 1 }; }
+  if (PL === 'dash') return s === 1 && dx > 1.0 ? { dashF: 1 } : {};
+  return {};
+}
+/* 差し合い：相手の技が届く距離（約1.75m）の外で歩いて間合いを測り、届いたら技を置く */
+function sNeutral(me, op, a, C, dv, dx) {
+  const rnd = Math.random, FW = me.facing > 0 ? 'r' : 'l', BK = me.facing > 0 ? 'l' : 'r', R2MK = sReach('2MK'), R5HP = sReach('5HP'), RFAR = sReach('6HP');
+  // 続けている動き
+  if (a.mvT > 0) { a.mvT--; return a.mvHold; }
+  const T = () => C.think[0] + (rnd() * (C.think[1] - C.think[0]) | 0), set = (mv, hold, t) => { a.mv = mv; a.mvHold = hold; a.mvT = t; return hold; };
+  const once = (mv, press, wait, hold) => { a.mv = mv; a.mvHold = hold || {}; a.mvT = wait; return press; }; // 1回だけ押して、そのあと wait フレームは hold
+  const noProj = !(typeof PROJ !== 'undefined' && PROJ.some(q => q.owner === me));
+  const r = rnd();
+  // 遠い：近づく・弾・ラッシュ
+  if (dx > 2.7) {
+    if (noProj && r < C.fb * .5) return once('fb', { SP: rnd() < .6 ? 'sbM' : 'sbL' }, 8);
+    if (me.drive >= 4 && rnd() < C.drRaw * 25) { a.plan = { k: 'rawDR', until: a.T + 30, after: rnd() < .5 ? '2MK' : 'throw' }; return { PR: 1, PRe: 1 }; }
+    if (r < .2) return set('dash', { dashF: 1 }, 16);
+    return set('walkF', { [FW]: 1 }, 8 + (rnd() * 12 | 0));
+  }
+  // 外側：相手の技がぎりぎり届かない距離。前後に歩いて誘う・弾・跳び込み・ラッシュ
+  if (dx > R5HP + .08) {
+    if (noProj && r < C.fb * .2) return once('fb', { SP: 'sbM' }, 8);
+    if (r < C.fb * .2 + C.jump && dx < 2.55) return once('jump', { u: 1, [FW]: 1 }, 4);
+    if (me.drive >= 4 && rnd() < C.drRaw * 15 && dx < 2.6) { a.plan = { k: 'rawDR', until: a.T + 30, after: rnd() < .4 ? 'throw' : rnd() < .5 ? '2MK' : '5HP' }; return { PR: 1, PRe: 1 }; }
+    if (r < .62) return set('walkF', { [FW]: 1 }, 5 + (rnd() * 10 | 0));
+    if (r < .8) return set('walkB', { [BK]: 1 }, 6 + (rnd() * 10 | 0));
+    return set('guard', { [BK]: 1, d: 1 }, T());
+  }
+  // 差し合いの距離：置く・下がる・ガード
+  if (dx > 1.35) {
+    if (r < C.poke) {
+      a.mvT = 0; a.mv = 'poke';
+      if (dx <= R2MK && rnd() < .55) return { HP: 1, d: 1 };
+      if (dx <= R5HP) return rnd() < .5 ? { LK: 1 } : { HP: 1 };
+      if (dx <= RFAR && rnd() < .3) return { LK: 1, [FW]: 1 };
+      return set('walkF', { [FW]: 1 }, 4);
+    }
+    if (r < C.poke + .2) return set('walkB', { [BK]: 1 }, 6 + (rnd() * 10 | 0));
+    if (r < C.poke + .3 && me.drive >= 3 && dx < 2.0 && rnd() < [.02, .08, .12][dv]) return { RC: 1 }; // 置きのインパクト（まれ）
+    return set('guard', { [BK]: 1, d: 1 }, T());
+  }
+  // 近い：弱で刻む・投げ・ガード・下がる
+  if (r < .3) return set('guard', { [BK]: 1, d: 1 }, T() >> 1);
+  if (r < .5) return { P: 1, d: 1 };
+  if (r < .62 && dx <= SFM.throwX[1] * .95) { me.readT = 30; return { T: 1 }; }
+  if (r < .72) return { HP: 1, d: 1, [BK]: 1 }; // 2中P
+  if (r < .82) return set('walkB', { [BK]: 1 }, 10);
+  return set('guard', { [BK]: 1, d: 1 }, T());
 }
 
 /* ---- screens.js ---- */
@@ -4093,6 +4431,131 @@ window.CF_DEBUG = { BODY, PERF, PIX, SFM, STAGE: [STAGE_L, STAGE_R], press, setM
   document.addEventListener('touchend', e => { const n = Date.now(); if (n - last < 350 && !ed(e)) e.preventDefault(); last = n; }, { passive: false });
   document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 })();
+
+/* ---- lesson.js ---- */
+/* ===== レッスン（2026-12-08）：この戦い方の面白いところを、短い課題で順に体験する =====
+   トレーニングの上で動く。相手（2P）は課題ごとの決まった動き（lessonDummy）、できたかどうかは lessonTick が数える。
+   課題：ガード → 対空 → インパクト返し → パリィ → ドライブラッシュ → パニッシュカウンター → 投げ → 投げ抜け → スーパーアーツ。
+   説明の文は操作の種類（モダン／クラシック）に合わせる。画面に元ネタの作品名は出さない */
+let LESSON = null;
+const LS_KEY = 'crimeFightS.lesson'; // クリアした課題（この作品だけの保存名）
+const LS = [
+  { id: 'guard', title: 'ガード', goal: 5, unit: '回ガード',
+    text: '相手と反対の方向（後ろ）に入れるとガード。<b>斜め下うしろ</b>なら、しゃがんだままガードできて、足元への攻撃（下段）も防げます。この戦い方は「まず守る」が基本です。',
+    how: { m: '移動：↙（後ろ＋下）を押しっぱなし', c: '移動：↙（後ろ＋下）を押しっぱなし' }, miss: 'しゃがみガード：↙ を押しっぱなしに' },
+  { id: 'aa', title: '対空', goal: 3, unit: '回落とす',
+    text: '跳び込んでくる相手は、<b>しゃがみ強P</b>で落とします。相手が跳んだのを見たら、近づいてくるところで早めに押すのがコツ。落とせば相手の攻めが止まります。',
+    how: { m: '↓＋強', c: '↓＋強P' }, miss: '跳んだのを見たら ↓＋強 を早めに' },
+  { id: 'di', title: 'インパクト返し', goal: 2, unit: '回返す',
+    text: '相手が<b>緑に光って突っ込む</b>技がドライブインパクト。こちらの攻撃を2発まで受け止めて殴ってきます。見えたら、<b>こちらもインパクト</b>。あとから出した方が相手のインパクトを受け止め、崩れた相手に追い打ちできます。',
+    how: { m: 'インパクトボタン（キーボードは Space）', c: '強P＋強K' }, miss: '緑の光が見えたら、すぐインパクト' },
+  { id: 'parry', title: 'パリィ', goal: 3, unit: '回受け流す',
+    text: '<b>パリィ</b>を押している間は、攻撃も飛び道具も受け流せます。ゲージ（緑）を少し使いますが、受けると増えます。当たる直前に押せば<b>パーフェクトパリィ</b>で、相手が固まります。',
+    how: { m: 'パリィボタン（キーボードは H）', c: '中P＋中K' }, miss: '弾が来たらパリィを押す' },
+  { id: 'dr', title: 'ドライブラッシュ', goal: 2, unit: '回決める',
+    text: '<b>しゃがみ中K</b>が当たった瞬間に<b>パリィ</b>を押すと、緑の残像で一気に詰める<b>ドライブラッシュ</b>（ゲージ3本）。そのまま<b>強</b>で追い打ちし、<b>SP</b>につなぎます。足元の小技から大ダメージへ、がこの戦い方の醍醐味です。',
+    how: { m: '↓＋中 → パリィ → 強 → SP', c: '↓＋中K → 中P＋中K → 強P → ↓↙←＋強P' }, miss: '↓＋中 が当たったら、すぐパリィ' },
+  { id: 'pc', title: 'パニッシュカウンター', goal: 2, unit: '回決める',
+    text: '相手の大技（アッパー）を<b>ガード</b>したら反撃のチャンス。技の隙に当てると <b>PUNISH COUNTER</b>（ダメージ増・ゲージを削る）。ガードしたら、すぐ<b>強 → SP</b>。',
+    how: { m: 'ガード → 強 → SP', c: 'ガード → 強P → ↓↙←＋強P' }, miss: 'まずガード（後ろ）。ガードできたらすぐ強' },
+  { id: 'throw', title: '投げ', goal: 2, unit: '回投げる',
+    text: 'ガードを固めている相手には<b>投げ</b>。ガードでは防げません。近づいて投げましょう。',
+    how: { m: '投げボタン（または 弱＋中。キーボードは U）', c: '弱P＋弱K' }, miss: 'もっと近づいてから投げる' },
+  { id: 'tech', title: '投げ抜け', goal: 2, unit: '回抜ける',
+    text: 'つかまれた瞬間に<b>投げ</b>を入れると抜けられます（ほんの一瞬）。相手が近づいてきたら、投げを入れる準備を。',
+    how: { m: 'つかまれたら投げボタン', c: 'つかまれたら弱P＋弱K' }, miss: 'つかまれたら、すぐ投げ' },
+  { id: 'sa', title: 'スーパーアーツ', goal: 1, unit: '回当てる',
+    text: '画面下の<b>スーパーアーツ</b>のゲージが満タンです。<b>SP＋強</b>で出ます（←で2、↓で3。体力が少ないと3がさらに強いクリティカルアーツに）。強 → SP のあとに続けると当てやすい。',
+    how: { m: 'SP＋強（↓＋SP＋強 で SA3）', c: '↓↘→↓↘→＋P（K で SA3）' }, miss: '強 → SP → SP＋強 の順に' },
+];
+function lsDone() { try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch (e) { return []; } }
+function lsMark(id) { try { const d = lsDone(); if (!d.includes(id)) { d.push(id); localStorage.setItem(LS_KEY, JSON.stringify(d)); } } catch (e) { } }
+/* 課題を始める（説明のカードを出し、試合は止める） */
+function lessonOpen(i) {
+  if (!P1 || !P1.update) return; const L = LS[i];
+  LESSON = { i, n: 0, t: 0, clear: 0, st0: null, prevHit: null, p2di: -99, card: true }; document.body.classList.add('lesson');
+  game.mode = 'lessonCard'; clearProj(); dummyMode = 'stand'; dummyRev = 'none';
+  const cl = CLS() ? 'c' : 'm', done = lsDone();
+  $('lcNo').textContent = 'レッスン ' + (i + 1) + ' / ' + LS.length + (done.includes(L.id) ? '　クリア済み' : '');
+  $('lcTitle').textContent = L.title; $('lcText').innerHTML = L.text; $('lcHow').innerHTML = '<b>操作</b>　' + esc(L.how[cl]) + '<br><b>目標</b>　' + L.goal + L.unit;
+  $('lcPrev').disabled = i === 0; $('lcNext').textContent = i === LS.length - 1 ? 'おわり ›' : 'つぎ ›';
+  $('lsCard').classList.add('on'); hideMsg(); lsBar();
+}
+function lessonGo() {
+  if (!LESSON) return; const L = LS[LESSON.i]; $('lsCard').classList.remove('on'); LESSON.card = false;
+  P1.reset(); P2.reset(); P1.st = newStats(); P2.st = newStats(); P1.hp = P2.hp = 100; P1.drive = P2.drive = SF_DRIVE; P1.sa = L.id === 'sa' ? SF_SA : 0;
+  if (L.id === 'aa' || L.id === 'parry') { P2.x = P1.x + P1.facing * 2.4; }
+  if (L.id === 'dr' || L.id === 'sa') { P2.x = P1.x + P1.facing * 1.45; }
+  LESSON.st0 = { pc: 0, parry: 0, thr: 0, tech: 0, diHit: 0 }; LESSON.prevHit = game.lastHit = null; LESSON.ai = { t: 0 };
+  game.mode = 'training'; $('lsHint').textContent = ''; lsBar();
+}
+function lessonEnd() { LESSON = null; document.body.classList.remove('lesson'); $('lsCard').classList.remove('on'); }
+function lsBar() {
+  if (!LESSON) return; const L = LS[LESSON.i];
+  $('lsNo').textContent = (LESSON.i + 1) + '/' + LS.length; $('lsTitle').textContent = L.title; $('lsGoal').textContent = Math.min(LESSON.n, L.goal) + ' / ' + L.goal;
+  $('lsHow').textContent = L.how[CLS() ? 'c' : 'm'];
+}
+function lsHint(t) { const e = $('lsHint'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
+/* 毎フレーム（トレーニングの step から）：できた数を数える */
+function lessonTick() {
+  const S = LESSON; if (!S || S.card) return; const L = LS[S.i]; S.t++;
+  if (P2.atk && P2.atk.def.id === 'di') S.p2di = game.t;
+  if (S.clear) { if (--S.clear === 0) { hideMsg(); if (S.i + 1 < LS.length) lessonOpen(S.i + 1); else { lessonOpen(S.i); lessonFinal(); } } return; }
+  // ゲージ：課題に合わせて満タンに保つ
+  P1.drive = Math.max(P1.drive, L.id === 'dr' || L.id === 'di' || L.id === 'parry' ? SF_DRIVE : P1.drive); if (P1.drive >= SF_DRIVE) P1.burnout = false; P2.drive = SF_DRIVE; P2.burnout = false;
+  if (L.id === 'sa' && P1.state !== 'attack') P1.sa = SF_SA;
+  let add = 0; const h = game.lastHit;
+  if (h && h !== S.prevHit) { S.prevHit = h;
+    if (L.id === 'guard') { if (h.by === P2 && h.blocked && !h.parry) add++; else if (h.by === P2 && !h.blocked) lsHint(L.miss); }
+    else if (L.id === 'aa') { if (h.by === P1 && !h.blocked && (P2.y > .05 || P2.air)) add++; else if (h.by === P2) lsHint(L.miss); }
+    else if (L.id === 'dr') { if (h.by === P1 && !h.blocked && P1.atk && P1.atk.dr && h.combo >= 2) add++; }
+    else if (L.id === 'sa') { if (h.by === P1 && !h.blocked && P1.atk && P1.atk.def.sa) add++; }
+    else if (h.by === P2 && !h.blocked && L.miss) lsHint(L.miss);
+  }
+  const st = P1.st, d = k => (st[k] || 0) - S.st0[k], take = k => { const v = d(k); S.st0[k] = st[k] || 0; return v; };
+  if (L.id === 'parry') add += take('parry');
+  if (L.id === 'pc') add += take('pc');
+  if (L.id === 'throw') add += take('thr');
+  if (L.id === 'tech') add += take('tech');
+  if (L.id === 'di') { const v = take('diHit'); if (v && game.t - S.p2di < 90) add += v; else if (v) lsHint('相手のインパクトを見てから出すと「返し」になります'); }
+  if (add > 0) { S.n += add; sfx('stamp'); lsBar(); if (S.n >= L.goal) { lsMark(L.id); S.clear = 100; show('CLEAR!', L.title, 'fight'); } else popText(S.n + ' / ' + L.goal); }
+}
+function lessonFinal() {
+  $('lcNo').textContent = 'レッスン　おわり'; $('lcTitle').textContent = 'おつかれさまでした';
+  $('lcText').innerHTML = 'ガード・対空・インパクト返し・パリィ・ドライブラッシュ・パニッシュカウンター・投げ・スーパーアーツ。これで基本の攻防がそろいました。<br>あとは<b>アーケード</b>で腕だめし。CPU は強くなるほど、ガード・反撃・インパクト返しが上手になります。';
+  $('lcHow').innerHTML = ''; $('lcPrev').disabled = false; $('lcNext').textContent = 'アーケードへ ›'; LESSON.fin = true; $('lsCard').classList.add('on'); hideMsg();
+}
+/* 課題ごとの相手の動き（me＝2P、op＝1P）。入力はモダン（P 弱・HP 中・LK 強、必殺技は名前） */
+function lessonDummy(me, op) {
+  const S = LESSON, L = LS[S.i], A = S.ai || (S.ai = { t: 0 }), inp = { l: 0, r: 0, u: 0, d: 0 }, f = me.facing, FW = f > 0 ? 'r' : 'l', BK = f > 0 ? 'l' : 'r', dx = Math.abs(op.x - me.x), free = me.free() && me.grounded;
+  A.t++;
+  const keep = (lo, hi) => { if (dx > hi) inp[FW] = 1; else if (dx < lo) inp[BK] = 1; return dx >= lo && dx <= hi; };
+  switch (L.id) {
+    case 'guard': if (!free) return inp; if (keep(1.25, 1.5) && A.t % 70 === 0) { const k = (A.t / 70 | 0) % 4; if (k === 2) inp.LK = 1; else { inp.HP = 1; inp.d = 1; } } return inp;
+    case 'aa':
+      if (me.state === 'jump' || (me.state === 'attack' && me.atk.def.air)) { if (me.vy < 0 && dx < 1.2 && me.y < 1.3 && !me.airAtkUsed) inp.LK = 1; return inp; }
+      if (!free) return inp; if (A.wait > 0) { A.wait--; return inp; }
+      if (dx < 2.15) { inp[BK] = 1; return inp; } if (dx > 2.6) { inp[FW] = 1; return inp; } inp.u = 1; inp[FW] = 1; A.wait = 60; return inp;
+    case 'di': if (!free) return inp; if (keep(1.6, 2.0) && A.t % 150 === 40) inp.RC = 1; return inp;
+    case 'parry': if (!free) return inp; if (dx < 1.9) { inp[BK] = 1; return inp; } if (A.t % 100 === 30 && !PROJ.some(q => q.owner === me)) inp.SP = 'sbM'; return inp;
+    case 'dr': if (free) keep(1.15, 1.42); return inp; // 立っているだけ（離れたら近づいてくる）
+    case 'pc': if (!free) return inp; if (keep(.75, 1.05) && A.t % 110 === 60) inp.SP = 'upL'; return inp;
+    case 'throw': if (!free) return inp; if (dx > 1.0) inp[FW] = 1; else { inp[BK] = 1; inp.d = 1; } return inp;
+    case 'tech': if (!free) return inp; if (dx > .85) { inp[FW] = 1; return inp; } if (A.t % 90 === 0) inp.T = 1; return inp;
+    case 'sa': if (free) keep(1.2, 1.7); return inp;
+  }
+  return inp;
+}
+/* 画面 */
+$('tLesson').onclick = async () => { audio(); if (!ENT.p1) return; await SCREENS.training(); lessonOpen(0); };
+$('lcGo').onclick = () => { if (LESSON && LESSON.fin) { lessonOpen(0); return; } lessonGo(); };
+$('lcPrev').onclick = () => { if (!LESSON) return; lessonOpen(LESSON.fin ? LS.length - 1 : Math.max(0, LESSON.i - 1)); };
+$('lcNext').onclick = () => { if (!LESSON) return; if (LESSON.fin) { lessonEnd(); SCREENS.title().then(() => setStep('arcade')); return; } if (LESSON.i + 1 < LS.length) lessonOpen(LESSON.i + 1); else lessonFinal(); };
+$('lcQuit').onclick = () => { lessonEnd(); SCREENS.title(); };
+$('lsOpen').onclick = () => { if (LESSON) lessonOpen(LESSON.i); };
+{ const t0 = SCREENS.title; SCREENS.title = (...a) => { lessonEnd(); return t0(...a); }; }
+{ const x0 = $('trExit').onclick; $('trExit').onclick = (...a) => { if (LESSON) { lessonEnd(); SCREENS.title(); return; } return x0(...a); }; }
+window.CF_DEBUG.lesson = { get L() { return LESSON; }, open: lessonOpen, go: lessonGo, LS }; window.CF_DEBUG.SP = () => SPECIALS[MODE]; // テスト用
 
 /* ---- arcade.js ---- */
 /* ===== ゲーセン：デモ・アーケード（勝ち抜き）・得点・コンティニュー・乱入・ランキング・ブラウン管 ===== */

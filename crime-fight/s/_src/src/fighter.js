@@ -357,7 +357,9 @@ class Fighter {
   }
   endCombo() { this.jugOn = false; this.scStart = 0; this.scAdd = 0; this.combo = 0; this.comboDmg = 0; this.wallBounced = false; this.wallSplat = false; this.crumple = false; this.air = false; this.jug = 0; this.comboMul = 1; this.wallDmg = 0; this.wallStuck = false; }
   stepAttack(inp, canAct) {
-    const a = this.atk, d = a.def, G = MODE === 'G', NM = this.normals(), f = this.facing; a.f++;
+    const a = this.atk, d = a.def, G = MODE === 'G', NM = this.normals(), f = this.facing;
+    if (a.armFrz > 0) { a.armFrz--; if (this.grounded) this.vx = 0; return; } // S：飛び道具をアーマーで受けた（ドライブインパクトだけ止まる）
+    a.f++;
     if (d.proj && a.f === d.proj.at && FX) FX.fire(this, d.proj);
     if (d.projs && FX) for (const p of d.projs) if (a.f === p.at) FX.fire(this, p);
     if (d.rush) { const st = d.hits[0].st; this.vx = !a.contact && a.f >= st && a.f < d.rush.until && this.grounded ? d.rush.dist * BODY / ((d.rush.until - st) * DT) * f : 0; } // SA3：相手に届くまで走る

@@ -10,7 +10,7 @@
 
 | 直してよい | 中身 |
 |---|---|
-| `crime-fight/s/_src/` | 戦う仕組み（fighter.js・sf.js・game.js ほか）、タイトル（head.html・screens.js・arcade.js）。組み立てると `crime-fight/s/index.html` |
+| `crime-fight/s/_src/` | 戦う仕組み（fighter.js・sf.js・game.js ほか）、CPU（cpu_s.js）、タイトル（head.html・screens.js・arcade.js）、レッスン（lesson.js）。組み立てると `crime-fight/s/index.html` |
 | `crime-fight/s/manual.html` | この作品の説明書。遊び方・数値を変えたら同じコミットで直し、更新履歴の先頭に1行足す |
 | `crime-fight/s/HANDOFF.md` | このメモ |
 
@@ -50,6 +50,18 @@
 - 移動：十字キーは #pad を 8方向×45° で読む（つまみを隠して十字を表示）。ヒットボックスは #hbox（←↓→↑）で、←→同時＝ニュートラル、↑↓同時＝↑
 - 確認：`tests/ctrl.py`（クラシックの技・コマンド・同時押し・ヒットボックス・十字キー）
 
+## 基本の攻防の強化（2026-12-08）
+
+利用者の依頼「スト6の面白さに簡単に触れられる作品に。基礎部分を大幅に強化」。改修前に CPU 同士で6ラウンド回して数えたら、ガード約1回／ラウンド・被弾約7回、コンボは1〜2発、ドライブラッシュ2回だった（CPU が T・G と共通の大ざっぱな頭脳）。
+
+- **CPU（`_src/src/cpu_s.js`、新規）**：`cpuInput` が S のときは `cpuS(me, op, ai, dv)` を使う（T・G の `cpuInputRaw` は残してある）。考える順は ①投げられた・ダウン ②相手のインパクト（見てから返す）③跳び込み（着地までを先読みして 2強P／弱アッパー。落とすと決めたらその場で待つ）④相手の技の硬直（届く技でいちばん痛い反撃 `S_PUN`。ガードした技は見てすぐ、空振りは見てから）⑤自分の技が当たった（`sRoute`：ルークの実戦コンボ。2中K→ラッシュ→5強P→強FK→SA3 など。ガードされたら止めるか、ラッシュで攻め続ける）⑥ラッシュ中 ⑦有利なとき（`readPlan` の読みで 投げ／シミー／暴れ潰し）・起き攻め ⑧相手の技の出だし・飛び道具（届くならガード、中段は見てから立つ、パリィ・インパクトで抜ける）⑨差し合い（`sNeutral`：相手の技が届く約1.75m の外で前後に歩き、届いたら 2中K・5中P・5強P を置く）。
+  - 難易度は `CPU_S`（やさしい・ふつう・つよい）の 反応フレーム・確率・使う仕組み。アーケードは段ごとの強さ、デモは `game.demoDv`（なければふつう）。CPU の入力はモダン（P 弱・HP 中・LK 強、必殺技は `inp.SP='fkH'` などの名前＝コマンド扱いで等倍）。
+  - CPU 同士（ふつう・6ラウンド、両者の合計。ガード・被弾は状態に入った回数）：改修前 ガード14・被弾79・ラッシュ4・1ラウンド18〜43秒 → 改修後 ガード134・被弾66・ラッシュ19・PUNISH COUNTER 28・インパクト返しあり・1ラウンド33〜57秒。数字は乱数で毎回変わる。
+- **アーマー（game.js の landHit）**：元ネタどおり、ドライブインパクトのアーマーが**相手のインパクトと飛び道具も受け止める**ようにした（以前は `!proj && !h.di` で除いていて、返しのインパクトが負けていた）。スーパーアーツ（`o.super`）とドライブリバーサル（`id==='rev'`）はアーマーを割る。飛び道具を受けたときは、受けた側だけ6F止まる（`atk.armFrz`、fighter.js の stepAttack）。インパクトでインパクトを受けたら「インパクト返し」の帯と `st.diBack`。
+- **止まる時間**：S は `HIT_STOP_S`／`GUARD_STOP_S`（弱9・中11・強13・必殺12・SA20、ガードも同じ。SA のガードは16）。段（`hitTier`）は S ならボタンの強さ（技の id の末尾 LP〜HK、ターゲットコンボはその段のボタン。インパクト・リバーサルは強）。COUNTER +3・PUNISH +6 は今までどおり。
+- **レッスン（`_src/src/lesson.js`、新規）**：タイトルの「レッスン」（`#tLesson`）。トレーニングの上で動く。課題は `LS`（ガード・対空・インパクト返し・パリィ・ドライブラッシュ・パニッシュカウンター・投げ・投げ抜け・スーパーアーツ）。相手の動きは `lessonDummy`（`dummyInput` の先頭で横取り）、数えるのは `lessonTick`（`step` のトレーニング分岐から）。説明のカード `#lsCard`（出ている間は `game.mode='lessonCard'` で止める）、上の帯 `#lsBar`。クリアした課題は localStorage `crimeFightS.lesson`（この作品だけの名前）。画面に元ネタの作品名は出さない。
+- 確認：`tests/basics.py`（アーマー3・止まる時間5・CPU（つよい）4・難易度の差1・レッスン9＋おわり＝23項目。CPU は回数で見る）。
+
 ## 組み立てと確認
 
 ```
@@ -59,6 +71,7 @@ THREE_DIR=... python3 crime-fight/s/_src/tests/sf6sys.py  # S の戦うシステ
 THREE_DIR=... python3 crime-fight/s/_src/tests/frames.py  # S の技のフレーム・判定・移動（ルークにして PASS 59）
 THREE_DIR=... python3 crime-fight/s/_src/tests/luke.py   # ルークのデータどおりか（PASS 99）
 THREE_DIR=... python3 crime-fight/s/_src/tests/ctrl.py   # クラシック操作・十字キー・ヒットボックス（PASS 27）
+THREE_DIR=... python3 crime-fight/s/_src/tests/basics.py # 基本の攻防・CPU・レッスン（PASS 23。CPU は乱数なので、まれに回数が足りず FAIL することがある）
 ```
 - `_src/tests/` のほかのテストは分ける前からの物。動かない物があるのは分ける前から（`../HANDOFF.md` の「基本の攻防の改良」）
 
