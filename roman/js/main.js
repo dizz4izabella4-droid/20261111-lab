@@ -166,7 +166,9 @@ async function boot() {
   const weapons = new Weapons({ scene, particles, explosions, shake, input, targets, obstacle: (o, d, L) => rayObstacle(o, d, L),
     log: (t, k) => mlog(t, k),
     onKill: () => { S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog('TARGET DOWN', 'g'); },
-    onLaser: (k) => { S.glitch = Math.max(S.glitch || 0, 0.35 + 0.3 * k); } });
+    onLaser: (k) => { S.glitch = Math.max(S.glitch || 0, 0.35 + 0.3 * k); },
+    // MS形態のレーザーは右手の銃の先から出す（[Claude追記] 2026-12-09）
+    msMuzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; } });
   // UI表示: 最小(既定)／フル。F2か一時停止中のボタンで切替
   let uiMin = true, hintT = 0;
   try { uiMin = localStorage.getItem('roman.uiMin') !== '0'; } catch (e) { /* */ }

@@ -7,12 +7,15 @@ import { Trail } from './fx.js';
 import { clamp } from './util.js';
 
 export const LASER = {
-  chargeMin: 0.5,   // これ未満で離したら不発（ゲージも使わない）
-  chargeFull: 1.0,  // 満タンまで
-  fireTime: 1.2,    // 照射時間（満タン時。チャージ量で 0.7〜1.0倍）
-  cool: 3.0,        // 照射後の冷却
+  chargeMin: 1.0,   // これ未満で離したら不発（ゲージも使わない）[2026-12-09 倍に: 0.5→1.0]
+  chargeFull: 2.0,  // 満タンまで [倍に: 1.0→2.0]
+  fireTime: 2.4,    // 照射時間（満タン時。チャージ量で 0.7〜1.0倍）[倍に: 1.2→2.4]
+  cool: 6.0,        // 照射後の冷却 [倍に: 3.0→6.0]
   range: 3000,      // 届く距離(m)
-  radius: 6,        // 的への当たり幅(m)。見た目の太さ（外側）は約9m
+  radius: 30,       // 的への当たり幅(m) [5倍に: 6→30]
+  width: 45,        // 見た目の太さ（外側の半径, 満タン時, 先端側）(m) [5倍に: 9→45]
+  tipRatio: 0.036,  // 銃口での太さ ＝ width×この比（約1.6m。以前の根元の太さのまま）
+  taperLen: 100,    // 銃口から、この距離(m)かけて全幅へ広がる
   recoil: 45,       // 撃ち始めの反動（m/s を後ろへ）
 };
 export const MISSILE = {
@@ -53,7 +56,7 @@ function beamMat(color, core) {
   return new THREE.ShaderMaterial({
     uniforms: { len: { value: 100 }, k: { value: 0 }, time: { value: 0 }, color: { value: color }, core: { value: core } },
     vertexShader: `uniform float len; varying vec3 vN; varying vec3 vV; varying float vD;
-      void main(){ vec3 p=position; vD=-p.z*len; p.xy*=mix(0.18,1.0,smoothstep(0.0,90.0,vD));
+      void main(){ vec3 p=position; vD=-p.z*len; p.xy*=mix(${LASER.tipRatio.toFixed(4)},1.0,smoothstep(0.0,${LASER.taperLen.toFixed(1)},vD));
         vec4 mv=modelViewMatrix*vec4(p,1.0); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`,
     fragmentShader: `uniform float k; uniform float time; uniform vec3 color; uniform float core; varying vec3 vN; varying vec3 vV; varying float vD;
       void main(){ float f=abs(dot(normalize(vN),normalize(vV))); float a=pow(f,core);
@@ -66,7 +69,8 @@ function beamMat(color, core) {
 
 export class Weapons {
   /**
-   * deps: { scene, particles, explosions, shake, input, targets, obstacle, onKill(t), onLaser(), log(text,kind) }
+   * deps: { scene, particles, explosions, shake, input, targets, obstacle, onKill(t), onLaser(), log(text,kind), msMuzzle(out) }
+   * msMuzzle(out): MS形態の銃口のワールド位置を out に入れて true を返す（無ければ false）
    */
   constructor(deps) {
     Object.assign(this, deps);
@@ -115,10 +119,11 @@ export class Weapons {
   }
   _hideLaser() { this.beamOuter.visible = this.beamCore.visible = this.guide.visible = this.mark.visible = this.muzzle.visible = this.impact.visible = false; }
 
-  /** 機首の位置・向き（ワールド） */
+  /** 発射位置・向き（ワールド）。MS形態：右手の銃の先／飛行形態：機体の中央（真ん中）から [2026-12-09] */
   _nose(player, outP, outD) {
     outD.copy(FWD).applyQuaternion(player.quat);
-    outP.set(3.5, -2.6, -9).applyQuaternion(player.quat).add(player.pos);
+    if (player.form === 'ms' && this.msMuzzle && this.msMuzzle(outP)) return;
+    outP.set(0, -2.6, -9).applyQuaternion(player.quat).add(player.pos);
   }
 
   _kill(t, at) {
@@ -194,7 +199,7 @@ export class Weapons {
     this.beamOuter.visible = this.beamCore.visible = on;
     if (on) {
       const fade = clamp(L.t / 0.25, 0, 1) * clamp((L.dur - L.t) / 0.06, 0, 1);
-      const w = 9 * L.power;
+      const w = LASER.width * L.power;
       for (const [m, r] of [[this.beamOuter, w], [this.beamCore, w * 0.38]]) {
         m.position.copy(P); m.quaternion.copy(player.quat); m.scale.set(r, r, hitD);
         m.material.uniforms.len.value = hitD; m.material.uniforms.k.value = fade; m.material.uniforms.time.value += dt;
