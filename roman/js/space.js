@@ -17,8 +17,8 @@ vec4 sampleEq(sampler2D t, vec3 p){
 vec3 rotY(vec3 p, float a){ float c=cos(a), s=sin(a); return vec3(c*p.x+s*p.z, p.y, -s*p.x+c*p.z); }
 `;
 
-function bakeEarth(renderer) {
-  const W = 4096, H = 2048;
+function bakeEarth(renderer, W = 4096) {
+  const H = W / 2;   // [2026-12-09] 画質「低」では 2048×1024（js/quality.js）
   const mk = () => new THREE.WebGLRenderTarget(W, H, {
     generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter,
     wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, depthBuffer: false });
@@ -73,14 +73,14 @@ function bakeEarth(renderer) {
   return { tA: rtA.texture, tB: rtB.texture };
 }
 
-export function createSpace(renderer) {
+export function createSpace(renderer, opts = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(72, 1, 1, 400000);
   const R = 6371, ALT = 400;
   const earthCenter = new THREE.Vector3(0, -(R + ALT), 0);
   const poleAxis = new THREE.Vector3(0, 0.788, -0.616).normalize();
   const sunDir = SUN_DIR.clone();
-  const { tA, tB } = bakeEarth(renderer);
+  const { tA, tB } = bakeEarth(renderer, opts.earth);
 
   // ---------- Earth
   const earthMat = new THREE.ShaderMaterial({

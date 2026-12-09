@@ -79,7 +79,8 @@
     <button id="start" disabled>スタート</button>
     <div id="warps"><span>ワープ：</span></div>
     <div id="courses" class="hidden"><span>テスト用コース：</span></div>
-    <div class="touchnote">スマホ操作（仮）：左下ゾーン＝左スティック／右下ゾーン＝右スティック（触った所に出ます）。上段のボタン：LT・LB・ドリフト／RT・RB・A・B・変形、中央Ⅱ＝一時停止。巡航：左＝ピッチ・ロール、右の上下＝スロットル。MS：右＝向き、左＝スライド。横向きでプレイしてください。</div>
+    <div id="qTitle" class="qrow"></div>
+    <div class="touchnote">スマホ操作：左側を触る＝移動スティック／右側の空いた所を触る＝向きスティック（触った所に出ます）。右下の大きいボタン＝ブースト（MSは前進）、そのまわりにブレーキ・回避・反転、上にレーザー・ミサイル。上の帯：視点・着艦・Ⅱ一時停止・ドリフト・変形。巡航は右スティックの上下＝スロットル、左右＝旋回。横向きでプレイしてください。一時停止中にボタンの大きさと画質を変えられます。</div>
     <div class="keys">
       <div class="kc">
         <div class="kh">共通</div>
@@ -119,7 +120,7 @@
 </div>
 
 <div id="over"><h1>GAME OVER</h1><p></p><small>クリック／Enter／Ⓐ で再出撃</small></div>
-<div id="pause" class="hidden"><div>一時停止中</div><small>クリックで再開</small><div id="bgmbox"><button id="bgmOn" type="button">BGM ON</button><input id="bgmVol" type="range" min="0" max="100" step="1"><span>M：BGM切替</span><button id="uiBtn" type="button">UI：最小</button><span>F2：UI切替</span></div></div>
+<div id="pause" class="hidden"><div>一時停止中</div><small>クリックで再開</small><div id="bgmbox"><button id="bgmOn" type="button">BGM ON</button><input id="bgmVol" type="range" min="0" max="100" step="1"><span>M：BGM切替</span><button id="uiBtn" type="button">UI：最小</button><span>F2：UI切替</span></div><div id="qPause" class="qrow"></div><div id="tSet" class="qrow hidden"></div></div>
 <div id="help" class="hidden"></div>
 
 <!-- 機体AIの英語音声（ai_voice：ミオの声のクリップ。AIDirector の発言をつないで読む）[2026-12-09] -->

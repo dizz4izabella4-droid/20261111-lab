@@ -1,61 +1,125 @@
-// スマホ操作（仮）: 画面タッチを「仮想ゲームパッド」に変換して、既存のパッド操作（巡航/MS）をそのまま使う。
-//   左下ゾーン=左スティック / 右下ゾーン=右スティック（触った所に出る浮動式）
-//   上段のボタン: 左 = LT LB DRIFT ／ 右 = RT RB A B Y ／ 中央 = 一時停止
-// 巡航: 左=ピッチ/ロール、右の上下=スロットル、LB/RB=ヨー、RT=ブースト、LT=ブレーキ、A=バレルロール、Y=変形
-// MS  : 右=向き、左=スライド、RT=前進、LT=逆噴射、A=QB(長押しブースト)、B=反転、LB/RB=ロール、Y=変形
-const BTN = { a: 0, b: 1, x: 2, y: 3, right: 15, lb: 4, rb: 5, lt: 6, rt: 7, l3: 10 };
-const R = 62;   // スティックの最大振れ(px)
+// スマホ操作（2026-12-09 作り直し）: 画面タッチを「仮想ゲームパッド」に変換して、既存のパッド操作（巡航/MS）をそのまま使う。
+//   左側 = 移動スティック（触った所に出る。指が外へ出たら台座がついてくる）
+//   右側 = 向きスティック（ボタン以外の所を触ると出る）＋ 右下に親指で届くボタンの束
+//   上の帯 = 視点・着艦・一時停止・ドリフト・変形（たまに使うもの）
+// ボタンの名前は形態で変わる（setForm）。押す中身はパッドのボタン番号のまま（input.js の読み替えに乗る）。
+//   巡航: 左=ピッチ/ロール、右の上下=スロットル、右の左右=ヨー（LB/RB に変換）、大ボタン=ブースト、ブレーキ、ロール回避（A）
+//   MS  : 右=向き、左=スライド、大ボタン=前進、逆噴射、QB（A。長押しでブースト）、反転（B）、ロール左右（LB/RB）
+// 保存名: roman.touchSize（ボタンの大きさ 0.85 / 1 / 1.18）
+const BTN = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, l3: 10, up: 12, down: 13, right: 15 };
+const LABEL = {
+  cruise: { rt: 'ブースト', lt: 'ブレーキ', a: 'ロール<br>回避', b: '', lb: '◀ヨー', rb: 'ヨー▶' },
+  ms:     { rt: '前進', lt: '逆噴射', a: 'QB', b: '反転', lb: '⟲ロール', rb: 'ロール⟳' },
+};
+const SIZES = [['小', 0.85], ['中', 1], ['大', 1.18]];
+const SKEY = 'roman.touchSize';
 
 export class TouchControls {
   constructor(opts = {}) {
-    this.active = false; this.onPause = opts.onPause || (() => {}); this.opts = opts;
+    this.active = false; this.onPause = opts.onPause || (() => {}); this.opts = opts; this.form = null;
     this.axes = [0, 0, 0, 0]; this.btn = new Array(16).fill(0); this.sticks = new Map();
+    this.yawBtn = 0; this.seen = []; this.rel = [];   // 短いタップの取りこぼし対策（下の pad() を参照）   // 巡航の右スティック左右 → LB/RB
     const root = this.root = document.createElement('div'); root.id = 'touch';
     root.innerHTML = `
-      <div class="tz tzL"></div><div class="tz tzR"></div>
-      <div class="trow trL"><b data-b="lt">LT</b><b data-b="lb">LB</b><b data-b="l3">ドリフト</b></div>
-      <div class="trow trR"><b data-b="rt">RT</b><b data-b="rb">RB</b><b data-b="a">A</b><b data-b="b">B</b><b data-b="y">変形</b></div>
-      <div class="trow trW"><b data-b="x">レーザー</b><b data-b="right">ミサイル</b></div>
-      <b id="tPause">Ⅱ</b>`;
+      <div class="tz tzL"><i class="tghost"></i></div><div class="tz tzR"></div>
+      <div class="tbar tbarL"><b data-b="down" class="sm">視点</b><b data-b="up" class="sm">着艦</b></div>
+      <b id="tPause">Ⅱ</b>
+      <div class="tbar tbarR"><b data-b="l3" class="sm">ドリフト</b><b data-b="y" class="sm xf">変形</b></div>
+      <div class="troll"><b data-b="lb" class="sm" data-k="lb"></b><b data-b="rb" class="sm" data-k="rb"></b></div>
+      <div class="tclu">
+        <b data-b="rt" class="k main" data-k="rt"></b>
+        <b data-b="lt" class="k s1" data-k="lt"></b>
+        <b data-b="a" class="k s2" data-k="a"></b>
+        <b data-b="b" class="k s3" data-k="b"></b>
+        <b data-b="x" class="k wl">レーザー</b>
+        <b data-b="right" class="k wm">ミサイル</b>
+      </div>`;
     document.body.appendChild(root);
     this.hint = document.createElement('div'); this.hint.id = 'tHint'; this.hint.textContent = '横向きにしてください'; document.body.appendChild(this.hint);
+    let sz = 1; try { sz = parseFloat(localStorage.getItem(SKEY)) || 1; } catch (e) { /* */ }
+    this.setSize(sz);
+
+    const R = () => 58 * this.size;   // スティックの最大振れ(px)
     const zone = (el, side) => {
       el.addEventListener('pointerdown', (e) => {
         e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {}
         const base = document.createElement('div'); base.className = 'tbase'; const knob = document.createElement('div'); knob.className = 'tknob';
         base.style.left = e.clientX + 'px'; base.style.top = e.clientY + 'px'; base.appendChild(knob); root.appendChild(base);
         this.sticks.set(e.pointerId, { side, x0: e.clientX, y0: e.clientY, base, knob });
+        el.classList.add('held');
       });
       el.addEventListener('pointermove', (e) => {
         const s = this.sticks.get(e.pointerId); if (!s) return; e.preventDefault();
-        let dx = e.clientX - s.x0, dy = e.clientY - s.y0; const l = Math.hypot(dx, dy);
-        if (l > R) { dx *= R / l; dy *= R / l; }
+        const r = R(); let dx = e.clientX - s.x0, dy = e.clientY - s.y0; const l = Math.hypot(dx, dy);
+        if (l > r) {
+          // 指が振れ幅の外へ出たら、台座を指の方へ引きずる（端まで倒したまま指をずらしても、戻すとすぐ効く）
+          const k = (l - r) / l; s.x0 += dx * k; s.y0 += dy * k; dx *= r / l; dy *= r / l;
+          s.base.style.left = s.x0 + 'px'; s.base.style.top = s.y0 + 'px';
+        }
         s.knob.style.transform = `translate(${dx}px,${dy}px)`;
-        const i = side === 'L' ? 0 : 2; this.axes[i] = dx / R; this.axes[i + 1] = dy / R;
+        const i = side === 'L' ? 0 : 2; this.axes[i] = dx / r; this.axes[i + 1] = dy / r;
       });
       const end = (e) => {
         const s = this.sticks.get(e.pointerId); if (!s) return;
         s.base.remove(); this.sticks.delete(e.pointerId); const i = side === 'L' ? 0 : 2; this.axes[i] = 0; this.axes[i + 1] = 0;
+        if (![...this.sticks.values()].some(t => t.side === side)) el.classList.remove('held');
       };
       el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     };
     zone(root.querySelector('.tzL'), 'L'); zone(root.querySelector('.tzR'), 'R');
     root.querySelectorAll('b[data-b]').forEach((b) => {
       const i = BTN[b.dataset.b];
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} this.btn[i] = 1; b.classList.add('on'); });
-      const up = () => { this.btn[i] = 0; b.classList.remove('on'); };
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch (_) {}
+        this.btn[i] = 1; this.seen[i] = false; this.rel[i] = false; b.classList.add('on');
+        try { navigator.vibrate && navigator.vibrate(8); } catch (_) {}
+      });
+      // 押してから一度も読まれないうちに離したら（フレームより短いタップ）、次に読まれた後で離す
+      const up = () => { if (this.seen[i] === false) this.rel[i] = true; else this.btn[i] = 0; b.classList.remove('on'); };
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
     });
     root.querySelector('#tPause').addEventListener('pointerdown', (e) => { e.preventDefault(); this.onPause(); });
+    // 一時停止画面に「ボタンの大きさ」を出す（#tSet があれば）
+    const set = document.getElementById('tSet');
+    if (set) {
+      set.innerHTML = '<span>ボタン：</span>' + SIZES.map(([l, v]) => `<button type="button" data-s="${v}">${l}</button>`).join('');
+      set.addEventListener('click', (e) => e.stopPropagation());
+      const sync = () => set.querySelectorAll('button').forEach(b => b.classList.toggle('sel', +b.dataset.s === this.size));
+      set.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+        this.setSize(+b.dataset.s); try { localStorage.setItem(SKEY, String(this.size)); } catch (e) { /* */ } sync();
+      }));
+      sync(); set.classList.remove('hidden');
+    }
     // ブラウザ標準のタッチ動作（拡大・長押しメニュー・引っ張って更新・選択）を止める
     // iOSはviewportのuser-scalable=noを無視するため、0.3秒以内の2回目のタップ（ダブルタップ拡大）を止める
     let lastEnd = 0; document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - lastEnd < 350 && e.cancelable) e.preventDefault(); lastEnd = n; }, { passive: false });
     for (const ev of ['gesturestart', 'gesturechange', 'contextmenu', 'selectstart']) document.addEventListener(ev, (e) => e.preventDefault());
     document.addEventListener('touchmove', (e) => { if (this.active) e.preventDefault(); }, { passive: false });
+    this.setForm('cruise');
   }
-  show(on) { this.active = on; this.root.classList.toggle('on', on); document.body.classList.toggle('touchmode', on); }
+  setSize(v) { this.size = v; this.root.style.setProperty('--s', v); }
+  show(on) { if (on === this.active) return; this.active = on; this.root.classList.toggle('on', on); document.body.classList.toggle('touchmode', on); }
+  /** 形態（'cruise' | 'ms'）でボタンの名前と並びを切り替える。毎フレーム呼んでよい */
+  setForm(form, mode) {
+    form = form === 'ms' ? 'ms' : 'cruise';
+    if (form !== this.form) {
+      this.form = form; const L = LABEL[form];
+      this.root.querySelectorAll('[data-k]').forEach(b => { b.innerHTML = L[b.dataset.k]; });
+      this.root.classList.toggle('ms', form === 'ms'); this.root.classList.toggle('cruise', form !== 'ms');
+    }
+    if (mode !== this.mode) { this.mode = mode; this.root.dataset.mode = mode || ''; }
+  }
   /** 仮想ゲームパッド（Gamepad API互換の形）。操作中でなくても常に返す */
   pad() {
-    return { connected: true, axes: this.axes, buttons: this.btn.map((v) => ({ value: v, pressed: v > 0.3 })), vibrationActuator: null, virtual: true };
+    let buttons = this.btn;
+    if (this.form === 'cruise') {
+      // 巡航：右スティックの左右をヨー（LB/RB）にする。少しの遊びをつけて、上下（スロットル）と混ざりにくくする
+      const rx = this.axes[2];
+      this.yawBtn = rx < -0.45 ? -1 : rx > 0.45 ? 1 : (Math.abs(rx) < 0.3 ? 0 : this.yawBtn);
+      if (this.yawBtn) { buttons = buttons.slice(); buttons[this.yawBtn < 0 ? BTN.lb : BTN.rb] = 1; }
+    }
+    const out = { connected: true, axes: this.axes, buttons: buttons.map((v) => ({ value: v, pressed: v > 0.3 })), vibrationActuator: null, virtual: true };
+    for (let i = 0; i < this.btn.length; i++) { this.seen[i] = true; if (this.rel[i]) { this.rel[i] = false; this.btn[i] = 0; } }
+    return out;
   }
 }
