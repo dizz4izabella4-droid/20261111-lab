@@ -24,6 +24,7 @@ import { Input } from './input.js';
 import { Player, FLIGHT, FLIGHT_DEFAULT } from './player.js';
 import { Range, RANGE_Z0 } from './range.js';
 import { StructureCourse, COURSES } from './course.js';
+import { Hakoniwa } from './hakoniwa.js';
 import { TunePanel } from './tune.js';
 import { Wingman } from './wingmen.js';
 import { HUD } from './hud.js';
@@ -295,8 +296,8 @@ async function boot() {
       for (const [bx, t] of hits) {
         const b = bx.b;
         _v2.copy(P).addScaledVector(D, t); _cp.set(clamp(_v2.x, b[0], b[3]), clamp(_v2.y, b[1], b[4]), clamp(_v2.z, b[2], b[5]));
-        if (mother) { gameOver('mother', _cp.clone()); return; }
-        const gone = destroyBox(range, bx); if (!gone.length) continue;
+        if (mother || (range.isMother && range.isMother(bx))) { gameOver('mother', _cp.clone()); return; }
+        const gone = range.destroyBox ? range.destroyBox(bx) : destroyBox(range, bx); if (!gone.length) continue;
         for (const x of gone) S.near.delete(x);
         n += gone.length;
         boomAt(_cp, clamp(Math.cbrt((b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2])) / 4, 3, 28));
@@ -483,13 +484,13 @@ async function boot() {
   function setupRange(first, name) {
     if (first) {
       S.range = true;
-      if (name) { courseName = name; range = new StructureCourse(scene, name); } else { courseName = null; range = baseRange; range.group.visible = true; }
+      if (name) { courseName = name; range = name === 'hakoniwa' ? new Hakoniwa(scene) : new StructureCourse(scene, name); } else { courseName = null; range = baseRange; range.group.visible = true; }
       if (!range.vis) { const st = indexVisuals(range); S.visStat = st; }
       carrier.group.visible = false; field.meshes.forEach(m => (m.visible = false)); field.hulks.forEach(h => (h.group.visible = false));
       wing.forEach(w => (w.model.visible = false));
       tune = new TunePanel(FLIGHT, FLIGHT_DEFAULT);
     }
-    restoreAll(range); // レーザーで壊した箱を戻す（[Claude追記] 2026-12-09）
+    if (range.restoreAll) range.restoreAll(); else restoreAll(range); // レーザーで壊した箱を戻す（[Claude追記] 2026-12-09）
     cockpit.setBoot(1.1); S.glitch = 0;
     player.reset(); player.throttle = 0.65;
     if (courseName) { player.pos.copy(range.spawn); player.quat.setFromAxisAngle(V(0, 1, 0), range.yaw); }
@@ -692,9 +693,12 @@ async function boot() {
     } else if (S.mode === 'flight' && S.range) {
       S.flightT += dt;
       if (input.hit('KeyR') || input.gpHit.r3) { setupRange(false); audio.beep(800, 0.1); }
+      // 箱庭：近くの構造物だけ当たり判定に入れる／F4 でグリッド柄に切り替え（[Claude追記] 2026-12-09）
+      if (range.update) range.update(player.pos);
+      if (range.toggleGridSkin && input.hit('F4')) { const on = range.toggleGridSkin(); audio.beep(on ? 1300 : 700, 0.08); mlog(on ? 'GRID SKIN ON' : 'GRID SKIN OFF', 'i'); }
       pilot(dt, inp, false);
       physicsRange(dt);
-      if (courseName) { const q = player.pos; prompt = `${range.label}　x ${Math.round(q.x)}  y ${Math.round(q.y)}  z ${Math.round(q.z)}`; }
+      if (courseName) { const q = player.pos; prompt = `${range.label}　x ${Math.round(q.x)}  y ${Math.round(q.y)}  z ${Math.round(q.z)}${range.toggleGridSkin ? '　［F4］グリッド柄' : ''}`; }
       else { const sAlong = Math.round(RANGE_Z0 - player.pos.z); prompt = `コース ${sAlong} m　ゲート ${range.passed}/${range.gates.length}`; }
     } else if (S.mode === 'flight') {
       S.flightT += dt;

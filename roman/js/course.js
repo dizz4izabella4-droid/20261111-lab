@@ -8,6 +8,7 @@ import { buildStructure as buildE, STRUCTURE_NAMES as NAMES_E } from './structur
 const buildStructure = (n) => (NAMES_E.includes(n) ? buildE(n) : NAMES_D.includes(n) ? buildD(n) : NAMES_C.includes(n) ? buildC(n) : NAMES_B.includes(n) ? buildB(n) : buildA(n));
 
 export const COURSES = {
+  hakoniwa: { label: '箱庭（試作）' },   // [Claude追記 2026-12-09] 全部を1つの空間に並べる（hakoniwa.js）
   trench:  { label: 'トレンチ' },
   colony:  { label: 'コロニー内部' },
   reactor: { label: '反応炉通路' },

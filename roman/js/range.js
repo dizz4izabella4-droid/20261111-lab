@@ -40,6 +40,14 @@ function boxMesh(b, mat) {
   return m;
 }
 
+// [Claude追記 2026-12-09] 箱庭の F4（グリッド柄に切り替え）で使う、テスト場と同じ柄の材質（1つを共有）
+let _gridMat = null;
+export function gridMaterial() {
+  if (_gridMat) return _gridMat;
+  const { map, em } = gridTextures();
+  return (_gridMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map, emissiveMap: em, emissive: new THREE.Color(0x28c0ff), emissiveIntensity: 1.0, roughness: 0.85, metalness: 0.1 }));
+}
+
 export class Range {
   constructor(scene) {
     this.group = new THREE.Group(); scene.add(this.group);
