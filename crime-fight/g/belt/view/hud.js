@@ -38,6 +38,7 @@ BELT.hud = (function () {
       case 'lock': say('敵が来る！', { col: '#ffd400' }); break;
       case 'boss': say('BOSS', { size: 1.8, col: '#ff4040', life: 2 }); break;
       case 'go': break; // GO→ は状態（goT）から描く
+      case 'sp': say(e.name, { y: .2, life: .8, size: .75, col: '#ffb24a' }); break; // 必殺技の名前
       case 'toss': say(e.cross ? 'ライン越しTOSS！' : 'TOSS！', { col: '#5ad8ff', y: .55, life: .9 }); break;
       case 'grabEnd': say(e.how === 'help' ? '助けた！' : '振りほどいた！', { col: '#7f7', y: .5, life: .9 }); break;
       case 'relay': msgs = msgs.filter(m => !m.relay); say('リレー ×' + e.n + '　+' + e.pts + (e.heal ? '　体力回復' : ''), { col: e.heal ? '#7fffb0' : '#5ad8ff', y: .46, life: 1, size: .8, relay: true }); break;

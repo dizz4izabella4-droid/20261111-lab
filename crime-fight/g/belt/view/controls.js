@@ -1,6 +1,6 @@
 /* 操作：タッチ・キーボード・ゲームパッドを、1人分 16bit の入力（BELT.BIT）にまとめる。進行はこのビットだけを見る
    短く押して離したボタンも次のフレームで1回は押されたことにする（取りこぼし防止）
-   タッチの欄：左にレバー、その右に「奥へ／手前へ」（縦に並べる）、右に G のボタン（上 P・K・S、下 HS・D・必殺）と RC・全方位。
+   タッチの欄：左にレバー、その右に「奥へ／手前へ」（縦に並べる）、右に G のボタン（通常技が2つのときは P・S・必殺・RC・全方位。5ボタンのときは 上 P・K・S、下 HS・D・必殺）。
    2P の欄は画面の上に置き、180度回す（2P の手元から見て同じ並び） */
 window.BELT = window.BELT || {};
 BELT.controls = (function () {
@@ -39,7 +39,8 @@ BELT.controls = (function () {
   function makePanel(pi, top) {
     const el = document.createElement('div'); el.className = 'bctl' + (top ? ' top' : ''); el.dataset.p = pi;
     el.innerHTML = '<div class="bpad"><i></i></div><div class="blane"><button data-b="LB">奥へ</button><button data-b="LF">手前へ</button></div><div class="bbtn">' +
-      BTNS.map(([k, n]) => '<button data-b="' + k + '" class="b' + k + '">' + n + '</button>').join('') + '</div>';
+      BTNS.filter(([k]) => BELT.TUNING.normals !== 'two' || !['K', 'HS', 'DU'].includes(k)).map(([k, n]) => '<button data-b="' + k + '" class="b' + k + '">' + n + '</button>').join('') + '</div>';
+    if (BELT.TUNING.normals === 'two') el.querySelector('.bbtn').classList.add('two');
     document.body.appendChild(el);
     const st = { el, pi, pad: el.querySelector('.bpad'), knob: el.querySelector('.bpad i'), padId: null, dir: 0, btn: new Map() };
     // レバー：触った位置から中心までの向き（8方向）
@@ -68,6 +69,7 @@ body.belt #fps{bottom:auto!important;top:calc(var(--bTop) + var(--bH) + 4px)!imp
 .blane button{width:min(15vw,64px);height:calc((var(--bctl) - 40px) / 2);max-height:58px;font-size:12px}
 .bbtn{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;align-content:center}
 .bbtn button{height:min(calc((var(--bctl) - 40px) / 2),58px);font-size:13px}
+.bbtn.two{grid-template-columns:repeat(3,1fr)}.bbtn.two button{font-size:15px}
 .bctl button{border-radius:12px;border:1px solid #444;background:#1c1c22;color:#ddd;font-weight:bold;touch-action:none;padding:0}
 .bctl button.on{background:#ffd400;color:#000}
 .bctl .bSP{color:#ff8a8a}.bctl .bRC{color:#ff6ad5}.bctl .bALL{color:#5ad8ff}.blane button{color:#bde}

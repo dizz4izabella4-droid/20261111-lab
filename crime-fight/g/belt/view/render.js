@@ -140,7 +140,7 @@ BELT.view = (function () {
     for (const D of Object.values(BELT.ENEMIES)) if (D.monster) monBuf(D.monster.file); // 先に読んでおく
     for (const e of w.pl.concat(w.en)) { e.f.R.root.visible = false; }
     if (bg0 === null) bg0 = S.background; S.background = new THREE.Color(0x1d1a17);
-    fxStart();
+    fxStart(); laneStart();
   }
   // とどめ：少しの間ゆっくりにして（main.js が slow を見る）、倒れる敵へ寄る
   function endFinish() { fin = null; if (C && C.cam.zoom !== 1) { C.cam.zoom = 1; C.cam.updateProjectionMatrix(); } }
@@ -149,7 +149,69 @@ BELT.view = (function () {
     const k = Math.min(1, fin.t / .15, (fin.life - fin.t) / .35), dx = Math.max(-2, Math.min(2, fin.x - view.cx));
     C.cam.position.x += dx * .55 * k; C.cam.zoom = 1 + (fin.zoom != null ? fin.zoom : fin.boss ? .45 : .28) * k; C.cam.updateProjectionMatrix();
   }
-  function stop() { endFinish(); fxStop(); C && C.fxClear(); for (const id of [...MON.use.keys()]) monRelease(id); if (root) S.remove(root); root = null; BELT.shards.dispose(); heldM.forEach(m => m.parent && m.parent.remove(m)); heldM.clear(); shM.forEach(m => m.parent && m.parent.remove(m)); shM.clear(); if (C) { C.ROOM.visible = true; if (bg0 !== null) S.background = bg0; bg0 = null; } }
+  function stop() { endFinish(); fxStop(); laneStop(); C && C.fxClear(); for (const id of [...MON.use.keys()]) monRelease(id); if (root) S.remove(root); root = null; BELT.shards.dispose(); heldM.forEach(m => m.parent && m.parent.remove(m)); heldM.clear(); shM.forEach(m => m.parent && m.parent.remove(m)); shM.clear(); if (C) { C.ROOM.visible = true; if (bg0 !== null) S.background = bg0; bg0 = null; } }
+
+  /* ---------- ライン表示（見た目だけ。状態は読むだけ＝再生・判定に影響しない。2026-12-08） ----------
+     影は使わない方針（方針書 4-1）なので、平らな板で「どのラインにいるか」を見せる。
+     ① 床の3本の線：味方のいるラインは味方の色（1P 水色・2P 橙）で明るく
+     ② 足元の丸（影の代わり）：ジャンプ・浮かされ中も床に残り、高いほど小さく薄い。味方には色の輪
+        敵は味方と同じラインにいる間だけ赤い輪（＝殴り合えるライン。判定と同じ e.lane を見る）
+     ③ ライン移動の行き先の輪（移動中だけ。ライン飛ばしも同じ）
+     ポーズの「ライン表示」で切る（localStorage crimeFightG.beltLane。既定は ON） */
+  const LGS = { g: null, strips: [], bases: [], marks: new Map(), geo: null, tex: null, on: true };
+  const LANE_KEY = 'crimeFightG.beltLane';
+  function laneLoad() { try { return localStorage.getItem(LANE_KEY) !== '0'; } catch (e) { return true; } }
+  function setLane(on) { LGS.on = !!on; try { localStorage.setItem(LANE_KEY, on ? '1' : '0'); } catch (e) { } if (LGS.g) LGS.g.visible = LGS.on; }
+  function laneDashTex(len) { // 1m ごとに「線・すき間」。線は世界に固定（ついてくる板の位置を整数にそろえる）
+    if (LGS.tex) return LGS.tex;
+    const k = document.createElement('canvas'); k.width = 64; k.height = 4; const g = k.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 44, 4);
+    const tx = new THREE.CanvasTexture(k); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; tx.magFilter = THREE.NearestFilter; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; tx.repeat.set(len, 1);
+    return LGS.tex = tx;
+  }
+  const flatMat = (col, o) => BSC(col, Object.assign({ transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, o || {}));
+  function laneStart() {
+    laneStop(); const G = T().laneGuide; LGS.on = laneLoad();
+    LGS.g = new THREE.Group(); LGS.g.visible = LGS.on; root.add(LGS.g);
+    LGS.geo = { disc: new THREE.CircleGeometry(.5, 20), ring: new THREE.RingGeometry(.3, .5, 24), strip: new THREE.PlaneGeometry(G.len, G.lineW), base: new THREE.PlaneGeometry(G.len, G.lineW * 2) };
+    const strip = (geo, col, y, ro, z) => { const m = new THREE.Mesh(geo, flatMat(col, { map: laneDashTex(G.len) })); m.rotation.x = -Math.PI / 2; m.position.set(0, y, z); m.renderOrder = ro; LGS.g.add(m); return m; };
+    LGS.bases = T().laneZ.map(z => strip(LGS.geo.base, 0x000000, .018, 1, z)); // 暗い縁取り
+    LGS.strips = T().laneZ.map(z => strip(LGS.geo.strip, 0xffffff, .022, 1, z)); // 明るい線
+  }
+  function laneStop() {
+    if (LGS.g && LGS.g.parent) LGS.g.parent.remove(LGS.g);
+    if (LGS.geo) for (const k in LGS.geo) LGS.geo[k].dispose();
+    if (LGS.tex) LGS.tex.dispose();
+    LGS.g = null; LGS.geo = null; LGS.tex = null; LGS.strips = []; LGS.bases = []; LGS.marks = new Map();
+  }
+  function laneMark(e) {
+    let m = LGS.marks.get(e.id); if (m) return m;
+    const mk = (geo, col, ro) => { const o = new THREE.Mesh(geo, flatMat(col)); o.rotation.x = -Math.PI / 2; o.renderOrder = ro; o.visible = false; LGS.g.add(o); return o; };
+    m = { sh: mk(LGS.geo.disc, 0x000000, 2), rg: mk(LGS.geo.ring, 0xffffff, 3), ds: mk(LGS.geo.ring, 0xffffff, 3) };
+    LGS.marks.set(e.id, m); return m;
+  }
+  function laneFrame() {
+    if (!LGS.g) return; const G = T().laneGuide, L = T().laneZ, M = w.M;
+    const show = LGS.on && !w.st.over && !w.st.clear; LGS.g.visible = show; if (!show) return;
+    // ① 線：味方のいるラインを味方の色で
+    const mine = [null, null, null]; w.pl.forEach((p, i) => { if (p.alive && !p.down && !mine[p.lane]) mine[p.lane] = G.col[i % G.col.length]; });
+    const cx = Math.round(view.cx == null ? w.st.cx : view.cx);
+    LGS.strips.forEach((m, i) => { m.position.x = cx; m.material.color.setHex(mine[i] != null ? mine[i] : 0xffffff); m.material.opacity = mine[i] != null ? G.mineA : G.lineA; });
+    LGS.bases.forEach((m, i) => { m.position.x = cx; m.material.opacity = G.baseA * (mine[i] != null ? 1.5 : 1); });
+    // ② ③ 足元の丸・輪・行き先
+    const here = new Set(w.pl.filter(p => p.alive && !p.down).map(p => p.lane)), pulse = .55 + .45 * Math.sin(w.frame * .5), seen = new Set();
+    for (const e of w.pl.concat(w.en)) {
+      const f = e.f; if (!e.alive || e.gone) continue; seen.add(e.id);
+      const m = laneMark(e), pi = e.team === 0 ? w.pl.indexOf(e) : -1, ko = f.state === 'ko', y = Math.max(0, f.y || 0), k = 1 / (1 + y * .7);
+      const fade = e.team === 1 && ko ? Math.max(0, Math.min(1, (T().koRemoveF - e.koT) / 30)) : 1; // 倒れた敵は消えるまでに薄くなる
+      const s = G.shadowR * 2 * (e.scale || 1) * k, z = M.z(e);
+      m.sh.visible = true; m.sh.position.set(f.x, .025, z); m.sh.scale.set(s, s * .62, 1); m.sh.material.opacity = G.shadowA * k * fade;
+      const ringCol = e.team === 0 ? G.col[pi % G.col.length] : here.has(e.lane) ? G.threat : null;
+      if (ringCol != null && !ko) { m.rg.visible = true; m.rg.position.set(f.x, .03, z); m.rg.scale.set(s * 1.3, s * .8, 1); m.rg.material.color.setHex(ringCol); m.rg.material.opacity = G.ringA * k * (e.down ? .35 : 1); } else m.rg.visible = false;
+      if (e.lm && !ko) { const dc = e.team === 0 ? ringCol : here.has(e.lm.to) ? G.threat : G.calm, ds = G.shadowR * 2 * (e.scale || 1);
+        m.ds.visible = true; m.ds.position.set(f.x, .03, L[e.lm.to]); m.ds.scale.set(ds * 1.3, ds * .8, 1); m.ds.material.color.setHex(dc); m.ds.material.opacity = G.destA * pulse; } else m.ds.visible = false;
+    }
+    for (const [id, m] of LGS.marks) if (!seen.has(id)) { m.sh.visible = m.rg.visible = m.ds.visible = false; }
+  }
 
   /* ---------- 舞台（区画ごとに作り、通り過ぎたら消す） ---------- */
   function buildSection(i) {
@@ -296,6 +358,7 @@ BELT.view = (function () {
       f.render();
       if (e.team === 0 && (f.state === 'dash' || f.state === 'airdash' || (f.state === 'attack' && f.atk && f.atk.super)) && (w.frame % 3 === 0)) BELT.shards.spark(f.x - f.facing * .35, f.y + 1, M.z(e), false, f.atk && f.atk.super ? 0xffd400 : 0x5ad8ff); // 残像
       if (f.state === 'attack' && f.atk && f.atk.def.wpn) { const h = f.atk.def.hits[0]; if (f.atk.f >= h.st && f.atk.f < h.st + h.act) { const b = h.box, B = C.BODY; for (let k = 0; k < 3; k++) { const u = (k + .5) / 3; BELT.shards.spark(f.x + f.facing * (b[0] + (b[1] - b[0]) * u) * B, f.y + (b[2] + (b[3] - b[2]) * (f.atk.f - h.st) / Math.max(1, h.act)) * B, M.z(e), false, 0xbfe6ff); } } } // 剣の光の筋
+      if (e.team === 0 && f.state === 'attack' && f.atk && (f.atk.def.key === 'vv' || f.atk.def.key === 'rv') && (w.frame % 2 === 0)) BELT.shards.spark(f.x + f.facing * .25, f.y + (f.atk.def.key === 'vv' ? 1.1 : .5), M.z(e), false, 0xff8a2a); // ヴァイパー・リヴォルヴァーの炎の尾（見た目だけ）
       if (e.team === 0 && e.fd && (w.frame % 4 === 0)) BELT.shards.spark(f.x + f.facing * .3, f.y + 1, M.z(e), false, 0x5aff8a, true); // フォルトレスのバリア
       if (f.state === 'attack' && f.atk && f.atk.def === BELT.MV.h_spin) f.R.root.rotation.y += Math.min(f.atk.f, 40) * .45; // 大回転は体ごと回す（見た目だけ）
       // 持っている物（右手）
@@ -317,7 +380,7 @@ BELT.view = (function () {
       if (!o) { o = q.kind === 'item' ? itemMesh(q.item) : new THREE.Mesh(new THREE.SphereGeometry(q.kind === 'bullet' ? .04 : .2, 6, 4), BSC(q.kind === 'bullet' ? 0xfff2a0 : 0xff5a1e)); root.add(o); projM.set(q.id, o); }
       o.position.set(q.x, q.y + (q.kind === 'flame' ? 0 : .1), M.z(q)); if (q.kind === 'item') { o.rotation.z += q.vx * dt * (q.mode === 'roll' ? -2 : 1.5); } }
     for (const [id, o] of projM) if (!seenP.has(id)) { root.remove(o); projM.delete(id); }
-    hazFrame(); carFrame();
+    hazFrame(); carFrame(); laneFrame();
     fxFrame(dt);
     // イベント（見た目と音）
     for (const e of w.ev) onEvent(e); w.ev.length = 0;
@@ -373,6 +436,7 @@ BELT.view = (function () {
       case 'ikStart': C.sfx('super'); shake = Math.max(shake, .05); break;
       case 'ik': if (e.hit) { flash(.85, true); lines(1); chroma(1); tilt(.06); ring(e.x, e.z, 2); C.fx('heat_smash', e.x, (e.y || 0) + 1, e.z, { s: 2.8, col: 0xff8080 }); BELT.sound.glass(1.5, pan(e.x)); C.sfx('heavy'); shake = Math.max(shake, .22); buzz([90, 40, 160]); BELT.shards.burst(e.x, e.y + 1, e.z, 80, { color: 0xff3a3a, w: 1.6, h: 2, size: 1.5, power: 1.8 }); fin = { x: e.x, t: 0, life: 1.8, zoom: .5 }; } break;
       case 'heavyHit': chroma(.6); tilt(.03); ring(e.x, T().laneZ[1], 1); crack(e.x, T().laneZ[1], .9); BELT.sound.thud(BELT.ITEMS[e.kind].snd || 'wood', 1.4, pan(e.x)); break;
+      case 'sp': { const big = e.k === 'vv'; ring(e.x, e.z, big ? 1.3 : .9, 0xff9a3a); BELT.shards.burst(e.x, big ? .3 : .6, e.z, big ? 16 : 10, { color: 0xff8a2a, w: .8, h: big ? 1.6 : .8, size: .9, power: big ? 1.1 : .8 }); if (big) { lines(.25); shake = Math.max(shake, .04); } break; } // 必殺技の出だし（名前は HUD）
       case 'spin': C.sfx('swing'); shake = Math.max(shake, .05); break;
       case 'drop': C.sfx('land'); break;
       case 'swap': C.sfx('land'); break;
@@ -402,5 +466,5 @@ BELT.view = (function () {
   const V = () => new THREE.Vector3();
   let v1 = null;
   function project(x, y, z) { v1 = v1 || V(); v1.set(x, y, z).project(C.cam); return [(v1.x + 1) / 2, (1 - v1.y) / 2]; }
-  return { start, stop, frame, project, get view() { return view; }, get slow() { return !!fin; } };
+  return { start, stop, frame, project, setLane, get lane() { return LGS.on; }, get laneMarks() { return LGS.marks; }, get laneStrips() { return LGS.strips; }, get view() { return view; }, get slow() { return !!fin; } };
 })();

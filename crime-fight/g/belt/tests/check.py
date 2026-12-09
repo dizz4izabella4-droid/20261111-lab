@@ -1,4 +1,4 @@
-# ベルトスクロール（crime-fight/g/belt/）の確認：敵の掴み・空中コンボ・リレー・遊び方の案内・戻るの二度押し・掴みの音と振動・自動で遊んだ結果の再生が一致するか・ページのエラー
+# ベルトスクロール（crime-fight/g/belt/）の確認：ライン表示（床の線・足元の丸・輪・行き先）・敵の掴み・空中コンボ・リレー・遊び方の案内・戻るの二度押し・掴みの音と振動・自動で遊んだ結果の再生が一致するか・ページのエラー
 # リポジトリ直下で：THREE_DIR=.../node_modules/three/ python3 crime-fight/g/belt/tests/check.py
 # サーバーは立てず、Playwright がリポジトリのファイルをそのまま返す（CDN に出られない環境用）
 import mimetypes, os, sys
@@ -419,9 +419,77 @@ SWORD = r"""() => {
   { const s = setup(3); s.p.f.hp = 50; s.w.items.push(BELT.world.newItem(s.w, 'donut', s.p.f.x + .2, s.p.lane)); run(s, 5); ok('剣を持っていても回復は触れれば取れる', s.p.f.hp > 50 && s.p.hold.kind === 'sword', s.p.f.hp); }
   { const s = setup(.9); for (let i = 0; i < 60; i++) { calm(s); BELT.sim.step(s.w, [i % 6 === 0 ? B.S : 0]); } ok('剣は何度当てても壊れない', s.p.hold && s.p.hold.kind === 'sword'); }
   CF_BELT.restart(1); return out; }"""
+LANEVIEW = r"""() => {
+  const out = [], ok = (n, c, i) => out.push((c ? 'PASS ' : 'FAIL ') + n + (i === undefined ? '' : '  ' + JSON.stringify(i)));
+  const V = BELT.view, G = BELT.TUNING.laneGuide, L = BELT.TUNING.laneZ;
+  function setup() { CF_BELT.restart(1); const w = CF_BELT.world; w.quiet = true; BELT.sim.spawn(w, 'thug', 1); BELT.sim.spawn(w, 'thug', 1); const p = w.pl[0], es = w.en.filter(x => x.alive);
+    w.st.trig = 99; es.forEach((e, i) => { e.entered = true; e.f.x = p.f.x + 1 + i; e.f.facing = -1; e.ai.st = 'retreat'; e.ai.t = -9999; e.f.hp = e.hpMax = 99; });
+    es[0].lane = p.lane; es[1].lane = p.lane === 0 ? 1 : 0; return { w, p, es }; }
+  const step = (s, n) => { for (let i = 0; i < (n || 1); i++) { s.es.forEach(e => { if (!e.lm) { e.ai.st = 'retreat'; e.ai.t = -9999; } }); BELT.sim.step(s.w, [0]); } };
+  const was = V.lane; V.setLane(true);
+  { const s = setup(); step(s); V.frame(0);
+    ok('ライン表示：床の線が3本（縁取りと線）', V.laneStrips.length === 3);
+    const mi = V.laneStrips.map(m => m.material.opacity);
+    ok('ライン表示：味方のいるラインだけ線が濃い', mi[s.p.lane] === G.mineA && mi.filter((o, i) => i !== s.p.lane).every(o => o === G.lineA), mi);
+    const m0 = V.laneMarks.get(s.es[0].id), m1 = V.laneMarks.get(s.es[1].id), mp = V.laneMarks.get(s.p.id);
+    ok('ライン表示：足元の丸が全員に出る', [m0, m1, mp].every(m => m && m.sh.visible));
+    ok('ライン表示：味方と同じラインの敵だけ赤い輪', m0.rg.visible && m0.rg.material.color.getHex() === G.threat && !m1.rg.visible);
+    ok('ライン表示：味方には自分の色の輪', mp.rg.visible && mp.rg.material.color.getHex() === G.col[0]);
+    ok('ライン表示：丸は敵の足元（x）と、そのラインの z に出る', Math.abs(m0.sh.position.x - s.es[0].f.x) < 1e-6 && m0.sh.position.z === L[s.es[0].lane] && m1.sh.position.z === L[s.es[1].lane]);
+    ok('ライン表示：移動していなければ行き先の輪は出ない', ![m0, m1, mp].some(m => m.ds.visible));
+    const sc0 = mp.sh.scale.x, op0 = mp.sh.material.opacity; s.p.f.y = 1.2; V.frame(0);
+    ok('ライン表示：ジャンプ中も丸は床に残り、小さく薄くなる', mp.sh.position.y < .05 && mp.sh.scale.x < sc0 && mp.sh.material.opacity < op0, { y: mp.sh.position.y, sc: [sc0, mp.sh.scale.x], op: [op0, mp.sh.material.opacity] }); s.p.f.y = 0;
+    // 敵が味方のラインへ移る：行き先に赤い輪、着いたら赤い輪に変わる
+    const e = s.es[1], to = s.p.lane; BELT.METHODS.lane3.move(s.w, e, to > e.lane ? 1 : -1, 30); step(s, 3); V.frame(0);
+    ok('ライン表示：ライン移動中は行き先に輪（味方のラインなら赤）', !!e.lm && m1.ds.visible && m1.ds.position.z === L[to] && m1.ds.material.color.getHex() === G.threat, { z: m1.ds.position.z, to: L[to] });
+    step(s, 40); V.frame(0);
+    ok('ライン表示：着いたら行き先の輪が消え、赤い輪に変わる', !e.lm && e.lane === to && !m1.ds.visible && m1.rg.visible && m1.rg.material.color.getHex() === G.threat);
+    // 倒れた敵：丸も輪も出さない（消えるまで薄くなる）
+    e.alive = false; V.frame(0);
+    ok('ライン表示：いなくなった敵の丸は隠れる', !m1.sh.visible && !m1.rg.visible && !m1.ds.visible);
+    // 切り替え
+    V.setLane(false); V.frame(0);
+    ok('ライン表示：OFF で全部隠れる（保存される）', V.lane === false && !V.laneStrips[0].parent.visible && localStorage.getItem('crimeFightG.beltLane') === '0');
+    V.setLane(true); V.frame(0);
+    ok('ライン表示：ON に戻る（保存される）', V.lane === true && V.laneStrips[0].parent.visible && localStorage.getItem('crimeFightG.beltLane') === '1');
+  }
+  { const s = setup(); step(s, 5); const h0 = BELT.world.hash(s.w);
+    V.setLane(false); V.frame(0); V.frame(0); const h1 = BELT.world.hash(s.w);
+    V.setLane(true); V.frame(0); const h2 = BELT.world.hash(s.w);
+    ok('ライン表示：描画しても進行の状態は変わらない', h0 === h1 && h1 === h2); }
+  V.setLane(was); CF_BELT.restart(1); return out; }"""
+SPECIALS = r"""() => {
+  const out = [], ok = (n, c, i) => out.push((c ? 'PASS ' : 'FAIL ') + n + (i === undefined ? '' : '  ' + JSON.stringify(i)));
+  const B = BELT.BIT;
+  function setup(dx, sword) { BELT.TUNING.startSword = !!sword; CF_BELT.restart(1); BELT.TUNING.startSword = false; const w = CF_BELT.world; w.quiet = true; BELT.sim.spawn(w, 'thug', 1); const p = w.pl[0], e = w.en.find(x => x.alive);
+    w.st.trig = 99; e.entered = true; e.lane = p.lane; p.f.facing = 1; e.f.x = p.f.x + dx; e.f.facing = -1; e.ai.st = 'retreat'; e.ai.t = -9999; e.f.hp = e.hpMax = 999; return { w, p, e }; }
+  const step = (s, bits) => { s.e.ai.st = 'retreat'; s.e.ai.t = -9999; BELT.sim.step(s.w, [bits || 0]); };
+  const nm = s => s.p.f.atk ? s.p.f.atk.def.name : '';
+  const run = (s, n, fn) => { const seen = []; for (let i = 0; i < n; i++) { step(s, fn ? fn(i) : 0); const x = nm(s); if (x && !seen.includes(x)) seen.push(x); } return seen; };
+  ok('設定：通常技は2つ（normals = two）', BELT.TUNING.normals === 'two');
+  { const s = setup(.7); const a = run(s, 24, i => i === 0 ? B.K : i === 8 ? B.HS : i === 16 ? B.DU : 0); ok('2つ：K・HS・D を押しても技が出ない', a.length === 0 && s.e.f.hp === 999, a); }
+  { const s = setup(.6); const a = run(s, 20, i => i === 0 ? B.P : 0); ok('2つ：P（弱）は出る', a.length > 0 && a[0].includes('5P'), a); }
+  { const s = setup(.7); const a = run(s, 24, i => i === 0 ? B.S : 0); ok('2つ：S（強）は出る', a.length > 0 && a[0].includes('5S'), a); }
+  { const s = setup(.7); const a = run(s, 40, i => i === 0 ? B.P : i === 8 ? B.S : 0); ok('2つ：P→S とつながる', a.some(x => x.includes('5P')) && a.some(x => x.includes('5S')), a); }
+  { const s = setup(.7); step(s, B.D | B.SP); const n0 = nm(s), inv = s.p.f.inv; let up = false; for (let i = 0; i < 45; i++) { step(s); if (s.e.f.y > .3) up = true; }
+    ok('↓＋必殺：ヴォルカニックヴァイパー（出だし無敵・敵が浮く・ダメージ）', n0 === 'ヴォルカニックヴァイパー' && inv > 0 && up && s.e.f.hp < 999, { n0, inv, up, dmg: 999 - s.e.f.hp }); }
+  { const s = setup(.7); step(s, B.D | B.SP); let hop = false; for (let i = 0; i < 20; i++) { step(s); if (s.p.f.y > .3) hop = true; } for (let i = 0; i < 80; i++) step(s);
+    ok('ヴァイパー：跳び上がって、着地して戻る', hop && s.p.f.grounded && s.p.f.state !== 'attack', { hop, st: s.p.f.state }); }
+  { const s = setup(.7); step(s, B.R | B.SP); const n0 = nm(s); run(s, 50); ok('前＋必殺：バンディットリヴォルヴァー（2発当たる）', n0 === 'バンディットリヴォルヴァー' && 999 - s.e.f.hp >= 14, { n0, dmg: 999 - s.e.f.hp }); }
+  { const s = setup(.7); step(s, B.L | B.SP); ok('後ろ＋必殺：トス', nm(s) === 'トス', nm(s)); }
+  { const s = setup(3.2); step(s, B.SP); const n0 = nm(s); let fl = false; for (let i = 0; i < 40; i++) { step(s); if (s.w.proj.some(q => q.kind === 'flame')) fl = true; } for (let i = 0; i < 60; i++) step(s);
+    ok('必殺だけ：地走り炎（飛び道具が出て当たる）', n0 === '地走り炎' && fl && s.e.f.hp < 999, { n0, fl, dmg: 999 - s.e.f.hp }); }
+  { const s = setup(.6); const a = run(s, 40, i => i === 0 ? B.P : i >= 5 && i <= 20 ? (B.D | (i === 6 ? B.SP : 0)) : 0); ok('通常技が当たったあと必殺でキャンセルできる（↓を押し続けたまま）', a.some(x => x.includes('5P')) && a.includes('ヴォルカニックヴァイパー'), a); }
+  { const s = setup(.7); step(s, B.D | B.SP); let hud = false; const w = s.w; w.quiet = false; w.ev.length = 0; const s2 = setup(.7); s2.w.quiet = false; step(s2, B.D | B.SP); hud = s2.w.ev.some(e => e.t === 'sp' && e.name === 'ヴォルカニックヴァイパー' && e.k === 'vv'); ok('必殺技の名前の合図（HUD に出る）', hud); }
+  { const s = setup(3, true); ok('剣を持って始まる', !!s.p.hold && s.p.hold.kind === 'sword'); run(s, 2, i => i === 0 ? (B.P | B.S) : 0); run(s, 30); ok('2つ：剣を持って P＋S で剣を投げる（素手になる）', !s.p.hold, s.p.hold); }
+  { const s = setup(3); s.p.f.tension = 50; step(s, B.P | B.S | B.L); ok('2つ：後ろ＋P＋S でフォルトレスディフェンス', s.p.fd === true && nm(s) === '', { fd: s.p.fd, n: nm(s) }); }
+  { const s = setup(.7); const hp0 = s.p.f.hp; run(s, 20, i => i === 0 ? B.K : 0); ok('2つ：K を押している間もやられ方は同じ（入力が無視されるだけ）', s.p.f.hp === hp0); }
+  CF_BELT.restart(1); return out; }"""
 REPLAY = """() => { CF_BELT.restart(2); const w = CF_BELT.world; CF_BELT.bot(true);
   for (let i = 0; i < 3600 && !w.st.clear && !w.st.over; i++) BELT.sim.step(w, BELT.controls.sample(w));
   CF_BELT.bot(false); return [(CF_BELT.verify().ok ? 'PASS ' : 'FAIL ') + '同じ入力で再生して一致']; }"""
+
+TWO_JS = (SPECIALS, LANEVIEW, REPLAY, CPU, STAGE2) # 本番の設定（通常技は P・S の2つ）で確かめるもの
 
 def serve(route):
     path = route.request.url.split('?')[0].replace('http://localhost:8765', '')
@@ -434,14 +502,14 @@ def serve(route):
 results, errors = [], []
 with sync_playwright() as p:
     browser = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'])
-    for players, scripts in (('p=1', [JS, JS3, EXTRA1, EXTRA3, HEAVY, GG, GG2, SWORD, REPLAY, JS5, JS6]), ('p=2', [JS2, JS4, EXTRA2, REPLAY, MUSIC]), ('cpu=1', [CPU, REPLAY]), ('p=1', [STAGE2, STAGE3, HAZ, FOE, BONUS])):
+    for players, scripts in (('p=1', [JS, JS3, EXTRA1, EXTRA3, HEAVY, GG, GG2, SWORD, SPECIALS, LANEVIEW, REPLAY, JS5, JS6]), ('p=2', [JS2, JS4, EXTRA2, REPLAY, MUSIC]), ('cpu=1', [CPU, REPLAY]), ('p=1', [STAGE2, STAGE3, HAZ, FOE, BONUS])):
         ctx = browser.new_context(viewport={'width': 390, 'height': 780})
         for pattern in ('**/three.min.js', '**/GLTFLoader.js', 'http://localhost:8765/**'): ctx.route(pattern, serve)
         page = ctx.new_page(); page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(f'http://localhost:8765/crime-fight/g/index.html?mode=belt&seed=1&{players}')
         page.wait_for_function('window.CF_BELT && CF_BELT.world', timeout=120000); page.evaluate('() => CF_BELT.pause()')
         for js in scripts:
-            page.evaluate('(on) => { BELT.TUNING.startSword = on; }', js in (SWORD, REPLAY)) # 剣：前からの確かめは素手で
+            page.evaluate('(o) => { BELT.TUNING.startSword = o[0]; BELT.TUNING.normals = o[1]; }', [js in (SWORD, REPLAY), 'two' if js in TWO_JS else 'all']) # 剣：前からの確かめは素手で。通常技：前からの確かめは5ボタン（all）、新しい確かめと自動プレイは2つ（two＝本番）
             for line in page.evaluate(js): print(line, flush=True); results.append(line)
         ctx.close()
     browser.close()

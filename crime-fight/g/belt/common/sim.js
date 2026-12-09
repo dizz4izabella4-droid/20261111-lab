@@ -24,7 +24,7 @@ BELT.sim = (function () {
   // 格闘の FX（Fighter が呼ぶ）。進行に関わるもの（投げ・投げ抜け・飛び道具・RC）はここで決まった形に、ほかはイベント
   const FXB = {
     sfx: k => ev({ t: 'sfx', k }), spark: HIT.spark,
-    pop: (f, t) => HIT.banner(f, t), moveName: () => { }, rage: () => { }, di: () => { }, cost: () => { }, rush: () => { },
+    pop: (f, t) => HIT.banner(f, t), moveName: (f, name) => { const e = entOf(f); if (e && e.team === 0 && f.atk) ev({ t: 'sp', id: e.id, name, k: f.atk.def.key || '', x: f.x, z: zOf(e) }); }, // 必殺技の名前（見た目だけ） rage: () => { }, di: () => { }, cost: () => { }, rush: () => { },
     superFlash: (f, label) => { W.hitstop = Math.max(W.hitstop, 30); ev({ t: 'super', id: entOf(f).id, text: label || (f.atk ? f.atk.def.name : '覚醒必殺技'), team: entOf(f).team }); }, // 覚醒必殺技：止めてカットイン
     rc: f => { W.rcT = 24; W.rcWho = entOf(f).team; ev({ t: 'rc', id: entOf(f).id }); ev({ t: 'sfx', k: 'rc' }); }, // ロマンキャンセル：相手側が24F 半分の速さ
     burst: () => { }, burstHit: () => { },
@@ -69,13 +69,14 @@ BELT.sim = (function () {
     w.frame++; w.log.push(bits.slice());
     for (const p of w.pl) {
       if (p.held >= 0) { let on = (bits[p.pi] || 0) & ~p.I.pb & MASH(); for (; on; on &= on - 1) p.mash++; } // 掴まれている間の連打（ヒットストップ中も数える）
-      const bb = bits[p.pi] || 0; if (w.np === 2 && (bb & ~p.I.pb & BELT.BIT.SP) && !(bb & BELT.BIT.D) && !isHeavy(p)) syncPress(w, p);
+      let bb = bits[p.pi] || 0; if (TWO()) bb &= ~(BELT.BIT.K | BELT.BIT.HS | BELT.BIT.DU); // 通常技は P・S の2つだけ（K・HS・D は無効）
+      if (w.np === 2 && (bb & ~p.I.pb & BELT.BIT.SP) && !(bb & BELT.BIT.D) && !isHeavy(p)) syncPress(w, p);
       { const B = BELT.BIT, on = bb & ~p.I.pb; if (((on & B.SP) && (bb & B.RC)) || ((on & B.RC) && (bb & B.SP))) p.ikReq = 4; } // 必殺＋RC：一撃必殺
-      let eb = bb; { const B = BELT.BIT, f = p.f, back = f.facing > 0 ? B.L : B.R; // フォルトレスディフェンス：後ろ＋P＋K を押している間は攻撃せずに構える
-        p.fd = !!((bb & B.P) && (bb & B.K) && (bb & back) && f.tension > 0 && (f.free() || f.state === 'block'));
-        if (p.fd) { eb = bb & ~(B.P | B.K); if (f.state === 'block') f.tension = Math.max(0, f.tension - T().fd.drain); }
-        else if (isBlade(p) && (bb & B.P) && (bb & B.K) && !(bb & B.S) && !(bb & back) && ((bb & ~p.I.pb) & (B.P | B.K))) { p.throwReq = 8; eb = bb & ~(B.P | B.K); } } // 剣：P＋K で投げる
-      { const B = BELT.BIT, fw = p.f.facing > 0 ? B.R : B.L; if ((eb & ~p.I.pb & B.HS) && (eb & fw) && p.f.state === 'block') p.daReq = 12; } // デッドアングル（ヒットストップをまたいで覚える）
+      let eb = bb; { const B = BELT.BIT, f = p.f, back = f.facing > 0 ? B.L : B.R, X = TWO() ? B.S : B.K; // フォルトレスディフェンス：後ろ＋P＋K（2つのときは P＋S）を押している間は攻撃せずに構える
+        p.fd = !!((bb & B.P) && (bb & X) && (bb & back) && f.tension > 0 && (f.free() || f.state === 'block'));
+        if (p.fd) { eb = bb & ~(B.P | X); if (f.state === 'block') f.tension = Math.max(0, f.tension - T().fd.drain); }
+        else if (isBlade(p) && (bb & B.P) && (bb & X) && (TWO() || !(bb & B.S)) && !(bb & back) && ((bb & ~p.I.pb) & (B.P | X))) { p.throwReq = 8; eb = bb & ~(B.P | X); } } // 剣：P＋K（2つのときは P＋S）で投げる
+      { const B = BELT.BIT, fw = p.f.facing > 0 ? B.R : B.L; if ((eb & ~p.I.pb & (TWO() ? B.S : B.HS)) && (eb & fw) && p.f.state === 'block') p.daReq = 12; } // デッドアングル（ヒットストップをまたいで覚える）
       BELT.inEdges(p.I, eb);
       if (p.ikReq > 0 && p.f.tension >= 100) { p.I.buf.RC = 0; p.I.buf.Q = 0; }
     }
@@ -344,6 +345,7 @@ BELT.sim = (function () {
     for (const e of w.en) { if (!e.alive || e.f.state === 'ko' || e.lane !== p.lane) continue; const d = Math.abs(e.f.x - p.f.x); if (d < bd) { bd = d; best = e; } }
     return best;
   }
+  const TWO = () => T().normals === 'two'; // 通常技を P・S の2つに絞る（tuning.js normals）
   const atkPressed = h => h.P || h.HP || h.LK || h.K;
   const clearAtk = h => { h.P = h.HP = h.LK = h.K = 0; };
   function playerStep(w, p, b) {
@@ -375,7 +377,13 @@ BELT.sim = (function () {
     if (p.throwReq > 0) { p.throwReq--; if (isBlade(p) && (free || (f.state === 'attack' && f.atk && f.atk.contact))) { p.throwReq = 0; f.atk = null; f.state = 'idle'; f.startAtk(MV.t_throw); clearAtk(h); } }
     // トス：↓＋必殺。通常技が当たったあとならキャンセルして出せる
     const contact = f.state === 'attack' && f.atk && f.atk.contact && f.atk.def.hits[0] && f.atk.f >= f.atk.def.hits[0].st;
-    if (h.Q && h.d && (free || contact)) { f.startAtk(MV.toss); h.Q = 0; }
+    if (h.Q && (free || contact)) {
+      const fwd = f.facing > 0 ? h.r : h.l, back = f.facing > 0 ? h.l : h.r;
+      if (!TWO() || isHeavy(p)) { if (h.d) { f.startAtk(MV.toss); h.Q = 0; } } // 5ボタンのとき（とでかい物を持っているとき）は今までどおり ↓＋必殺＝トス
+      else if (h.d) { f.startAtk(MV.sp_vv); h.Q = 0; clearAtk(h); } // ↓＋必殺：ヴォルカニックヴァイパー（出だし無敵・2段で浮かせる）
+      else if (fwd && !back) { f.startAtk(MV.sp_rv); h.Q = 0; clearAtk(h); } // 前＋必殺：バンディットリヴォルヴァー（踏み込む2段蹴り）
+      else if (back && !fwd) { f.startAtk(MV.toss); h.Q = 0; } // 後ろ＋必殺：トス（浮いた敵を相方の方へ）
+    }
     // でかい物：必殺（↓なし）で大回転。耐久を2つ使う
     if (isHeavy(p) && h.Q && !h.d && (free || contact)) { if (p.hold.dur > 1) p.hold.dur--; f.startAtk(MV.h_spin); f.inv = T().heavy.spinInv; h.Q = 0; clearAtk(h); ev({ t: 'spin', id: p.id }); }
     if (h.RC && !h.Q && f.tension >= 100 && free && p.ikReq <= 0) { // 覚醒必殺技（格闘の芯の覚醒必殺はベルトでは使わない）
