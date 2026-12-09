@@ -41,7 +41,7 @@ export class StructureCourse {
       wreck:   { 0x7b828e: 'armor', 0x8a919c: 'armor', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark', '*': 'armor' },
     }[name] || {};
     // 白っぽく飛びやすい組み合わせだけ少し暗くする
-    const DIM = { ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0, carrierarmor: 0x7a7a7a, wreckarmor: 0x7a7a7a, carrierdeck: 0xb0b0b0 };
+    const DIM = { ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0, carrierarmor: 0x6a6a6a, wreckarmor: 0x777777, carrierdeck: 0x9a9a9a };
     const loader = new THREE.TextureLoader();
     const cache = {};
     const tex = (n) => cache[n] || (cache[n] = (() => {
@@ -52,7 +52,7 @@ export class StructureCourse {
       const key = MAP[m.color.getHex()] || MAP['*'];
       if (key) { m.map = tex(key); m.color.set(DIM[name + key] || 0xffffff); if (key === 'solar') panelInst = o; }
       // 内部は太陽光が届かないので、画像そのものを弱く自己発光させて見えるようにする
-      m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.35;
+      m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.35 * (m.color.r || 1);   // 暗くした材質は自己発光も同じ比率で下げる
       if (key === 'pipes') { m.emissiveMap = tex('pipes_emissive'); m.emissiveIntensity = 1.0; }
       m.needsUpdate = true; });
     // 太陽光パネル：一部を「壊れた版」に差し替える（見た目だけ。当たり判定は同じ）
