@@ -20,6 +20,7 @@ import { indexVisuals, destroyBox, restoreAll, beamHitsBox } from './destruct.js
 import { Targets } from './targets.js';
 import { Bgm } from './bgm.js';
 import { TouchControls } from './touch.js';
+import { Quality, LEVELS, loadQuality, qualityButtons } from './quality.js';
 import { Input } from './input.js';
 import { Player, FLIGHT, FLIGHT_DEFAULT } from './player.js';
 import { Range, RANGE_Z0 } from './range.js';
@@ -99,28 +100,28 @@ async function boot() {
   await tick('レンダラ初期化…');
   const canvas = $('c');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  const PRS = [1, 1.25, 1.5, 2];
-  let prIdx = devicePixelRatio > 1.4 ? 2 : 0;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, PRS[prIdx]));
+  // [2026-12-09] 画質（高・中・低）は js/quality.js。解像度・影・ブルーム・MSAA は下の quality.apply() で決める
+  const qLevel = loadQuality(), Q0 = LEVELS[qLevel];
+  renderer.setPixelRatio(Math.min(devicePixelRatio, Q0.pr));
   renderer.setSize(innerWidth, innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
 
   await tick('地球を生成中…');
-  const space = createSpace(renderer);
+  const space = createSpace(renderer, { earth: Q0.earth });
 
   await tick('テクスチャ生成中…');
   const T = {
-    fighter: panelTextures({ size: 1024, seed: 3, base: [232, 234, 238], minPanel: 36, grime: 0.16 }),
-    hull: panelTextures({ size: 1024, seed: 7, base: [196, 200, 206], minPanel: 28, grime: 0.42 }),
+    fighter: panelTextures({ size: 1024 * Q0.tex, seed: 3, base: [232, 234, 238], minPanel: 36, grime: 0.16 }),
+    hull: panelTextures({ size: 1024 * Q0.tex, seed: 7, base: [196, 200, 206], minPanel: 28, grime: 0.42 }),
   };
   await tick('テクスチャ生成中…（2）');
-  T.deck = panelTextures({ size: 1024, seed: 11, base: [140, 145, 152], minPanel: 48, grime: 0.5 });
-  T.hulk = panelTextures({ size: 1024, seed: 23, base: [170, 174, 180], minPanel: 24, grime: 0.55, burn: 0.5 });
+  T.deck = panelTextures({ size: 1024 * Q0.tex, seed: 11, base: [140, 145, 152], minPanel: 48, grime: 0.5 });
+  T.hulk = panelTextures({ size: 1024 * Q0.tex, seed: 23, base: [170, 174, 180], minPanel: 24, grime: 0.55, burn: 0.5 });
   await tick('テクスチャ生成中…（3）');
-  T.wreck = panelTextures({ size: 512, seed: 19, base: [208, 208, 204], minPanel: 20, grime: 0.5, burn: 0.55, decals: false });
-  T.cockpit = panelTextures({ size: 512, seed: 31, base: [128, 132, 138], minPanel: 22, grime: 0.22 });
+  T.wreck = panelTextures({ size: 512 * Q0.tex, seed: 19, base: [208, 208, 204], minPanel: 20, grime: 0.5, burn: 0.55, decals: false });
+  T.cockpit = panelTextures({ size: 512 * Q0.tex, seed: 31, base: [128, 132, 138], minPanel: 22, grime: 0.22 });
   T.rock = rockTexture(5); T.solar = solarTexture(); T.container = containerTexture();
 
   await tick('母艦とデブリ帯を配置中…');
@@ -220,7 +221,7 @@ async function boot() {
   const isTouch = matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(location.search);
   const doPause = () => { if (S.title) return; S.paused = !S.paused; $('pause').classList.toggle('hidden', !S.paused); if (S.range && tune) tune.show(S.paused); };
   const touch = isTouch ? new TouchControls({ onPause: doPause }) : null;
-  if (touch) { input.touch = touch; prIdx = 0; renderer.setPixelRatio(1); }
+  if (touch) input.touch = touch;
   renderer.info.autoReset = false;
 
   // ---------------------------------------------------------------- post
@@ -250,6 +251,8 @@ async function boot() {
     particles.mat.uniforms.scale.value = innerHeight * renderer.getPixelRatio() * 0.9;
   }
   addEventListener('resize', resize); resize();
+  const quality = new Quality(qLevel, { renderer, composer, bloom, sun, resize });
+  quality.apply();
 
   // ---------------------------------------------------------------- game state
   const S = {
@@ -867,7 +870,7 @@ async function boot() {
     if (inp.view) { S.view = S.view === 'cockpit' ? 'chase' : 'cockpit'; audio.beep(900); }
     if (input.hit('KeyN')) { radio.setVoice(!radio.voiceOn); if (AIV) { AIV.enabled = radio.voiceOn; if (!radio.voiceOn) AIV.stop(); } audio.beep(radio.voiceOn ? 1300 : 600); }
     if (input.hit('KeyH')) $('help').classList.toggle('hidden');
-    if (input.hit('KeyP')) { prIdx = (prIdx + 1) % PRS.length; renderer.setPixelRatio(Math.min(devicePixelRatio, PRS[prIdx])); resize(); }
+    if (input.hit('KeyP')) mlog('画質：' + quality.label(quality.cycle()), 'g');
 
     if (S.mode === 'prep') {
       cockpit.setBoot(clamp((S.t - 0.4) / 2.0, 0, 1) * 1.07);
@@ -1086,7 +1089,7 @@ async function boot() {
     requestAnimationFrame(frame);
     const raw = (now - last) / 1000; let dt = Math.min(0.05, raw); last = now;
     bgm.update(Math.min(0.1, raw), radio.busy() && !S.title && !S.paused);
-    if (touch) touch.show(!S.title && !S.paused);
+    if (touch) { touch.show(!S.title && !S.paused); touch.setForm(player.form, S.mode); }
     if (raw > 0 && raw < 1) { const P = S.perf; P.fps += (1 / raw - P.fps) * 0.1; P.ms += (raw * 1000 - P.ms) * 0.1; }
     renderer.info.reset();
     if (input.hit('F3')) $('perf').classList.toggle('hidden');
@@ -1227,7 +1230,7 @@ async function boot() {
   canvas.addEventListener('click', () => { if (!S.title && !input.locked) input.requestLock(); });
   $('pause').addEventListener('click', () => { S.paused = false; $('pause').classList.add('hidden'); input.requestLock(); });
 
-  $('help').innerHTML = document.querySelector('.keys').innerHTML + '<div><b>P</b>画質（解像度）切替</div>';
+  $('help').innerHTML = document.querySelector('.keys').innerHTML + '<div><b>P</b>画質切替（高・中・低）</div>';
 
   startBtn.addEventListener('click', () => {
     audio.init(); bgm.set('launch');
@@ -1263,6 +1266,7 @@ async function boot() {
   bv.addEventListener('input', () => bgm.setVolume(bv.value / 100));
   bo.addEventListener('click', () => { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; });
   $('uiBtn').addEventListener('click', toggleUi); applyUi();
+  qualityButtons($('qPause'), quality); qualityButtons($('qTitle'), quality);
   $('bgmbox').addEventListener('click', (e) => e.stopPropagation());   // 触っても再開しない
   addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; } });
 
@@ -1272,7 +1276,7 @@ async function boot() {
   requestAnimationFrame(frame);
   loadMsg.textContent = '準備完了';
   startBtn.disabled = false;
-  window.__game = { world, audio, get range() { return range; }, bgm, radio, weapons, targets, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
+  window.__game = { world, audio, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
 boot().catch((e) => { console.error(e); loadMsg.textContent = 'エラー: ' + e.message; });

@@ -164,20 +164,47 @@ body.ms #padmap .pi.hit{background:rgba(255,193,90,.3)}
 #bgmbox button{font-size:13px;padding:5px 12px}
 #bgmbox input{width:160px}
 
-/* ---- スマホ操作（仮） ---- */
-#touch{position:fixed;inset:0;z-index:20;pointer-events:none;display:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* ---- スマホ操作（2026-12-09 作り直し。js/touch.js） ---- */
+#touch{--s:1;--u:calc(58px * var(--s));--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);
+  position:fixed;inset:0;z-index:20;pointer-events:none;display:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #touch.on{display:block}
-#touch .tz{position:absolute;bottom:0;width:42%;height:68%;pointer-events:auto;touch-action:none}
-#touch .tzL{left:0}#touch .tzR{right:0}
-#touch .trow{position:absolute;top:10px;display:flex;gap:10px;pointer-events:none}
-#touch .trL{left:12px}#touch .trR{right:12px}
-#touch b{pointer-events:auto;touch-action:none;min-width:52px;height:52px;padding:0 6px;border-radius:26px;display:flex;align-items:center;justify-content:center;
-  font:600 14px/1 var(--mono,monospace);letter-spacing:.05em;color:#bfe;background:rgba(10,30,40,.45);border:1px solid rgba(120,220,255,.5);box-sizing:border-box}
-#touch b.on{background:rgba(80,200,255,.55);color:#012}
-#touch #tPause{position:absolute;top:10px;left:50%;transform:translateX(-50%);min-width:44px;height:36px;border-radius:8px}
-#touch .tbase{position:absolute;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(120,220,255,.45);background:rgba(10,30,40,.25);pointer-events:none}
-#touch .tknob{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:rgba(120,220,255,.5);border:1px solid rgba(200,240,255,.8)}
+#touch .tz{position:absolute;top:56px;bottom:0;pointer-events:auto;touch-action:none}
+#touch .tzL{left:0;width:42%}
+#touch .tzR{right:0;width:58%}
+/* 左スティックの置き場所の目安（触っていない間だけ薄く出す） */
+#touch .tghost{position:absolute;left:calc(var(--sl) + 28px + var(--u) * .4);bottom:calc(var(--sb) + 26px + var(--u) * .4);width:calc(var(--u) * 2);height:calc(var(--u) * 2);
+  border-radius:50%;border:2px dashed rgba(120,220,255,.22);pointer-events:none;transition:opacity .2s}
+#touch .tzL.held .tghost{opacity:0}
+#touch b{position:relative;pointer-events:auto;touch-action:none;width:var(--u);height:var(--u);border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;
+  font:600 calc(13px * var(--s))/1.1 'Hiragino Sans',system-ui,sans-serif;letter-spacing:.02em;color:#cff;background:rgba(10,30,40,.42);border:1.5px solid rgba(120,220,255,.55);
+  box-sizing:border-box;box-shadow:0 0 10px rgba(80,200,255,.15) inset}
+#touch b.on{background:rgba(80,200,255,.6);color:#012;transform:scale(.94)}
+#touch b.sm{width:auto;min-width:calc(var(--u) * .95);height:calc(var(--u) * .62);padding:0 10px;border-radius:calc(var(--u) * .31);font-size:calc(12px * var(--s))}
+#touch .tbar{position:absolute;top:8px;display:flex;gap:8px}
+#touch .tbarL{left:calc(var(--sl) + 10px)}#touch .tbarR{right:calc(var(--sr) + 10px)}
+#touch .tbar b.xf{border-color:rgba(255,210,120,.7);color:#ffe2a8}
+#touch #tPause{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:48px;height:36px;border-radius:8px;font-size:15px}
+/* MSのロール（巡航ではヨー）：左の親指の上、スティックの邪魔にならない高さ */
+#touch .troll{position:absolute;left:calc(var(--sl) + 10px);top:64px;display:flex;gap:8px}
+/* 右下：親指で届くボタンの束。位置は右下の角からの距離（ボタン1個ぶん = --u） */
+#touch .tclu{position:absolute;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 8px);width:0;height:0}
+#touch .tclu .k{position:absolute;transform-origin:center}
+#touch .tclu .k.on{transform:scale(.94)}
+#touch .main{right:calc(var(--u) * .15);bottom:calc(var(--u) * .15);width:calc(var(--u) * 1.45);height:calc(var(--u) * 1.45);font-size:calc(15px * var(--s));
+  border-width:2px;border-color:rgba(120,240,255,.8);background:rgba(20,70,90,.45)}
+#touch .s1{right:calc(var(--u) * 1.85);bottom:calc(var(--u) * .1)}
+#touch .s2{right:calc(var(--u) * .35);bottom:calc(var(--u) * 1.85)}
+#touch .s3{right:calc(var(--u) * 1.6);bottom:calc(var(--u) * 1.35)}
+#touch.cruise .s3{display:none}
+#touch .wl{right:calc(var(--u) * .25);bottom:calc(var(--u) * 3.05);width:calc(var(--u) * 1.15);height:calc(var(--u) * 1.15);border-color:rgba(255,130,235,.8);color:#ffc4f4;background:rgba(60,10,55,.42)}
+#touch .wm{right:calc(var(--u) * 1.6);bottom:calc(var(--u) * 2.6);border-color:rgba(255,150,130,.75);color:#ffd0c4;background:rgba(60,20,10,.4)}
+#touch .tbase{position:absolute;width:calc(var(--u) * 2);height:calc(var(--u) * 2);margin:calc(var(--u) * -1) 0 0 calc(var(--u) * -1);border-radius:50%;border:2px solid rgba(120,220,255,.45);background:rgba(10,30,40,.25);pointer-events:none}
+#touch .tknob{position:absolute;left:calc(var(--u) * .6);top:calc(var(--u) * .6);width:calc(var(--u) * .8);height:calc(var(--u) * .8);border-radius:50%;background:rgba(120,220,255,.5);border:1px solid rgba(200,240,255,.8)}
+/* 発艦前・着艦中など、飛んでいない間は武器を薄く */
+#touch:not([data-mode="flight"]) .wl,#touch:not([data-mode="flight"]) .wm{opacity:.35}
 body.touchmode #padmap,body.touchmode #perf,body.touchmode #edge{display:none!important}
+/* スマホではボタンと重なる右上の得点を下げる */
+body.touchmode #score{top:52px}
 #tHint{display:none;position:fixed;inset:0;z-index:30;align-items:center;justify-content:center;background:rgba(0,0,0,.85);color:#9ef;font:600 20px system-ui;letter-spacing:.15em}
 @media (orientation:portrait){body.touchmode #tHint{display:flex}}
 html,body{overscroll-behavior:none}
@@ -194,6 +221,7 @@ html,body{overscroll-behavior:none}
   .tbox{max-width:100%!important}
   #courses{justify-content:flex-start!important;margin-top:6px!important}
   #warps{justify-content:flex-start!important;margin-top:6px!important}
+  #qTitle{justify-content:flex-start;margin-top:6px}
 }
 
 /* ---------- 最小UI（既定）: 常時は照準・速度・モード・シールド/船体だけを小さく残す ---------- */
@@ -223,7 +251,6 @@ button,input[type=range]{touch-action:manipulation}
 #wpn .w.cool i b{background:var(--hud-dim)}
 #wpn .w.lock{color:#ff8a7a}
 #hud.min #wpn{transform:translateX(-50%) scale(.85)}
-#touch .trW{right:12px;top:62px}
 /* [Claude追記 2026-12-09 夜] レーザーの発射シークエンス（右：段階とゲージ、左：計算式、中央：撃てます／中止、画面の枠） */
 #lzseq,#lzcalc{display:none;position:absolute;top:22%;width:300px;font-size:11px;letter-spacing:.06em;color:#ff9cf2;text-shadow:0 0 6px rgba(255,70,210,.8);
   background:linear-gradient(180deg,rgba(40,0,40,.45),rgba(20,0,30,.2));border:1px solid rgba(255,120,240,.45);padding:8px 10px;box-shadow:0 0 18px rgba(255,60,200,.25) inset}
@@ -275,3 +302,10 @@ button,input[type=range]{touch-action:manipulation}
 #over small{margin-top:28px;font-size:14px;color:#fff;opacity:0}
 #over.ready small{opacity:1;animation:lzfull 1s linear infinite}
 
+
+/* [2026-12-09] 画質（高・中・低）とボタンの大きさの切替（タイトル・一時停止） */
+.qrow{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:12px;font-size:13px;letter-spacing:.06em;color:#9ab;pointer-events:auto;flex-wrap:wrap;font-family:'Hiragino Sans',system-ui,sans-serif}
+.qrow button{font-size:13px;padding:5px 14px;min-width:44px;opacity:.6}
+.qrow button.sel{opacity:1;outline:2px solid currentColor}
+.qrow em{font-style:normal;font-size:11px;opacity:.8;flex-basis:100%;text-align:center}
+.qrow.hidden{display:none}
