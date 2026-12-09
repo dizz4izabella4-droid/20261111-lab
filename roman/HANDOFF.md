@@ -27,3 +27,9 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
   - 小惑星：中心の立方体1箱→十字の板3枚を足した4箱。めり込み最大27m→約13m。全隅が見た目の内側にあることを check_b.mjs で光線確認。
 - `js/structures_c.js`：Gemini製（指示書07）。宇宙ステーション・母艦の格納庫（内部）・立体格子の檻。全部が軸平行の箱で、見た目と当たり判定が1対1（改修なし）。`check_common.mjs` と `check_c.mjs` は合格。画像は `course.js` の `_tileBoxUV(100)` で100m繰り返しのUVに直して貼っている（[Claude追記]）。
 - 確認：check_b.mjs（Claude側で実行）ALL_CHECKS_PASSED=true。母艦の格納庫に飛び込み、奥の壁（z=600）で止まることをヘッドレスで確認。
+
+## 浮遊物の群れ（2026-12-09 追加）
+- `js/structures_e.js`：Gemini製（指示書09）。隕石群（`rockfield`）・破片群（`shards`）・古いパネル群（`panels`）。軸平行の箱だけ、見た目と当たり判定は1対1（改修なし）。箱数 48／73／60、三角形 576／876／720。群れの中心線（x=0, y=0）は箱から27m以上あけてあり、出撃点（−Z側）から＋Zへまっすぐ抜けられる。
+- `js/course.js`：3コースを登録。画像は `_tileBoxUV(100)`、材質の色ごとの割り当ては MAP に追加（[Claude追記]）。panels は、YZ向きの薄い板とアンカー箱が同じ色（0x9ca3af）のため、薄い板（最小辺6m以下）だけ別材質にして太陽光パネル柄へ振り分けている（[Claude追記]）。
+- 確認：`check_common.mjs`（Claude側で実行）COMMON_CHECK_PASSED=true。ヘッドレス（Playwright＋Chrome）で3コースを開き、出撃→前進で群れを通り抜けられること、画像が貼れていることを確認。実機・FPS・GitHub Pages上は未確認。
+- 未登録：`structures_d.js`（中継ブイ・補給基地・漂う貨物、指示書08）は、検査合格済みだがこのリポジトリにはまだ入れていない。

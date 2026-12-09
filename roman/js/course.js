@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { buildStructure as buildA } from './structures.js';
 import { buildStructure as buildB, STRUCTURE_NAMES as NAMES_B } from './structures_b.js';
 import { buildStructure as buildC, STRUCTURE_NAMES as NAMES_C } from './structures_c.js';
-const buildStructure = (n) => (NAMES_C.includes(n) ? buildC(n) : NAMES_B.includes(n) ? buildB(n) : buildA(n));
+import { buildStructure as buildE, STRUCTURE_NAMES as NAMES_E } from './structures_e.js';
+const buildStructure = (n) => (NAMES_E.includes(n) ? buildE(n) : NAMES_C.includes(n) ? buildC(n) : NAMES_B.includes(n) ? buildB(n) : buildA(n));
 
 export const COURSES = {
   trench:  { label: 'トレンチ' },
@@ -17,6 +18,9 @@ export const COURSES = {
   station: { label: '宇宙ステーション' },
   hangar:  { label: '母艦の格納庫' },
   lattice: { label: '立体格子の檻' },
+  rockfield: { label: '隕石群' },
+  shards:  { label: '破片群' },
+  panels:  { label: '古いパネル群' },
 };
 
 export class StructureCourse {
@@ -30,7 +34,7 @@ export class StructureCourse {
     this.spawn = new THREE.Vector3(...r.spawn); this.bounds = r.bounds;
     // 機体は -Z が前。出発点が -Z 側にある構造物は +Z へ向ける
     this.yaw = (this.spawn.z < -1 && name !== 'colony') ? Math.PI : 0;
-    if (NAMES_C.includes(name)) this._tileBoxUV(100);
+    if (NAMES_C.includes(name) || NAMES_E.includes(name)) this._tileBoxUV(100);
     this._applyTextures(name);
   }
   // [Claude追記] structures_c の箱は面ごとに UV が 0〜1 なので、画像が巨大な面に1枚だけ伸びる。ワールド寸法 tile(m) ごとに繰り返す UV に直す
@@ -58,15 +62,21 @@ export class StructureCourse {
       station: { 0x9ca3af: 'armor', 0x7c8594: 'metal_dark', 0xb4bcc8: 'metal_dark', 0x6b7280: 'solar', 0xd1d5db: 'armor' },
       hangar:  { 0x7c8594: 'metal_dark', 0x6b7280: 'deck', 0x9ca3af: 'metal_dark', 0xd1d5db: 'armor', 0xb4bcc8: 'armor' },
       lattice: { 0x9ca3af: 'metal_dark', 0xb4bcc8: 'metal_dark', 0x7c8594: 'metal_dark', 0xd1d5db: 'armor' },
+      rockfield: { '*': 'rock' },
+      shards:  { 0x6b7280: 'armor', 0x7c8594: 'metal_dark', 0x9ca3af: 'metal_dark', 0xb4bcc8: 'armor' },
+      panels:  { 0xb4bcc8: 'solar', 0xd1d5db: 'solar', 0x9ca3af: 'metal_dark', 0x7c8594: 'metal_dark' },
       wreck:   { 0x7b828e: 'armor', 0x8a919c: 'armor', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark', '*': 'armor' },
     }[name] || {};
     // 白っぽく飛びやすい組み合わせだけ少し暗くする
-    const DIM = { ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0, carrierarmor: 0x6a6a6a, wreckarmor: 0x777777, carrierdeck: 0x9a9a9a, stationarmor: 0x7c7c7c, hangararmor: 0x8c8c8c, latticemetal_dark: 0xb0b0b0, latticearmor: 0x8c8c8c };
+    const DIM = { ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0, carrierarmor: 0x6a6a6a, wreckarmor: 0x777777, shardsarmor: 0x777777, carrierdeck: 0x9a9a9a, stationarmor: 0x7c7c7c, hangararmor: 0x8c8c8c, latticemetal_dark: 0xb0b0b0, latticearmor: 0x8c8c8c };
     const loader = new THREE.TextureLoader();
     const cache = {};
     const tex = (n) => cache[n] || (cache[n] = (() => {
       const t = loader.load('textures/tex_' + n + '.webp');
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })());
+    // [Claude追記] panels：YZ向きの板とアンカー箱が同じ色(0x9ca3af)なので、薄い板だけ別材質にして太陽光パネル柄の色(0xb4bcc8)へ振り分ける
+    if (name === 'panels') this.group.traverse(o => { const q = o.geometry && o.geometry.parameters;
+      if (o.isMesh && q && Math.min(q.width, q.height, q.depth) <= 6) { o.material = o.material.clone(); o.material.color.set(0xb4bcc8); } });
     const seen = new Set(); let panelInst = null;
     this.group.traverse(o => { const m = o.material; if (!m || seen.has(m)) return; seen.add(m);
       const key = MAP[m.color.getHex()] || MAP['*'];
