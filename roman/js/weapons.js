@@ -7,8 +7,11 @@ import { Trail } from './fx.js';
 import { clamp } from './util.js';
 
 export const LASER = {
-  chargeMin: 2.0,   // これ未満で離したら不発（ゲージも使わない）[2026-12-09 0.5→1.0→2.0]
-  chargeFull: 4.0,  // 満タンまで [2026-12-09 1.0→2.0→4.0。カウントダウンは この秒数から]
+  // [2026-12-09 夜] 発射シークエンス：押し続けると機体AIが段階を読み上げ、言い終わるごとに次へ進む（ため時間は台詞の長さで決まる）。
+  // 最後の「撃てます」で撃てる状態になり、離すと発射。それより前に離したら中止（最初からやり直し）。
+  // 段階と出力の数字は main.js（seqStep / setReady）が台詞に合わせて進める。台詞が無いときだけ chargeFull 秒で進む。
+  // 照射体制（チャージ中・照射中）は機体がその場に止まる（向きだけ変えられる。main.js の pilot）
+  chargeFull: 8.0,
   fireTime: 2.4,    // 照射時間（満タン時。チャージ量で 0.7〜1.0倍）[倍に: 1.2→2.4]
   cool: 6.0,        // 照射後の冷却 [倍に: 3.0→6.0]
   range: 3000,      // 届く距離(m)
@@ -75,6 +78,31 @@ function beamMat(color, core) {
   });
 }
 
+// 発射シークエンスの段階（画面の右に並べる）
+export const SEQ_STEPS = [['THRUSTER LOCK', '姿勢固定'], ['MAIN GENERATOR', '主動力直結'], ['SAFETY RELEASE', '安全装置解除'], ['CAPACITOR CHARGE', '充填'],
+  ['BEAM CONVERGENCE', '収束演算'], ['FIRING SOLUTION', '射撃諸元'], ['TARGET LOCK', '照準固定']];
+// よくわからない計算式（それらしい式に、それらしい数字を入れる）
+const rn = (a, b, d = 2) => (a + Math.random() * (b - a)).toFixed(d), ri = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
+const hex = (n) => Array.from({ length: n }, () => '0123456789ABCDEF'[ri(0, 15)]).join('');
+const CALC = [
+  () => `Φc = ∮ E·dA = ${rn(1, 9.99)}e${ri(11, 15)} Wb`,
+  () => `∇×B − μ0ε0 ∂E/∂t = ${rn(-0.01, 0.01, 4)}`,
+  () => `λ = h/√(2mE) → ${rn(1, 9.99)}e-${ri(10, 13)} m`,
+  () => `ψ(r,t) = A·exp[i(k·r − ωt)]  ω=${rn(1, 9.9)}e${ri(14, 16)}`,
+  () => `Σ Ik²Rk = ${rn(120, 980, 1)} MW   η=0.${ri(910, 998)}`,
+  () => `∫₀^τ P(t)dt = ${rn(1, 99, 3)} GJ   τ=${rn(0.1, 2.4, 3)}s`,
+  () => `det|M${ri(1, 8)}${ri(1, 8)}| = ${rn(-9, 9, 5)}  → ${Math.random() < 0.85 ? 'STABLE' : 'RECALC'}`,
+  () => `Δφsync = ${rn(0, 0.009, 5)} rad   [${hex(4)}]`,
+  () => `Tcore = ${ri(2800, 12000)} K   dT/dt = +${rn(10, 400, 1)}`,
+  () => `G(s) = ${rn(1, 9)}/(s² + ${rn(0.1, 3)}s + ${rn(1, 50)})`,
+  () => `CRC ${hex(8)} / ${hex(8)}  OK`,
+  () => `θfoc = arctan(${rn(0.001, 0.05, 4)}) = ${rn(0.01, 2.9, 3)}°`,
+  () => `Q = ${rn(1, 9.9)}e${ri(3, 6)}   Γ = ${rn(0.1, 0.9, 3)}`,
+  () => `F(${ri(1, 64)},${ri(1, 64)}) ← λ${ri(1, 9)}·${rn(0.1, 9.9)} + ε`,
+];
+const CALC_LATE = [() => `CONVERGE ${'█'.repeat(ri(4, 18))} ${rn(97, 99.99, 2)}%`, () => `LOCK VECTOR ${rn(-1, 1, 4)}, ${rn(-1, 1, 4)}, ${rn(-1, 1, 4)}`, () => `RESIDUAL ${rn(0, 0.0009, 6)}  → 0`];
+function calcLine(ph) { const pool = ph >= 4 && Math.random() < 0.5 ? CALC_LATE : CALC; return pool[ri(0, pool.length - 1)](); }
+
 export class Weapons {
   /**
    * deps: { scene, particles, explosions, shake, input, targets, obstacle, onKill(t), onLaser(), log(text,kind), msMuzzle(out), destroy(P,D,L), audio, onChargeStart() }
@@ -119,7 +147,15 @@ export class Weapons {
     this.lockEls = [];
     for (let i = 0; i < MISSILE.lockMax; i++) { const e = document.createElement('div'); e.className = 'lockmk'; hud.appendChild(e); this.lockEls.push(e); }
     // レーザーのカウントダウン（画面中央の下）[2026-12-09]
-    this.cd = document.createElement('div'); this.cd.id = 'lzcd'; this.cd.innerHTML = '<b></b><i><u></u></i><small></small>'; hud.appendChild(this.cd);
+    // 発射シークエンスの画面（右：段階とゲージ、左：計算式、中央：撃てます／中止、画面の枠）[2026-12-09 夜]
+    const mk = (id, html) => { const e = document.createElement('div'); e.id = id; e.innerHTML = html; hud.appendChild(e); return e; };
+    this.sq = mk('lzseq', '<div class="hd"><b>FIRING SEQUENCE</b><span>発射シークエンス</span></div><ol>' +
+      SEQ_STEPS.map(([en, ja]) => `<li><i></i><b>${en}</b><span>${ja}</span><em></em></li>`).join('') +
+      '</ol><div class="bar"><u></u></div><div class="num"></div><div class="say"></div>');
+    this.sqCalc = mk('lzcalc', '<div class="hd">CONVERGENCE SOLVER</div><pre></pre>');
+    this.sqBig = mk('lzbig', '<b></b><small></small>');
+    this.sqFrame = mk('lzframe', '<i></i><i></i><i></i><i></i>');
+    this.sqLines = []; this.sqT = 0; this.sqAbort = 0;
     this.stat = document.createElement('div'); this.stat.id = 'wpn';
     this.stat.innerHTML = '<div class="w" id="wLz"><span>LASER</span><i><b></b></i><em></em></div><div class="w" id="wMs"><span>MISSILE</span><i><b></b></i><em></em></div>';
     hud.appendChild(this.stat);
@@ -128,13 +164,31 @@ export class Weapons {
   }
 
   reset() {
-    Object.assign(this.lz, { state: 'ready', charge: 0, t: 0, cool: 0, cdN: 0 });
+    Object.assign(this.lz, { state: 'ready', charge: 0, t: 0, cool: 0, full: false, ph: 0, energy: 0, eTo: 0, eFrom: 0, eDur: 0 });
+    this.sqAbort = 0;
     if (this.audio && this.audio.charge) this.audio.charge(0);
     this.mslCool = 0; this.pending.length = 0;
     for (const m of this.ms) { m.on = false; m.fade = 0; m.spr.visible = false; m.trail.intensity = 0; m.trail.reset(); }
     this._hideLaser();
   }
   _hideLaser() { this.beamOuter.visible = this.beamCore.visible = this.guide.visible = this.mark.visible = this.muzzle.visible = this.impact.visible = false; for (const r of this.chgRings) r.visible = false; }
+  /** 発射シークエンスを1段進める（main.js が台詞に合わせて呼ぶ）。ph：画面の段階、eTo：出力%の目標、dur：そこまでの秒 */
+  seqStep(ph, eTo, dur) {
+    const L = this.lz; if (L.state !== 'charge' || L.full) return;
+    if (ph !== L.ph) { if (this.audio) this.audio.beep(660 + ph * 110, 0.09, 0.05); this.input.rumble(0.25 + ph * 0.06, 0.3, 160); this.shake.add(0.04); }
+    L.ph = ph; L.eFrom = L.energy || 0; L.eTo = eTo; L.eT = 0; L.eDur = dur || 0;
+  }
+  /** 「撃てます」：ここから離すと発射 */
+  setReady() {
+    const L = this.lz; if (L.state !== 'charge' || L.full) return;
+    L.full = true; L.ph = SEQ_STEPS.length; L.eFrom = L.eTo = L.energy = 100;
+    if (this.audio) this.audio.beep(1760, 0.12, 0.05);
+    this.onReady && this.onReady(); this.input.rumble(0.6, 0.8, 400); this.shake.add(0.2);
+  }
+  /** 発射シークエンスの画面に、機体AIの今の台詞を出す */
+  seqSay(text) { const e = this.sq.querySelector('.say'); e.textContent = text ? 'MIO ▸ ' + text : ''; e.classList.remove('pop'); void e.offsetWidth; if (text) e.classList.add('pop'); }
+  /** 照射体制（チャージ中・照射中）か。機体を止めるのに使う */
+  locked() { return this.lz.state === 'charge' || this.lz.state === 'fire'; }
   /** 射線（チャージ中・照射中）。僚機の退避に使う。無ければ null */
   laserLine() { const s = this.lz.state; return s === 'charge' || s === 'fire' ? { P: this.lzP, D: this.lzD, R: LASER.width, firing: s === 'fire' } : null; }
 
@@ -164,29 +218,45 @@ export class Weapons {
     const L = this.lz, P = _v, D = _v2;
     const held = !!(ctl && ctl.laser);
     if (L.cool > 0) L.cool -= dt;
-    if (L.state === 'ready' && held && L.cool <= 0) { L.state = 'charge'; L.charge = 0; L.cdN = 0; this.onChargeStart && this.onChargeStart(); }
+    if (L.state === 'ready' && held && L.cool <= 0) {
+      L.state = 'charge'; L.charge = 0; L.full = false; L.ph = 0; L.energy = 0; L.eFrom = 0; L.eTo = 0; L.eT = 0; L.eDur = 0; this.sqLines.length = 0; this.sqAbort = 0;
+      this.onChargeStart && this.onChargeStart(); this.log && this.log('FIRING SEQUENCE', 'w');
+    }
     if (L.state === 'charge') {
-      L.charge = Math.min(LASER.chargeFull, L.charge + dt);
+      L.charge += dt;
+      if (!this.seqDriven) { // 台詞が無いとき：chargeFull 秒で同じ段階を進める
+        const k = Math.min(1, L.charge / LASER.chargeFull), ph = Math.min(SEQ_STEPS.length - 1, Math.floor(k * SEQ_STEPS.length));
+        if (ph !== L.ph) this.seqStep(ph, k * 100, 0); else L.eTo = k * 100;
+        if (k >= 1 && !L.full) this.setReady();
+      }
+      // 出力の数字：台詞の長さをかけて目標へ
+      L.eT += dt; L.energy = L.eDur > 0 ? L.eFrom + (L.eTo - L.eFrom) * Math.min(1, L.eT / L.eDur) : L.eTo;
       if (!held) {
-        if (L.charge >= LASER.chargeMin) {
-          L.state = 'fire'; L.power = 0.7 + 0.3 * (L.charge - LASER.chargeMin) / (LASER.chargeFull - LASER.chargeMin);
+        if (L.full) {
+          L.state = 'fire'; L.power = 1;
           L.t = LASER.fireTime * L.power; L.dur = L.t;
           this._nose(player, P, D);
           player.vel.addScaledVector(D, -LASER.recoil * L.power);
           this.shake.add(0.45); this.input.rumble(0.9, 0.6, 500); this.onLaser && this.onLaser(L.power);
-          this.log && this.log('LASER FIRE', 'w');
-        } else L.state = 'ready';
+          this.log && this.log('LASER FIRE', 'w'); this.onFire && this.onFire();
+        } else { // 途中で離した：中止。最初からやり直し（冷却なし）
+          L.state = 'ready'; L.charge = 0; this.sqAbort = 1.6; this.onAbort && this.onAbort();
+          if (this.audio) { this.audio.beep(330, 0.18, 0.06); this.audio.beep(220, 0.3, 0.05); }
+          this.log && this.log('SEQUENCE ABORTED', 'w');
+        }
       }
     }
-    // チャージ音とカウントダウンの音
-    if (this.audio && this.audio.charge) this.audio.charge(L.state === 'charge' ? L.charge / LASER.chargeFull : 0);
-    if (L.state === 'charge') {
-      const n = Math.ceil(LASER.chargeFull - L.charge - 1e-6);
-      if (n !== L.cdN) { L.cdN = n; if (this.audio) this.audio.beep(n <= 0 ? 1800 : 900 + (4 - n) * 120, n <= 0 ? 0.25 : 0.08, 0.06); this.input.rumble(0.2 + (n <= 0 ? 0.4 : 0), 0.3, 120); }
+    // チャージ音
+    if (this.audio && this.audio.charge) this.audio.charge(L.state === 'charge' ? (L.full ? 1 : 0.08 + 0.85 * L.energy / 100) : 0);
+    if (this.sqAbort > 0) this.sqAbort -= dt;
+    // 計算式を流す（チャージ中。段階が進むほど速く）
+    if (L.state === 'charge' && !L.full && L.ph >= 1) {
+      this.sqT -= dt * (6 + 16 * L.ph / SEQ_STEPS.length);
+      while (this.sqT <= 0) { this.sqT += 1; this.sqLines.push(calcLine(L.ph)); if (this.sqLines.length > 16) this.sqLines.shift(); this._calcDirty = true; }
     }
     if (L.state === 'fire') {
       L.t -= dt;
-      if (L.t <= 0) { L.state = 'ready'; L.cool = LASER.cool; }
+      if (L.t <= 0) { L.state = 'ready'; L.cool = LASER.cool; this.onFireEnd && this.onFireEnd(); }
       else { this.shake.add(dt * 1.2); if (Math.random() < dt * 8) this.input.rumble(0.35, 0.5, 120); }
     }
     const aiming = L.state === 'charge' || L.state === 'fire';
@@ -201,7 +271,7 @@ export class Weapons {
     const end = _v3.copy(P).addScaledVector(D, hitD);
     // 到達想定ライン
     const g = this.guide.geometry.attributes.position; g.setXYZ(0, P.x, P.y, P.z); g.setXYZ(1, end.x, end.y, end.z); g.needsUpdate = true;
-    this.guide.visible = true; this.guide.material.opacity = L.state === 'charge' ? 0.35 + 0.5 * (L.charge / LASER.chargeFull) : 0.15;
+    this.guide.visible = true; this.guide.material.opacity = L.state === 'charge' ? 0.35 + 0.5 * (L.energy / 100) : 0.15;
     // 狙いの先にある的を探す（ビームの太さ込み）
     let aimT = null, aimD = hitD;
     for (const t of this.targets.list) {
@@ -220,7 +290,7 @@ export class Weapons {
     this.mark.material.color.setRGB(aimT ? 3 : 2.2, aimT ? 2.4 : 0.8, aimT ? 0.6 : 1.8);
     // 銃口の光（チャージで大きく）
     this.muzzle.visible = true; this.muzzle.position.copy(P);
-    const ck = L.state === 'charge' ? L.charge / LASER.chargeFull : 1;
+    const ck = L.state === 'charge' ? (L.full ? 1 : Math.max(L.energy / 100, 0.12 * L.ph)) : 1;
     this.muzzle.scale.setScalar(1.2 + ck * 2.6 + (L.state === 'fire' ? Math.random() * 1.2 : 0));
     // エネルギー充填：光の粒が銃口へ吸い込まれ、光の輪が縮む。満タンに近いほど多く、速く、画面も揺れる
     if (L.state === 'charge') {
@@ -372,22 +442,37 @@ export class Weapons {
       e.style.display = 'block'; e.style.transform = `translate(${(_v.x * 0.5 + 0.5) * W}px,${(-_v.y * 0.5 + 0.5) * H}px) rotate(45deg)`;
     }
     const L = this.lz;
-    // カウントダウン：満タンまでの残り秒。2秒（chargeMin）を過ぎたら離して撃てる
-    const cdOn = show && L.state === 'charge';
-    if (cdOn !== this._cdOn) { this._cdOn = cdOn; this.cd.style.display = cdOn ? 'block' : 'none'; }
-    if (cdOn) {
-      const n = Math.ceil(LASER.chargeFull - L.charge - 1e-6), k = L.charge / LASER.chargeFull, ok = L.charge >= LASER.chargeMin;
-      const big = n > 0 ? String(n) : 'MAX', sub = n > 0 ? (ok ? `ENERGY ${Math.floor(k * 100)}%  ― RELEASE TO FIRE` : `ENERGY ${Math.floor(k * 100)}%  ― CHARGING`) : 'FULL POWER ― RELEASE TO FIRE';
-      if (this.cd._b !== big) { this.cd._b = big; this.cd.children[0].textContent = big; this.cd.children[0].style.animation = 'none'; void this.cd.offsetWidth; this.cd.children[0].style.animation = ''; }
-      if (this.cd._s !== sub) { this.cd._s = sub; this.cd.children[2].textContent = sub; }
-      this.cd.children[1].firstChild.style.width = `${k * 100}%`;
-      this.cd.className = n <= 0 ? 'full' : ok ? 'ok' : '';
-    }
-    const lzK = L.state === 'charge' ? L.charge / LASER.chargeFull : L.state === 'fire' ? L.t / L.dur : L.cool > 0 ? 1 - L.cool / LASER.cool : 1;
-    const lzTxt = L.state === 'charge' ? (L.charge >= LASER.chargeMin ? 'RELEASE' : 'CHARGE') : L.state === 'fire' ? 'FIRE' : L.cool > 0 ? L.cool.toFixed(1) + 's' : 'READY';
+    this._seqHud(show);
+    const lzK = L.state === 'charge' ? L.energy / 100 : L.state === 'fire' ? L.t / L.dur : L.cool > 0 ? 1 - L.cool / LASER.cool : 1;
+    const lzTxt = L.state === 'charge' ? (L.full ? 'RELEASE' : 'SEQUENCE') : L.state === 'fire' ? 'FIRE' : L.cool > 0 ? L.cool.toFixed(1) + 's' : 'READY';
     this._bar(this.wLz, lzK, lzTxt, L.state === 'fire' ? 'fire' : L.cool > 0 ? 'cool' : L.state === 'charge' ? 'chg' : '');
     const mK = this.mslCool > 0 ? 1 - this.mslCool / MISSILE.reload : 1;
     this._bar(this.wMs, mK, this.mslCool > 0 ? this.mslCool.toFixed(1) + 's' : `LOCK ${this.locks.length}`, this.mslCool > 0 ? 'cool' : this.locks.length ? 'lock' : '');
+  }
+  /** 発射シークエンスの画面 */
+  _seqHud(show) {
+    const L = this.lz, on = show && L.state === 'charge', ab = show && this.sqAbort > 0;
+    const k = on ? (L.full ? 1 : (L.ph + L.energy / 100) / (SEQ_STEPS.length + 1)) : 0;
+    if (on !== this._sqOn) { this._sqOn = on; for (const e of [this.sq, this.sqCalc, this.sqFrame]) e.classList.toggle('on', on); }
+    this.sqFrame.style.setProperty('--k', k.toFixed(3));
+    if (on) {
+      const ph = L.full ? SEQ_STEPS.length : Math.max(0, L.ph);
+      const lis = this.sq.querySelectorAll('li');
+      lis.forEach((li, i) => {
+        const st = i < ph ? 'done' : i === ph ? 'now' : '';
+        if (li._st !== st) { li._st = st; li.className = st; li.lastChild.textContent = st === 'done' ? 'OK' : st === 'now' ? '...' : ''; }
+      });
+      const e = L.full ? 100 : L.energy, ce = 3; // 充填の段で%を出す
+      if (lis[ce] && (ph === ce || (ph > ce && !L.full))) lis[ce].lastChild.textContent = `${Math.floor(e)}%`;
+      this.sq.querySelector('.bar u').style.width = `${e}%`;
+      const num = `OUTPUT ${e.toFixed(1).padStart(5, '0')}%   CORE ${Math.round(2800 + 9400 * (e / 100) ** 2)} K`;
+      if (this.sq._n !== num) { this.sq._n = num; this.sq.querySelector('.num').textContent = num; }
+      if (this._calcDirty) { this._calcDirty = false; this.sqCalc.querySelector('pre').textContent = this.sqLines.join('\n'); }
+      this.sq.classList.toggle('full', L.full); this.sqFrame.classList.toggle('full', L.full);
+    }
+    const big = on && L.full ? ['撃てます', 'READY TO FIRE ― RELEASE'] : ab ? ['中止', 'SEQUENCE ABORTED ― 最初からやり直し'] : null;
+    const cls = big ? (L.full && on ? 'on ready' : 'on abort') : '';
+    if (this.sqBig.className !== cls) { this.sqBig.className = cls; if (big) { this.sqBig.children[0].textContent = big[0]; this.sqBig.children[1].textContent = big[1]; } }
   }
   _bar(el, k, txt, cls) {
     el.children[1].firstChild.style.width = `${clamp(k, 0, 1) * 100}%`;

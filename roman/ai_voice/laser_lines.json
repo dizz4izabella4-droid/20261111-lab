@@ -1,0 +1,425 @@
+[
+ {
+  "file": "ai_voice/seq/seq_start_a.mp3",
+  "s": "AI",
+  "en": "Firing sequence, initiated.",
+  "ja": "発射シークエンス、開始。",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "1",
+  "dur": 1.93
+ },
+ {
+  "file": "ai_voice/seq/seq_start_b.mp3",
+  "s": "AI",
+  "en": "Firing stance. Thrusters, locked.",
+  "ja": "照射体制。スラスター、固定。",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "1",
+  "dur": 2.51
+ },
+ {
+  "file": "ai_voice/seq/seq_generator.mp3",
+  "s": "AI",
+  "en": "Main generator, linked.",
+  "ja": "主動力、直結。",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "2",
+  "dur": 1.49
+ },
+ {
+  "file": "ai_voice/seq/seq_safety.mp3",
+  "s": "AI",
+  "en": "Safety, released.",
+  "ja": "安全装置、解除。",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "3",
+  "dur": 1.15
+ },
+ {
+  "file": "ai_voice/seq/seq_charge.mp3",
+  "s": "AI",
+  "en": "Capacitor charge, commencing.",
+  "ja": "充填、開始。",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "4",
+  "dur": 1.88
+ },
+ {
+  "file": "ai_voice/seq/seq_fifty.mp3",
+  "s": "AI",
+  "en": "Output, fifty percent.",
+  "ja": "出力、50パーセント。",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "5",
+  "dur": 1.41
+ },
+ {
+  "file": "ai_voice/seq/seq_convergence.mp3",
+  "s": "AI",
+  "en": "Beam convergence, calculating.",
+  "ja": "収束演算、実行。",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "6",
+  "dur": 1.99
+ },
+ {
+  "file": "ai_voice/seq/seq_solution.mp3",
+  "s": "AI",
+  "en": "Firing solution, confirmed.",
+  "ja": "射撃諸元、確定。",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "7",
+  "dur": 1.85
+ },
+ {
+  "file": "ai_voice/seq/seq_lock.mp3",
+  "s": "AI",
+  "en": "Target, locked.",
+  "ja": "照準、固定。",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "8",
+  "dur": 1.02
+ },
+ {
+  "file": "ai_voice/seq/seq_count.mp3",
+  "s": "AI",
+  "en": "Seventy. Eighty. Ninety.",
+  "ja": "70。80。90。",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "9",
+  "dur": 1.83
+ },
+ {
+  "file": "ai_voice/seq/seq_full.mp3",
+  "s": "AI",
+  "en": "Output, one hundred percent.",
+  "ja": "出力、100パーセント。",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "10",
+  "dur": 1.62
+ },
+ {
+  "file": "ai_voice/seq/seq_ready.mp3",
+  "s": "AI",
+  "en": "Ready to fire.",
+  "ja": "撃てます。",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "11",
+  "dur": 1.23
+ },
+ {
+  "file": "ai_voice/seq/seq_abort_a.mp3",
+  "s": "AI",
+  "en": "Sequence, aborted.",
+  "ja": "シークエンス、中断。",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "中止（途中で離した。毎回どちらか）",
+  "dur": 1.25
+ },
+ {
+  "file": "ai_voice/seq/seq_abort_b.mp3",
+  "s": "AI",
+  "en": "Charge lost. Resetting.",
+  "ja": "充填喪失。初期化。",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "中止",
+  "dur": 1.67
+ },
+ {
+  "file": "ai_voice/seq/seq_fire.mp3",
+  "s": "AI",
+  "en": "Fire!",
+  "ja": "発射！",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "発射の瞬間",
+  "dur": 0.65
+ },
+ {
+  "file": "ai_voice/seq/seq_after.mp3",
+  "s": "AI",
+  "en": "Beam discharge complete. Cooling.",
+  "ja": "照射完了。冷却します。",
+  "group": "機体AI（ミオ）：発射シークエンス",
+  "no": "照射が終わったとき",
+  "dur": 2.32
+ },
+ {
+  "file": "conversation/audio/CTRL/laser_clear_a_0.mp3",
+  "s": "CTRL",
+  "en": "All units, clear the firing line.",
+  "ja": "全機、射線を空けろ。",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "a",
+  "dur": 2.4
+ },
+ {
+  "file": "conversation/audio/L2/laser_clear_a_1.mp3",
+  "s": "L2",
+  "en": "Copy! Moving, moving!",
+  "ja": "了解！ どくどく！",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "a",
+  "dur": 1.36
+ },
+ {
+  "file": "conversation/audio/L2/laser_clear_b_0.mp3",
+  "s": "L2",
+  "en": "Whoa, Leader's charging! Out of the way!",
+  "ja": "うわ、隊長がためてる！ どいてどいて！",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "b",
+  "dur": 2.25
+ },
+ {
+  "file": "conversation/audio/L3/laser_clear_b_1.mp3",
+  "s": "L3",
+  "en": "Clearing the line of fire.",
+  "ja": "射線から退避します。",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "b",
+  "dur": 1.23
+ },
+ {
+  "file": "conversation/audio/L3/laser_clear_c_0.mp3",
+  "s": "L3",
+  "en": "Lead is charging. Breaking right.",
+  "ja": "隊長がチャージ中。右へ離脱します。",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "c",
+  "dur": 1.93
+ },
+ {
+  "file": "conversation/audio/L2/laser_clear_c_1.mp3",
+  "s": "L2",
+  "en": "Then I'm going left!",
+  "ja": "じゃあ私は左！",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "c",
+  "dur": 1.31
+ },
+ {
+  "file": "conversation/audio/CTRL/laser_clear_d_0.mp3",
+  "s": "CTRL",
+  "en": "Lancer One is committing. Give Lead some room.",
+  "ja": "ランサー1が撃つ。場所を空けてやれ。",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "d",
+  "dur": 3.19
+ },
+ {
+  "file": "conversation/audio/L3/laser_clear_d_1.mp3",
+  "s": "L3",
+  "en": "Understood. Clear.",
+  "ja": "了解。退避完了。",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "d",
+  "dur": 1.12
+ },
+ {
+  "file": "conversation/audio/L2/laser_clear_e_0.mp3",
+  "s": "L2",
+  "en": "Here it comes... the big one!",
+  "ja": "来るよ……でっかいのが！",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "e",
+  "dur": 1.62
+ },
+ {
+  "file": "conversation/audio/L3/laser_clear_e_1.mp3",
+  "s": "L3",
+  "en": "Two, watch your spacing.",
+  "ja": "2番、間隔を見て。",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "e",
+  "dur": 1.41
+ },
+ {
+  "file": "conversation/audio/L3/laser_clear_f_0.mp3",
+  "s": "L3",
+  "en": "No friendlies on the firing line. Confirmed.",
+  "ja": "射線上に味方なし。確認しました。",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "f",
+  "dur": 2.72
+ },
+ {
+  "file": "conversation/audio/L2/laser_clear_g_0.mp3",
+  "s": "L2",
+  "en": "Hey, I'm still right there!",
+  "ja": "ちょっ、私まだそこにいるって！",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "g",
+  "dur": 1.54
+ },
+ {
+  "file": "conversation/audio/L3/laser_clear_g_1.mp3",
+  "s": "L3",
+  "en": "Then move, Two. Quickly.",
+  "ja": "早く動いてください、2番。",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "g",
+  "dur": 1.52
+ },
+ {
+  "file": "conversation/audio/CTRL/laser_clear_h_0.mp3",
+  "s": "CTRL",
+  "en": "Two, Three, get behind Lead.",
+  "ja": "ランサー2、ランサー3、隊長の後ろへ回れ。",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "h",
+  "dur": 2.3
+ },
+ {
+  "file": "conversation/audio/L2/laser_clear_h_1.mp3",
+  "s": "L2",
+  "en": "Okay!",
+  "ja": "はーい！",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "h",
+  "dur": 0.71
+ },
+ {
+  "file": "conversation/audio/L3/laser_clear_h_2.mp3",
+  "s": "L3",
+  "en": "Copy.",
+  "ja": "了解。",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "h",
+  "dur": 0.63
+ },
+ {
+  "file": "conversation/audio/L2/laser_clear_i_0.mp3",
+  "s": "L2",
+  "en": "Leader's going all out! I can't miss this!",
+  "ja": "隊長の本気だ……！ 見逃せない！",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "i",
+  "dur": 2.4
+ },
+ {
+  "file": "conversation/audio/L3/laser_clear_i_1.mp3",
+  "s": "L3",
+  "en": "Watch from a distance, please.",
+  "ja": "見るなら、離れて見てください。",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "i",
+  "dur": 1.57
+ },
+ {
+  "file": "conversation/audio/L3/laser_clear_j_0.mp3",
+  "s": "L3",
+  "en": "Estimated twenty seconds to discharge. Opening distance.",
+  "ja": "照射まで推定20秒。距離を取ります。",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "j",
+  "dur": 3.53
+ },
+ {
+  "file": "conversation/audio/L2/laser_clear_k_0.mp3",
+  "s": "L2",
+  "en": "Leader can't move, so I'll cover you!",
+  "ja": "動けない隊長は私が守るよ！",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "k",
+  "dur": 1.93
+ },
+ {
+  "file": "conversation/audio/L3/laser_clear_k_1.mp3",
+  "s": "L3",
+  "en": "So will I.",
+  "ja": "私も、です。",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "k",
+  "dur": 0.76
+ },
+ {
+  "file": "conversation/audio/CTRL/laser_clear_l_0.mp3",
+  "s": "CTRL",
+  "en": "Lead is defenseless while firing. Watch the perimeter.",
+  "ja": "照射中の隊長は無防備だ。周りを見ておけ。",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "l",
+  "dur": 3.84
+ },
+ {
+  "file": "conversation/audio/L2/laser_clear_l_1.mp3",
+  "s": "L2",
+  "en": "Leave it to me!",
+  "ja": "任せて！",
+  "group": "僚機・艦長：照射体制に入ったとき（12組から毎回どれか）",
+  "no": "l",
+  "dur": 0.94
+ },
+ {
+  "file": "conversation/audio/L2/laser_after_a_0.mp3",
+  "s": "L2",
+  "en": "Whoa... there's nothing left...",
+  "ja": "すっご……何も残ってない……",
+  "group": "僚機・艦長：発射したあと（任意。入れるかは未定）",
+  "no": "a",
+  "dur": 1.57
+ },
+ {
+  "file": "conversation/audio/L3/laser_after_b_0.mp3",
+  "s": "L3",
+  "en": "All targets on the firing line, gone.",
+  "ja": "射線上の目標、全て消失。",
+  "group": "僚機・艦長：発射したあと（任意。入れるかは未定）",
+  "no": "b",
+  "dur": 2.12
+ },
+ {
+  "file": "conversation/audio/L2/laser_after_c_0.mp3",
+  "s": "L2",
+  "en": "Do you think the carrier saw that?!",
+  "ja": "今の、母艦から見えたかな！？",
+  "group": "僚機・艦長：発射したあと（任意。入れるかは未定）",
+  "no": "c",
+  "dur": 1.57
+ },
+ {
+  "file": "conversation/audio/CTRL/laser_after_c_1.mp3",
+  "s": "CTRL",
+  "en": "We saw it. I'm preparing the incident report.",
+  "ja": "見えた。始末書の準備をしておく。",
+  "group": "僚機・艦長：発射したあと（任意。入れるかは未定）",
+  "no": "c",
+  "dur": 3.32
+ },
+ {
+  "file": "conversation/audio/L3/laser_after_d_0.mp3",
+  "s": "L3",
+  "en": "...That was beautiful.",
+  "ja": "……きれいでした。",
+  "group": "僚機・艦長：発射したあと（任意。入れるかは未定）",
+  "no": "d",
+  "dur": 0.99
+ },
+ {
+  "file": "conversation/audio/CTRL/laser_after_e_0.mp3",
+  "s": "CTRL",
+  "en": "...That was quite a show.",
+  "ja": "……派手にやったな。",
+  "group": "僚機・艦長：発射したあと（任意。入れるかは未定）",
+  "no": "e",
+  "dur": 1.59
+ },
+ {
+  "file": "conversation/audio/L2/laser_after_f_0.mp3",
+  "s": "L2",
+  "en": "My ears are ringing!",
+  "ja": "耳がキーンってした！",
+  "group": "僚機・艦長：発射したあと（任意。入れるかは未定）",
+  "no": "f",
+  "dur": 1.1
+ },
+ {
+  "file": "conversation/audio/L3/laser_after_f_1.mp3",
+  "s": "L3",
+  "en": "It came through the radio, Two.",
+  "ja": "無線越しです、2番。",
+  "group": "僚機・艦長：発射したあと（任意。入れるかは未定）",
+  "no": "f",
+  "dur": 1.52
+ }
+]

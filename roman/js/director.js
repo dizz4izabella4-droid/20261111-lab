@@ -42,7 +42,7 @@ const CFG={
   FLIGHT:{cruise:300,boost:800,min:50,ms:260,msBoost:650,driftMax:1000},
   // [Claude 2026-12-09] ゲームの今の値に合わせた（ミサイル24発一斉射・寿命7秒、レーザー当たり幅30m・チャージ4秒・冷却6秒）
   MISSILE:{speed:950,life:7,reload:4,range:3000,maxLock:8,ammo:24},
-  LASER:{range:3000,width:30,chargeMax:4,cooldown:6},
+  LASER:{range:3000,width:30,chargeMax:8,cooldown:6},
   DAMAGE:{overflow:.8},                                      // シールド超過分×0.8が船体へ
   DRONE:{respawn:10}, BOUNDARY:8500,                         // 標的の復活秒 / デブリ場の半径[m]
   HZ:10, MAX_THREATS:8, FAR:4000, RAY_HZ:5, LOS_HZ:4, LOS_N:3,

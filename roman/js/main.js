@@ -14,7 +14,7 @@ import { DebrisField } from './debris.js';
 import { Cockpit } from './cockpit.js';
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
-import { Radio } from './radio.js';
+import { Radio, LINES as RADIO_LINES } from './radio.js';
 import { Weapons, rayAABB, LASER } from './weapons.js';
 import { indexVisuals, destroyBox, restoreAll, beamHitsBox } from './destruct.js';
 import { Targets } from './targets.js';
@@ -158,7 +158,7 @@ async function boot() {
   const explosions = new Explosions(scene, particles);
   const shake = new Shake();
   const audio = new AudioSys();
-  const radio = new Radio(audio); radio.loadData();
+  const radio = new Radio(audio);   // 会話データの読み込みは下（発射シークエンスの台詞と一緒に）
   const bgm = new Bgm(audio);
   const input = new Input(canvas);
   const lastInp = input.out;
@@ -174,7 +174,10 @@ async function boot() {
     msMuzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; },
     // 一撃必殺：射線上の物を壊す／母艦・僚機ならゲームオーバー（[Claude追記] 2026-12-09）
     destroy: (P, D, L) => laserDestroy(P, D, L), audio,
-    onChargeStart: () => { if (!S.range && wing.some(w => w.state === 'formation')) mlog('LANCER 2/3 : BREAK ― CLEAR OF BEAM', 'i'); } });
+    // 発射シークエンスの台詞（[Claude追記] 2026-12-09 夜。ai_voice/laser_lines.json）
+    onChargeStart: () => seqStart(), onReady: () => seqPlay(seqLine('ready'), false, true),
+    onAbort: () => seqPlay(seqLine('abort'), true, true), onFire: () => seqPlay(seqLine('fire'), true, true),
+    onFireEnd: () => { seqPlay(seqLine('after'), true, false); if (Math.random() < 0.7) S.afterT = S.time + 2.8; } });
   // UI表示: 最小(既定)／フル。F2か一時停止中のボタンで切替
   let uiMin = true, hintT = 0;
   try { uiMin = localStorage.getItem('roman.uiMin') !== '0'; } catch (e) { /* */ }
@@ -288,6 +291,7 @@ async function boot() {
       losFree: (a, b) => losFree(a, b) } },
     onSay: (m) => {
       const urgent = m.pri <= 1 || m.interrupt;
+      if (weapons.locked() && m.pri > 0) return;                 // 発射シークエンス中は、最優先の警告だけ
       if (!urgent && radio.cur) return;                        // 無線が話している間、急がない話は流す
       let en = '';
       if (AIV) { const pc = AIV.compose(m.topic, m.lvl, m.idx, m.ctx || {}); if (pc && !AIV.missing(pc).length) en = enText(m, pc); }
@@ -296,6 +300,55 @@ async function boot() {
       radio.external({ s: 'AI', ja: m.text, en }, done, urgent);
     } });
   radio.blocked = () => !!(AIV && AIV.isBusy());
+
+  // ---- 発射シークエンスの台詞（機体AI＝ミオ）[2026-12-09 夜]。声が演出を引っぱる：1つ言い終えたら次の段階へ（ため時間＝台詞の長さ）
+  // 台詞と音声の長さは ai_voice/laser_lines.json（声の担当が作った一覧）。無線の掛け合い（退避・発射後）も同じ一覧から
+  const SEQ = { ai: {}, ok: false };
+  radio.loadData().then(() => fetch('ai_voice/laser_lines.json')).then(r => r.json()).then(list => {
+    const wingVars = {};
+    for (const l of list) {
+      const id = l.file.replace(/^.*\//, '').replace(/\.mp3$/, ''); l.id = id;
+      if (l.s === 'AI') { const cue = id.replace(/^seq_/, '').replace(/_[ab]$/, ''); (SEQ.ai[cue] = SEQ.ai[cue] || []).push(l); continue; }
+      const m = /^(laser_\w+?)_([a-z])_(\d+)$/.exec(id); if (!m) continue;
+      const v = ((wingVars[m[1]] = wingVars[m[1]] || {})[m[2]] = wingVars[m[1]][m[2]] || []); v[+m[3]] = { id, s: l.s, en: l.en, ja: l.ja, voiced: true, dur: l.dur };
+    }
+    for (const k in wingVars) RADIO_LINES[k] = Object.values(wingVars[k]).map(v => v.filter(Boolean));   // laser_clear（退避）・laser_after（発射後）
+    SEQ.ok = true; weapons.seqDriven = true;
+  }).catch(() => {});
+  // 読み上げの順番と、画面の段階（SEQ_STEPS の番号）・出力%の目標
+  const SEQ_ORDER = ['start', 'generator', 'safety', 'charge', 'fifty', 'convergence', 'solution', 'lock', 'count', 'full', 'ready'];
+  const SEQ_PH = { start: 0, generator: 1, safety: 2, charge: 3, fifty: 3, convergence: 4, solution: 5, lock: 6, count: 6, full: 6 };
+  const SEQ_E = { start: 0, generator: 0, safety: 0, charge: 40, fifty: 50, convergence: 56, solution: 62, lock: 68, count: 90, full: 100 };
+  const SEQ_GAP = 0.3, SEQ_GAP_READY = 0.9;    // 台詞の間（「撃てます」の前だけ長くためる）
+  let seqAudio = null, seqBusyUntil = 0, seqIdx = 0, seqWaitUntil = 0;
+  const seqLine = (cue) => { const a = SEQ.ai[cue]; return a && a[Math.random() * a.length | 0]; };
+  function seqStop() { if (seqAudio) { try { seqAudio.pause(); } catch (e) { /* */ } seqAudio = null; } seqBusyUntil = 0; }
+  /** 台詞を1つ言う。toSubs=true は無線の字幕欄、false は発射シークエンスの画面に出す。cut=true は今の台詞を切って言う */
+  function seqPlay(line, toSubs, cut) {
+    if (!line) return;
+    if (cut) seqStop(); else if (S.time < seqBusyUntil) return;
+    seqBusyUntil = S.time + (line.dur || 1);
+    if (radio.voiceOn) { const a = seqAudio = new Audio(line.file); a.onended = () => { if (seqAudio === a) seqAudio = null; }; a.play().catch(() => {}); }
+    if (toSubs) radio.external({ s: 'AI', ja: line.ja, en: line.en }, null, true);
+    else weapons.seqSay(`${line.ja}　${line.en}`);
+  }
+  const withWing = () => !S.range && wing.some(w => w.state === 'formation');
+  function seqStart() {
+    seqStop(); seqIdx = 0; seqWaitUntil = 0; weapons.seqSay('');
+    if (AIV) AIV.stop();
+    if (withWing()) { radio.say('laser_clear', 3, true); mlog('LANCER 2/3 : BREAK ― CLEAR OF BEAM', 'i'); }
+  }
+  function seqUpdate() {
+    if (S.afterT && S.time >= S.afterT) { S.afterT = 0; if (withWing()) radio.say('laser_after', 2, true); }
+    const L = weapons.lz; if (!SEQ.ok || L.state !== 'charge' || L.full) return;
+    if (S.time < seqWaitUntil || seqIdx >= SEQ_ORDER.length) return;
+    const cue = SEQ_ORDER[seqIdx++];
+    if (cue === 'ready') { weapons.setReady(); seqWaitUntil = Infinity; return; }   // onReady で「撃てます」
+    const line = seqLine(cue), dur = line ? line.dur : 1, gap = SEQ_ORDER[seqIdx] === 'ready' ? SEQ_GAP_READY : SEQ_GAP;
+    seqPlay(line, false, true);
+    weapons.seqStep(SEQ_PH[cue], SEQ_E[cue], cue === 'charge' ? dur + gap : cue === 'count' ? dur : 0.35);
+    seqWaitUntil = S.time + dur + gap;
+  }
   /** 英語の字幕：テンプレートの句読点を残したまま、空欄に部品をはめる */
   function enText(m, pc) {
     const T = window.AI_VOICE_DATA, tpl = T && T.templates[m.topic] && T.templates[m.topic][m.lvl] && T.templates[m.topic][m.lvl][m.idx];
@@ -634,7 +687,9 @@ async function boot() {
     return true;
   }
 
+  const _lockV = V(0, 0, 0), _lockInp = {};
   function pilot(dt, inp, chatty) {
+    if (weapons.locked()) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, qb: false }); }
     if (inp.drift) { player.drift = !player.drift; audio.beep(player.drift ? 700 : 1100, 0.09); }
     if (inp.barrel && player.startRoll(inp.barrel)) { audio.whoosh(-0.6 * inp.barrel, 0.5); input.rumble(0.1, 0.4, 200); if (chatty && Math.random() < 0.25) radio.say('roll', 1); }
     if (inp.qb && player.form === 'ms' && !player.xf) {
@@ -652,6 +707,13 @@ async function boot() {
       } else audio.beep(380, 0.08, 0.04);
     }
     S.pPrev.copy(player.pos);
+    // 照射体制（チャージ中・照射中）は動けない：向きだけ変えられる。速度は素早く0へ、変形・ブースト・ドリフトも止める [2026-12-09 夜]
+    const lzLock = weapons.locked();
+    if (lzLock) {
+      const v0 = _lockV.copy(player.vel);
+      player.update(dt, Object.assign(_lockInp, inp, { boost: false, xform: false, drift: false, barrel: 0, qb: false, throttleDelta: 0, land: false }));
+      player.vel.copy(v0).multiplyScalar(Math.exp(-dt * 5)); player.pos.copy(S.pPrev).addScaledVector(player.vel, dt);
+    } else
     player.update(dt, inp);
     for (const e of player.events) {
       if (e === 'boostStart') { mlog('BOOST ON'); audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
@@ -979,7 +1041,7 @@ async function boot() {
     if (!S.title && dt > 0) {
       const fl = S.mode === 'flight', io = input.out;
       weapons.update(dt, player, fl ? { laser: io.laser, msl: io.msl } : null, camera.position);
-      if (fl) updateDirector(dt);
+      if (fl) { updateDirector(dt); seqUpdate(); }
       targets.update(dt);
     }
     else if (S.title) { carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }

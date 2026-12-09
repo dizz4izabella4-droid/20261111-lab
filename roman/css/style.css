@@ -221,15 +221,48 @@ button,input[type=range]{touch-action:manipulation}
 #wpn .w.lock{color:#ff8a7a}
 #hud.min #wpn{transform:translateX(-50%) scale(.85)}
 #touch .trW{right:12px;top:62px}
-/* [Claude追記 2026-12-09] レーザーのカウントダウンと充填ゲージ */
-#lzcd{display:none;position:absolute;left:50%;top:19%;transform:translateX(-50%);text-align:center;color:#ff8cf0;text-shadow:0 0 8px rgba(255,80,220,.9),0 0 22px rgba(255,60,200,.6);letter-spacing:.12em}
-#lzcd b{display:block;font-size:72px;line-height:1;font-weight:700;animation:lzpop .5s ease-out}
-#lzcd i{display:block;width:260px;height:6px;margin:8px auto 6px;border:1px solid rgba(255,140,240,.7);box-shadow:0 0 8px rgba(255,80,220,.6)}
-#lzcd u{display:block;height:100%;width:0;background:linear-gradient(90deg,#b03cff,#ff6ae6,#fff)}
-#lzcd small{font-size:12px;opacity:.9}
-#lzcd.ok{color:#ffd0fa}
-#lzcd.full{color:#fff;animation:lzfull .18s linear infinite}
-@keyframes lzpop{0%{transform:scale(1.8);opacity:.2}100%{transform:scale(1);opacity:1}}
+/* [Claude追記 2026-12-09 夜] レーザーの発射シークエンス（右：段階とゲージ、左：計算式、中央：撃てます／中止、画面の枠） */
+#lzseq,#lzcalc{display:none;position:absolute;top:22%;width:300px;font-size:11px;letter-spacing:.06em;color:#ff9cf2;text-shadow:0 0 6px rgba(255,70,210,.8);
+  background:linear-gradient(180deg,rgba(40,0,40,.45),rgba(20,0,30,.2));border:1px solid rgba(255,120,240,.45);padding:8px 10px;box-shadow:0 0 18px rgba(255,60,200,.25) inset}
+#lzseq{right:4%}#lzcalc{left:4%;height:230px;overflow:hidden}
+#lzseq.on,#lzcalc.on{display:block;animation:sqin .35s ease-out}
+#lzseq .hd,#lzcalc .hd{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid rgba(255,120,240,.4);padding-bottom:4px;margin-bottom:6px}
+#lzseq .hd b{font-size:13px;letter-spacing:.18em}#lzseq .hd span{opacity:.75}
+#lzseq ol{list-style:none;margin:0;padding:0}
+#lzseq li{display:grid;grid-template-columns:12px 1fr auto;column-gap:6px;opacity:.35;line-height:1.75}
+#lzseq li i{width:7px;height:7px;margin-top:6px;border:1px solid currentColor}
+#lzseq li span{grid-column:2;font-size:10px;opacity:.8;margin-top:-4px}
+#lzseq li em{grid-row:1;grid-column:3;font-style:normal}
+#lzseq li.now{opacity:1;color:#fff;animation:lzfull .4s linear infinite}
+#lzseq li.now i{background:#ff6ae6}
+#lzseq li.done{opacity:.85}#lzseq li.done i{background:#ff9cf2}
+#lzseq .bar{height:6px;margin:8px 0 4px;border:1px solid rgba(255,140,240,.7)}
+#lzseq .bar u{display:block;height:100%;width:0;background:linear-gradient(90deg,#8a2cff,#ff6ae6,#fff)}
+#lzseq .num{font-size:10px;opacity:.9}
+#lzseq .say{margin-top:6px;min-height:16px;color:#d8fff0;text-shadow:0 0 6px rgba(80,255,190,.8);font-size:12px}
+#lzseq .say.pop{animation:sqin .25s ease-out}
+#lzseq.full{border-color:#fff;box-shadow:0 0 24px rgba(255,255,255,.35) inset}
+#lzcalc pre{margin:0;font:10px/1.45 var(--mono);white-space:pre;color:#ffb8f4;opacity:.9;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 30%);mask-image:linear-gradient(180deg,transparent,#000 30%)}
+#lzbig{display:none;position:absolute;left:50%;top:60%;transform:translateX(-50%);text-align:center;letter-spacing:.2em}
+#lzbig.on{display:block;animation:sqin .3s ease-out}
+#lzbig b{display:block;font-size:54px;line-height:1.1}
+#lzbig small{font-size:12px;opacity:.9}
+#lzbig.ready{color:#fff;text-shadow:0 0 12px #ff6ae6,0 0 30px rgba(255,60,200,.8)}
+#lzbig.ready b{animation:lzfull .5s linear infinite}
+#lzbig.abort{color:#ff7a6a;text-shadow:0 0 10px rgba(255,60,40,.9)}
+#lzframe{display:none;position:absolute;inset:0;pointer-events:none;--k:0;
+  background:radial-gradient(ellipse at center,transparent 45%,rgba(120,0,110,calc(var(--k)*.35)) 100%)}
+#lzframe.on{display:block}
+#lzframe i{position:absolute;width:60px;height:60px;border:2px solid rgba(255,120,240,.85);box-shadow:0 0 10px rgba(255,60,200,.7);
+  --d:calc(4% + (1 - var(--k)) * 14%)}
+#lzframe i:nth-child(1){left:calc(var(--d) + 18%);top:var(--d);border-right:0;border-bottom:0}
+#lzframe i:nth-child(2){right:calc(var(--d) + 18%);top:var(--d);border-left:0;border-bottom:0}
+#lzframe i:nth-child(3){left:calc(var(--d) + 18%);bottom:var(--d);border-right:0;border-top:0}
+#lzframe i:nth-child(4){right:calc(var(--d) + 18%);bottom:var(--d);border-left:0;border-top:0}
+#lzframe.full i{border-color:#fff;animation:lzfull .25s linear infinite}
+@keyframes sqin{0%{opacity:0;transform:translateY(6px)}100%{opacity:1}}
+#lzbig.on{animation:none}
 @keyframes lzfull{50%{opacity:.55}}
 /* ゲームオーバー */
 #over{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:40;pointer-events:none;font-family:var(--mono);color:#ff5a4a;text-shadow:0 0 14px rgba(255,40,20,.9);background:radial-gradient(ellipse at center,rgba(60,0,0,.25),rgba(0,0,0,.65))}
