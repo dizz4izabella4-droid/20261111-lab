@@ -153,7 +153,7 @@ async function boot() {
   const explosions = new Explosions(scene, particles);
   const shake = new Shake();
   const audio = new AudioSys();
-  const radio = new Radio(audio);
+  const radio = new Radio(audio); radio.loadData();
   const bgm = new Bgm(audio);
   const input = new Input(canvas);
   const lastInp = input.out;
@@ -891,7 +891,7 @@ async function boot() {
   requestAnimationFrame(frame);
   loadMsg.textContent = '準備完了';
   startBtn.disabled = false; rangeBtn.disabled = false;
-  window.__game = { get range() { return range; }, bgm, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
+  window.__game = { get range() { return range; }, bgm, radio, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
 boot().catch((e) => { console.error(e); loadMsg.textContent = 'エラー: ' + e.message; });
