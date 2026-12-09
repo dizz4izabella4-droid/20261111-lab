@@ -14,6 +14,7 @@
   - `shiji11_giant_rocks.md`：指示書11 着陸できる巨大隕石3種 → `js/structures_g.js`（受け取り・検査・組み込み済み。2026-12-09）
   - `shiji12_rock_textures.md`：指示書12 巨大隕石の実写テクスチャ4枚（画像だけ）→ `textures/tex_rock_*.webp`・`tex_pad_ledge.webp`。Gemini に渡すのは指示書と、見本の `textures/tex_rock.webp`（今の岩の画像）と、今の見た目のスクリーンショット。受け取ったら `check_tex.py` で検査（Claude 用）。2026-12-09 受け取り・組み込み済み。
   - `shiji13_explosion_sheets.md`：指示書13 宇宙の爆発のスプライトシート2枚（火の玉・残り煙、4×4コマ、2048²、黒背景）→ `textures/fx_explosion_*.webp`。Gemini に渡すのは指示書と、今の爆発のスクリーンショット。受け取ったら `check_sheet.py` で検査（Claude 用）。2026-12-09 受け取り・組み込み・公開済み。
-  - `shiji14_cockpit_textures.md`：指示書14 コックピット内装の実写テクスチャ3枚（枠・計器台・にぎり、1024²、画像だけ）→ `textures/tex_cockpit_*.webp`（予定）。Gemini に渡すのは指示書と、今のコックピットのスクリーンショット。受け取ったら `check_tex.py` で検査（Claude 用）。次の組（3回1セット）の1回目。
+  - `shiji14_cockpit_textures.md`：指示書14 コックピット内装の実写テクスチャ3枚（枠・計器台・にぎり、1024²、画像だけ）→ `textures/tex_cockpit_*.webp`（予定）。Gemini に渡すのは指示書と、今のコックピットのスクリーンショット。受け取ったら `check_tex.py` で検査（Claude 用）。次の組（3回1セット）の1回目。2026-12-09 受け取り・組み込み済み（未公開）。
+  - `shiji15_debris_textures.md`：指示書15 宇宙デブリの実写テクスチャ4枚（残骸の外板・金属片・太陽電池・コンテナ、1024²、画像だけ）→ `textures/tex_hull_*` など（予定）。Gemini に渡すのは指示書と、今の模様を並べた `ref_debris_now.jpg`。受け取ったら `check_tex.py` で検査（Claude 用）。次の組の2回目。
   - 06〜07 は原本がリポジトリに無い。
 - `animation_formats.md`：ゲーム向けアニメーション形式のまとめ（利用者提供、2026-12-09）。Gemini はテクスチャのほか、スプライトシート・シェーダー・パーティクル設定なども作れる。次の指示書の題材を選ぶときの参考。

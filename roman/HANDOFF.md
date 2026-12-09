@@ -184,3 +184,8 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - `textures/fx_explosion_fireball.webp`（2048²、4×4＝16コマ、黒地。加算合成）と `textures/fx_explosion_smoke.webp`（1024²、16コマ、RGBA）。
   元は Gemini の PNG（check_sheet.py で2枚とも PASS）。残煙は元の画像が黒地で暗い（最大の明るさ 60/255 ほど）ので、明るさから透明度を作り、色を明るくした RGBA に変えた。確認用の check_grid_* は入れていない。
 - `js/fx.js` の Explosions：従来の光（閃光・衝撃波の輪・火の粉）はそのまま、上に火球の連番（0.75〜1.65秒、大きさに比例）と残煙の連番（2.2〜3.8秒、size 5 以上だけ）を重ねる。画像が読めるまでは従来の演出だけ。
+
+## コックピット内装の実写テクスチャ（Gemini 指示書14、2026-12-09 夜）
+- `textures/tex_cockpit_frame.webp`（枠・リング・台座）・`tex_cockpit_console.webp`（計器台・肘掛け）・`tex_cockpit_grip.webp`（操縦桿のにぎり）。元は Gemini の PNG（1024²、check_tex.py で3枚とも PASS、SHA-256 一致）。確認用の check_2x2_* は入れていない。
+- `js/cockpit.js`：frameM・consoleM・gripM に読み込み後に貼る（読めるまでは従来の単色）。repeat は枠 10×1（トーラスの周方向）、計器台・にぎり 2×2。色は白にして画像の明るさをそのまま使う。
+- 確認：ヘッドレスで読み込み・貼り付けを確認（画像は1枚ずつ、読み込みが遅い環境でも最終的に貼られる）。主観では内装は画面の縁にわずかしか映らず暗いため、見た目の違いは小さい。UV の大きさ・曲面での見え方は未確認。

@@ -36,6 +36,16 @@ export class Cockpit {
     const trimM = new THREE.MeshStandardMaterial({ color: 0xd28a2a, metalness: 0.3, roughness: 0.5 });
     const ledM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.65, 0.55) });
     this.ledM = ledM;
+    // [2026-12-09] 実写系の内装テクスチャ（Gemini 指示書14）。読めるまでは上の単色のまま。画像は暗めなので、色を白にして画像の明るさをそのまま使う。
+    // repeat：枠・計器台＝1枚が約50cm、にぎり＝約10cm になるように（ExtrudeGeometry の UV はメートル、円柱・トーラスは0〜1）
+    const ld = new THREE.TextureLoader();
+    const skin = (file, mat, repeat, extra) => ld.load(`textures/${file}.webp`, (tx) => {
+      tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; tx.repeat.set(...repeat);
+      mat.map = tx; mat.color.set(0xffffff); if (extra) extra(mat); mat.needsUpdate = true;
+    });
+    skin('tex_cockpit_frame', frameM, [10, 1], (m) => { m.bumpMap = null; m.metalness = 0.55; m.roughness = 0.5; });
+    skin('tex_cockpit_console', consoleM, [2, 2], (m) => { m.metalness = 0.25; m.roughness = 0.7; });
+    skin('tex_cockpit_grip', gripM, [2, 2], (m) => { m.metalness = 0.05; m.roughness = 0.75; });
     const add = (g, m, parent = S) => { const me = new THREE.Mesh(g, m); parent.add(me); return me; };
 
     // ---------- panoramic monitor (sphere of screen tiles around the seat)
