@@ -53,6 +53,39 @@ export class AudioSys {
   }
 
   get t() { return this.ctx.currentTime; }
+  // [2026-12-09] 声（無線・機体AI・発射シークエンス）は Web Audio で鳴らす。<audio> はスマホ（特に iPhone）で、
+  // 画面に触れた直後以外の再生を止められて、黙ってしまうことがあるため。最初の操作で init() 済みの AudioContext を使う。
+  // 戻り値は <audio> と同じ使い方（play()・pause()・onplaying・onended・onerror）。AudioContext が無ければ <audio> を返す
+  voice(url, vol = 1) {
+    if (!this.ctx) { const a = new Audio(url); a.volume = vol; return a; }
+    const self = this, ctx = this.ctx;
+    const h = { onplaying: null, onended: null, onerror: null, _src: null, _stop: false,
+      pause() { this._stop = true; if (this._src) { try { this._src.stop(); } catch (e) { /* */ } this._src = null; } },
+      play() {
+        if (ctx.state !== 'running') ctx.resume();
+        return self._buf(url).then((buf) => {
+          if (h._stop) return;
+          const s = h._src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol;
+          s.buffer = buf; s.connect(g); g.connect(self.master);
+          s.onended = () => { if (h._src === s) { h._src = null; if (h.onended) h.onended(); } };
+          s.start(); if (h.onplaying) h.onplaying();
+        }).catch((e) => { if (h.onerror) h.onerror(e); throw e; });
+      } };
+    return h;
+  }
+  _buf(url) {
+    const c = this._bufs || (this._bufs = new Map());
+    let p = c.get(url);
+    if (!p) {
+      p = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); })
+        .then(ab => new Promise((res, rej) => this.ctx.decodeAudioData(ab, res, rej)));
+      p.catch(() => c.delete(url)); c.set(url, p);
+    }
+    return p;
+  }
+  /** 先に読んでおく（声の部品をつなぐときの間を詰めるため） */
+  preload(urls) { if (this.ctx) for (const u of urls) this._buf(u).catch(() => {}); }
+
   set(p, v, tc = 0.08) { p.setTargetAtTime(v, this.t, tc); }
 
   engine({ throttle, boost, brake, speed, on }) {

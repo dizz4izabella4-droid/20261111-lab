@@ -45,7 +45,9 @@
 "id": "launch_ready_a_0",
 "s": "CTRL",
 "en": "Albatross Control. Catapult is green. Lancer One, ready to launch.",
-"ja": "アルバトロス管制。カタパルト、グリーン。発進準備よし。"
+"ja": "アルバトロス管制。カタパルト、グリーン。発進準備よし。",
+"voiced": true,
+"dur": 5.17
 }
 ],
 [
@@ -53,7 +55,9 @@
 "id": "launch_ready_b_0",
 "s": "CTRL",
 "en": "All checks complete. Hold for launch, Lancer One.",
-"ja": "全点検完了。発進まで待機せよ、ランサー1。"
+"ja": "全点検完了。発進まで待機せよ、ランサー1。",
+"voiced": true,
+"dur": 3.47
 }
 ],
 [
@@ -61,7 +65,9 @@
 "id": "launch_ready_c_0",
 "s": "CTRL",
 "en": "Deck is clear. Sentiment is not permitted. Strap in.",
-"ja": "甲板クリア。感傷は禁止だ。ベルトを締めろ。"
+"ja": "甲板クリア。感傷は禁止だ。ベルトを締めろ。",
+"voiced": true,
+"dur": 4.13
 }
 ]
 ],
@@ -77,7 +83,9 @@
 "id": "launch_go_a_1",
 "s": "CTRL",
 "en": "Lancer One, go!",
-"ja": "ランサー1、行け！"
+"ja": "ランサー1、行け！",
+"voiced": true,
+"dur": 1.83
 }
 ],
 [
@@ -91,7 +99,9 @@
 "id": "launch_go_b_1",
 "s": "CTRL",
 "en": "Good hunting. Bring her home in one piece.",
-"ja": "健闘を祈る。機体は無傷で連れ帰れ。"
+"ja": "健闘を祈る。機体は無傷で連れ帰れ。",
+"voiced": true,
+"dur": 2.93
 }
 ],
 [
@@ -105,7 +115,9 @@
 "id": "launch_go_c_1",
 "s": "CTRL",
 "en": "Launch. Launch. Launch.",
-"ja": "発進。発進。発進。"
+"ja": "発進。発進。発進。",
+"voiced": true,
+"dur": 2.14
 }
 ]
 ],
@@ -215,7 +227,9 @@
 "id": "brief_a_0",
 "s": "CTRL",
 "en": "Lancer flight, mission brief. Debris field, Sector Seven. Reach the gate and return.",
-"ja": "ランサー隊、ブリーフィング。第7区画のデブリ帯だ。ゲートへ到達し帰投せよ。"
+"ja": "ランサー隊、ブリーフィング。第7区画のデブリ帯だ。ゲートへ到達し帰投せよ。",
+"voiced": true,
+"dur": 6.01
 },
 {
 "id": "brief_a_1",
@@ -235,7 +249,9 @@
 "id": "brief_a_3",
 "s": "CTRL",
 "en": "She is correct. Fly it clean. Questions?",
-"ja": "彼女が正しい。きれいに飛べ。質問は？"
+"ja": "彼女が正しい。きれいに飛べ。質問は？",
+"voiced": true,
+"dur": 3.34
 },
 {
 "id": "brief_a_4",
@@ -248,7 +264,9 @@
 "id": "brief_a_5",
 "s": "CTRL",
 "en": "No.",
-"ja": "ない。"
+"ja": "ない。",
+"voiced": true,
+"dur": 0.81
 }
 ],
 [
@@ -256,7 +274,9 @@
 "id": "brief_b_0",
 "s": "CTRL",
 "en": "Same job as always. Fast in, fast out, nobody dents the paint.",
-"ja": "いつも通りだ。素早く入り素早く出る。塗装に傷をつけるな。"
+"ja": "いつも通りだ。素早く入り素早く出る。塗装に傷をつけるな。",
+"voiced": true,
+"dur": 5.2
 },
 {
 "id": "brief_b_1",
@@ -276,7 +296,9 @@
 "id": "brief_b_3",
 "s": "CTRL",
 "en": "Probably is not a number I accept.",
-"ja": "『たぶん』は私が認める数字ではない。"
+"ja": "『たぶん』は私が認める数字ではない。",
+"voiced": true,
+"dur": 2.87
 }
 ],
 [
@@ -284,7 +306,9 @@
 "id": "brief_c_0",
 "s": "CTRL",
 "en": "Intel says the field is shifting. Stay sharp and stay together.",
-"ja": "情報では空域が移動している。警戒を怠るな、離れるな。"
+"ja": "情報では空域が移動している。警戒を怠るな、離れるな。",
+"voiced": true,
+"dur": 4.39
 },
 {
 "id": "brief_c_1",
@@ -304,7 +328,9 @@
 "id": "brief_c_3",
 "s": "CTRL",
 "en": "Both correct. No heroics. We have no budget for replacements.",
-"ja": "どちらも正しい。英雄行為は不要だ。補充の予算はない。"
+"ja": "どちらも正しい。英雄行為は不要だ。補充の予算はない。",
+"voiced": true,
+"dur": 4.52
 }
 ]
 ],
@@ -511,7 +537,9 @@
 "id": "hulk_a_0",
 "s": "CTRL",
 "en": "Massive structure ahead, Lancer One. Mind your clearance.",
-"ja": "前方に巨大構造物、ランサー1。間隔に注意しろ。"
+"ja": "前方に巨大構造物、ランサー1。間隔に注意しろ。",
+"voiced": true,
+"dur": 4.18
 }
 ],
 [
@@ -519,7 +547,9 @@
 "id": "hulk_b_0",
 "s": "CTRL",
 "en": "Derelict hulk, bearing twelve. Do not become part of it.",
-"ja": "12時方向に廃棄船体。仲間入りはするな。"
+"ja": "12時方向に廃棄船体。仲間入りはするな。",
+"voiced": true,
+"dur": 4.08
 }
 ],
 [
@@ -527,7 +557,9 @@
 "id": "hulk_c_0",
 "s": "CTRL",
 "en": "Large object approaching. Keep your distance.",
-"ja": "大型物体が接近中。距離を保て。"
+"ja": "大型物体が接近中。距離を保て。",
+"voiced": true,
+"dur": 3.32
 }
 ]
 ],
@@ -569,7 +601,9 @@
 "id": "chatter_c_0",
 "s": "CTRL",
 "en": "Albatross reminds all pilots: coffee is not a weapon system.",
-"ja": "アルバトロスより通達。コーヒーは兵器システムではない。"
+"ja": "アルバトロスより通達。コーヒーは兵器システムではない。",
+"voiced": true,
+"dur": 4.73
 },
 {
 "id": "chatter_c_1",
@@ -584,7 +618,9 @@
 "id": "chatter_e_0",
 "s": "CTRL",
 "en": "Lancer Three, report.",
-"ja": "ランサー3、報告しろ。"
+"ja": "ランサー3、報告しろ。",
+"voiced": true,
+"dur": 2.01
 },
 {
 "id": "chatter_e_1",
@@ -597,7 +633,9 @@
 "id": "chatter_e_2",
 "s": "CTRL",
 "en": "Excellent. Keep it boring.",
-"ja": "結構。退屈なままでいろ。"
+"ja": "結構。退屈なままでいろ。",
+"voiced": true,
+"dur": 2.04
 }
 ],
 [
@@ -630,7 +668,9 @@
 "id": "chatter_i_0",
 "s": "CTRL",
 "en": "Remember the rules. Rule one, come back. Rule two, see rule one.",
-"ja": "規則を思い出せ。1つ、帰ること。2つ、1つ目を見ろ。"
+"ja": "規則を思い出せ。1つ、帰ること。2つ、1つ目を見ろ。",
+"voiced": true,
+"dur": 4.94
 }
 ],
 [
@@ -690,7 +730,9 @@
 "id": "chatter_l_1",
 "s": "CTRL",
 "en": "Go ahead.",
-"ja": "どうぞ。"
+"ja": "どうぞ。",
+"voiced": true,
+"dur": 1.04
 },
 {
 "id": "chatter_l_2",
@@ -702,7 +744,9 @@
 "id": "chatter_l_3",
 "s": "CTRL",
 "en": "No.",
-"ja": "ならない。"
+"ja": "ならない。",
+"voiced": true,
+"dur": 0.81
 }
 ],
 [
@@ -710,7 +754,9 @@
 "id": "chatter_m_0",
 "s": "CTRL",
 "en": "Radio check. If you hear this, you're alive. If not, my mistake.",
-"ja": "無線点検。聞こえるなら生存。聞こえないなら私の失態だ。"
+"ja": "無線点検。聞こえるなら生存。聞こえないなら私の失態だ。",
+"voiced": true,
+"dur": 4.7
 }
 ],
 [
@@ -757,7 +803,9 @@
 "id": "chatter_q_0",
 "s": "CTRL",
 "en": "Lancer Two, your transmission volume is excessive.",
-"ja": "ランサー2、送信音量が過大だ。"
+"ja": "ランサー2、送信音量が過大だ。",
+"voiced": true,
+"dur": 3.66
 },
 {
 "id": "chatter_q_1",
@@ -770,7 +818,9 @@
 "id": "chatter_q_2",
 "s": "CTRL",
 "en": "Be happy quietly.",
-"ja": "静かに喜べ。"
+"ja": "静かに喜べ。",
+"voiced": true,
+"dur": 1.57
 }
 ],
 [
@@ -794,7 +844,9 @@
 "id": "chatter_t_0",
 "s": "CTRL",
 "en": "Lancer Three, status.",
-"ja": "ランサー3、状況は。"
+"ja": "ランサー3、状況は。",
+"voiced": true,
+"dur": 2.12
 },
 {
 "id": "chatter_t_1",
@@ -807,7 +859,9 @@
 "id": "chatter_t_2",
 "s": "CTRL",
 "en": "Noted. Carry on.",
-"ja": "了解した。続行せよ。"
+"ja": "了解した。続行せよ。",
+"voiced": true,
+"dur": 1.8
 }
 ],
 [
@@ -914,7 +968,9 @@
 "id": "chatter_y_0",
 "s": "CTRL",
 "en": "Lancer Two, Lancer Three. Recite the rules.",
-"ja": "ランサー2、ランサー3。規則を復唱しろ。"
+"ja": "ランサー2、ランサー3。規則を復唱しろ。",
+"voiced": true,
+"dur": 3.42
 },
 {
 "id": "chatter_y_1",
@@ -927,7 +983,9 @@
 "id": "chatter_y_2",
 "s": "CTRL",
 "en": "Rule two is not dessert.",
-"ja": "2つ目はデザートではない。"
+"ja": "2つ目はデザートではない。",
+"voiced": true,
+"dur": 2.19
 },
 {
 "id": "chatter_y_3",
@@ -1016,7 +1074,9 @@
 "id": "chatter_ac_0",
 "s": "CTRL",
 "en": "Quiet on the net for sixty seconds. ...Thank you.",
-"ja": "60秒間、無線を静かに。……感謝する。"
+"ja": "60秒間、無線を静かに。……感謝する。",
+"voiced": true,
+"dur": 3.42
 },
 {
 "id": "chatter_ac_1",
@@ -1083,7 +1143,9 @@
 "id": "chatter_af_1",
 "s": "CTRL",
 "en": "Not as long as you stay accurate.",
-"ja": "正確である限り問題ない。"
+"ja": "正確である限り問題ない。",
+"voiced": true,
+"dur": 2.38
 },
 {
 "id": "chatter_af_2",
@@ -1120,7 +1182,9 @@
 "id": "chatter_ah_0",
 "s": "CTRL",
 "en": "Lancer Three, you seem tense.",
-"ja": "ランサー3、緊張しているようだな。"
+"ja": "ランサー3、緊張しているようだな。",
+"voiced": true,
+"dur": 2.3
 },
 {
 "id": "chatter_ah_1",
@@ -1140,7 +1204,9 @@
 "id": "chatter_ah_3",
 "s": "CTRL",
 "en": "I know. That's why I asked.",
-"ja": "知っている。だから聞いた。"
+"ja": "知っている。だから聞いた。",
+"voiced": true,
+"dur": 2.17
 }
 ],
 [
@@ -1171,7 +1237,9 @@
 "id": "chatter_aj_0",
 "s": "CTRL",
 "en": "Albatross to Lancer flight. I'm not worried. I'm merely watching very closely.",
-"ja": "アルバトロスよりランサー隊。心配はしていない。ただ、じっと見ているだけだ。"
+"ja": "アルバトロスよりランサー隊。心配はしていない。ただ、じっと見ているだけだ。",
+"voiced": true,
+"dur": 5.28
 }
 ],
 [
@@ -1231,7 +1299,9 @@
 "id": "chatter_am_1",
 "s": "CTRL",
 "en": "...Denied. Ask again after landing.",
-"ja": "……却下。着艦後にもう一度聞け。"
+"ja": "……却下。着艦後にもう一度聞け。",
+"voiced": true,
+"dur": 2.69
 }
 ],
 [
@@ -1271,7 +1341,9 @@
 "id": "rtb_offer_a_0",
 "s": "CTRL",
 "en": "Lancer flight, you've done enough. Albatross recommends return to base.",
-"ja": "ランサー隊、十分だ。アルバトロスは帰投を推奨する。"
+"ja": "ランサー隊、十分だ。アルバトロスは帰投を推奨する。",
+"voiced": true,
+"dur": 5.02
 }
 ],
 [
@@ -1279,7 +1351,9 @@
 "id": "rtb_offer_c_0",
 "s": "CTRL",
 "en": "Fuel and hull margins are thin. Come home, Lancer One.",
-"ja": "燃料も機体も余裕がない。帰れ、ランサー1。"
+"ja": "燃料も機体も余裕がない。帰れ、ランサー1。",
+"voiced": true,
+"dur": 4.23
 }
 ]
 ],
@@ -1289,7 +1363,9 @@
 "id": "rtb_start_b_0",
 "s": "CTRL",
 "en": "Albatross has you. Beam locked. Descend.",
-"ja": "アルバトロスが捉えた。ビーム固定。降下せよ。"
+"ja": "アルバトロスが捉えた。ビーム固定。降下せよ。",
+"voiced": true,
+"dur": 3.24
 }
 ]
 ],
@@ -1299,7 +1375,9 @@
 "id": "rtb_manual_a_0",
 "s": "CTRL",
 "en": "Manual landing confirmed. That was beautiful.",
-"ja": "手動着艦を確認。見事だった。"
+"ja": "手動着艦を確認。見事だった。",
+"voiced": true,
+"dur": 3.32
 }
 ],
 [
@@ -1307,7 +1385,9 @@
 "id": "rtb_manual_c_0",
 "s": "CTRL",
 "en": "No bounce. Not bad, Lancer One.",
-"ja": "バウンドなし。悪くない、ランサー1。"
+"ja": "バウンドなし。悪くない、ランサー1。",
+"voiced": true,
+"dur": 2.66
 }
 ]
 ],
@@ -1317,7 +1397,9 @@
 "id": "landed_a_0",
 "s": "CTRL",
 "en": "Lancer One, welcome home. Albatross has you.",
-"ja": "ランサー1、おかえり。アルバトロスが受け止めた。"
+"ja": "ランサー1、おかえり。アルバトロスが受け止めた。",
+"voiced": true,
+"dur": 3.5
 },
 {
 "id": "landed_a_1",
@@ -1332,7 +1414,9 @@
 "id": "landed_b_0",
 "s": "CTRL",
 "en": "Lancer flight, recovered. Good work.",
-"ja": "ランサー隊、回収完了。よくやった。"
+"ja": "ランサー隊、回収完了。よくやった。",
+"voiced": true,
+"dur": 2.77
 },
 {
 "id": "landed_b_1",
@@ -1354,7 +1438,9 @@
 "id": "landed_c_1",
 "s": "CTRL",
 "en": "Debrief in ten minutes. Dessert is optional.",
-"ja": "10分後に報告会だ。デザートは任意とする。"
+"ja": "10分後に報告会だ。デザートは任意とする。",
+"voiced": true,
+"dur": 3.29
 }
 ]
 ],
@@ -1371,7 +1457,9 @@
 "id": "down_a_1",
 "s": "CTRL",
 "en": "Rescue team to Sector Seven. Now.",
-"ja": "救難班は第7区画へ。今すぐだ。"
+"ja": "救難班は第7区画へ。今すぐだ。",
+"voiced": true,
+"dur": 3.16
 }
 ],
 [
@@ -1386,7 +1474,9 @@
 "id": "down_b_1",
 "s": "CTRL",
 "en": "Albatross copies. All hands, recover the pilot.",
-"ja": "アルバトロス了解。全員、パイロットを回収せよ。"
+"ja": "アルバトロス了解。全員、パイロットを回収せよ。",
+"voiced": true,
+"dur": 3.84
 }
 ],
 [

@@ -14,6 +14,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 VOICES = {  # 2026-12-09 決定
     'L2': dict(name='春',  mix=[['af_heart', 1.0]], speed=1.0,  lang='en-us'),
     'L3': dict(name='凛',  mix=[['af_bella', 1.0]], speed=1.08, lang='en-us'),
+    # [2026-12-09] 艦長（CTRL）も音声化した：bm_george、速度0.95、en-gb（Claude がコンテナで Kokoro v1.0 を使って生成）
+    'CTRL': dict(name='艦長 高森', mix=[['bm_george', 1.0]], speed=0.95, lang='en-gb'),
 }
 FILTER = ("silenceremove=start_periods=1:start_silence=0.05:start_threshold=-50dB,areverse,"
           "silenceremove=start_periods=1:start_silence=0.05:start_threshold=-50dB,areverse,"

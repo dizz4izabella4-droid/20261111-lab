@@ -17,7 +17,7 @@ export const FLIGHT = {
   msFwdMax: 260, msRevMax: 110, msSlideMax: 170, msAccel: 240,
   msBoostSpeed: 650, msBoostAccel: 650,
   qbSpeed: 260, qbTime: 0.12, qbCost: 0.08, qbCooldown: 0.15,
-  kickSpeed: 400, kickRange: 15,
+  kickSpeed: 400, kickRange: 40,   // [2026-12-09] 壁蹴りを易しく：届く距離 15→40m
   // 特注機（僚機より一世代新しい推進系）: ゲージは長持ち・すぐ戻る
   boostDrain: 0.11, boostRecharge: 0.5, boostLockRecharge: 0.3, boostResume: 0.3, unlimited: 0,
   flipTime: 0.35, transformTime: 0.5,

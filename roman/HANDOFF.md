@@ -156,3 +156,12 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - `js/course.js`：巨大隕石3種だけ、材質の色ごとに 暗(0x6b7280)＝玄武岩・中(0x7c8594)＝クレーター・明(0x9ca3af)＝風化岩 を貼る（MAP）。風化岩は遠くで繰り返しが目立つので、画像1枚を200mに広げる（`TILE`）。ほかの岩（小惑星帯・隕石群）は今まで通り `tex_rock`。
 - 着陸面：`_padDecals()` で、各 pad の上に `tex_pad_ledge` を貼った薄い板を 0.25m 浮かせて重ねる（見た目だけ、当たり判定は元の箱）。destruct.js の対応付けでその面の箱の部品になり、箱が壊れると一緒に消える。
 - 確認：ヘッドレス（Playwright＋Chrome、SwiftShader）で3コースの遠景と着陸面の近景を撮影、ページエラー・読み込み失敗なし。実機の色・明るさ・繰り返しの見え方は未確認。
+
+## 遊んだ感想の手直し（2026-12-09 夜）
+- **声が出ない件**：
+  - 艦長（CTRL）の台詞45本に音声が無く、端末の合成音声（Web Speech）頼みだった。Kokoro（`bm_george`、速度0.95、en-gb）で作って `conversation/audio/CTRL/` に置き、`lines.json` の CTRL の行に `voiced`・`dur` を付けた。作り方は `conversation/tools/build_wingman_voice.py` の VOICES に追記。
+  - 声（無線・機体AI・発射シークエンス）は `<audio>` ではなく Web Audio で鳴らす（`audio.js` の `voice(url, vol)`。`<audio>` と同じ使い方の小さな入れ物を返す）。スマホでは触った直後以外の `<audio>` 再生が止められ、黙ることがあったため。機体AIは `AIVoice.makeAudio` で差し替え（`ai_voice.js` に2行追記）、部品は最初の操作の1.5秒後に先読み（`audio.preload`）。
+  - 急がない機体AIの話は、無線の順番待ちがある間も流す（`main.js` の onSay）。機体AIが話し続けて僚機が黙る、を減らすため。
+- **字幕**：`#subs` を `scale(.5)` で半分の大きさに。
+- **視点**：切り替えを廃止（主観＝コックピットのみ）。V・十字下・スマホの「視点」ボタンを外した。
+- **壁蹴り**：届く距離 15→40m（`FLIGHT.kickRange`、調整パネルの上限も80mに）。入力の向きが壁と合っていなくても、壁から離れる向きを足して蹴る（真正面の壁へ突っ込む入力だけは除く）。

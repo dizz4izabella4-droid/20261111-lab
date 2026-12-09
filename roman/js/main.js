@@ -339,7 +339,7 @@ async function boot() {
     onSay: (m) => {
       const urgent = m.pri <= 1 || m.interrupt;
       if (weapons.locked() && m.pri > 0) return;                 // 発射シークエンス中は、最優先の警告だけ
-      if (!urgent && radio.cur) return;                        // 無線が話している間、急がない話は流す
+      if (!urgent && (radio.cur || radio.queue.length)) return;   // 無線が話している間・順番待ちがある間、急がない話は流す [2026-12-09 待ちも追加]
       let en = '';
       if (AIV) { const pc = AIV.compose(m.topic, m.lvl, m.idx, m.ctx || {}); if (pc && !AIV.missing(pc).length) en = enText(m, pc); }
       let done = null;
@@ -347,6 +347,8 @@ async function boot() {
       radio.external({ s: 'AI', ja: m.text, en }, done, urgent);
     } });
   radio.blocked = () => !!(AIV && AIV.isBusy());
+  // [2026-12-09] 機体AIの声も Web Audio で鳴らす（スマホで黙らないように）。部品は最初の操作のあと先に読んでおく
+  if (AIV) AIV.makeAudio = (url, vol) => audio.voice(url, vol);
 
   // ---- 発射シークエンスの台詞（機体AI＝ミオ）[2026-12-09 夜]。声が演出を引っぱる：1つ言い終えたら次の段階へ（ため時間＝台詞の長さ）
   // 台詞と音声の長さは ai_voice/laser_lines.json（声の担当が作った一覧）。無線の掛け合い（退避・発射後）も同じ一覧から
@@ -375,7 +377,7 @@ async function boot() {
     if (!line) return;
     if (cut) seqStop(); else if (S.time < seqBusyUntil) return;
     seqBusyUntil = S.time + (line.dur || 1);
-    if (radio.voiceOn) { const a = seqAudio = new Audio(line.file); a.onended = () => { if (seqAudio === a) seqAudio = null; }; a.play().catch(() => {}); }
+    if (radio.voiceOn) { const a = seqAudio = audio.voice(line.file); a.onended = () => { if (seqAudio === a) seqAudio = null; }; a.play().catch(() => {}); }
     if (toSubs) radio.external({ s: 'AI', ja: line.ja, en: line.en }, null, true);
     else weapons.seqSay(`${line.ja}　${line.en}`);
   }
@@ -755,7 +757,8 @@ async function boot() {
     const test = (d, cp, item) => {
       if (d >= best) return;
       _kn.copy(player.pos).sub(cp); const l = _kn.length(); if (l < 1e-3) return; _kn.divideScalar(l);
-      if (_kn.dot(dir) < 0.3) return; // 蹴る方向と面の向きが合わない
+      // [2026-12-09] 壁蹴りを易しく：入力の向きが壁と合っていなくても蹴れる（向きは pilot で壁から離れる側へ直す）。真正面の壁へ突っ込む入力だけは除く
+      if (_kn.dot(dir) < -0.7) return;
       best = d; kickN.copy(_kn); kickP.copy(cp); hitItem = item;
     };
     if (S.range) { for (const bx of range.boxes) test(Range.closest(bx.b, player.pos, _kc), _kc, null); }
@@ -782,6 +785,8 @@ async function boot() {
     if (inp.qb && player.form === 'ms' && !player.xf) {
       player.inputDir(inp, _qd);
       const kick = findKick(_qd, true);
+      // 入力が壁と平行・壁向き寄りなら、壁から離れる向きを足して「蹴って飛び出す」にする [2026-12-09]
+      if (kick && _qd.dot(kickN) < 0.3) _qd.addScaledVector(kickN, 0.3 - _qd.dot(kickN) + 0.4).normalize();
       const r = player.quickBoost(_qd, kick ? { n: kickN } : null);
       if (r === 'kick') {
         mlog('WALL KICK', 'k');
@@ -867,7 +872,7 @@ async function boot() {
     let warn = '', prompt = '';
 
     // global keys
-    if (inp.view) { S.view = S.view === 'cockpit' ? 'chase' : 'cockpit'; audio.beep(900); }
+    // [2026-12-09] 視点切り替えは廃止（利用者の希望：主観＝コックピット視点のみ）。S.view は常に 'cockpit'
     if (input.hit('KeyN')) { radio.setVoice(!radio.voiceOn); if (AIV) { AIV.enabled = radio.voiceOn; if (!radio.voiceOn) AIV.stop(); } audio.beep(radio.voiceOn ? 1300 : 600); }
     if (input.hit('KeyH')) $('help').classList.toggle('hidden');
     if (input.hit('KeyP')) mlog('画質：' + quality.label(quality.cycle()), 'g');
@@ -1259,7 +1264,8 @@ async function boot() {
   }
 
   // BGM: ブラウザは操作があるまで音を出せないので、タイトルで最初に触れた時点から流す
-  const bgmKick = () => { audio.init(); bgm.set(S.title ? 'title' : 'flight'); };
+  const bgmKick = () => { audio.init(); bgm.set(S.title ? 'title' : 'flight');
+    if (AIV && AIV.clipUrls) setTimeout(() => audio.preload([...new Set(AIV.clipUrls())]), 1500); };   // [2026-12-09] 機体AIの声の部品を先読み
   for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, bgmKick, { once: true });
   const bv = $('bgmVol'), bo = $('bgmOn');
   bv.value = Math.round(bgm.vol * 100); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF';

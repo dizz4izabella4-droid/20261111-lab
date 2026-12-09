@@ -174,7 +174,7 @@ export class Radio {
       cur.dur = Math.max(1.8, line.ja.length * 0.16);
     } else if (this.data && line.id && line.voiced && this.voiceOn) {
       // 事前生成した音声ファイルを優先。読めなければ従来の合成音声に切り替える
-      const a = cur.el = new Audio(`${this.base}audio/${line.s}/${line.id}.mp3`);
+      const a = cur.el = this.audio.voice(`${this.base}audio/${line.s}/${line.id}.mp3`);   // [2026-12-09] Web Audio で鳴らす（audio.js）
       a.onplaying = () => { cur.speaking = true; }; a.onended = () => { cur.ended = true; };
       a.onerror = () => { cur.speaking = false; cur.el = null; synth(); };
       const pr = a.play(); if (pr && pr.catch) pr.catch(() => { cur.el = null; synth(); });

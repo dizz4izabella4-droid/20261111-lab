@@ -1,7 +1,7 @@
 // スマホ操作（2026-12-09 作り直し）: 画面タッチを「仮想ゲームパッド」に変換して、既存のパッド操作（巡航/MS）をそのまま使う。
 //   左側 = 移動スティック（触った所に出る。指が外へ出たら台座がついてくる）
 //   右側 = 向きスティック（ボタン以外の所を触ると出る）＋ 右下に親指で届くボタンの束
-//   上の帯 = 視点・着艦・一時停止・ドリフト・変形（たまに使うもの）
+//   上の帯 = 着艦・一時停止・ドリフト・変形（たまに使うもの。視点は 2026-12-09 に廃止）
 // ボタンの名前は形態で変わる（setForm）。押す中身はパッドのボタン番号のまま（input.js の読み替えに乗る）。
 //   巡航: 左=ピッチ/ロール、右の上下=スロットル、右の左右=ヨー（LB/RB に変換）、大ボタン=ブースト、ブレーキ、ロール回避（A）
 //   MS  : 右=向き、左=スライド、大ボタン=前進、逆噴射、QB（A。長押しでブースト）、反転（B）、ロール左右（LB/RB）
@@ -22,7 +22,7 @@ export class TouchControls {
     const root = this.root = document.createElement('div'); root.id = 'touch';
     root.innerHTML = `
       <div class="tz tzL"><i class="tghost"></i></div><div class="tz tzR"></div>
-      <div class="tbar tbarL"><b data-b="down" class="sm">視点</b><b data-b="up" class="sm">着艦</b></div>
+      <div class="tbar tbarL"><b data-b="up" class="sm">着艦</b></div>
       <b id="tPause">Ⅱ</b>
       <div class="tbar tbarR"><b data-b="l3" class="sm">ドリフト</b><b data-b="y" class="sm xf">変形</b></div>
       <div class="troll"><b data-b="lb" class="sm" data-k="lb"></b><b data-b="rb" class="sm" data-k="rb"></b></div>

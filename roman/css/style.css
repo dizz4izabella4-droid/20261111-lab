@@ -66,7 +66,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font-f
 @keyframes pulse{50%{opacity:.55}}
 
 /* ---------- radio subtitles ---------- */
-#subs{position:fixed;left:50%;bottom:16vh;transform:translateX(-50%);max-width:min(880px,90vw);text-align:center;
+#subs{position:fixed;left:50%;bottom:16vh;transform:translateX(-50%) scale(.5);transform-origin:50% 100%;max-width:min(880px,90vw);text-align:center;   /* [2026-12-09] 字幕は半分の大きさ（利用者の希望） */
   pointer-events:none;opacity:0;transition:opacity .25s}
 #subs.on{opacity:1}
 #subs .who{display:inline-block;font-family:var(--mono);font-size:12px;letter-spacing:.2em;padding:2px 10px;margin-bottom:6px;

@@ -71,6 +71,7 @@
   const cache = {};
   function audioFor(text) {
     const f = D.clips[text]; if (!f) return null;
+    if (AIVoice.makeAudio) return AIVoice.makeAudio(BASE + f, AIVoice.volume);   // [ゲーム側で追記 2026-12-09] Web Audio で鳴らす
     if (!cache[f]) { const a = new Audio(BASE + f); a.preload = 'auto'; cache[f] = a; }
     const a = cache[f].cloneNode(); a.volume = AIVoice.volume; return a;
   }
@@ -118,6 +119,7 @@
     if (global.speechSynthesis) global.speechSynthesis.cancel();
   };
   AIVoice.isBusy = () => AIVoice._busy;
+  AIVoice.clipUrls = () => Object.values(D.clips).map(f => BASE + f);   // [ゲーム側で追記 2026-12-09] 先読み用
   AIVoice.idle = () => AIVoice._busy ? new Promise(r => AIVoice._waiters.push(r)) : Promise.resolve();
   global.AIVoice = AIVoice;
 })(typeof window !== 'undefined' ? window : globalThis);
