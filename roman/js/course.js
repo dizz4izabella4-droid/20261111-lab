@@ -5,14 +5,17 @@ import { buildStructure as buildB, STRUCTURE_NAMES as NAMES_B } from './structur
 import { buildStructure as buildC, STRUCTURE_NAMES as NAMES_C } from './structures_c.js';
 import { buildStructure as buildD, STRUCTURE_NAMES as NAMES_D } from './structures_d.js';
 import { buildStructure as buildE, STRUCTURE_NAMES as NAMES_E } from './structures_e.js';
-const buildStructure = (n) => (NAMES_E.includes(n) ? buildE(n) : NAMES_D.includes(n) ? buildD(n) : NAMES_C.includes(n) ? buildC(n) : NAMES_B.includes(n) ? buildB(n) : buildA(n));
+import { buildStructure as buildX, STRUCTURE_NAMES as NAMES_X } from './structures_x.js';   // [Claude 2026-12-09] 使い回しの構造物
+const buildStructure = (n) => (NAMES_X.includes(n) ? buildX(n) : NAMES_E.includes(n) ? buildE(n) : NAMES_D.includes(n) ? buildD(n) : NAMES_C.includes(n) ? buildC(n) : NAMES_B.includes(n) ? buildB(n) : buildA(n));
 
 export const COURSES = {
   hakoniwa: { label: '箱庭（試作）' },   // [Claude追記 2026-12-09] 全部を1つの空間に並べる（hakoniwa.js）
   trench:  { label: 'トレンチ' },
   colony:  { label: 'コロニー内部' },
+  colony_wings: { label: 'コロニー（太陽電池翼）' },   // [2026-12-09] パネル畑の部品を翼に再利用
   reactor: { label: '反応炉通路' },
-  solar:   { label: '太陽光パネル畑' },
+  // solar（太陽光パネル畑）は没。部品は colony_wings の翼に再利用 [2026-12-09]
+  wheel:   { label: '車輪ステーション' },
   rings:   { label: 'リング群' },
   carrier: { label: '母艦アルバトロス' },
   asteroids: { label: '小惑星帯' },
@@ -61,6 +64,8 @@ export class StructureCourse {
       colony:  { 0xb4bac4: 'ivy_wall',   0x9ca3af: 'armor',      0x6b7280: 'rock' },
       reactor: { 0x9ca3af: 'pipes',      0x6b7280: 'metal_dark' },
       solar:   { 0xd1d5db: 'solar',      0x6b7280: 'metal_dark' },
+      colony_wings: { 0xb4bac4: 'ivy_wall', 0x9ca3af: 'armor', 0x6b7280: 'rock', 0xd1d5db: 'solar', 0x7c8594: 'metal_dark' },
+      wheel:   { 0x9ca3af: 'armor', 0xd1d5db: 'solar', 0xb4bac4: 'ivy_wall', 0x7c8594: 'metal_dark' },
       rings:   { 0x9ca3af: 'armor' },
       carrier: { 0x8a919c: 'armor', 0xb8bec7: 'deck', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark' },
       asteroids: { '*': 'rock' },
@@ -76,7 +81,7 @@ export class StructureCourse {
       wreck:   { 0x7b828e: 'armor', 0x8a919c: 'armor', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark', '*': 'armor' },
     }[name] || {};
     // 白っぽく飛びやすい組み合わせだけ少し暗くする
-    const DIM = { ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0, carrierarmor: 0x6a6a6a, wreckarmor: 0x777777, shardsarmor: 0x777777, buoyarmor: 0x8c8c8c, depotarmor: 0x8c8c8c, depotdeck: 0x9a9a9a, cargoarmor: 0x8c8c8c, cargodeck: 0x9a9a9a, carrierdeck: 0x9a9a9a, stationarmor: 0x7c7c7c, hangararmor: 0x8c8c8c, latticemetal_dark: 0xb0b0b0, latticearmor: 0x8c8c8c };
+    const DIM = { wheelarmor: 0x8c8c8c, colony_wingsarmor: 0x7a7a7a, ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0, carrierarmor: 0x6a6a6a, wreckarmor: 0x777777, shardsarmor: 0x777777, buoyarmor: 0x8c8c8c, depotarmor: 0x8c8c8c, depotdeck: 0x9a9a9a, cargoarmor: 0x8c8c8c, cargodeck: 0x9a9a9a, carrierdeck: 0x9a9a9a, stationarmor: 0x7c7c7c, hangararmor: 0x8c8c8c, latticemetal_dark: 0xb0b0b0, latticearmor: 0x8c8c8c };
     const loader = new THREE.TextureLoader();
     const cache = {};
     const tex = (n) => cache[n] || (cache[n] = (() => {
