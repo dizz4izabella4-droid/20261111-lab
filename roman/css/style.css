@@ -202,3 +202,8 @@ html,body{overscroll-behavior:none}
 #hud.min #reticle{width:96px;height:96px}
 #hud.min #padmap{opacity:0;transition:opacity 1.5s}
 #hud.min.hint #padmap{opacity:1}
+
+/* iOS対策：ダブルタップ拡大・長押しメニュー・選択・タップ時の灰色ハイライトを全体で抑える */
+html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#c{touch-action:none}
+button,input[type=range]{touch-action:manipulation}
