@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { buildStructure as buildA } from './structures.js';
 import { buildStructure as buildB, STRUCTURE_NAMES as NAMES_B } from './structures_b.js';
-const buildStructure = (n) => (NAMES_B.includes(n) ? buildB(n) : buildA(n));
+import { buildStructure as buildC, STRUCTURE_NAMES as NAMES_C } from './structures_c.js';
+const buildStructure = (n) => (NAMES_C.includes(n) ? buildC(n) : NAMES_B.includes(n) ? buildB(n) : buildA(n));
 
 export const COURSES = {
   trench:  { label: 'トレンチ' },
@@ -13,6 +14,9 @@ export const COURSES = {
   carrier: { label: '母艦アルバトロス' },
   asteroids: { label: '小惑星帯' },
   wreck:   { label: '艦隊の残骸' },
+  station: { label: '宇宙ステーション' },
+  hangar:  { label: '母艦の格納庫' },
+  lattice: { label: '立体格子の檻' },
 };
 
 export class StructureCourse {
@@ -26,7 +30,20 @@ export class StructureCourse {
     this.spawn = new THREE.Vector3(...r.spawn); this.bounds = r.bounds;
     // 機体は -Z が前。出発点が -Z 側にある構造物は +Z へ向ける
     this.yaw = (this.spawn.z < -1 && name !== 'colony') ? Math.PI : 0;
+    if (NAMES_C.includes(name)) this._tileBoxUV(100);
     this._applyTextures(name);
+  }
+  // [Claude追記] structures_c の箱は面ごとに UV が 0〜1 なので、画像が巨大な面に1枚だけ伸びる。ワールド寸法 tile(m) ごとに繰り返す UV に直す
+  _tileBoxUV(tile) {
+    const done = new Set();
+    this.group.traverse(o => { const g = o.geometry; if (!o.isMesh || done.has(g)) return; done.add(g);
+      const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+      for (let i = 0; i < P.count; i++) {
+        const ax = Math.abs(N.getX(i)), ay = Math.abs(N.getY(i)), az = Math.abs(N.getZ(i));
+        const x = P.getX(i) / tile, y = P.getY(i) / tile, z = P.getZ(i) / tile;
+        if (ax >= ay && ax >= az) U.setXY(i, z, y); else if (ay >= az) U.setXY(i, x, z); else U.setXY(i, x, y);
+      }
+      U.needsUpdate = true; });
   }
   _applyTextures(name) {
     // 構造物ごと・材質(色)ごとに画像を割り当てる。タイルは structures.js 側のUVで 100m/繰り返し
@@ -38,10 +55,13 @@ export class StructureCourse {
       rings:   { 0x9ca3af: 'armor' },
       carrier: { 0x8a919c: 'armor', 0xb8bec7: 'deck', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark' },
       asteroids: { '*': 'rock' },
+      station: { 0x9ca3af: 'armor', 0x7c8594: 'metal_dark', 0xb4bcc8: 'metal_dark', 0x6b7280: 'solar', 0xd1d5db: 'armor' },
+      hangar:  { 0x7c8594: 'metal_dark', 0x6b7280: 'deck', 0x9ca3af: 'metal_dark', 0xd1d5db: 'armor', 0xb4bcc8: 'armor' },
+      lattice: { 0x9ca3af: 'metal_dark', 0xb4bcc8: 'metal_dark', 0x7c8594: 'metal_dark', 0xd1d5db: 'armor' },
       wreck:   { 0x7b828e: 'armor', 0x8a919c: 'armor', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark', '*': 'armor' },
     }[name] || {};
     // 白っぽく飛びやすい組み合わせだけ少し暗くする
-    const DIM = { ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0, carrierarmor: 0x6a6a6a, wreckarmor: 0x777777, carrierdeck: 0x9a9a9a };
+    const DIM = { ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0, carrierarmor: 0x6a6a6a, wreckarmor: 0x777777, carrierdeck: 0x9a9a9a, stationarmor: 0x7c7c7c, hangararmor: 0x8c8c8c, latticemetal_dark: 0xb0b0b0, latticearmor: 0x8c8c8c };
     const loader = new THREE.TextureLoader();
     const cache = {};
     const tex = (n) => cache[n] || (cache[n] = (() => {
