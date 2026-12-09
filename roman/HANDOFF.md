@@ -1,4 +1,6 @@
-# ロマン（ORBITAL LANCER）
+# オービタル（ORBITAL）
+
+2026-12-09 に作品名を「ロマン（ORBITAL LANCER）」から「オービタル（ORBITAL）」に変えた。フォルダー名 `roman/`・保存名 `roman.*`・部隊の呼び名「ランサー（Lancer）」は変えていない（URL・保存データ・収録済みの音声のため）。
 
 Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コックピット視点で「エースパイロットごっこ」を楽しむ作品。ビルド不要、`index.html` を開くだけ（`python3 -m http.server`）。
 
