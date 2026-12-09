@@ -1,0 +1,231 @@
+{
+ "tut_intro": [
+  [
+   {
+    "id": "tut_intro_1",
+    "s": "L2",
+    "en": "Hey Lead, we've got some time. Show us how it's done!",
+    "ja": "ねえ隊長、時間あるし、お手本見せてよ！",
+    "file": "conversation/audio/L2/tut_intro_1.mp3",
+    "dur": 2.98,
+    "voiced": true
+   },
+   {
+    "id": "tut_intro_2",
+    "s": "L3",
+    "en": "I'd like to see it too. Basics first, please.",
+    "ja": "私も見たい。基本からお願い。",
+    "file": "conversation/audio/L3/tut_intro_2.mp3",
+    "dur": 2.69,
+    "voiced": true
+   },
+   {
+    "id": "tut_intro_3",
+    "s": "AI",
+    "en": "Autopilot demonstration. Watch the controls on screen.",
+    "ja": "自動操縦で実演します。画面の操作表示を見ていてください。",
+    "file": "ai_voice/tut/tut_intro_3.mp3",
+    "dur": 3.94,
+    "voiced": true
+   }
+  ]
+ ],
+ "tut_cruise": [
+  [
+   {
+    "id": "tut_cruise",
+    "s": "L3",
+    "en": "First, the basics. Throttle and turning in cruise mode.",
+    "ja": "まずは基本。巡航形態のスロットルと旋回。",
+    "file": "conversation/audio/L3/tut_cruise.mp3",
+    "dur": 3.32,
+    "voiced": true
+   }
+  ]
+ ],
+ "tut_boost": [
+  [
+   {
+    "id": "tut_boost",
+    "s": "L2",
+    "en": "Now hit the boost! Show me some speed!",
+    "ja": "次はブースト！スピード見せて！",
+    "file": "conversation/audio/L2/tut_boost.mp3",
+    "dur": 2.35,
+    "voiced": true
+   }
+  ]
+ ],
+ "tut_xform": [
+  [
+   {
+    "id": "tut_xform",
+    "s": "L3",
+    "en": "Can you show the transformation? Cruise to mobile suit.",
+    "ja": "変形も見せて。巡航からモビルスーツへ。",
+    "file": "conversation/audio/L3/tut_xform.mp3",
+    "dur": 3.11,
+    "voiced": true
+   }
+  ]
+ ],
+ "tut_ms": [
+  [
+   {
+    "id": "tut_ms",
+    "s": "L2",
+    "en": "In suit mode, how do you move around?",
+    "ja": "MSだと、どうやって動くの？",
+    "file": "conversation/audio/L2/tut_ms.mp3",
+    "dur": 2.12,
+    "voiced": true
+   }
+  ]
+ ],
+ "tut_qb": [
+  [
+   {
+    "id": "tut_qb",
+    "s": "L3",
+    "en": "And the quick boost dash?",
+    "ja": "クイックブーストのダッシュは？",
+    "file": "conversation/audio/L3/tut_qb.mp3",
+    "dur": 1.28,
+    "voiced": true
+   }
+  ]
+ ],
+ "tut_kick": [
+  [
+   {
+    "id": "tut_kick",
+    "s": "L2",
+    "en": "The wall kick! I always mess that one up.",
+    "ja": "壁蹴り！あれ、いつも失敗するんだよな。",
+    "file": "conversation/audio/L2/tut_kick.mp3",
+    "dur": 2.38,
+    "voiced": true
+   }
+  ]
+ ],
+ "tut_land": [
+  [
+   {
+    "id": "tut_land",
+    "s": "L3",
+    "en": "How about landing on the rock? They say the gravity there is strange.",
+    "ja": "岩への着陸は？あそこ、重力が変なんだって。",
+    "file": "conversation/audio/L3/tut_land.mp3",
+    "dur": 3.53,
+    "voiced": true
+   }
+  ]
+ ],
+ "tut_msl": [
+  [
+   {
+    "id": "tut_msl",
+    "s": "L2",
+    "en": "Okay, weapons. Missiles first!",
+    "ja": "じゃあ武器。まずはミサイル！",
+    "file": "conversation/audio/L2/tut_msl.mp3",
+    "dur": 2.19,
+    "voiced": true
+   }
+  ]
+ ],
+ "tut_laser": [
+  [
+   {
+    "id": "tut_laser",
+    "s": "L3",
+    "en": "And the big one. The laser.",
+    "ja": "最後は大技。レーザー。",
+    "file": "conversation/audio/L3/tut_laser.mp3",
+    "dur": 1.59,
+    "voiced": true
+   }
+  ]
+ ],
+ "tut_you": [
+  [
+   {
+    "id": "tut_you_1",
+    "s": "L2",
+    "en": "Got it. Now you try, Lead!",
+    "ja": "なるほど。じゃあ隊長もやってみて！",
+    "file": "conversation/audio/L2/tut_you_1.mp3",
+    "dur": 1.78,
+    "voiced": true
+   }
+  ],
+  [
+   {
+    "id": "tut_you_2",
+    "s": "L3",
+    "en": "I see. Your turn.",
+    "ja": "わかった。どうぞ、やってみて。",
+    "file": "conversation/audio/L3/tut_you_2.mp3",
+    "dur": 1.36,
+    "voiced": true
+   }
+  ]
+ ],
+ "tut_ok": [
+  [
+   {
+    "id": "tut_ok_1",
+    "s": "L2",
+    "en": "Nice!",
+    "ja": "いいね！",
+    "file": "conversation/audio/L2/tut_ok_1.mp3",
+    "dur": 0.65,
+    "voiced": true
+   }
+  ],
+  [
+   {
+    "id": "tut_ok_2",
+    "s": "L3",
+    "en": "Perfect.",
+    "ja": "完璧。",
+    "file": "conversation/audio/L3/tut_ok_2.mp3",
+    "dur": 0.68,
+    "voiced": true
+   }
+  ],
+  [
+   {
+    "id": "tut_ok_3",
+    "s": "L2",
+    "en": "That's the way!",
+    "ja": "それそれ！",
+    "file": "conversation/audio/L2/tut_ok_3.mp3",
+    "dur": 0.86,
+    "voiced": true
+   }
+  ]
+ ],
+ "tut_end": [
+  [
+   {
+    "id": "tut_end_1",
+    "s": "L3",
+    "en": "That covers the basics.",
+    "ja": "基本はこれで全部。",
+    "file": "conversation/audio/L3/tut_end_1.mp3",
+    "dur": 1.23,
+    "voiced": true
+   },
+   {
+    "id": "tut_end_2",
+    "s": "L2",
+    "en": "Let's go fly for real!",
+    "ja": "さあ、本番いこう！",
+    "file": "conversation/audio/L2/tut_end_2.mp3",
+    "dur": 1.46,
+    "voiced": true
+   }
+  ]
+ ]
+}

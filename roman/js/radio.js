@@ -169,12 +169,12 @@ export class Radio {
       u.onerror = () => { cur.speaking = false; };
       setTimeout(() => this.synth.speak(u), 90);
     };
-    if (line.s === 'AI' && this.data) {
+    if (line.s === 'AI' && this.data && !line.file) {
       // 機体AIの声は AIディレクター（ai_voice）だけ。会話の中のAIの行は字幕だけ出す
       cur.dur = Math.max(1.8, line.ja.length * 0.16);
     } else if (this.data && line.id && line.voiced && this.voiceOn) {
       // 事前生成した音声ファイルを優先。読めなければ従来の合成音声に切り替える
-      const a = cur.el = this.audio.voice(`${this.base}audio/${line.s}/${line.id}.mp3`);   // [2026-12-09] Web Audio で鳴らす（audio.js）
+      const a = cur.el = this.audio.voice(line.file || `${this.base}audio/${line.s}/${line.id}.mp3`);   // file：チュートリアルの台詞（機体AIの行も声あり）   // [2026-12-09] Web Audio で鳴らす（audio.js）
       a.onplaying = () => { cur.speaking = true; }; a.onended = () => { cur.ended = true; };
       a.onerror = () => { cur.speaking = false; cur.el = null; synth(); };
       const pr = a.play(); if (pr && pr.catch) pr.catch(() => { cur.el = null; synth(); });

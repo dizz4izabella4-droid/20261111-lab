@@ -324,3 +324,20 @@ button,input[type=range]{touch-action:manipulation}
 #kcfg .kb{display:flex;gap:10px;justify-content:flex-end;margin-top:10px}
 #kcfg .kb button{font:600 12px var(--mono);padding:6px 14px;background:#12293a;color:#cfefff;border:1px solid #4a86aa;border-radius:3px;cursor:pointer}
 body.touchmode .kcfgrow #kcfgBtn,body.touchmode #pause .kcfgP{display:none}
+/* チュートリアルの操作表示 [2026-12-09]：画面の上寄り中央。押している操作が光る */
+#tut{position:fixed;left:50%;top:9vh;transform:translateX(-50%);z-index:30;min-width:280px;max-width:min(460px,92vw);padding:8px 12px;
+  background:rgba(4,14,20,.6);border:1px solid rgba(120,255,210,.45);border-radius:4px;color:#dffdf2;pointer-events:auto;
+  font-family:'Hiragino Sans','Noto Sans JP',system-ui,sans-serif;font-size:13px}
+#tut.hidden{display:none}
+#tut .tt{font:600 12px var(--mono);letter-spacing:.12em;color:var(--hud)}
+#tut .tm{margin:4px 0 6px;font-weight:600;color:#ffe9a8;min-height:1em}
+#tut[data-ph=you] .tm{color:#9fd6ff}
+#tut[data-ph=done] .tm{color:#9effc1}
+#tut .tk{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px}
+#tut .tr{display:flex;align-items:center;gap:8px;opacity:.85;font-size:12px}
+#tut .tr b{min-width:56px;text-align:center;font:700 12px var(--mono);padding:2px 6px;border:1px solid rgba(160,230,255,.6);border-radius:3px;background:rgba(0,0,0,.4);transition:background .08s}
+#tut .tr.on{opacity:1}
+#tut .tr.on b{background:#ffd27a;color:#111;border-color:#ffd27a;box-shadow:0 0 10px rgba(255,210,122,.7)}
+#tut .tp{margin-top:6px;font-size:11px;color:rgba(223,253,242,.7)}
+#tut .tn{margin-top:6px;display:flex;gap:6px;justify-content:flex-end}
+#tut .tn button{font:600 11px var(--mono);padding:3px 9px;background:rgba(0,0,0,.45);color:#cfefff;border:1px solid rgba(140,210,255,.5);border-radius:3px;cursor:pointer}

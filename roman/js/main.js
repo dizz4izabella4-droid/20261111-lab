@@ -32,6 +32,7 @@ import { Wingman } from './wingmen.js';
 import { HUD } from './hud.js';
 import { PadMap } from './padmap.js';
 import { KeyConfig } from './keycfg.js';
+import { Tutorial } from './tutorial.js';
 
 const $ = (id) => document.getElementById(id);
 const loadMsg = $('loadmsg'), startBtn = $('start');
@@ -332,12 +333,14 @@ async function boot() {
 
   // ---------------------------------------------------------------- 機体AI（AIDirector v2）＋英語音声（ai_voice）[Claude追記 2026-12-09]
   // 字幕は無線の字幕欄（日本語＋英語）。声は ai_voice（ミオの声のクリップをつなぐ）。無線（僚機・艦長）とは順番に話す。
+  let tut = null;   // チュートリアル（下で作る）
   const AIV = window.AIVoice || null;
   const director = new AIDirector({
     cfg: { world: {
       rayObstacle: (o, d, L) => { const h = rayObstacle(o, d, L); return h > L ? Infinity : h; },
       losFree: (a, b) => losFree(a, b) } },
     onSay: (m) => {
+      if (tut && tut.active) return;                              // チュートリアル中は機体AIの実況を止める（僚機とミオの台本だけ）
       const urgent = m.pri <= 1 || m.interrupt;
       if (weapons.locked() && m.pri > 0) return;                 // 発射シークエンス中は、最優先の警告だけ
       if (!urgent && (radio.cur || radio.queue.length)) return;   // 無線が話している間・順番待ちがある間、急がない話は流す [2026-12-09 待ちも追加]
@@ -841,6 +844,7 @@ async function boot() {
       // 入力が壁と平行・壁向き寄りなら、壁から離れる向きを足して「蹴って飛び出す」にする [2026-12-09]
       if (kick && _qd.dot(kickN) < 0.3) _qd.addScaledVector(kickN, 0.3 - _qd.dot(kickN) + 0.4).normalize();
       const r = player.quickBoost(_qd, kick ? { n: kickN } : null);
+      if (r && tut) tut.event(r);
       if (r === 'kick') {
         mlog('WALL KICK', 'k');
         audio.impact(0.75); audio.boostKick(); shake.add(0.55); input.rumble(1, 0.6, 220);
@@ -970,6 +974,7 @@ async function boot() {
       if (courseName) { const q = player.pos; prompt = `${range.label}　x ${Math.round(q.x)}  y ${Math.round(q.y)}  z ${Math.round(q.z)}${range.toggleGridSkin ? '　［F4］グリッド柄' : ''}`; }
       else { const sAlong = Math.round(RANGE_Z0 - player.pos.z); prompt = `コース ${sAlong} m　ゲート ${range.passed}/${range.gates.length}`; }
       if (padP) prompt = padP;
+      if (tut && tut.active) { tut.update(dt); prompt = padP || ''; }
     } else if (S.mode === 'flight') {
       S.flightT += dt;
       // 箱庭：近くの構造物だけ当たり判定に入れる／F4 でグリッド柄 [2026-12-09]
@@ -1155,6 +1160,7 @@ async function boot() {
     renderer.info.reset();
     if (input.hit('F3')) $('perf').classList.toggle('hidden');
     input.poll(player.form);
+    if (tut && !S.paused) tut.override(input.out);
     if (input.hit('KeyB') || input.gpHit.left) { padmap.toggle(); hintT = 10; }
     if (input.hit('F2')) toggleUi();
     if (S.title) hintT = 12; else if (hintT > 0) hintT -= raw;
@@ -1333,6 +1339,17 @@ async function boot() {
   // キー設定 [2026-12-09]
   const keycfg = new KeyConfig(input);
   for (const id of ['kcfgBtn', 'kcfgPause']) { const b = $(id); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); keycfg.show(true); }); }
+  // チュートリアル [2026-12-09]：平たい巨岩のコースで、僚機の頼み→自動操縦のお手本→自分でやる。終わったら母艦から発進
+  tut = new Tutorial({ S, player, weapons, input, radio, audio, lines: RADIO_LINES, range: () => range,
+    finish: () => {
+      fade(true);
+      setTimeout(() => { if (range && range.group) range.group.visible = false; S.range = false; carrier.group.visible = true; field.meshes.forEach(m => (m.visible = true));
+        bgm.set('launch'); setupLaunch(); fade(false); }, 650);
+    } });
+  { const tb = $('tutBtn'); if (tb) tb.addEventListener('click', () => {
+    audio.init(); bgm.set('course:rock_slab'); input.requestLock(); fade(true);
+    setTimeout(() => { $('title').classList.add('hidden'); S.title = false; setupRange(true, 'rock_slab'); hud.show(true); fade(false); tut.start(); }, 650);
+  }); }
   $('bgmbox').addEventListener('click', (e) => e.stopPropagation());   // 触っても再開しない
   addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; } });
 
@@ -1342,7 +1359,7 @@ async function boot() {
   requestAnimationFrame(frame);
   loadMsg.textContent = '準備完了';
   startBtn.disabled = false;
-  window.__game = { world, audio, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
+  window.__game = { world, audio, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
 boot().catch((e) => { console.error(e); loadMsg.textContent = 'エラー: ' + e.message; });
