@@ -63,7 +63,7 @@ export class Hakoniwa {
     const mp = this.parts.find(p => p.name === MOTHER), m = mp ? mp.bb : [-200, -107, -900, 200, 107, 900];
     this.spawn = new THREE.Vector3(0, m[4] + 40, m[2] - 220); this.yaw = 0;
     this.bounds = bounds(this.parts.flatMap(p => p.own.boxes));
-    this._floor();
+    // [2026-12-09] 下の光るグリッド（地平のように続く床）は、宇宙感がなくなるのでやめた（利用者の希望）。_floor() は残してある
     this._skin = false;
     this.update(this.spawn, true);
   }
