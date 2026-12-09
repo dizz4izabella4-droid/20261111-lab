@@ -35,4 +35,5 @@ Gemini は、実行していない検査を「PASS」と書いたり、条件の
 - 指示書08（中継ブイ・補給基地・漂う貨物）→ `js/structures_d.js`：検査 PASS、組み込み・公開済み。
 - 指示書09（浮遊物の群れ3種）→ `js/structures_e.js`：検査 PASS、組み込み・公開済み。
 - 小惑星帯：すり抜け率 B が 5.7% で基準（5%以下）を超え、未解決。
-- 指示書10（名所6種）→ `js/structures_f.js`：Gemini に渡す前（見本は `structures_e.js`）。
+- 指示書10（名所6種）→ `js/structures_f.js`：検査 PASS（Claude側で再実行して一致）。重なり0、通り道の最短 29m（通信塔）〜55m。ゲームへの組み込みは未。
+- 指示書11（着陸できる巨大隕石3種）→ `js/structures_g.js`：Gemini に渡す前（見本は `structures_f.js`、検査機は2つ）。
