@@ -11,5 +11,6 @@
   - `shiji08_small_props.md`：指示書08 箱庭の小物3種 → `js/structures_d.js`（公開済み）
   - `shiji09_floating_groups.md`：指示書09 浮遊物の群れ3種 → `js/structures_e.js`（公開済み）
   - `shiji10_landmarks6.md`：指示書10 箱庭の名所6種（まとめて作らせる）→ `js/structures_f.js`（受け取り・検査済み。ゲームへの組み込みは未）
-  - `shiji11_giant_rocks.md`：指示書11 着陸できる巨大隕石3種 → `js/structures_g.js`（見本は `js/structures_f.js`。検査機は `check_common.mjs` と `check_pads.mjs` の2つ）
+  - `shiji11_giant_rocks.md`：指示書11 着陸できる巨大隕石3種 → `js/structures_g.js`（受け取り・検査・組み込み済み。2026-12-09）
+  - `shiji12_rock_textures.md`：指示書12 巨大隕石の実写テクスチャ4枚（画像だけ）→ `textures/tex_rock_*.webp`・`tex_pad_ledge.webp`。Gemini に渡すのは指示書と、見本の `textures/tex_rock.webp`（今の岩の画像）と、今の見た目のスクリーンショット。受け取ったら `check_tex.py` で検査（Claude 用）。
   - 06〜07 は原本がリポジトリに無い。
