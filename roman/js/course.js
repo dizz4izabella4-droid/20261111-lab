@@ -1,6 +1,8 @@
 // 巨大構造物コース: structures.js(Gemini製+当たり判定修正)を、飛行テスト場(Range)と同じ口で使えるようにする
 import * as THREE from 'three';
-import { buildStructure } from './structures.js';
+import { buildStructure as buildA } from './structures.js';
+import { buildStructure as buildB, STRUCTURE_NAMES as NAMES_B } from './structures_b.js';
+const buildStructure = (n) => (NAMES_B.includes(n) ? buildB(n) : buildA(n));
 
 export const COURSES = {
   trench:  { label: 'トレンチ' },
@@ -8,6 +10,9 @@ export const COURSES = {
   reactor: { label: '反応炉通路' },
   solar:   { label: '太陽光パネル畑' },
   rings:   { label: 'リング群' },
+  carrier: { label: '母艦アルバトロス' },
+  asteroids: { label: '小惑星帯' },
+  wreck:   { label: '艦隊の残骸' },
 };
 
 export class StructureCourse {
@@ -31,9 +36,12 @@ export class StructureCourse {
       reactor: { 0x9ca3af: 'pipes',      0x6b7280: 'metal_dark' },
       solar:   { 0xd1d5db: 'solar',      0x6b7280: 'metal_dark' },
       rings:   { 0x9ca3af: 'armor' },
+      carrier: { 0x8a919c: 'armor', 0xb8bec7: 'deck', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark' },
+      asteroids: { '*': 'rock' },
+      wreck:   { 0x7b828e: 'armor', 0x8a919c: 'armor', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark', '*': 'armor' },
     }[name] || {};
     // 白っぽく飛びやすい組み合わせだけ少し暗くする
-    const DIM = { ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0 };
+    const DIM = { ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0, carrierarmor: 0x7a7a7a, wreckarmor: 0x7a7a7a, carrierdeck: 0xb0b0b0 };
     const loader = new THREE.TextureLoader();
     const cache = {};
     const tex = (n) => cache[n] || (cache[n] = (() => {
@@ -41,7 +49,7 @@ export class StructureCourse {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })());
     const seen = new Set(); let panelInst = null;
     this.group.traverse(o => { const m = o.material; if (!m || seen.has(m)) return; seen.add(m);
-      const key = MAP[m.color.getHex()];
+      const key = MAP[m.color.getHex()] || MAP['*'];
       if (key) { m.map = tex(key); m.color.set(DIM[name + key] || 0xffffff); if (key === 'solar') panelInst = o; }
       // 内部は太陽光が届かないので、画像そのものを弱く自己発光させて見えるようにする
       m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.35;
