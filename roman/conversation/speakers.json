@@ -1,0 +1,26 @@
+[
+ {
+  "id": "CTRL",
+  "tag": "ALBATROSS / TAKAMORI",
+  "ja": "艦長 高森",
+  "color": "#ffd27a"
+ },
+ {
+  "id": "L2",
+  "tag": "LANCER 2 / HARU",
+  "ja": "春",
+  "color": "#9fd6ff"
+ },
+ {
+  "id": "L3",
+  "tag": "LANCER 3 / RIN",
+  "ja": "凛",
+  "color": "#c9b8ff"
+ },
+ {
+  "id": "AI",
+  "tag": "SYSTEM / MIO",
+  "ja": "機体AI ミオ",
+  "color": "#9effc1"
+ }
+]

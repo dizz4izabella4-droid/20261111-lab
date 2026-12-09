@@ -65,3 +65,15 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - レーザー：構造物ごとに壊れ、R で戻る。母艦の箱に当てるとゲームオーバー（`isMother`）。
 - 未対応：僚機・母艦発進・無線は箱庭に無い（コースと同じ扱い）。出撃モード（母艦から発進、デブリ帯）との統合は、並びが決まってから。
 
+## 会話・機体AI・BGM の組み込み（2026-12-09 夜）
+- **機体AI（AIDirector v2）**：`js/director.js`（届いた `ai-director-v2.html` の音声対応版の CORE 部分。数値だけ今のゲームに合わせた：ミサイル24発・寿命7秒、レーザー当たり幅30m・チャージ4秒・冷却6秒）。`main.js` の `updateDirector` が毎フレーム状態を渡し（飛行中だけ）、出来事は `director.notify`（被弾 `hitPlayer`、撃破 `onKill`、ニアミス `nearMiss`、変形、ブースト過熱→`boost_empty`、最高速の更新）。空域（zone）は、コース名／箱庭の構造物で決める（反応炉・格納庫・格子・補給基地＝門・トレンチ・群れ＝小物の群れ）。
+  - 台詞テンプレート（`TPL`）は英語音声と topic・段階・番号で対応している。日本語を変えたら `ai_voice/ai_templates_en.json` も直して `ai_voice/build_ai_voice.py` で作り直す（Mac。手順は `ai_voice/README.md`）。
+- **機体AIの声**：`ai_voice/`（ミオの声、英語の部品クリップ327個をつなぐ）。`index.html` で `ai_voice/manifest.js`・`ai_voice.js` を読み、`window.AIVoice`。部品が足りない台詞は端末の日本語合成音声で読む（元の仕様）。`ai_voice.js` は字幕用に部品へ `slot` 名を足しただけ。
+- **字幕**：無線の字幕欄に、機体AI（SYSTEM / MIO）の日本語と英語を出す（`radio.external`）。英語はテンプレートに部品をはめて作り、数字は数字のまま。
+- **無線（僚機・艦長）**：`conversation/`（`speakers.json`・`lines.json`・`audio/L2`・`audio/L3`）。台詞は届いた会話モジュール（`conversation/tools/lines_source.json`）から作った。春（L2）・凛（L3）は事前生成の英語音声、艦長（CTRL）は今まで通り端末の合成音声。
+  - 省いたもの：被弾・シールド・船体・変形・ドリフト・ブースト過熱の掛け合い（機体AIが話す）、AIだけの掛け合い（AIの声は機体AIに一本化。会話の中に残ったAIの行は字幕だけ）、デブリ密集・空域離脱（機体AIの空域・空域限界に置き換え）、質問の掛け合い（ask_*。答える操作がまだ無い）。
+  - 機体AIと無線は順番に話す：機体AIが話している間、無線は待つ（`radio.blocked`）。急ぐ話（pri 0〜1）は無線を切って割り込む。急がない話は、無線が話している間は流す。
+- **BGM**（`js/bgm.js`）：タイトル＝Calling Your Silent Name、箱庭＝Gravity Fades、ほか＝今まで通り。届いた mp4 から音声だけを mp3 128kbps にした（`audio/bgm_calling_your_silent_name.mp3`・`audio/bgm_gravity_fades.mp3`）。
+- 使わなかったもの：`orbital_lancer_voices.html`（声の聞き比べ用のページ）、ディレクターのデモ画面、`wingman_voice.js`（無線の仕組みで同じ mp3 を鳴らすため）。
+- 確認：ヘッドレス（Playwright＋Chrome）で、出撃の流れ（起動→発進準備→射出→僚機発進）の字幕と L2/L3 の mp3 の読み込み、箱庭で機体AIの空域・状況報告の字幕（日本語＋英語）と ai_voice のクリップの読み込みを確認。実際の聞こえ方・音量・間合いは未確認。
+

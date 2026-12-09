@@ -25,6 +25,7 @@ import { Player, FLIGHT, FLIGHT_DEFAULT } from './player.js';
 import { Range, RANGE_Z0 } from './range.js';
 import { StructureCourse, COURSES } from './course.js';
 import { Hakoniwa } from './hakoniwa.js';
+import { AIDirector } from './director.js';
 import { TunePanel } from './tune.js';
 import { Wingman } from './wingmen.js';
 import { HUD } from './hud.js';
@@ -167,7 +168,7 @@ async function boot() {
   const targets = new Targets(scene);
   const weapons = new Weapons({ scene, particles, explosions, shake, input, targets, obstacle: (o, d, L) => rayObstacle(o, d, L),
     log: (t, k) => mlog(t, k),
-    onKill: () => { S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog('TARGET DOWN', 'g'); },
+    onKill: () => { S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog('TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); },
     onLaser: (k) => { S.glitch = Math.max(S.glitch || 0, 0.35 + 0.3 * k); },
     // MS形態のレーザーは右手の銃の先から出す（[Claude追記] 2026-12-09）
     msMuzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; },
@@ -257,6 +258,7 @@ async function boot() {
     hud.nearMiss(minGap, S.score.chain, razor); mlog(`${razor ? 'RAZOR' : 'GRAZE'} ${minGap.toFixed(1)}m`, 'g');
     audio.whoosh(pan, razor ? 1.2 : 0.8);
     shake.add(razor ? 0.3 : 0.16);
+    director.notify('near', { d: `${Math.max(1, Math.round(minGap))}メートル` });
     if (razor) radio.say('razor', 2);
     else if (S.score.chain >= 3 && S.score.chain % 3 === 0) radio.say('chain', 2);
     else if (Math.random() < 0.4) radio.say('near', 1);
@@ -267,7 +269,7 @@ async function boot() {
     S.dmg = Math.min(1, S.dmg + dmg / 40); S.impactT = 0.7; S.glitch = Math.min(1, (S.glitch || 0) + dmg / 25);
     audio.impact(clamp(dmg / 25, 0.3, 1.2)); shake.add(clamp(dmg / 35, 0.25, 0.9)); input.rumble(clamp(dmg / 30, 0.3, 1), 0.5, 220);
     particles.emit(point, _v2.copy(player.vel).multiplyScalar(0.3), 60, 40, new THREE.Color(4, 2.2, 0.8), 0.35, 0.7);
-    if (player.hull < 35) radio.say('hull_low', 3); else if (player.shield < 25) radio.say('shield_low', 3); else if (dmg > 6) radio.say('hit', 2);
+    director.notify('hit', { src: 'collision', dmg }); // 被弾・船体・シールドの報告は機体AI（ディレクター）が話す [2026-12-09]
   }
 
   function respawnItem(it) {
@@ -275,6 +277,65 @@ async function boot() {
     it.pos.set(Math.random() - 0.5, (Math.random() - 0.5) * 0.6, Math.random() - 0.5).multiplyScalar(cl.sigma * 2).add(cl.c);
     if (it.pos.distanceTo(player.pos) < 1500) it.pos.add(_v.set(0, 2000, 0));
     it.scale = it.baseScale; it.r = it.baseR; it.dead = false; it.vel.set(0, 0, 0);
+  }
+
+  // ---------------------------------------------------------------- 機体AI（AIDirector v2）＋英語音声（ai_voice）[Claude追記 2026-12-09]
+  // 字幕は無線の字幕欄（日本語＋英語）。声は ai_voice（ミオの声のクリップをつなぐ）。無線（僚機・艦長）とは順番に話す。
+  const AIV = window.AIVoice || null;
+  const director = new AIDirector({
+    cfg: { world: {
+      rayObstacle: (o, d, L) => { const h = rayObstacle(o, d, L); return h > L ? Infinity : h; },
+      losFree: (a, b) => losFree(a, b) } },
+    onSay: (m) => {
+      const urgent = m.pri <= 1 || m.interrupt;
+      if (!urgent && radio.cur) return;                        // 無線が話している間、急がない話は流す
+      let en = '';
+      if (AIV) { const pc = AIV.compose(m.topic, m.lvl, m.idx, m.ctx || {}); if (pc && !AIV.missing(pc).length) en = enText(m, pc); }
+      let done = null;
+      if (AIV && AIV.enabled && radio.voiceOn) { if (urgent) AIV.stop(); AIV.say({ ...m, interrupt: false }); done = AIV.idle(); }
+      radio.external({ s: 'AI', ja: m.text, en }, done, urgent);
+    } });
+  radio.blocked = () => !!(AIV && AIV.isBusy());
+  /** 英語の字幕：テンプレートの句読点を残したまま、空欄に部品をはめる */
+  function enText(m, pc) {
+    const T = window.AI_VOICE_DATA, tpl = T && T.templates[m.topic] && T.templates[m.topic][m.lvl] && T.templates[m.topic][m.lvl][m.idx];
+    if (!tpl) return pc.map(x => x.text).join(' ');
+    const norm = (x) => x.replace(/^[\s,.;:!?]+/, '').trim();
+    const parts = tpl.split(/(\{\w+\})/).filter(Boolean); let i = 0, out = '';
+    for (let k = 0; k < parts.length; k++) {
+      const part = parts[k];
+      if (/^\{\w+\}$/.test(part)) {
+        const name = part.slice(1, -1), w = [];
+        while (i < pc.length && pc[i].slot === name) w.push(pc[i++].text);
+        // 数字は字幕では数字のまま（声は英単語で読む）
+        const raw = m.ctx && m.ctx[name], u = /^([\d.]+)(キロ|メートル毎秒|メートル)?$/.exec(String(raw ?? ''));
+        out += u ? u[1] + ({ 'キロ': ' km', 'メートル毎秒': ' m/s', 'メートル': ' m' }[u[2]] || '') : w.join(' ');
+      } else { if (norm(part)) i++; out += part; }
+    }
+    return out.replace(/\s+/g, ' ').trim();
+  }
+  const dState = { weapons: { laser: { state: 'ready' }, missile: { ammo: 24, reload: 0, locks: 0 } }, wingmen: [] };
+  const ZONE_OF = { reactor: 'reactor', hangar: 'hangar', lattice: 'lattice', depot: 'gate', trench: 'trench', rockfield: 'clutter', shards: 'clutter', panels: 'clutter', cargo: 'clutter' };
+  const inBox = (p, b) => p.x > b[0] && p.y > b[1] && p.z > b[2] && p.x < b[3] && p.y < b[4] && p.z < b[5];
+  function zoneNow() {
+    if (!S.range || !courseName) return 'open';
+    const p = player.pos;
+    if (range.parts) { for (const part of range.parts) if (ZONE_OF[part.name] && inBox(p, part.bb)) return ZONE_OF[part.name]; return 'open'; }
+    const z = ZONE_OF[courseName]; if (!z) return 'open';
+    if (!range._zb) { const o = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const { b } of range.boxes) for (let i = 0; i < 3; i++) { o[i] = Math.min(o[i], b[i]); o[i + 3] = Math.max(o[i + 3], b[i + 3]); } range._zb = o; }
+    return inBox(p, range._zb) ? z : 'open';
+  }
+  function updateDirector(dt) {
+    const s = dState, lz = weapons.lz;
+    s.shield = player.shield; s.hull = player.hull; s.speed = player.speed; s.vel = player.vel; s.pos = player.pos; s.boost = player.boost;
+    s.mode = player.form === 'ms' ? 'ms' : 'cruise'; s.fa = !player.drift; s.testCourse = !!S.range; s.zone = zoneNow();
+    s.weapons.laser.state = lz.state === 'charge' || lz.state === 'fire' ? 'charging' : lz.cool > 0 ? 'cooldown' : 'ready';
+    s.weapons.missile.reload = Math.max(0, weapons.mslCool); s.weapons.missile.locks = weapons.locks.length;
+    s.wingmen = S.range ? [] : wing.filter(w => w.state === 'formation').map(w => ({ id: w.name, dist: w.pos.distanceTo(player.pos) }));
+    director.cfg.BOUNDARY = S.range ? 1e9 : FIELD_R;
+    // 最高速の更新（500m/s 以上で、前の記録より50m/s 速いとき）
+    if (player.speed > Math.max(500, (S.vmax || 0) + 50)) { S.vmax = player.speed; director.notify('speed_record', { v: `${Math.round(player.speed)}メートル毎秒` }); }
+    director.update(s, dt);
   }
 
   // ---------------------------------------------------------------- レーザーで壊す・誤射でゲームオーバー（[Claude追記] 2026-12-09）
@@ -331,7 +392,7 @@ async function boot() {
   function gameOver(kind, at, w) {
     if (S.mode === 'over') return;
     S.mode = 'over'; S.t = 0; S.overClick = false;
-    weapons.reset(); radio.clear();
+    weapons.reset(); radio.clear(); if (AIV) AIV.stop();
     explosions.spawn(at, 24); audio.explosion(1.8); shake.add(1); input.rumble(1, 1, 1200); S.glitch = 1;
     if (w) { w.state = 'lost'; w.model.visible = false; }
     S.overBooms = [0.18, 0.42, 0.7, 1.0, 1.35].map((t, i) => ({ t, p: at.clone().add(_v.set(Math.sin(i * 2.1), Math.cos(i * 1.7), Math.sin(i * 3.3)).multiplyScalar(kind === 'mother' ? 60 : 14)), s: kind === 'mother' ? 18 : 9 }));
@@ -574,7 +635,7 @@ async function boot() {
   }
 
   function pilot(dt, inp, chatty) {
-    if (inp.drift) { player.drift = !player.drift; if (chatty) radio.say(player.drift ? 'drift_on' : 'drift_off', 3, true); audio.beep(player.drift ? 700 : 1100, 0.09); }
+    if (inp.drift) { player.drift = !player.drift; audio.beep(player.drift ? 700 : 1100, 0.09); }
     if (inp.barrel && player.startRoll(inp.barrel)) { audio.whoosh(-0.6 * inp.barrel, 0.5); input.rumble(0.1, 0.4, 200); if (chatty && Math.random() < 0.25) radio.say('roll', 1); }
     if (inp.qb && player.form === 'ms' && !player.xf) {
       player.inputDir(inp, _qd);
@@ -594,8 +655,8 @@ async function boot() {
     player.update(dt, inp);
     for (const e of player.events) {
       if (e === 'boostStart') { mlog('BOOST ON'); audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
-      if (e === 'overheat') { radio.say('boost_heat', 3); mlog('BOOST OVERHEAT', 'w'); }
-      if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; radio.say(player.xf.to === 'ms' ? 'xform_ms' : 'xform_cruise', 3, true); mlog(`XFORM > ${player.xf.to.toUpperCase()}`, 'k'); }
+      if (e === 'overheat') { director.notify('boost_empty'); mlog('BOOST OVERHEAT', 'w'); }
+      if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to.toUpperCase()}`, 'k'); }
       if (e === 'xformEnd') { mlog('XFORM LOCK', 'k'); audio.impact(0.45); shake.add(0.35); input.rumble(0.8, 0.3, 160); }
       if (e === 'flip') { mlog('AMBAC FLIP'); audio.whoosh(0, 0.7); audio.impact(0.25); shake.add(0.25); input.rumble(0.35, 0.6, 300); }
     }
@@ -658,7 +719,7 @@ async function boot() {
 
     // global keys
     if (inp.view) { S.view = S.view === 'cockpit' ? 'chase' : 'cockpit'; audio.beep(900); }
-    if (input.hit('KeyN')) { radio.setVoice(!radio.voiceOn); audio.beep(radio.voiceOn ? 1300 : 600); }
+    if (input.hit('KeyN')) { radio.setVoice(!radio.voiceOn); if (AIV) { AIV.enabled = radio.voiceOn; if (!radio.voiceOn) AIV.stop(); } audio.beep(radio.voiceOn ? 1300 : 600); }
     if (input.hit('KeyH')) $('help').classList.toggle('hidden');
     if (input.hit('KeyP')) { prIdx = (prIdx + 1) % PRS.length; renderer.setPixelRatio(Math.min(devicePixelRatio, PRS[prIdx])); resize(); }
 
@@ -918,6 +979,7 @@ async function boot() {
     if (!S.title && dt > 0) {
       const fl = S.mode === 'flight', io = input.out;
       weapons.update(dt, player, fl ? { laser: io.laser, msl: io.msl } : null, camera.position);
+      if (fl) updateDirector(dt);
       targets.update(dt);
     }
     else if (S.title) { carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }

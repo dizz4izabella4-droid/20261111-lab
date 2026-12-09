@@ -1,0 +1,431 @@
+{
+ "templates": {
+  "missile": {
+   "0": [
+    "Missile, {clock}, {tti} seconds!",
+    "{clock}, missile! {act}!"
+   ],
+   "1": [
+    "Missile approaching, {clock}. Impact in {tti} seconds, hit probability {p} percent. Recommend: {act}.",
+    "Missile from {clock}. Impact in {tti} seconds. {act}!"
+   ],
+   "2": [
+    "{call}, a missile is approaching from {clock}. Impact in {tti} seconds, hit probability {p} percent. I judge this to be best: {act}."
+   ]
+  },
+  "laser": {
+   "0": [
+    "Laser warning! {clock}!",
+    "{clock}, firing in {t} seconds! {act}!"
+   ],
+   "1": [
+    "Laser charging, {clock}. Firing in {t} seconds. Move at least {off} meters off the beam line."
+   ],
+   "2": [
+    "{call}, an enemy at {clock} is charging. Firing in {t} seconds. Move at least {off} meters clear of the beam. Recommend: {act}."
+   ]
+  },
+  "collision": {
+   "0": [
+    "Obstacle ahead! {tti} seconds! {act}!",
+    "Obstacle, {clock}, {tti} seconds!"
+   ],
+   "1": [
+    "Obstacle at {clock}. Impact in {tti} seconds. {act}."
+   ],
+   "2": [
+    "{call}, obstacle detected at {clock}. Impact in {tti} seconds. Recommend: {act}."
+   ]
+  },
+  "impact": {
+   "0": [
+    "Impact!"
+   ],
+   "1": [
+    "Collision detected. Damage {dmg}, {sev}."
+   ],
+   "2": [
+    "{call}, you hit a wall. Damage {dmg}, {sev}."
+   ]
+  },
+  "hit": {
+   "0": [
+    "Hit!"
+   ],
+   "1": [
+    "Hit confirmed. Shield {sh}, hull {hull}."
+   ],
+   "2": [
+    "{call}, you've been hit. Shield {sh}, hull {hull}."
+   ]
+  },
+  "hp_crit": {
+   "0": [
+    "Hull critical!"
+   ],
+   "1": [
+    "Hull at {hull}. Recommend withdrawing."
+   ],
+   "2": [
+    "{call}, hull at {hull}. I estimate {hits} more hits will bring you down. I strongly recommend withdrawing."
+   ]
+  },
+  "hp_low": {
+   "0": [
+    "Hull {hull}."
+   ],
+   "1": [
+    "Hull {hull}. Watch for hits."
+   ],
+   "2": [
+    "Hull has dropped to {hull}. {hits} more hits is your limit."
+   ]
+  },
+  "shield_down": {
+   "0": [
+    "Shield down!"
+   ],
+   "1": [
+    "The shield has collapsed."
+   ],
+   "2": [
+    "{call}, the shield is completely gone. Further hits will go to the hull."
+   ]
+  },
+  "test_heal": {
+   "1": [
+    "This is the test course. Damage heals automatically."
+   ]
+  },
+  "zone_enter": {
+   "0": [
+    "{zname}, {margin} meters of margin. Slow down!",
+    "{zname}. Watch the walls!"
+   ],
+   "1": [
+    "Entering {zname}. {margin} meters of margin per side.",
+    "Entering {zname}. About {cross} seconds to cross.",
+    "Entering {zname}. Watch the wall surfaces."
+   ],
+   "2": [
+    "{call}, {zname}. Width {w} meters. Minus the 6.5 meter hull radius, that leaves {margin} meters per side. About {cross} seconds to cross.",
+    "{call}, entering {zname}. {note}",
+    "Entering {zname}. Minimum gap {gap} meters, {margin} meters of margin per side."
+   ]
+  },
+  "zone_exit": {
+   "0": [
+    "Leaving {zname}."
+   ],
+   "1": [
+    "Cleared {zname}."
+   ]
+  },
+  "zone_speed": {
+   "0": [
+    "{zname}, slow down!"
+   ],
+   "1": [
+    "Speed {v} meters per second inside {zname}. Recommend slowing down."
+   ],
+   "2": [
+    "{call}, speed inside {zname} is {v} meters per second. Margin is {margin} meters per side. Recommend {cruise} meters per second or less."
+   ]
+  },
+  "zone_form": {
+   "1": [
+    "Recommend switching to mobile suit form. Sideslip gives better maneuvering."
+   ],
+   "0": [
+    "Switch to mobile suit form!"
+   ]
+  },
+  "boundary": {
+   "0": [
+    "Boundary! Reverse!"
+   ],
+   "1": [
+    "{rem} meters to the edge of the field. Turn back."
+   ],
+   "2": [
+    "{call}, {rem} meters to the edge of the airspace. Recommend reversing."
+   ]
+  },
+  "contact": {
+   "0": [
+    "Enemy, {clock}, {dist}!"
+   ],
+   "1": [
+    "{n} enemy aircraft at {clock}, distance {dist}."
+   ],
+   "2": [
+    "{call}, {n} enemy aircraft acquired at {clock}. Distance {dist}. Recommend preparing to engage."
+   ]
+  },
+  "rear": {
+   "0": [
+    "Behind you! {clock}!"
+   ],
+   "1": [
+    "Enemy on your tail, {clock}."
+   ],
+   "2": [
+    "{call}, an enemy has come around behind you at {clock}. Recommend shaking it off."
+   ]
+  },
+  "priority": {
+   "1": [
+    "Priority target, {clock}, {dist}."
+   ],
+   "2": [
+    "{call}, {n} enemies. Prioritize the one at {clock}. Distance {dist}."
+   ]
+  },
+  "los_lost": {
+   "0": [
+    "Line of sight lost."
+   ],
+   "1": [
+    "Enemy at {clock} is behind cover. No line of sight."
+   ]
+  },
+  "los_gain": {
+   "0": [
+    "Line of sight clear!"
+   ],
+   "1": [
+    "Line of sight to the enemy at {clock} is clear."
+   ]
+  },
+  "laser_ready": {
+   "0": [
+    "Laser ready."
+   ],
+   "1": [
+    "Laser cooled."
+   ],
+   "2": [
+    "The laser has finished cooling. Ready to fire."
+   ]
+  },
+  "missile_ready": {
+   "0": [
+    "Missiles reloaded."
+   ],
+   "1": [
+    "Missile reload complete."
+   ]
+  },
+  "lock_many": {
+   "0": [
+    "{locks} locks, clear to fire!"
+   ],
+   "1": [
+    "{locks} targets locked. Salvo available."
+   ],
+   "2": [
+    "{call}, {locks} targets locked. You can fire {ammo} at once."
+   ]
+  },
+  "drift_on": {
+   "0": [
+    "Inertial flight."
+   ],
+   "1": [
+    "Switching to inertial flight. Maximum {driftMax} meters per second. Watch your braking."
+   ]
+  },
+  "drift_off": {
+   "1": [
+    "Nose-follow restored."
+   ]
+  },
+  "dodge": {
+   "0": [
+    "Evaded."
+   ],
+   "1": [
+    "Evasion confirmed. Well done."
+   ],
+   "2": [
+    "Evasion successful. That's {dodges} today. Your reactions are good.",
+    "Evaded. Good call, {call}."
+   ]
+  },
+  "kill": {
+   "0": [
+    "Destroyed."
+   ],
+   "1": [
+    "Target destruction confirmed."
+   ],
+   "2": [
+    "Enemy destroyed, {kills} total. Excellent."
+   ]
+  },
+  "kill_drone": {
+   "0": [
+    "Target destroyed."
+   ],
+   "1": [
+    "Target destroyed. Respawn in {resp} seconds."
+   ],
+   "2": [
+    "Target destroyed. It respawns in {resp} seconds."
+   ]
+  },
+  "near": {
+   "0": [
+    "Close!"
+   ],
+   "1": [
+    "Near miss."
+   ],
+   "2": [
+    "That was close. The distance was {d}."
+   ]
+  },
+  "xform": {
+   "0": [
+    "Transforming, {form}."
+   ],
+   "1": [
+    "Transformed to {form}."
+   ],
+   "2": [
+    "Transformation to {form} complete. Handling characteristics will change."
+   ]
+  },
+  "boost_eta": {
+   "0": [
+    "Boost depleted in {eta} seconds!"
+   ],
+   "1": [
+    "Boost at {b} percent. Depleted in about {eta} seconds."
+   ],
+   "2": [
+    "{call}, at the current rate boost runs out in about {eta} seconds. I suggest: {act}."
+   ]
+  },
+  "boost_empty": {
+   "0": [
+    "Boost depleted!"
+   ],
+   "1": [
+    "Boost is empty. Wait for recovery."
+   ],
+   "2": [
+    "Boost depleted, that's {boostEmpty} times now. I suggest reviewing your allocation."
+   ]
+  },
+  "heat": {
+   "0": [
+    "Overheat! Boost cut!"
+   ],
+   "1": [
+    "Airframe temperature {heat} percent. Ease off the boost."
+   ]
+  },
+  "speed_record": {
+   "0": [
+    "Top speed, {v}."
+   ],
+   "1": [
+    "New top speed, {v}."
+   ],
+   "2": [
+    "{call}, new top speed. {v}. You're rewriting the record."
+   ]
+  },
+  "wing_lag": {
+   "0": [
+    "{wname}, falling behind!"
+   ],
+   "1": [
+    "{wname} is falling behind. Distance {wdist}."
+   ],
+   "2": [
+    "{call}, {wname} is lagging behind the formation. Distance {wdist}. Consider slowing down."
+   ]
+  },
+  "hover": {
+   "1": [
+    "Aircraft stationary. No threats nearby."
+   ],
+   "2": [
+    "{call}, the aircraft has stopped. Monitoring the area in standby mode."
+   ]
+  },
+  "summary": {
+   "1": [
+    "Situation stable. Shield {sh}, hull {hull}."
+   ],
+   "2": [
+    "{call}, no threats nearby. Shield {sh}, hull {hull}. All good."
+   ]
+  },
+  "banter": {
+   "2": [
+    "{habit}",
+    "So far, {dodges} successful evasions. You're doing well.",
+    "I'll keep watching the surroundings. {call}, concentrate on flying.",
+    "I'm getting a good sense of how you fly, {call}. {close}",
+    "Sensor sensitivity is good. Nothing missed."
+   ]
+  }
+ },
+ "dict": {
+  "call": {
+   "隊長": "Leader",
+   "ランサー1": "Lancer One"
+  },
+  "form": {
+   "巡航形態": "cruise form",
+   "MS形態": "mobile suit form"
+  },
+  "sev": {
+   "軽微": "minor",
+   "中程度": "moderate",
+   "重大": "severe"
+  },
+  "wname": {
+   "2番機": "Lancer Two",
+   "3番機": "Lancer Three"
+  },
+  "act": {
+   "左へ急旋回": "hard left turn",
+   "右へ急旋回": "hard right turn",
+   "クイックブーストで横へ": "quick boost sideways",
+   "バレルロールで横へ": "barrel roll sideways",
+   "遮蔽物の陰へ": "take cover",
+   "ブースト全開で離脱": "full boost, break away",
+   "耐衝撃姿勢": "brace for impact",
+   "クイックブースト": "quick boost",
+   "バレルロール": "barrel roll",
+   "減速して横へ": "slow down and move sideways",
+   "旋回して回避": "turn to avoid",
+   "ブースト使用の抑制": "reduce boost use"
+  },
+  "zname": {
+   "反応炉通路": "Reactor corridor",
+   "格納庫": "Hangar",
+   "立体格子": "Lattice",
+   "補給基地の門": "Resupply base gate",
+   "小物の群れ": "Debris cluster",
+   "トレンチ": "Trench",
+   "構造物の外周": "Structure perimeter",
+   "開けた宇宙": "Open space"
+  },
+  "note": {
+   "天井にクレーン梁、床にコンテナがあります": "There are crane beams on the ceiling and containers on the floor.",
+   "200メートル間隔の梁の網です": "It is a web of beams at two hundred meter intervals.",
+   "隙間は25〜50メートルです": "Gaps are twenty-five to fifty meters."
+  },
+  "habit": {
+   "boostEmpty": "Boost depleted {n} times. You seem to have a habit with boost use.",
+   "near": "{n} near misses. I'm learning your aggressive flying style.",
+   "xform": "{n} transformations. I'm recording your switching habits."
+  },
+  "close": "You could probably read even further ahead."
+ }
+}

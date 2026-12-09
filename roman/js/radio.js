@@ -103,6 +103,8 @@ export class Radio {
       const get = async (f) => { const r = await fetch(base + f); if (!r.ok) throw new Error(f); return r.json(); };
       const [sp, ln] = await Promise.all([get('speakers.json'), get('lines.json')]);
       for (const x of sp) SPK[x.id] = { voice: 'm', pitch: 1, rate: 1, ...(SPK[x.id] || {}), tag: x.tag ?? SPK[x.id]?.tag, ja: x.ja ?? SPK[x.id]?.ja, color: x.color ?? SPK[x.id]?.color ?? '#fff' };
+      // [Claude 2026-12-09] 会話モジュールの台詞で丸ごと置き換える（無い場面は話さない。被弾・変形などは機体AI＝ディレクターが話す）
+      for (const k in LINES) if (!(Array.isArray(ln[k]) && ln[k].length)) delete LINES[k];
       for (const k in ln) if (Array.isArray(ln[k]) && ln[k].length) LINES[k] = ln[k];
       this.base = base; this.data = Object.keys(ln).length; return true;
     } catch (e) { return false; }
@@ -126,6 +128,17 @@ export class Radio {
     for (const line of vars[i]) this.queue.push({ ...line, pri });
     return true;
   }
+  /** [Claude 2026-12-09] 機体AI（ディレクター）の発言を字幕に出す。done が解決するまで他の台詞は待つ。urgent なら今の無線を切る */
+  external(line, done, urgent) {
+    if (urgent) this.clear(); else if (this.cur) return false;
+    const sp = SPK[line.s] || SPK.AI;
+    this.who.textContent = `${sp.tag}  ·  ${sp.ja}`; this.who.style.color = sp.color;
+    this.ja.textContent = line.ja; this.en.textContent = line.en || '';
+    this.el.classList.add('on'); this.audio.squelch(false);
+    const cur = this.cur = { t: 0, dur: Math.max(1.6, line.ja.length * 0.15), speaking: true, ended: false, ext: true };
+    if (done && this.voiceOn) { cur.dur = 30; done.then(() => { cur.ended = true; }); } else cur.speaking = false;
+    return true;
+  }
   clear() { this.queue.length = 0; if (this.cur && this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } if (this.synth) this.synth.cancel(); this.cur = null; this.el.classList.remove('on'); this.audio.static(false); }
   busy() { return !!this.cur || this.queue.length > 0; }
 
@@ -138,6 +151,7 @@ export class Radio {
     }
     if (this.hideT > 0) { this.hideT -= dt; if (this.hideT <= 0 && !this.queue.length) this.el.classList.remove('on'); }
     if (this.gap > 0) { this.gap -= dt; return; }
+    if (this.blocked && this.blocked()) return;   // 機体AIが話している間は待つ
     const line = this.queue.shift(); if (!line) return;
     const sp = SPK[line.s];
     this.who.textContent = `${sp.tag}  ·  ${sp.ja}`; this.who.style.color = sp.color;
@@ -155,7 +169,10 @@ export class Radio {
       u.onerror = () => { cur.speaking = false; };
       setTimeout(() => this.synth.speak(u), 90);
     };
-    if (this.data && line.id && this.voiceOn) {
+    if (line.s === 'AI' && this.data) {
+      // 機体AIの声は AIディレクター（ai_voice）だけ。会話の中のAIの行は字幕だけ出す
+      cur.dur = Math.max(1.8, line.ja.length * 0.16);
+    } else if (this.data && line.id && line.voiced && this.voiceOn) {
       // 事前生成した音声ファイルを優先。読めなければ従来の合成音声に切り替える
       const a = cur.el = new Audio(`${this.base}audio/${line.s}/${line.id}.mp3`);
       a.onplaying = () => { cur.speaking = true; }; a.onended = () => { cur.ended = true; };

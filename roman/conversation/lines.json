@@ -1,0 +1,1409 @@
+{
+"boot": [
+[
+{
+"id": "boot_a_0",
+"s": "AI",
+"en": "Systems online. Good morning, Lancer One!",
+"ja": "システム起動。おはようございます、ランサー1！"
+}
+],
+[
+{
+"id": "boot_b_0",
+"s": "AI",
+"en": "Core boot complete. All systems green. I'll be with you all the way.",
+"ja": "コア起動完了。全系統グリーン。最後までご一緒します。"
+}
+],
+[
+{
+"id": "boot_c_0",
+"s": "AI",
+"en": "Power up. Hello, Lancer One. Ready when you are.",
+"ja": "電源投入。こんにちは、ランサー1。いつでもどうぞ。"
+}
+],
+[
+{
+"id": "boot_d_0",
+"s": "AI",
+"en": "Boot sequence complete.",
+"ja": "ブートシーケンス完了。"
+},
+{
+"id": "boot_d_1",
+"s": "AI",
+"en": "Did you sleep well? Your pulse says no.",
+"ja": "よく眠れましたか？ 脈拍はそう言っていません。"
+}
+]
+],
+"launch_ready": [
+[
+{
+"id": "launch_ready_a_0",
+"s": "CTRL",
+"en": "Albatross Control. Catapult is green. Lancer One, ready to launch.",
+"ja": "アルバトロス管制。カタパルト、グリーン。発進準備よし。"
+}
+],
+[
+{
+"id": "launch_ready_b_0",
+"s": "CTRL",
+"en": "All checks complete. Hold for launch, Lancer One.",
+"ja": "全点検完了。発進まで待機せよ、ランサー1。"
+}
+],
+[
+{
+"id": "launch_ready_c_0",
+"s": "CTRL",
+"en": "Deck is clear. Sentiment is not permitted. Strap in.",
+"ja": "甲板クリア。感傷は禁止だ。ベルトを締めろ。"
+}
+]
+],
+"launch_go": [
+[
+{
+"id": "launch_go_a_0",
+"s": "AI",
+"en": "Catapult armed. Launching in three, two, one!",
+"ja": "カタパルト作動。3、2、1、射出！"
+},
+{
+"id": "launch_go_a_1",
+"s": "CTRL",
+"en": "Lancer One, go!",
+"ja": "ランサー1、行け！"
+}
+],
+[
+{
+"id": "launch_go_b_0",
+"s": "AI",
+"en": "Launch sequence locked.",
+"ja": "射出シーケンス固定。"
+},
+{
+"id": "launch_go_b_1",
+"s": "CTRL",
+"en": "Good hunting. Bring her home in one piece.",
+"ja": "健闘を祈る。機体は無傷で連れ帰れ。"
+}
+],
+[
+{
+"id": "launch_go_c_0",
+"s": "AI",
+"en": "Hold on tight!",
+"ja": "しっかり掴まって！"
+},
+{
+"id": "launch_go_c_1",
+"s": "CTRL",
+"en": "Launch. Launch. Launch.",
+"ja": "発進。発進。発進。"
+}
+]
+],
+"wing_launch": [
+[
+{
+"id": "wing_launch_a_0",
+"s": "L2",
+"en": "Two is away! Whooo!",
+"ja": "2番機、発進！ ひゃっほー！",
+"voiced": true
+},
+{
+"id": "wing_launch_a_1",
+"s": "L3",
+"en": "Three is away. Please do not shout on an open channel.",
+"ja": "3番機、発進。公開回線で叫ばないでください。",
+"voiced": true
+}
+],
+[
+{
+"id": "wing_launch_b_0",
+"s": "L3",
+"en": "Three, rolling. Clean launch.",
+"ja": "3番機、発進。きれいな射出です。",
+"voiced": true
+},
+{
+"id": "wing_launch_b_1",
+"s": "L2",
+"en": "Two too! Wow, the stars are so pretty today.",
+"ja": "2番機もだよ！ わあ、今日は星がきれい。",
+"voiced": true
+}
+],
+[
+{
+"id": "wing_launch_c_0",
+"s": "L2",
+"en": "Two off the deck. Don't wait up, Three!",
+"ja": "2番機、離艦。待たなくていいよ、3番！",
+"voiced": true
+},
+{
+"id": "wing_launch_c_1",
+"s": "L3",
+"en": "I am already ahead of you, Two.",
+"ja": "もう先に出ています、2番。",
+"voiced": true
+}
+]
+],
+"formation": [
+[
+{
+"id": "formation_a_0",
+"s": "L3",
+"en": "Forming up on Lancer One. Spacing is nominal.",
+"ja": "ランサー1に合流。間隔は正常です。",
+"voiced": true
+},
+{
+"id": "formation_a_1",
+"s": "L2",
+"en": "Tight formation, nice. I'll try not to bump you, Leader.",
+"ja": "ぴったり編隊だね。ぶつけないよう頑張るよ、隊長。",
+"voiced": true
+}
+],
+[
+{
+"id": "formation_b_0",
+"s": "L2",
+"en": "In position! Leader, you look great from behind.",
+"ja": "位置についたよ！ 隊長、後ろ姿もかっこいい！",
+"voiced": true
+},
+{
+"id": "formation_b_1",
+"s": "L3",
+"en": "That sentence needs context, Two.",
+"ja": "その発言には説明が必要です、2番。",
+"voiced": true
+}
+],
+[
+{
+"id": "formation_c_0",
+"s": "L3",
+"en": "Formation locked. Awaiting orders.",
+"ja": "編隊固定。指示を待ちます。",
+"voiced": true
+},
+{
+"id": "formation_c_1",
+"s": "L2",
+"en": "I'll take the left, Three gets the right. Fair, right?",
+"ja": "私は左、3番は右ね。公平でしょ？",
+"voiced": true
+}
+]
+],
+"brief": [
+[
+{
+"id": "brief_a_0",
+"s": "CTRL",
+"en": "Lancer flight, mission brief. Debris field, Sector Seven. Reach the gate and return.",
+"ja": "ランサー隊、ブリーフィング。第7区画のデブリ帯だ。ゲートへ到達し帰投せよ。"
+},
+{
+"id": "brief_a_1",
+"s": "L2",
+"en": "Debris field? Sounds like a nice walk!",
+"ja": "デブリ帯？ いい散歩になりそう！",
+"voiced": true
+},
+{
+"id": "brief_a_2",
+"s": "L3",
+"en": "It is a high-density hazard zone, Two. Not a walk.",
+"ja": "高密度の危険空域です、2番。散歩ではありません。",
+"voiced": true
+},
+{
+"id": "brief_a_3",
+"s": "CTRL",
+"en": "She is correct. Fly it clean. Questions?",
+"ja": "彼女が正しい。きれいに飛べ。質問は？"
+},
+{
+"id": "brief_a_4",
+"s": "L2",
+"en": "Just one. Is there dessert on the carrier?",
+"ja": "ひとつだけ。母艦にデザートはありますか？",
+"voiced": true
+},
+{
+"id": "brief_a_5",
+"s": "CTRL",
+"en": "No.",
+"ja": "ない。"
+}
+],
+[
+{
+"id": "brief_b_0",
+"s": "CTRL",
+"en": "Same job as always. Fast in, fast out, nobody dents the paint.",
+"ja": "いつも通りだ。素早く入り素早く出る。塗装に傷をつけるな。"
+},
+{
+"id": "brief_b_1",
+"s": "L3",
+"en": "Understood. Expected hull damage, zero.",
+"ja": "了解。想定される機体損傷はゼロです。",
+"voiced": true
+},
+{
+"id": "brief_b_2",
+"s": "L2",
+"en": "Zero! Okay! I mean, probably zero.",
+"ja": "ゼロ！ はい！ たぶんゼロ。",
+"voiced": true
+},
+{
+"id": "brief_b_3",
+"s": "CTRL",
+"en": "Probably is not a number I accept.",
+"ja": "『たぶん』は私が認める数字ではない。"
+}
+],
+[
+{
+"id": "brief_c_0",
+"s": "CTRL",
+"en": "Intel says the field is shifting. Stay sharp and stay together.",
+"ja": "情報では空域が移動している。警戒を怠るな、離れるな。"
+},
+{
+"id": "brief_c_1",
+"s": "L2",
+"en": "Don't worry, Leader will protect us!",
+"ja": "大丈夫、隊長が守ってくれるよ！",
+"voiced": true
+},
+{
+"id": "brief_c_2",
+"s": "L3",
+"en": "We protect each other. That is formation doctrine.",
+"ja": "互いに守り合います。それが編隊の基本です。",
+"voiced": true
+},
+{
+"id": "brief_c_3",
+"s": "CTRL",
+"en": "Both correct. No heroics. We have no budget for replacements.",
+"ja": "どちらも正しい。英雄行為は不要だ。補充の予算はない。"
+}
+]
+],
+"near": [
+[
+{
+"id": "near_a_0",
+"s": "L2",
+"en": "Whoa, too close!",
+"ja": "うわ、近い！",
+"voiced": true
+}
+],
+[
+{
+"id": "near_b_0",
+"s": "L3",
+"en": "Margin was thin. Acceptable.",
+"ja": "余裕は僅か。許容範囲です。",
+"voiced": true
+}
+],
+[
+{
+"id": "near_c_0",
+"s": "L2",
+"en": "Nice one! Did you feel that? I felt that!",
+"ja": "いいね！ 今の感じた？ 私は感じた！",
+"voiced": true
+}
+],
+[
+{
+"id": "near_e_0",
+"s": "L2",
+"en": "Eek! Did we just kiss that rock?",
+"ja": "ひゃっ！ 今、岩とキスしかけた？",
+"voiced": true
+}
+],
+[
+{
+"id": "near_f_0",
+"s": "L3",
+"en": "Contact avoided by a narrow margin.",
+"ja": "接触を辛うじて回避しました。",
+"voiced": true
+}
+],
+[
+{
+"id": "near_g_0",
+"s": "L2",
+"en": "Whoa, whoa, whoa! Nice flying, Leader!",
+"ja": "うわうわうわ！ ナイスフライト、隊長！",
+"voiced": true
+}
+]
+],
+"razor": [
+[
+{
+"id": "razor_a_0",
+"s": "L2",
+"en": "Razor thin! My heart just left the cockpit!",
+"ja": "紙一重！ 心臓がコクピットから出てった！",
+"voiced": true
+}
+],
+[
+{
+"id": "razor_b_0",
+"s": "L3",
+"en": "Clearance, two meters. Do that again and I will file a complaint.",
+"ja": "間隔2メートル。もう一度やれば苦情を出します。",
+"voiced": true
+}
+],
+[
+{
+"id": "razor_c_0",
+"s": "L2",
+"en": "Was that on purpose? Please say it was on purpose.",
+"ja": "今のわざと？ わざとだと言って！",
+"voiced": true
+}
+],
+[
+{
+"id": "razor_d_0",
+"s": "L3",
+"en": "That was inside my personal space. Please warn me next time.",
+"ja": "私のパーソナルスペースの内側でした。次は予告を。",
+"voiced": true
+}
+],
+[
+{
+"id": "razor_e_0",
+"s": "L2",
+"en": "I saw my whole life flash! It was mostly snacks!",
+"ja": "人生が走馬灯で見えた！ ほぼお菓子だった！",
+"voiced": true
+}
+]
+],
+"chain": [
+[
+{
+"id": "chain_a_0",
+"s": "L2",
+"en": "Again! And again! You're dancing!",
+"ja": "また！ またも！ 踊ってるみたい！",
+"voiced": true
+}
+],
+[
+{
+"id": "chain_b_0",
+"s": "L3",
+"en": "Consecutive close passes. Statistically unwise. Visually impressive.",
+"ja": "連続接近。統計的には無謀、見た目は見事です。",
+"voiced": true
+}
+],
+[
+{
+"id": "chain_c_0",
+"s": "L2",
+"en": "Chain's rolling! Don't stop now, Leader!",
+"ja": "連鎖中！ 今は止まらないで、隊長！",
+"voiced": true
+}
+],
+[
+{
+"id": "chain_d_0",
+"s": "L3",
+"en": "Chain sustained. I am running out of adjectives.",
+"ja": "連鎖が継続中。形容詞が尽きそうです。",
+"voiced": true
+}
+],
+[
+{
+"id": "chain_e_0",
+"s": "L2",
+"en": "Combo! Combo! Somebody give Leader a medal!",
+"ja": "コンボ！ コンボ！ 隊長にメダルを！",
+"voiced": true
+}
+]
+],
+"roll": [
+[
+{
+"id": "roll_a_0",
+"s": "L2",
+"en": "Barrel roll! Do it again!",
+"ja": "バレルロール！ もう一回！",
+"voiced": true
+}
+],
+[
+{
+"id": "roll_b_0",
+"s": "L3",
+"en": "Roll complete. Attitude stable.",
+"ja": "ロール完了。姿勢は安定しています。",
+"voiced": true
+}
+],
+[
+{
+"id": "roll_c_0",
+"s": "L2",
+"en": "Nice roll! My lunch almost rolled with it.",
+"ja": "いいロール！ お昼ごはんも一緒に回りかけた。",
+"voiced": true
+}
+],
+[
+{
+"id": "roll_d_0",
+"s": "L3",
+"en": "Roll executed. Pilot's choice, I assume.",
+"ja": "ロール実行。操縦者の判断と理解します。",
+"voiced": true
+}
+],
+[
+{
+"id": "roll_e_0",
+"s": "L2",
+"en": "Spin, spin! I can see my own wings!",
+"ja": "くるくる！ 自分の翼が見えた！",
+"voiced": true
+}
+]
+],
+"hulk": [
+[
+{
+"id": "hulk_a_0",
+"s": "CTRL",
+"en": "Massive structure ahead, Lancer One. Mind your clearance.",
+"ja": "前方に巨大構造物、ランサー1。間隔に注意しろ。"
+}
+],
+[
+{
+"id": "hulk_b_0",
+"s": "CTRL",
+"en": "Derelict hulk, bearing twelve. Do not become part of it.",
+"ja": "12時方向に廃棄船体。仲間入りはするな。"
+}
+],
+[
+{
+"id": "hulk_c_0",
+"s": "CTRL",
+"en": "Large object approaching. Keep your distance.",
+"ja": "大型物体が接近中。距離を保て。"
+}
+]
+],
+"chatter": [
+[
+{
+"id": "chatter_a_0",
+"s": "L2",
+"en": "Hey Leader, if you could eat anything right now? Don't answer, I'm picking first. Pancakes!",
+"ja": "ねえ隊長、今なんでも食べられるなら？ 私が先、パンケーキ！",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_b_0",
+"s": "L3",
+"en": "Two, stop humming.",
+"ja": "2番、鼻歌をやめてください。",
+"voiced": true
+},
+{
+"id": "chatter_b_1",
+"s": "L2",
+"en": "I'm not humming. That's the engine.",
+"ja": "鼻歌じゃないよ。エンジンの音。",
+"voiced": true
+},
+{
+"id": "chatter_b_2",
+"s": "L3",
+"en": "It is in the key of C.",
+"ja": "ハ長調で聞こえます。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_c_0",
+"s": "CTRL",
+"en": "Albatross reminds all pilots: coffee is not a weapon system.",
+"ja": "アルバトロスより通達。コーヒーは兵器システムではない。"
+},
+{
+"id": "chatter_c_1",
+"s": "L2",
+"en": "Aww, I thought it was!",
+"ja": "えー、武器だと思ってた！",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_e_0",
+"s": "CTRL",
+"en": "Lancer Three, report.",
+"ja": "ランサー3、報告しろ。"
+},
+{
+"id": "chatter_e_1",
+"s": "L3",
+"en": "All green. Nothing to report.",
+"ja": "全て正常。報告事項なし。",
+"voiced": true
+},
+{
+"id": "chatter_e_2",
+"s": "CTRL",
+"en": "Excellent. Keep it boring.",
+"ja": "結構。退屈なままでいろ。"
+}
+],
+[
+{
+"id": "chatter_f_0",
+"s": "L2",
+"en": "In the movies, this is where the music kicks in. Anyone hear music? No? Okay.",
+"ja": "映画ならここで音楽が流れるよね。聞こえない？ そっか。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_g_0",
+"s": "L3",
+"en": "Fuel nominal. Heading nominal. Two's attitude, not nominal.",
+"ja": "燃料正常。針路正常。2番の態度は正常ではありません。",
+"voiced": true
+},
+{
+"id": "chatter_g_1",
+"s": "L2",
+"en": "Hey!",
+"ja": "ちょっと！",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_i_0",
+"s": "CTRL",
+"en": "Remember the rules. Rule one, come back. Rule two, see rule one.",
+"ja": "規則を思い出せ。1つ、帰ること。2つ、1つ目を見ろ。"
+}
+],
+[
+{
+"id": "chatter_j_0",
+"s": "L2",
+"en": "Three, don't you ever get lonely out here?",
+"ja": "ねえ3番、ここで寂しくならないの？",
+"voiced": true
+},
+{
+"id": "chatter_j_1",
+"s": "L3",
+"en": "No. I have a checklist.",
+"ja": "いいえ。チェックリストがあります。",
+"voiced": true
+},
+{
+"id": "chatter_j_2",
+"s": "L2",
+"en": "That's the saddest thing I've ever heard.",
+"ja": "今まで聞いた中で一番悲しい話だよ。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_k_0",
+"s": "L2",
+"en": "If we make it home, I'm buying everyone dessert!",
+"ja": "無事に帰れたら、みんなにデザートおごるね！",
+"voiced": true
+},
+{
+"id": "chatter_k_1",
+"s": "L3",
+"en": "That is a textbook bad omen, Two.",
+"ja": "それは典型的な不吉な発言です、2番。",
+"voiced": true
+},
+{
+"id": "chatter_k_2",
+"s": "L2",
+"en": "...Taking it back!",
+"ja": "……今の取り消し！",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_l_0",
+"s": "AI",
+"en": "Albatross, may I ask a question?",
+"ja": "アルバトロス、質問してもいいですか？"
+},
+{
+"id": "chatter_l_1",
+"s": "CTRL",
+"en": "Go ahead.",
+"ja": "どうぞ。"
+},
+{
+"id": "chatter_l_2",
+"s": "AI",
+"en": "Is this considered a vacation?",
+"ja": "これは休暇扱いになりますか？"
+},
+{
+"id": "chatter_l_3",
+"s": "CTRL",
+"en": "No.",
+"ja": "ならない。"
+}
+],
+[
+{
+"id": "chatter_m_0",
+"s": "CTRL",
+"en": "Radio check. If you hear this, you're alive. If not, my mistake.",
+"ja": "無線点検。聞こえるなら生存。聞こえないなら私の失態だ。"
+}
+],
+[
+{
+"id": "chatter_n_0",
+"s": "L2",
+"en": "Do you think the stars get lonely too?",
+"ja": "星も寂しくなったりするのかな？",
+"voiced": true
+},
+{
+"id": "chatter_n_1",
+"s": "L3",
+"en": "Stars lack nervous systems, Two.",
+"ja": "星に神経系はありません、2番。",
+"voiced": true
+},
+{
+"id": "chatter_n_2",
+"s": "L2",
+"en": "Wow. Okay. Romance is dead.",
+"ja": "うわあ。ロマンが死んだ。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_p_0",
+"s": "L3",
+"en": "I have counted seventeen asteroids. Two has named three of them.",
+"ja": "小惑星を17個数えました。2番が3個に名前を付けました。",
+"voiced": true
+},
+{
+"id": "chatter_p_1",
+"s": "L2",
+"en": "That one is Gary.",
+"ja": "あれはゲイリーだよ。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_q_0",
+"s": "CTRL",
+"en": "Lancer Two, your transmission volume is excessive.",
+"ja": "ランサー2、送信音量が過大だ。"
+},
+{
+"id": "chatter_q_1",
+"s": "L2",
+"en": "Sorry! I'm just really happy!",
+"ja": "ごめんなさい！ すっごく嬉しくて！",
+"voiced": true
+},
+{
+"id": "chatter_q_2",
+"s": "CTRL",
+"en": "Be happy quietly.",
+"ja": "静かに喜べ。"
+}
+],
+[
+{
+"id": "chatter_r_0",
+"s": "L2",
+"en": "Leader, ever think about retiring to a little moon? With a garden?",
+"ja": "隊長、庭つきの小さな月で引退って考えたことある？",
+"voiced": true
+},
+{
+"id": "chatter_r_1",
+"s": "L3",
+"en": "That is also a bad omen.",
+"ja": "それも不吉な発言です。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_t_0",
+"s": "CTRL",
+"en": "Lancer Three, status.",
+"ja": "ランサー3、状況は。"
+},
+{
+"id": "chatter_t_1",
+"s": "L3",
+"en": "Nominal. Mildly annoyed at Two.",
+"ja": "正常。2番にやや苛立っています。",
+"voiced": true
+},
+{
+"id": "chatter_t_2",
+"s": "CTRL",
+"en": "Noted. Carry on.",
+"ja": "了解した。続行せよ。"
+}
+],
+[
+{
+"id": "chatter_u_0",
+"s": "L2",
+"en": "Three, smile for me. Just a little. One millimeter!",
+"ja": "3番、笑って。ちょっとだけ。1ミリでいいから！",
+"voiced": true
+},
+{
+"id": "chatter_u_1",
+"s": "L3",
+"en": "I decline.",
+"ja": "お断りします。",
+"voiced": true
+},
+{
+"id": "chatter_u_2",
+"s": "L2",
+"en": "Half a millimeter?",
+"ja": "0.5ミリは？",
+"voiced": true
+},
+{
+"id": "chatter_u_3",
+"s": "L3",
+"en": "...No.",
+"ja": "……だめです。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_v_0",
+"s": "L2",
+"en": "Albatross vending machine has new pastries. I checked. I always check.",
+"ja": "アルバトロスの自販機に新作のお菓子が入ったよ。チェック済み！",
+"voiced": true
+},
+{
+"id": "chatter_v_1",
+"s": "L3",
+"en": "That is not mission-relevant.",
+"ja": "任務には無関係です。",
+"voiced": true
+},
+{
+"id": "chatter_v_2",
+"s": "L2",
+"en": "It's relevant to morale!",
+"ja": "士気には関係あるもん！",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_w_0",
+"s": "L3",
+"en": "I have prepared contingency plans for every scenario.",
+"ja": "あらゆる事態に備えた対処計画を用意しました。",
+"voiced": true
+},
+{
+"id": "chatter_w_1",
+"s": "L2",
+"en": "Even 'Two eats the emergency rations'?",
+"ja": "『2番が非常食を食べた場合』も？",
+"voiced": true
+},
+{
+"id": "chatter_w_2",
+"s": "L3",
+"en": "...That one is on page three.",
+"ja": "……それは3ページ目にあります。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_x_0",
+"s": "L2",
+"en": "Let's not shoot the big debris. Let's ask it nicely to move.",
+"ja": "大きなデブリは撃たず、お願いして避けてもらおうよ。",
+"voiced": true
+},
+{
+"id": "chatter_x_1",
+"s": "L3",
+"en": "Debris does not respond to requests.",
+"ja": "デブリは要請に応じません。",
+"voiced": true
+},
+{
+"id": "chatter_x_2",
+"s": "L2",
+"en": "Not with that attitude, it doesn't.",
+"ja": "その態度じゃ、応じてくれないよ。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_y_0",
+"s": "CTRL",
+"en": "Lancer Two, Lancer Three. Recite the rules.",
+"ja": "ランサー2、ランサー3。規則を復唱しろ。"
+},
+{
+"id": "chatter_y_1",
+"s": "L2",
+"en": "Rule one, nobody gets hurt. Rule two, dessert!",
+"ja": "1つ、誰も傷つけない。2つ、デザート！",
+"voiced": true
+},
+{
+"id": "chatter_y_2",
+"s": "CTRL",
+"en": "Rule two is not dessert.",
+"ja": "2つ目はデザートではない。"
+},
+{
+"id": "chatter_y_3",
+"s": "L3",
+"en": "Rule two is formation spacing.",
+"ja": "2つ目は編隊間隔です。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_z_0",
+"s": "L3",
+"en": "Two. Your spacing today is... acceptable.",
+"ja": "2番。今日の間隔は……許容範囲です。",
+"voiced": true
+},
+{
+"id": "chatter_z_1",
+"s": "L2",
+"en": "Was that a compliment?!",
+"ja": "今の、褒めた！？",
+"voiced": true
+},
+{
+"id": "chatter_z_2",
+"s": "L3",
+"en": "It was a measurement.",
+"ja": "計測結果です。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_aa_0",
+"s": "L2",
+"en": "I'm hungry. Three, got anything?",
+"ja": "お腹すいた。3番、何か持ってない？",
+"voiced": true
+},
+{
+"id": "chatter_aa_1",
+"s": "L3",
+"en": "An emergency ration bar. Chocolate.",
+"ja": "非常用のバーがあります。チョコ味です。",
+"voiced": true
+},
+{
+"id": "chatter_aa_2",
+"s": "L2",
+"en": "You carry chocolate?!",
+"ja": "チョコ持ち歩いてるの！？",
+"voiced": true
+},
+{
+"id": "chatter_aa_3",
+"s": "L3",
+"en": "It is... nutritionally efficient.",
+"ja": "栄養効率が……良いので。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_ab_0",
+"s": "AI",
+"en": "Lancer Two has logged one smile from Lancer Three. Time: eleven seconds ago.",
+"ja": "ランサー2が3番の微笑みを1件記録。11秒前です。"
+},
+{
+"id": "chatter_ab_1",
+"s": "L3",
+"en": "That is a false record. Delete it.",
+"ja": "誤記録です。削除してください。",
+"voiced": true
+},
+{
+"id": "chatter_ab_2",
+"s": "AI",
+"en": "Sorry, I can't. It's too precious.",
+"ja": "ごめんなさい、できません。貴重すぎて。"
+}
+],
+[
+{
+"id": "chatter_ac_0",
+"s": "CTRL",
+"en": "Quiet on the net for sixty seconds. ...Thank you.",
+"ja": "60秒間、無線を静かに。……感謝する。"
+},
+{
+"id": "chatter_ac_1",
+"s": "L2",
+"en": "That was the longest minute of my life.",
+"ja": "人生で一番長い1分だった。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_ad_0",
+"s": "L2",
+"en": "Leader, what do you do for fun? Besides flying fast?",
+"ja": "隊長、速く飛ぶ以外に趣味ってある？",
+"voiced": true
+},
+{
+"id": "chatter_ad_1",
+"s": "L3",
+"en": "Two, personal questions are not--",
+"ja": "2番、私的な質問は――",
+"voiced": true
+},
+{
+"id": "chatter_ad_2",
+"s": "L2",
+"en": "I just want to know Leader better!",
+"ja": "隊長のこと、もっと知りたいんだもん！",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_ae_0",
+"s": "L3",
+"en": "After landing, I will have tea. Alone.",
+"ja": "着艦したらお茶を飲みます。ひとりで。",
+"voiced": true
+},
+{
+"id": "chatter_ae_1",
+"s": "L2",
+"en": "Alone? Count me in!",
+"ja": "ひとり？ 私も入れて！",
+"voiced": true
+},
+{
+"id": "chatter_ae_2",
+"s": "L3",
+"en": "That was not an invitation.",
+"ja": "誘っていません。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_af_0",
+"s": "AI",
+"en": "Self-diagnostic complete. Mood: cheerful. Is that a problem?",
+"ja": "自己診断完了。気分は元気いっぱい。問題ですか？"
+},
+{
+"id": "chatter_af_1",
+"s": "CTRL",
+"en": "Not as long as you stay accurate.",
+"ja": "正確である限り問題ない。"
+},
+{
+"id": "chatter_af_2",
+"s": "AI",
+"en": "Always accurate, always cheerful!",
+"ja": "いつも正確で、いつも元気です！"
+}
+],
+[
+{
+"id": "chatter_ag_0",
+"s": "L2",
+"en": "Space is basically a huge empty diner. Very quiet. No menu.",
+"ja": "宇宙って巨大な空っぽの食堂みたい。メニューもない。",
+"voiced": true
+},
+{
+"id": "chatter_ag_1",
+"s": "L3",
+"en": "That is not a diner.",
+"ja": "それは食堂ではありません。",
+"voiced": true
+},
+{
+"id": "chatter_ag_2",
+"s": "L2",
+"en": "Exactly! Terrible service!",
+"ja": "でしょ！ サービス最悪！",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_ah_0",
+"s": "CTRL",
+"en": "Lancer Three, you seem tense.",
+"ja": "ランサー3、緊張しているようだな。"
+},
+{
+"id": "chatter_ah_1",
+"s": "L3",
+"en": "I am always like this.",
+"ja": "いつもこうです。",
+"voiced": true
+},
+{
+"id": "chatter_ah_2",
+"s": "L2",
+"en": "She's always like this!",
+"ja": "3番はいつもこうなんです！",
+"voiced": true
+},
+{
+"id": "chatter_ah_3",
+"s": "CTRL",
+"en": "I know. That's why I asked.",
+"ja": "知っている。だから聞いた。"
+}
+],
+[
+{
+"id": "chatter_ai_0",
+"s": "L2",
+"en": "If a meteor hits us, can I at least eat my pastry first?",
+"ja": "隕石が当たるなら、せめてお菓子を先に食べていい？",
+"voiced": true
+},
+{
+"id": "chatter_ai_1",
+"s": "L3",
+"en": "Please do not plan your last meal.",
+"ja": "最後の食事を計画しないでください。",
+"voiced": true
+},
+{
+"id": "chatter_ai_2",
+"s": "L2",
+"en": "Okay. Then I'll eat it now.",
+"ja": "じゃあ、今食べる。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_aj_0",
+"s": "CTRL",
+"en": "Albatross to Lancer flight. I'm not worried. I'm merely watching very closely.",
+"ja": "アルバトロスよりランサー隊。心配はしていない。ただ、じっと見ているだけだ。"
+}
+],
+[
+{
+"id": "chatter_ak_0",
+"s": "L2",
+"en": "Leader, you're so good at this! Teach me the drift!",
+"ja": "隊長、上手すぎ！ ドリフト教えて！",
+"voiced": true
+},
+{
+"id": "chatter_ak_1",
+"s": "L3",
+"en": "Please do not teach Two to drift.",
+"ja": "2番にドリフトを教えないでください。",
+"voiced": true
+},
+{
+"id": "chatter_ak_2",
+"s": "L2",
+"en": "Rude!",
+"ja": "ひどい！",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_al_0",
+"s": "L3",
+"en": "Two, if you are cold, the heater is on the left panel.",
+"ja": "2番、寒いなら暖房は左のパネルです。",
+"voiced": true
+},
+{
+"id": "chatter_al_1",
+"s": "L2",
+"en": "Aww, Three cares!",
+"ja": "わあ、3番が気にかけてくれた！",
+"voiced": true
+},
+{
+"id": "chatter_al_2",
+"s": "L3",
+"en": "I care about system efficiency.",
+"ja": "システム効率を気にしただけです。",
+"voiced": true
+}
+],
+[
+{
+"id": "chatter_am_0",
+"s": "AI",
+"en": "Albatross, requesting permission to feel proud.",
+"ja": "アルバトロス、誇らしく思う許可を申請します。"
+},
+{
+"id": "chatter_am_1",
+"s": "CTRL",
+"en": "...Denied. Ask again after landing.",
+"ja": "……却下。着艦後にもう一度聞け。"
+}
+],
+[
+{
+"id": "chatter_an_0",
+"s": "L2",
+"en": "Copy that! Roger! Wilco! Which one is right, Three?",
+"ja": "了解！ ロジャー！ ウィルコ！ どれが正解？",
+"voiced": true
+},
+{
+"id": "chatter_an_1",
+"s": "L3",
+"en": "All of them. Please choose one.",
+"ja": "全部正しいです。ひとつにしてください。",
+"voiced": true
+},
+{
+"id": "chatter_an_2",
+"s": "L2",
+"en": "Over and out!",
+"ja": "通信終わり！",
+"voiced": true
+},
+{
+"id": "chatter_an_3",
+"s": "L3",
+"en": "We are not finished, Two.",
+"ja": "まだ終わっていません、2番。",
+"voiced": true
+}
+]
+],
+"rtb_offer": [
+[
+{
+"id": "rtb_offer_a_0",
+"s": "CTRL",
+"en": "Lancer flight, you've done enough. Albatross recommends return to base.",
+"ja": "ランサー隊、十分だ。アルバトロスは帰投を推奨する。"
+}
+],
+[
+{
+"id": "rtb_offer_c_0",
+"s": "CTRL",
+"en": "Fuel and hull margins are thin. Come home, Lancer One.",
+"ja": "燃料も機体も余裕がない。帰れ、ランサー1。"
+}
+]
+],
+"rtb_start": [
+[
+{
+"id": "rtb_start_b_0",
+"s": "CTRL",
+"en": "Albatross has you. Beam locked. Descend.",
+"ja": "アルバトロスが捉えた。ビーム固定。降下せよ。"
+}
+]
+],
+"rtb_manual": [
+[
+{
+"id": "rtb_manual_a_0",
+"s": "CTRL",
+"en": "Manual landing confirmed. That was beautiful.",
+"ja": "手動着艦を確認。見事だった。"
+}
+],
+[
+{
+"id": "rtb_manual_c_0",
+"s": "CTRL",
+"en": "No bounce. Not bad, Lancer One.",
+"ja": "バウンドなし。悪くない、ランサー1。"
+}
+]
+],
+"landed": [
+[
+{
+"id": "landed_a_0",
+"s": "CTRL",
+"en": "Lancer One, welcome home. Albatross has you.",
+"ja": "ランサー1、おかえり。アルバトロスが受け止めた。"
+},
+{
+"id": "landed_a_1",
+"s": "L2",
+"en": "Home! Smell that? That's food!",
+"ja": "帰ってきた！ このにおい、ごはんだ！",
+"voiced": true
+}
+],
+[
+{
+"id": "landed_b_0",
+"s": "CTRL",
+"en": "Lancer flight, recovered. Good work.",
+"ja": "ランサー隊、回収完了。よくやった。"
+},
+{
+"id": "landed_b_1",
+"s": "L3",
+"en": "Landing complete. Requesting debrief.",
+"ja": "着艦完了。デブリーフィングを要請します。",
+"voiced": true
+}
+],
+[
+{
+"id": "landed_c_0",
+"s": "L2",
+"en": "We made it! Leader, you're the best!",
+"ja": "帰れた！ 隊長、最高！",
+"voiced": true
+},
+{
+"id": "landed_c_1",
+"s": "CTRL",
+"en": "Debrief in ten minutes. Dessert is optional.",
+"ja": "10分後に報告会だ。デザートは任意とする。"
+}
+]
+],
+"down": [
+[
+{
+"id": "down_a_0",
+"s": "L2",
+"en": "Lancer One is down! Leader, can you hear me? Please answer!",
+"ja": "ランサー1が撃墜！ 隊長、聞こえる？ 返事して！",
+"voiced": true
+},
+{
+"id": "down_a_1",
+"s": "CTRL",
+"en": "Rescue team to Sector Seven. Now.",
+"ja": "救難班は第7区画へ。今すぐだ。"
+}
+],
+[
+{
+"id": "down_b_0",
+"s": "L3",
+"en": "Lancer One, eject! Eject!",
+"ja": "ランサー1、脱出を！ 脱出を！",
+"voiced": true
+},
+{
+"id": "down_b_1",
+"s": "CTRL",
+"en": "Albatross copies. All hands, recover the pilot.",
+"ja": "アルバトロス了解。全員、パイロットを回収せよ。"
+}
+],
+[
+{
+"id": "down_c_0",
+"s": "L2",
+"en": "No, no, no! Leader!",
+"ja": "いやだ、いやだ！ 隊長！",
+"voiced": true
+},
+{
+"id": "down_c_1",
+"s": "L3",
+"en": "Stay calm, Two. Marking the position.",
+"ja": "落ち着いて、2番。位置をマークします。",
+"voiced": true
+}
+]
+]
+}

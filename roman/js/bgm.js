@@ -2,8 +2,11 @@
 // 曲は2本の <audio> を交互に使ってクロスフェード・ループ（iOSでも音量が効くよう WebAudio の Gain 経由）。
 export const TRACKS = {
   distant_sun: { src: 'audio/bgm_distant_sun.mp3', gain: 0.75, title: 'Beneath A Distant Sun', credit: 'Gemini生成' },
+  // [2026-12-09] 歌入り2曲（届いた mp4 から音声だけを mp3 128kbps に）
+  calling: { src: 'audio/bgm_calling_your_silent_name.mp3', gain: 0.7, title: 'Calling Your Silent Name', credit: '利用者提供' },
+  gravity: { src: 'audio/bgm_gravity_fades.mp3', gain: 0.7, title: 'Gravity Fades', credit: '利用者提供' },
 };
-export const SCENE_TRACK = { default: 'distant_sun' };   // 例: title:'…', launch:'…', 'course:trench':'…', flight:'…', combat:'…'
+export const SCENE_TRACK = { default: 'distant_sun', title: 'calling', 'course:hakoniwa': 'gravity' };   // 例: title:'…', launch:'…', 'course:trench':'…', flight:'…', combat:'…'
 const XF = 4;          // ループ／切替のクロスフェード秒
 const DUCK = 0.3;      // 無線の台詞中の音量倍率
 
