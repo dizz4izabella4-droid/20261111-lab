@@ -189,3 +189,9 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - `textures/tex_cockpit_frame.webp`（枠・リング・台座）・`tex_cockpit_console.webp`（計器台・肘掛け）・`tex_cockpit_grip.webp`（操縦桿のにぎり）。元は Gemini の PNG（1024²、check_tex.py で3枚とも PASS、SHA-256 一致）。確認用の check_2x2_* は入れていない。
 - `js/cockpit.js`：frameM・consoleM・gripM に読み込み後に貼る（読めるまでは従来の単色）。repeat は枠 10×1（トーラスの周方向）、計器台・にぎり 2×2。色は白にして画像の明るさをそのまま使う。
 - 確認：ヘッドレスで読み込み・貼り付けを確認（画像は1枚ずつ、読み込みが遅い環境でも最終的に貼られる）。主観では内装は画面の縁にわずかしか映らず暗いため、見た目の違いは小さい。UV の大きさ・曲面での見え方は未確認。
+
+## デブリの実写テクスチャ（Gemini 指示書15、2026-12-09 夜）
+- `textures/tex_hull_plating.webp`（残骸の外板）・`tex_wreck_chunk.webp`（金属片）・`tex_solar_cell.webp`（太陽電池）・`tex_cargo_container.webp`（コンテナ）。元は Gemini の PNG（1024²、RGB。つなぎ目の検査は利用者が自分で行うため省いた）。
+- `js/debris.js`：hulkM・chunkM・solarM・contM に読み込み後に貼る（読めるまでは従来の作り物の模様）。外板は UV が約83mで1周なので repeat 4（1枚約20m）。従来の bump／roughness の画像は外した。
+- 指示書15の後半4枚（岩・母艦外壁・甲板・僚機装甲）は未受け取り。指示書16に母艦外壁を移した。
+- 確認：ヘッドレスで残骸の外板（焦げ跡・リベット）がゲーム内に出ることを確認。金属片・太陽電池・コンテナは貼ったが、近くで見た確認は未実施。

@@ -99,6 +99,18 @@ export class DebrisField {
     const contM = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.45, roughness: 0.55, map: t.container });
     const hulkM = new THREE.MeshStandardMaterial({ color: 0x8a9099, metalness: 0.55, roughness: 0.6, map: t.hulk.map, bumpMap: t.hulk.bump, bumpScale: 2, roughnessMap: t.hulk.rough });
 
+    // [2026-12-09] 実写系のテクスチャ（Gemini 指示書15）。読めるまでは上の作り物の模様のまま。画像が暗め・明るめなので色も合わせる
+    // repeat：外板は UV が約83m で1周なので4回（＝1枚20m）。金属片の UV は約4m で1周、太陽電池・コンテナは面ごとに1枚
+    const ld = new THREE.TextureLoader();
+    const skin = (file, mat, repeat, extra) => ld.load(`textures/${file}.webp`, (tx) => {
+      tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; tx.repeat.set(repeat, repeat);
+      mat.map = tx; mat.bumpMap = null; mat.roughnessMap = null; if (extra) extra(mat); mat.needsUpdate = true;
+    });
+    skin('tex_hull_plating', hulkM, 4, (m) => { m.color.set(0xf0f2f5); m.roughness = 0.6; });
+    skin('tex_wreck_chunk', chunkM, 1, (m) => { m.color.set(0xe6e8ec); m.roughness = 0.5; });
+    skin('tex_solar_cell', solarM, 1);
+    skin('tex_cargo_container', contM, 1, (m) => { m.color.set(0xf2f4f6); });
+
     // ---------- clusters
     for (let i = 0; i < 16; i++) {
       const d = new THREE.Vector3(r() * 2 - 1, (r() * 2 - 1) * 0.35, r() * 2 - 1).normalize();
