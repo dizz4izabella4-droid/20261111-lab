@@ -14,3 +14,4 @@
   - `shiji11_giant_rocks.md`：指示書11 着陸できる巨大隕石3種 → `js/structures_g.js`（受け取り・検査・組み込み済み。2026-12-09）
   - `shiji12_rock_textures.md`：指示書12 巨大隕石の実写テクスチャ4枚（画像だけ）→ `textures/tex_rock_*.webp`・`tex_pad_ledge.webp`。Gemini に渡すのは指示書と、見本の `textures/tex_rock.webp`（今の岩の画像）と、今の見た目のスクリーンショット。受け取ったら `check_tex.py` で検査（Claude 用）。
   - 06〜07 は原本がリポジトリに無い。
+- `animation_formats.md`：ゲーム向けアニメーション形式のまとめ（利用者提供、2026-12-09）。Gemini はテクスチャのほか、スプライトシート・シェーダー・パーティクル設定なども作れる。次の指示書の題材を選ぶときの参考。
