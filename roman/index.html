@@ -80,38 +80,39 @@
     <div id="warps"><span>ワープ：</span></div>
     <div id="courses" class="hidden"><span>テスト用コース：</span></div>
     <div id="qTitle" class="qrow"></div>
-    <div class="touchnote">スマホ操作：左側を触る＝移動スティック／右側の空いた所を触る＝向きスティック（触った所に出ます）。右下の大きいボタン＝ブースト（MSは前進）、そのまわりにブレーキ・回避・反転、上にレーザー・ミサイル。上の帯：着艦・Ⅱ一時停止・ドリフト・変形。巡航は右スティックの上下＝スロットル、左右＝旋回。横向きでプレイしてください。一時停止中にボタンの大きさと画質を変えられます。</div>
+    <div class="touchnote">スマホ操作：左側を触る＝移動スティック／右側の空いた所を触る＝向きスティック（触った所に出ます）。右下の大きいボタン＝ブースト（MSは前進）、そのまわりにブレーキ・回避・反転、上に攻撃（ミサイル）と切替（切替を押してから攻撃を長押し→離す＝レーザー）。上の帯：着艦・Ⅱ一時停止・ドリフト・変形。巡航は右スティックの上下＝スロットル、左右＝旋回。横向きでプレイしてください。一時停止中にボタンの大きさと画質を変えられます。</div>
     <div class="keys">
       <div class="kc">
         <div class="kh">共通</div>
         <div><b>マウス</b>機体の向き</div>
-        <div><b>X</b>変形（巡航⇄MS）</div>
-        <div><b>F</b>慣性ドリフト</div>
-        <div><b>L</b>自動着艦</div>
-        <div><b>マウス左</b>レーザー（長押し→離す）</div>
-        <div><b>G</b>ミサイル</div>
+        <div><b data-a="xform">X</b>変形（巡航⇄MS）</div>
+        <div><b data-a="drift">F</b>慣性ドリフト</div>
+        <div><b data-a="land">L</b>自動着艦</div>
+        <div><b>マウス左／<span data-a="attack">J</span></b>攻撃（ミサイル）</div>
+        <div><b>マウス右／<span data-a="mod">V</span>＋攻撃</b>レーザー（長押し→離す）</div>
         <div><b>N</b>無線音声</div>
         <div><b>H / Esc</b>説明／停止</div>
       </div>
       <div class="kc">
         <div class="kh">巡航形態</div>
-        <div><b>A / D</b>ロール</div>
-        <div><b>W / S</b>スロットル</div>
-        <div><b>Shift</b>ブースト・発進</div>
-        <div><b>Space</b>エアブレーキ</div>
-        <div><b>Q / E</b>バレルロール</div>
+        <div><b><span data-a="left">A</span> / <span data-a="right">D</span></b>ロール</div>
+        <div><b><span data-a="up">W</span> / <span data-a="down">S</span></b>スロットル</div>
+        <div><b data-a="boost">Shift</b>ブースト・発進</div>
+        <div><b data-a="space">Space</b>エアブレーキ</div>
+        <div><b><span data-a="q">Q</span> / <span data-a="e">E</span></b>バレルロール</div>
       </div>
       <div class="kc">
         <div class="kh">MS形態</div>
-        <div><b>W / S</b>前進／逆噴射</div>
-        <div><b>A / D</b>左右スライド</div>
-        <div><b>Space / C</b>上昇／下降</div>
-        <div><b>Q / E</b>ロール</div>
-        <div><b>Shift</b>タップ＝クイックブースト<br>（壁際なら壁蹴り）<br>長押し＝ブースト</div>
-        <div><b>Z</b>AMBAC反転</div>
+        <div><b><span data-a="up">W</span> / <span data-a="down">S</span></b>前進／逆噴射</div>
+        <div><b><span data-a="left">A</span> / <span data-a="right">D</span></b>左右スライド</div>
+        <div><b><span data-a="space">Space</span> / <span data-a="sink">C</span></b>上昇／下降</div>
+        <div><b><span data-a="q">Q</span> / <span data-a="e">E</span></b>ロール</div>
+        <div><b data-a="boost">Shift</b>タップ＝クイックブースト<br>（壁際なら壁蹴り）<br>長押し＝ブースト</div>
+        <div><b data-a="flip">Z</b>AMBAC反転</div>
       </div>
     </div>
-    <div class="note">Xboxコントローラー：Aで出撃・Xでテスト場。Y＝変形、左スティック押込＝ドリフト、十字上＝着艦、メニュー＝停止<br>
+    <div class="kcfgrow"><button id="kcfgBtn" type="button">キー設定</button> <button id="tutBtn" type="button">チュートリアル</button></div>
+    <div class="note">Xboxコントローラー：Aで出撃・Xでテスト場。Y＝変形、左スティック押込＝ドリフト、十字上＝着艦、X＝攻撃（ミサイル）、十字下を押しながら X＝レーザー、メニュー＝停止<br>
       巡航：左スティック＝上下・ロール、LB/RB＝左右、右スティック上下＝スロットル、RT＝ブースト、LT＝ブレーキ、A＝バレルロール<br>
       MS：右スティック＝向き、左スティック＝スライド、RT＝前進、LT＝逆噴射、A＝クイックブースト（長押しでブースト）、B＝AMBAC反転、LB/RB＝ロール</div>
 
@@ -119,7 +120,7 @@
 </div>
 
 <div id="over"><h1>GAME OVER</h1><p></p><small>クリック／Enter／Ⓐ で再出撃</small></div>
-<div id="pause" class="hidden"><div>一時停止中</div><small>クリックで再開</small><div id="bgmbox"><button id="bgmOn" type="button">BGM ON</button><input id="bgmVol" type="range" min="0" max="100" step="1"><span>M：BGM切替</span><button id="uiBtn" type="button">UI：最小</button><span>F2：UI切替</span></div><div id="qPause" class="qrow"></div><div id="tSet" class="qrow hidden"></div></div>
+<div id="pause" class="hidden"><div>一時停止中</div><small>クリックで再開</small><div id="bgmbox"><button id="bgmOn" type="button">BGM ON</button><input id="bgmVol" type="range" min="0" max="100" step="1"><span>M：BGM切替</span><button id="uiBtn" type="button">UI：最小</button><span>F2：UI切替</span></div><div id="qPause" class="qrow"></div><div class="qrow"><button class="kcfgP" id="kcfgPause" type="button">キー設定</button></div><div id="tSet" class="qrow hidden"></div></div>
 <div id="help" class="hidden"></div>
 
 <!-- 機体AIの英語音声（ai_voice：ミオの声のクリップ。AIDirector の発言をつないで読む）[2026-12-09] -->

@@ -309,3 +309,18 @@ button,input[type=range]{touch-action:manipulation}
 .qrow button.sel{opacity:1;outline:2px solid currentColor}
 .qrow em{font-style:normal;font-size:11px;opacity:.8;flex-basis:100%;text-align:center}
 .qrow.hidden{display:none}
+/* キー設定 [2026-12-09] */
+.kcfgrow{margin:8px 0;display:flex;gap:8px;justify-content:center}
+.kcfgrow button,#pause .kcfgP{font:600 12px var(--mono);letter-spacing:.1em;padding:5px 12px;background:rgba(0,0,0,.45);color:#cfefff;border:1px solid rgba(140,210,255,.6);border-radius:3px;cursor:pointer}
+#kcfg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
+#kcfg.hidden{display:none}
+#kcfg .kbox{background:rgba(8,14,22,.95);border:1px solid rgba(140,210,255,.5);padding:14px 18px;max-height:88vh;overflow:auto;min-width:min(560px,92vw);color:#dff}
+#kcfg .kt{font:700 15px var(--mono);letter-spacing:.15em;margin-bottom:4px}
+#kcfg .kn{font-size:12px;opacity:.75;margin-bottom:8px}
+#kcfg .kr{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px}
+#kcfg .kr span{flex:1}
+#kcfg .kr button{min-width:84px;font:600 12px var(--mono);padding:4px 6px;background:#0c1a26;color:#bfe8ff;border:1px solid #2d5570;border-radius:3px;cursor:pointer}
+#kcfg .kr button.wait{background:#5a3a00;color:#ffd27a}
+#kcfg .kb{display:flex;gap:10px;justify-content:flex-end;margin-top:10px}
+#kcfg .kb button{font:600 12px var(--mono);padding:6px 14px;background:#12293a;color:#cfefff;border:1px solid #4a86aa;border-radius:3px;cursor:pointer}
+body.touchmode .kcfgrow #kcfgBtn,body.touchmode #pause .kcfgP{display:none}

@@ -31,8 +31,8 @@ export class TouchControls {
         <b data-b="lt" class="k s1" data-k="lt"></b>
         <b data-b="a" class="k s2" data-k="a"></b>
         <b data-b="b" class="k s3" data-k="b"></b>
-        <b data-b="x" class="k wl">レーザー</b>
-        <b data-b="right" class="k wm">ミサイル</b>
+        <b class="k wl" id="tMod">切替</b>
+        <b data-b="x" class="k wm">攻撃</b>
       </div>`;
     document.body.appendChild(root);
     this.hint = document.createElement('div'); this.hint.id = 'tHint'; this.hint.textContent = '横向きにしてください'; document.body.appendChild(this.hint);
@@ -78,6 +78,10 @@ export class TouchControls {
       const up = () => { if (this.seen[i] === false) this.rel[i] = true; else this.btn[i] = 0; b.classList.remove('on'); };
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
     });
+    // [2026-12-09] 攻撃ボタン1つ：そのまま押す＝ミサイル。「切替」を押してから攻撃を長押し→離す＝レーザー（撃つと切替は戻る）
+    const mb = root.querySelector('#tMod'); this.modLatch = false; this.latchUsed = false;
+    mb.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.modLatch = !this.modLatch; this.latchUsed = false; mb.classList.toggle('on', this.modLatch); try { navigator.vibrate && navigator.vibrate(8); } catch (_) {} });
+    this.modBtn = mb;
     root.querySelector('#tPause').addEventListener('pointerdown', (e) => { e.preventDefault(); this.onPause(); });
     // 一時停止画面に「ボタンの大きさ」を出す（#tSet があれば）
     const set = document.getElementById('tSet');
@@ -117,6 +121,11 @@ export class TouchControls {
       const rx = this.axes[2];
       this.yawBtn = rx < -0.45 ? -1 : rx > 0.45 ? 1 : (Math.abs(rx) < 0.3 ? 0 : this.yawBtn);
       if (this.yawBtn) { buttons = buttons.slice(); buttons[this.yawBtn < 0 ? BTN.lb : BTN.rb] = 1; }
+    }
+    if (this.modLatch) {
+      buttons = buttons.slice(); buttons[BTN.down] = 1;
+      if (this.btn[BTN.x]) this.latchUsed = true;
+      else if (this.latchUsed) { this.modLatch = false; this.latchUsed = false; this.modBtn.classList.remove('on'); }   // 攻撃を離した（＝撃った）ら戻す
     }
     const out = { connected: true, axes: this.axes, buttons: buttons.map((v) => ({ value: v, pressed: v > 0.3 })), vibrationActuator: null, virtual: true };
     for (let i = 0; i < this.btn.length; i++) { this.seen[i] = true; if (this.rel[i]) { this.rel[i] = false; this.btn[i] = 0; } }

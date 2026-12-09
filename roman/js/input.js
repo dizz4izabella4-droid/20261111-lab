@@ -1,4 +1,5 @@
 import { clamp } from './util.js';
+import { loadKeys } from './keys.js';
 
 // Keyboard + mouse (virtual stick, pointer lock when possible) + gamepad (Xbox standard mapping).
 // poll(form) で、巡航形態（'cruise'）と MS 形態（'ms'）それぞれの操作に読み替える。
@@ -17,19 +18,22 @@ export class Input {
     this.keys = new Set(); this.pressed = new Set();
     this.stick = { x: 0, y: 0 }; this.locked = false;
     this.wheel = 0;
-    this.mouseL = false;
+    this.mouseL = false; this.mouseR = false; this.atkPrev = false;
+    this.km = loadKeys();   // キーコンフィグ（keys.js）[2026-12-09]
     this.out = { laser: false, msl: false, pitch: 0, yaw: 0, roll: 0, throttleDelta: 0, boost: false, brake: false, thrust: false,
       slideX: 0, slideY: 0, fwd: 0, rev: 0, qb: false, flip: false, barrel: 0, xform: false, drift: false, view: false, land: false };
     this.gpPrev = {}; this.gpHit = {}; this.pad = null; this.padActive = false;
     addEventListener('keydown', (e) => {
       if (['Space', 'ShiftLeft', 'ShiftRight', 'Tab'].includes(e.code)) e.preventDefault();
+      if (this.capture) { e.preventDefault(); const f = this.capture; this.capture = null; f(e.code); return; }   // キーコンフィグの「キーを押してください」
       if (!this.keys.has(e.code)) this.pressed.add(e.code);
       this.keys.add(e.code); this.padActive = false;
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('blur', () => { this.keys.clear(); this.mouseL = false; });
-    addEventListener('mousedown', (e) => { if (e.button === 0 && e.target === this.canvas) this.mouseL = true; });
-    addEventListener('mouseup', (e) => { if (e.button === 0) this.mouseL = false; });
+    addEventListener('blur', () => { this.keys.clear(); this.mouseL = false; this.mouseR = false; });
+    addEventListener('mousedown', (e) => { if (e.target !== this.canvas) return; if (e.button === 0) this.mouseL = true; if (e.button === 2) this.mouseR = true; });
+    addEventListener('mouseup', (e) => { if (e.button === 0) this.mouseL = false; if (e.button === 2) this.mouseR = false; });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());   // マウス右＝切替（レーザー）
     addEventListener('mousemove', (e) => {
       if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) this.padActive = false;
       if (this.locked) {
@@ -83,6 +87,8 @@ export class Input {
 
   poll(form = 'cruise') {
     const k = (c) => this.keys.has(c), h = (c) => this.pressed.has(c);
+    // 行動の名前で読む（キーコンフィグ）。ka＝押している間、ha＝押した瞬間
+    const km = this.km, ka = (a) => km[a].some(k), ha = (a) => km[a].some(h);
     const curve = (v) => { const a = Math.abs(v), dz = 0.05; if (a < dz) return 0; const t = (a - dz) / (1 - dz); return Math.sign(v) * (t * 0.45 + t * t * 0.55); };
     const o = this.out;
     const ms = form === 'ms';
@@ -92,23 +98,24 @@ export class Input {
     let pitch = useMouse ? -curve(this.stick.y) : 0, yaw = useMouse ? -curve(this.stick.x) : 0;
     if (k('ArrowUp')) pitch = -1; if (k('ArrowDown')) pitch = 1;
     if (k('ArrowLeft')) yaw = 1; if (k('ArrowRight')) yaw = -1;
-    const shift = k('ShiftLeft') || k('ShiftRight');
+    const shift = ka('boost');
     let roll, thr = 0, boost = shift, brake = false, slideX = 0, slideY = 0, fwd = 0, rev = 0, qb = false, flip = false, barrel = 0;
     if (ms) {
-      roll = (k('KeyQ') ? 1 : 0) - (k('KeyE') ? 1 : 0);
-      slideX = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0);
-      slideY = (k('Space') ? 1 : 0) - (k('KeyC') ? 1 : 0);
-      fwd = k('KeyW') ? 1 : 0; rev = k('KeyS') ? 1 : 0;
-      qb = h('ShiftLeft') || h('ShiftRight'); flip = h('KeyZ');
+      roll = (ka('q') ? 1 : 0) - (ka('e') ? 1 : 0);
+      slideX = (ka('right') ? 1 : 0) - (ka('left') ? 1 : 0);
+      slideY = (ka('space') ? 1 : 0) - (ka('sink') ? 1 : 0);
+      fwd = ka('up') ? 1 : 0; rev = ka('down') ? 1 : 0;
+      qb = ha('boost'); flip = ha('flip');
     } else {
-      roll = (k('KeyA') ? 1 : 0) - (k('KeyD') ? 1 : 0);
-      thr = (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0);
-      brake = k('Space');
-      barrel = h('KeyQ') ? 1 : h('KeyE') ? -1 : 0;
+      roll = (ka('left') ? 1 : 0) - (ka('right') ? 1 : 0);
+      thr = (ka('up') ? 1 : 0) - (ka('down') ? 1 : 0);
+      brake = ka('space');
+      barrel = ha('q') ? 1 : ha('e') ? -1 : 0;
     }
     if (this.wheel) { thr += -this.wheel * 3; this.wheel = 0; }
-    let laser = this.mouseL || k('KeyJ'), msl = h('KeyG');
-    let xform = h('KeyX'), drift = h('KeyF'), view = h('KeyV'), land = h('KeyL');
+    // [2026-12-09] 攻撃ボタン1つ：そのまま押す＝ミサイル、切替（V・マウス右・パッド十字下）を押しながら＝レーザー（長押し→離して発射）
+    let atk = this.mouseL || ka('attack'), mod = this.mouseR || ka('mod');
+    let xform = ha('xform'), drift = ha('drift'), view = false, land = ha('land');
 
     // ---- gamepad
     if (P) {
@@ -128,13 +135,14 @@ export class Input {
         if (P.bt(BTN.rt)) boost = true; if (P.bt(BTN.lt)) brake = true;
         if (g.a) barrel = P.lx < -0.2 ? 1 : -1;
       }
-      if (P.bt(BTN.x)) laser = true; if (g.right) msl = true;
-      if (g.y) xform = true; if (g.l3) drift = true; if (g.up) land = true; if (g.down) view = true;
+      if (P.bt(BTN.x)) atk = true; if (P.bt(BTN.down)) mod = true;
+      if (g.y) xform = true; if (g.l3) drift = true; if (g.up) land = true;
     }
     o.pitch = clamp(pitch, -1, 1); o.yaw = clamp(yaw, -1, 1); o.roll = clamp(roll, -1, 1);
-    o.throttleDelta = thr; o.boost = boost; o.brake = brake; o.thrust = !ms && (k('KeyW') || (P && P.val(BTN.rt) > 0.3));
+    o.throttleDelta = thr; o.boost = boost; o.brake = brake; o.thrust = !ms && (ka('up') || (P && P.val(BTN.rt) > 0.3));
     o.slideX = clamp(slideX, -1, 1); o.slideY = clamp(slideY, -1, 1); o.fwd = clamp(fwd, 0, 1); o.rev = clamp(rev, 0, 1);
-    o.laser = laser; o.msl = msl;
+    const atkHit = atk && !this.atkPrev; this.atkPrev = atk;
+    o.laser = atk && mod; o.msl = atkHit && !mod; o.mod = mod;
     o.qb = qb; o.flip = flip; o.barrel = barrel; o.xform = xform; o.drift = drift; o.view = view; o.land = land;
     return o;
   }

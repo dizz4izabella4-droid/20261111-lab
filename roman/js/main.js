@@ -31,6 +31,7 @@ import { TunePanel } from './tune.js';
 import { Wingman } from './wingmen.js';
 import { HUD } from './hud.js';
 import { PadMap } from './padmap.js';
+import { KeyConfig } from './keycfg.js';
 
 const $ = (id) => document.getElementById(id);
 const loadMsg = $('loadmsg'), startBtn = $('start');
@@ -1280,6 +1281,7 @@ async function boot() {
     else if (!S.title && S.hadLock) { S.paused = true; $('pause').classList.remove('hidden'); if (S.range && tune) tune.show(true); }
   };
   addEventListener('keydown', (e) => {
+    if (keycfg.open) return;   // キー設定中は Esc を取り消しに使う
     if (e.code === 'Escape' && !S.title && !input.locked) { S.paused = !S.paused; $('pause').classList.toggle('hidden', !S.paused); if (S.range && tune) tune.show(S.paused); }
     if (e.code === 'KeyT' && S.range && !S.title) {
       if (input.locked) document.exitPointerLock();
@@ -1328,6 +1330,9 @@ async function boot() {
   bo.addEventListener('click', () => { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; });
   $('uiBtn').addEventListener('click', toggleUi); applyUi();
   qualityButtons($('qPause'), quality); qualityButtons($('qTitle'), quality);
+  // キー設定 [2026-12-09]
+  const keycfg = new KeyConfig(input);
+  for (const id of ['kcfgBtn', 'kcfgPause']) { const b = $(id); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); keycfg.show(true); }); }
   $('bgmbox').addEventListener('click', (e) => e.stopPropagation());   // 触っても再開しない
   addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; } });
 
