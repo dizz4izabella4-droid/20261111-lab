@@ -17,7 +17,8 @@ export class Input {
     this.keys = new Set(); this.pressed = new Set();
     this.stick = { x: 0, y: 0 }; this.locked = false;
     this.wheel = 0;
-    this.out = { pitch: 0, yaw: 0, roll: 0, throttleDelta: 0, boost: false, brake: false, thrust: false,
+    this.mouseL = false;
+    this.out = { laser: false, msl: false, pitch: 0, yaw: 0, roll: 0, throttleDelta: 0, boost: false, brake: false, thrust: false,
       slideX: 0, slideY: 0, fwd: 0, rev: 0, qb: false, flip: false, barrel: 0, xform: false, drift: false, view: false, land: false };
     this.gpPrev = {}; this.gpHit = {}; this.pad = null; this.padActive = false;
     addEventListener('keydown', (e) => {
@@ -26,7 +27,9 @@ export class Input {
       this.keys.add(e.code); this.padActive = false;
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('blur', () => this.keys.clear());
+    addEventListener('blur', () => { this.keys.clear(); this.mouseL = false; });
+    addEventListener('mousedown', (e) => { if (e.button === 0 && e.target === this.canvas) this.mouseL = true; });
+    addEventListener('mouseup', (e) => { if (e.button === 0) this.mouseL = false; });
     addEventListener('mousemove', (e) => {
       if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) this.padActive = false;
       if (this.locked) {
@@ -104,6 +107,7 @@ export class Input {
       barrel = h('KeyQ') ? 1 : h('KeyE') ? -1 : 0;
     }
     if (this.wheel) { thr += -this.wheel * 3; this.wheel = 0; }
+    let laser = this.mouseL || k('KeyJ'), msl = h('KeyG');
     let xform = h('KeyX'), drift = h('KeyF'), view = h('KeyV'), land = h('KeyL');
 
     // ---- gamepad
@@ -124,11 +128,13 @@ export class Input {
         if (P.bt(BTN.rt)) boost = true; if (P.bt(BTN.lt)) brake = true;
         if (g.a) barrel = P.lx < -0.2 ? 1 : -1;
       }
+      if (P.bt(BTN.x)) laser = true; if (g.right) msl = true;
       if (g.y) xform = true; if (g.l3) drift = true; if (g.up) land = true; if (g.down) view = true;
     }
     o.pitch = clamp(pitch, -1, 1); o.yaw = clamp(yaw, -1, 1); o.roll = clamp(roll, -1, 1);
     o.throttleDelta = thr; o.boost = boost; o.brake = brake; o.thrust = !ms && (k('KeyW') || (P && P.val(BTN.rt) > 0.3));
     o.slideX = clamp(slideX, -1, 1); o.slideY = clamp(slideY, -1, 1); o.fwd = clamp(fwd, 0, 1); o.rev = clamp(rev, 0, 1);
+    o.laser = laser; o.msl = msl;
     o.qb = qb; o.flip = flip; o.barrel = barrel; o.xform = xform; o.drift = drift; o.view = view; o.land = land;
     return o;
   }

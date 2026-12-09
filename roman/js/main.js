@@ -15,6 +15,8 @@ import { Cockpit } from './cockpit.js';
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
 import { Radio } from './radio.js';
+import { Weapons, rayAABB } from './weapons.js';
+import { Targets } from './targets.js';
 import { Bgm } from './bgm.js';
 import { TouchControls } from './touch.js';
 import { Input } from './input.js';
@@ -159,6 +161,12 @@ async function boot() {
   const lastInp = input.out;
   const hud = new HUD();
   const padmap = new PadMap($('hud'));
+  // ---- 武器と標的
+  const targets = new Targets(scene);
+  const weapons = new Weapons({ scene, particles, explosions, shake, input, targets, obstacle: (o, d, L) => rayObstacle(o, d, L),
+    log: (t, k) => mlog(t, k),
+    onKill: () => { S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog('TARGET DOWN', 'g'); },
+    onLaser: (k) => { S.glitch = Math.max(S.glitch || 0, 0.35 + 0.3 * k); } });
   // UI表示: 最小(既定)／フル。F2か一時停止中のボタンで切替
   let uiMin = true, hintT = 0;
   try { uiMin = localStorage.getItem('roman.uiMin') !== '0'; } catch (e) { /* */ }
@@ -225,6 +233,7 @@ async function boot() {
     S.mode = 'prep'; S.t = 0; S.land = null; S.near.clear(); S.wingSched = []; S.flightT = 0;
     pTrails.forEach(t => t.reset());
     radio.clear();
+    placeTargets(); weapons.reset();
     cockpit.headPos.set(0, 0, 0); cockpit.headVel.set(0, 0, 0);
   }
 
@@ -338,6 +347,47 @@ async function boot() {
     physicsWorld(dt);
   }
 
+  /** 線分（点oから単位方向dへ長さL）が最初に当たる障害物までの距離。当たらなければ L より大きい値 */
+  function rayObstacle(o, d, L) {
+    let best = L + 1;
+    if (S.range) { for (const bx of range.boxes) { const t = rayAABB(o, d, best, bx.b); if (t < best) best = t; } return best; }
+    if (carrier.group.visible) for (const b of CARRIER.boxes) { const t = rayAABB(o, d, best, b); if (t < best) best = t; }
+    for (const it of field.items) {
+      if (it.dead || !(it.r > 0)) continue;
+      const R = it.r + it.h, ox = it.pos.x - o.x, oy = it.pos.y - o.y, oz = it.pos.z - o.z;
+      const tc = ox * d.x + oy * d.y + oz * d.z; if (tc < -R || tc > best + R) continue;
+      const pp = ox * ox + oy * oy + oz * oz - tc * tc; if (pp > R * R) continue;
+      let t;
+      if (it.h > 0 && it.axisW) { // カプセル：光線と軸の線分の最接近点
+        const a = it.axisW, wx = -ox, wy = -oy, wz = -oz;
+        const b = d.x * a.x + d.y * a.y + d.z * a.z, dd = d.x * wx + d.y * wy + d.z * wz, e = a.x * wx + a.y * wy + a.z * wz;
+        const den = 1 - b * b; let s = den > 1e-6 ? (b * e - dd) / den : -dd;
+        s = clamp(s, 0, best); let u = clamp(e + b * s, -it.h, it.h); s = clamp(b * u - dd, 0, best); u = clamp(e + b * s, -it.h, it.h);
+        const qx = wx + d.x * s - a.x * u, qy = wy + d.y * s - a.y * u, qz = wz + d.z * s - a.z * u, q2 = qx * qx + qy * qy + qz * qz;
+        if (q2 > it.r * it.r) continue; t = s - Math.sqrt(it.r * it.r - q2);
+      } else { const hh = it.r * it.r - pp; if (hh < 0) continue; t = tc - Math.sqrt(hh); }
+      if (t < 0) t = 0; if (t < best) best = t;
+    }
+    return best;
+  }
+  /** 点pから最寄りの障害物の表面までの距離（標的を置く場所選び用） */
+  function gapAt(p) {
+    let g = 1e9;
+    if (S.range) { for (const bx of range.boxes) g = Math.min(g, Range.closest(bx.b, p, _cp)); return g; }
+    for (const b of CARRIER.boxes) g = Math.min(g, Range.closest(b, p, _cp));
+    for (const it of field.items) { if (it.dead) continue; if (p.distanceTo(it.pos) - it.r - it.h > g) continue; g = Math.min(g, field.dist(it, p, _cp)); }
+    return g;
+  }
+  const _la = V(0, 0, 0);
+  function losFree(a, b) { _la.copy(b).sub(a); const L = _la.length(); if (L < 1) return true; _la.divideScalar(L); return rayObstacle(a, _la, L) >= L; }
+  function placeTargets() {
+    if (S.range) {
+      const sp = courseName ? range.spawn : V(0, 0, RANGE_Z0 + 150);
+      const fwd = V(0, 0, -1).applyAxisAngle(V(0, 1, 0), courseName ? range.yaw : 0);
+      targets.place(sp, fwd, gapAt, 14, courseName ? courseName.length * 11 : 3, losFree);
+    } else targets.place(V(0, 0, -600), V(0, 0, -1), gapAt, 16, 5, losFree);
+  }
+
   /** 最寄りの障害物までの隙間（m） */
   function proxDist() {
     let best = 9999;
@@ -366,6 +416,7 @@ async function boot() {
     S.mode = 'flight'; S.t = 0; S.flightT = 0; S.near.clear(); S.score.cc = 0; S.score.chain = 0; S.score.pts = 0; S.score.lastT = -99;
     range.resetGates(); S.rangeLast.copy(player.pos);
     pTrails.forEach(t => t.reset());
+    placeTargets(); weapons.reset();
   }
 
   function physicsRange(dt) {
@@ -772,6 +823,11 @@ async function boot() {
   function simulate(dt) {
     S.time += dt;
     if (!S.title && dt > 0) updateGame(dt);
+    if (!S.title && dt > 0) {
+      const fl = S.mode === 'flight', io = input.out;
+      weapons.update(dt, player, fl ? { laser: io.laser, msl: io.msl } : null, camera.position);
+      targets.update(dt);
+    }
     else if (S.title) { carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }
     field.update(dt);
     updateCamera(dt);
@@ -828,6 +884,7 @@ async function boot() {
     if (audio.ready) audio.engine({ throttle: player.throttle, boost: player.boosting || S.mode === 'launch', brake: player.brake, speed: player.speed, on: !S.title && S.mode !== 'down' });
     if (!S.title) {
       radio.update(dt);
+      weapons.hud(camera, S.mode === 'flight');
       hud.update({
         pos: player.pos, vel: player.vel, speed: player.speed, stick: input.stick, g: player.g, throttle: player.throttle,
         boost: player.boost, boostLock: player.boostLock, drift: player.drift, boosting: player.boosting, brake: player.brake,
@@ -891,7 +948,7 @@ async function boot() {
   requestAnimationFrame(frame);
   loadMsg.textContent = '準備完了';
   startBtn.disabled = false; rangeBtn.disabled = false;
-  window.__game = { get range() { return range; }, bgm, radio, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
+  window.__game = { get range() { return range; }, bgm, radio, weapons, targets, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
 boot().catch((e) => { console.error(e); loadMsg.textContent = 'エラー: ' + e.message; });

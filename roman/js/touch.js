@@ -3,7 +3,7 @@
 //   上段のボタン: 左 = LT LB DRIFT ／ 右 = RT RB A B Y ／ 中央 = 一時停止
 // 巡航: 左=ピッチ/ロール、右の上下=スロットル、LB/RB=ヨー、RT=ブースト、LT=ブレーキ、A=バレルロール、Y=変形
 // MS  : 右=向き、左=スライド、RT=前進、LT=逆噴射、A=QB(長押しブースト)、B=反転、LB/RB=ロール、Y=変形
-const BTN = { a: 0, b: 1, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, l3: 10 };
+const BTN = { a: 0, b: 1, x: 2, y: 3, right: 15, lb: 4, rb: 5, lt: 6, rt: 7, l3: 10 };
 const R = 62;   // スティックの最大振れ(px)
 
 export class TouchControls {
@@ -15,6 +15,7 @@ export class TouchControls {
       <div class="tz tzL"></div><div class="tz tzR"></div>
       <div class="trow trL"><b data-b="lt">LT</b><b data-b="lb">LB</b><b data-b="l3">ドリフト</b></div>
       <div class="trow trR"><b data-b="rt">RT</b><b data-b="rb">RB</b><b data-b="a">A</b><b data-b="b">B</b><b data-b="y">変形</b></div>
+      <div class="trow trW"><b data-b="x">レーザー</b><b data-b="right">ミサイル</b></div>
       <b id="tPause">Ⅱ</b>`;
     document.body.appendChild(root);
     this.hint = document.createElement('div'); this.hint.id = 'tHint'; this.hint.textContent = '横向きにしてください'; document.body.appendChild(this.hint);

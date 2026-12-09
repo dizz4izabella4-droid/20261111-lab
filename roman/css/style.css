@@ -207,3 +207,17 @@ html,body{overscroll-behavior:none}
 html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #c{touch-action:none}
 button,input[type=range]{touch-action:manipulation}
+
+/* ---------- 武器 ---------- */
+.lockmk{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border:2px solid #ff6a5a;
+  box-shadow:0 0 8px rgba(255,90,80,.8);display:none;will-change:transform}
+#wpn{position:absolute;left:50%;top:calc(50% + 150px);transform:translateX(-50%);display:flex;gap:26px;font-size:11px;letter-spacing:.12em}
+#wpn .w{display:flex;align-items:center;gap:7px;color:var(--hud-dim)}
+#wpn .w i{display:block;width:70px;height:5px;background:rgba(141,255,214,.12)}
+#wpn .w i b{display:block;height:100%;width:100%;background:var(--hud)}
+#wpn .w em{font-style:normal;min-width:62px}
+#wpn .w.chg,#wpn .w.fire{color:#ff9ee8}#wpn .w.chg i b,#wpn .w.fire i b{background:#ff7ade}
+#wpn .w.cool i b{background:var(--hud-dim)}
+#wpn .w.lock{color:#ff8a7a}
+#hud.min #wpn{transform:translateX(-50%) scale(.85)}
+#touch .trW{right:12px;top:62px}
