@@ -15,7 +15,8 @@ import { Cockpit } from './cockpit.js';
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
 import { Radio } from './radio.js';
-import { Weapons, rayAABB } from './weapons.js';
+import { Weapons, rayAABB, LASER } from './weapons.js';
+import { indexVisuals, destroyBox, restoreAll, beamHitsBox } from './destruct.js';
 import { Targets } from './targets.js';
 import { Bgm } from './bgm.js';
 import { TouchControls } from './touch.js';
@@ -168,7 +169,10 @@ async function boot() {
     onKill: () => { S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog('TARGET DOWN', 'g'); },
     onLaser: (k) => { S.glitch = Math.max(S.glitch || 0, 0.35 + 0.3 * k); },
     // MS形態のレーザーは右手の銃の先から出す（[Claude追記] 2026-12-09）
-    msMuzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; } });
+    msMuzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; },
+    // 一撃必殺：射線上の物を壊す／母艦・僚機ならゲームオーバー（[Claude追記] 2026-12-09）
+    destroy: (P, D, L) => laserDestroy(P, D, L), audio,
+    onChargeStart: () => { if (!S.range && wing.some(w => w.state === 'formation')) mlog('LANCER 2/3 : BREAK ― CLEAR OF BEAM', 'i'); } });
   // UI表示: 最小(既定)／フル。F2か一時停止中のボタンで切替
   let uiMin = true, hintT = 0;
   try { uiMin = localStorage.getItem('roman.uiMin') !== '0'; } catch (e) { /* */ }
@@ -237,6 +241,9 @@ async function boot() {
     radio.clear();
     placeTargets(); weapons.reset();
     cockpit.headPos.set(0, 0, 0); cockpit.headVel.set(0, 0, 0);
+    // レーザーで壊した大きな残骸を戻す（[Claude追記] 2026-12-09）
+    for (const it of field.items) if (it.kind === 'hulk' && it.dead) { it.dead = false; it.r = it.baseR; }
+    if (!S.range) { field.hulks.forEach(h => (h.group.visible = true)); wing.forEach(w => (w.model.visible = true)); }
   }
 
   function nearMiss(minGap, pan, thresh) {
@@ -268,6 +275,77 @@ async function boot() {
     if (it.pos.distanceTo(player.pos) < 1500) it.pos.add(_v.set(0, 2000, 0));
     it.scale = it.baseScale; it.r = it.baseR; it.dead = false; it.vel.set(0, 0, 0);
   }
+
+  // ---------------------------------------------------------------- レーザーで壊す・誤射でゲームオーバー（[Claude追記] 2026-12-09）
+  const BEAM_NEAR = LASER.taperLen, BEAM_NEAR_R = 6; // 銃口から taperLen(m) まではビームが細いので、当たり幅も細くする
+  const DEB_COL = new THREE.Color(1.6, 1.1, 0.7);
+  let fxBudget = 0;
+  function boomAt(p, size) {
+    if (fxBudget-- > 0) explosions.spawn(p.clone(), size);
+    else particles.emit(p, _v.set(0, 0, 0), size * 7, 20, DEB_COL, size * 0.35, 1.4);
+  }
+  function laserDestroy(P, D, L) {
+    if (S.mode !== 'flight') return;
+    const R = LASER.radius; fxBudget = 3; let n = 0;
+    const hitsBox = (b) => Math.min(beamHitsBox(P, D, 0, BEAM_NEAR, BEAM_NEAR_R, b), beamHitsBox(P, D, BEAM_NEAR, L, R, b));
+    if (S.range) {
+      const mother = courseName === 'carrier' || courseName === 'hangar'; // 母艦アルバトロス（外と格納庫）は味方
+      const hits = [];
+      for (const bx of range.boxes) { const t = hitsBox(bx.b); if (t < Infinity) hits.push([bx, t]); }
+      for (const [bx, t] of hits) {
+        const b = bx.b;
+        _v2.copy(P).addScaledVector(D, t); _cp.set(clamp(_v2.x, b[0], b[3]), clamp(_v2.y, b[1], b[4]), clamp(_v2.z, b[2], b[5]));
+        if (mother) { gameOver('mother', _cp.clone()); return; }
+        const gone = destroyBox(range, bx); if (!gone.length) continue;
+        for (const x of gone) S.near.delete(x);
+        n += gone.length;
+        boomAt(_cp, clamp(Math.cbrt((b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2])) / 4, 3, 28));
+      }
+    } else {
+      for (const w of wing) {
+        if (w.state === 'docked' || w.state === 'lost') continue;
+        _v2.copy(w.pos).sub(P); const s = _v2.dot(D); if (s < 0 || s > L) continue;
+        if (_v2.addScaledVector(D, -s).length() < (s < BEAM_NEAR ? BEAM_NEAR_R : R) + 8) { gameOver('wing', w.pos.clone(), w); return; }
+      }
+      if (carrier.group.visible) for (const b of CARRIER.boxes) { const t = hitsBox(b); if (t < Infinity) { gameOver('mother', P.clone().addScaledVector(D, t)); return; } }
+      for (const it of field.items) {
+        if (it.dead || !(it.r > 0)) continue;
+        _v2.copy(it.pos).sub(P); const s = clamp(_v2.dot(D), 0, L);
+        const rr = it.r + it.h + (s < BEAM_NEAR ? BEAM_NEAR_R : R);
+        if (_v2.addScaledVector(D, -s).lengthSq() > rr * rr) continue;
+        if (it.kind === 'hulk') { // 大きな残骸は丸ごと壊す
+          const h = field.hulks[it.hulk];
+          for (const o of field.items) if (o.kind === 'hulk' && o.hulk === it.hulk) { o.dead = true; o.baseR = o.baseR || o.r; o.r = 0; }
+          if (h) { h.group.visible = false; explosions.spawn(it.pos.clone(), 40); }
+          n += 3; continue;
+        }
+        it.dead = true; it.baseScale = it.baseScale || it.scale; it.baseR = it.baseR || it.r; it.scale = 0.0001; it.r = 0;
+        boomAt(it.pos, clamp(it.r || it.baseR, 2, 14)); n++;
+        setTimeout(() => respawnItem(it), 25000);
+      }
+    }
+    if (n) { audio.explosion(Math.min(1.5, 0.35 + n * 0.08)); shake.add(Math.min(0.5, 0.08 * n)); }
+  }
+  /** 誤射でゲームオーバー（kind: 'mother' 母艦／'wing' 僚機） */
+  function gameOver(kind, at, w) {
+    if (S.mode === 'over') return;
+    S.mode = 'over'; S.t = 0; S.overClick = false;
+    weapons.reset(); radio.clear();
+    explosions.spawn(at, 24); audio.explosion(1.8); shake.add(1); input.rumble(1, 1, 1200); S.glitch = 1;
+    if (w) { w.state = 'lost'; w.model.visible = false; }
+    S.overBooms = [0.18, 0.42, 0.7, 1.0, 1.35].map((t, i) => ({ t, p: at.clone().add(_v.set(Math.sin(i * 2.1), Math.cos(i * 1.7), Math.sin(i * 3.3)).multiplyScalar(kind === 'mother' ? 60 : 14)), s: kind === 'mother' ? 18 : 9 }));
+    const el = $('over');
+    el.querySelector('p').textContent = kind === 'mother' ? '母艦を撃ってしまった ― 味方への誤射' : '僚機を撃ってしまった ― 味方への誤射';
+    el.className = 'on';
+    mlog(kind === 'mother' ? 'FRIENDLY FIRE : MOTHERSHIP' : 'FRIENDLY FIRE : WINGMAN', 'w');
+  }
+  function restartAfterOver() {
+    $('over').className = '';
+    if (S.range) { setupRange(false); return; }
+    for (const w of wing) w.model.visible = true;
+    setupLaunch();
+  }
+  addEventListener('mousedown', () => { if (S.mode === 'over' && S.t > 2) S.overClick = true; });
 
   // ---------------------------------------------------------------- collisions & near misses
   function physicsWorld(dt) {
@@ -406,10 +484,12 @@ async function boot() {
     if (first) {
       S.range = true;
       if (name) { courseName = name; range = new StructureCourse(scene, name); } else { courseName = null; range = baseRange; range.group.visible = true; }
+      if (!range.vis) { const st = indexVisuals(range); S.visStat = st; }
       carrier.group.visible = false; field.meshes.forEach(m => (m.visible = false)); field.hulks.forEach(h => (h.group.visible = false));
       wing.forEach(w => (w.model.visible = false));
       tune = new TunePanel(FLIGHT, FLIGHT_DEFAULT);
     }
+    restoreAll(range); // レーザーで壊した箱を戻す（[Claude追記] 2026-12-09）
     cockpit.setBoot(1.1); S.glitch = 0;
     player.reset(); player.throttle = 0.65;
     if (courseName) { player.pos.copy(range.spawn); player.quat.setFromAxisAngle(V(0, 1, 0), range.yaw); }
@@ -652,6 +732,11 @@ async function boot() {
       carrier.updateLights(dt, 'idle', 0);
       updateLanding(dt);
       prompt = !S.land ? '' : S.land.phase === 'stop' ? '帰還完了' : '自動着艦中…';
+    } else if (S.mode === 'over') {
+      player.vel.multiplyScalar(Math.exp(-dt * 0.8)); player.pos.addScaledVector(player.vel, dt);
+      for (let i = S.overBooms.length - 1; i >= 0; i--) { const b = S.overBooms[i]; if (S.t >= b.t) { explosions.spawn(b.p, b.s); audio.explosion(0.7); shake.add(0.4); S.overBooms.splice(i, 1); } }
+      if (S.t > 2) $('over').className = 'on ready';
+      if (S.t > 2 && (S.overClick || input.hit('Enter') || input.hit('NumpadEnter') || input.gpHit.a)) restartAfterOver();
     } else if (S.mode === 'down') {
       player.vel.multiplyScalar(Math.exp(-dt)); player.pos.addScaledVector(player.vel, dt);
       prompt = '機体大破 ― 予備機で再出撃します';
@@ -669,8 +754,9 @@ async function boot() {
     S.impactT -= dt;
     audio.warning(S.mode === 'flight' && player.hull < 35);
 
-    // wingmen
-    for (const w of wing) w.update(dt, player, field, camera.position);
+    // wingmen（レーザーのチャージ中・照射中は射線から退避）
+    const ll = S.mode === 'flight' ? weapons.laserLine() : null;
+    for (const w of wing) { w.avoid = ll; w.update(dt, player, field, camera.position); }
 
     S.warn = warn; S.prompt = prompt;
   }

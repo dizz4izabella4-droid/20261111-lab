@@ -166,6 +166,24 @@ export class AudioSys {
     const og = this.ctx.createGain(); this._env(og, 0.003, 0.05, 0.06); o.connect(og); og.connect(this.master); o.start(); o.stop(this.t + 0.12);
   }
 
+  /** レーザーのエネルギー充填音。k=0〜1（0で止める）。音程が上がり、満タンで細かく震える [Claude追記 2026-12-09] */
+  charge(k) {
+    if (!this.ready) return;
+    if (!this.chO) {
+      const ctx = this.ctx;
+      this.chO = ctx.createOscillator(); this.chO.type = 'sawtooth'; this.chO.frequency.value = 80;
+      this.chO2 = ctx.createOscillator(); this.chO2.type = 'sine'; this.chO2.frequency.value = 160;
+      this.chF = ctx.createBiquadFilter(); this.chF.type = 'lowpass'; this.chF.frequency.value = 400; this.chF.Q.value = 6;
+      this.chG = ctx.createGain(); this.chG.gain.value = 0;
+      this.chO.connect(this.chF); this.chO2.connect(this.chF); this.chF.connect(this.chG); this.chG.connect(this.master);
+      this.chO.start(); this.chO2.start();
+    }
+    const on = k > 0, f = 70 + 520 * k * k + (k >= 0.999 ? Math.sin(this.t * 60) * 25 : 0);
+    this.set(this.chO.frequency, f, 0.05); this.set(this.chO2.frequency, f * 2.01, 0.05);
+    this.set(this.chF.frequency, 300 + 3200 * k, 0.08);
+    this.set(this.chG.gain, on ? 0.02 + 0.07 * k : 0, on ? 0.1 : 0.03);
+  }
+
   beep(fr = 1200, dur = 0.06, vol = 0.05) {
     if (!this.ready) return;
     const o = this.ctx.createOscillator(); o.frequency.value = fr; const g = this.ctx.createGain(); this._env(g, 0.004, vol, dur);

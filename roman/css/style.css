@@ -221,3 +221,21 @@ button,input[type=range]{touch-action:manipulation}
 #wpn .w.lock{color:#ff8a7a}
 #hud.min #wpn{transform:translateX(-50%) scale(.85)}
 #touch .trW{right:12px;top:62px}
+/* [Claude追記 2026-12-09] レーザーのカウントダウンと充填ゲージ */
+#lzcd{display:none;position:absolute;left:50%;top:19%;transform:translateX(-50%);text-align:center;color:#ff8cf0;text-shadow:0 0 8px rgba(255,80,220,.9),0 0 22px rgba(255,60,200,.6);letter-spacing:.12em}
+#lzcd b{display:block;font-size:72px;line-height:1;font-weight:700;animation:lzpop .5s ease-out}
+#lzcd i{display:block;width:260px;height:6px;margin:8px auto 6px;border:1px solid rgba(255,140,240,.7);box-shadow:0 0 8px rgba(255,80,220,.6)}
+#lzcd u{display:block;height:100%;width:0;background:linear-gradient(90deg,#b03cff,#ff6ae6,#fff)}
+#lzcd small{font-size:12px;opacity:.9}
+#lzcd.ok{color:#ffd0fa}
+#lzcd.full{color:#fff;animation:lzfull .18s linear infinite}
+@keyframes lzpop{0%{transform:scale(1.8);opacity:.2}100%{transform:scale(1);opacity:1}}
+@keyframes lzfull{50%{opacity:.55}}
+/* ゲームオーバー */
+#over{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:40;pointer-events:none;font-family:var(--mono);color:#ff5a4a;text-shadow:0 0 14px rgba(255,40,20,.9);background:radial-gradient(ellipse at center,rgba(60,0,0,.25),rgba(0,0,0,.65))}
+#over.on{display:flex}
+#over h1{font-size:64px;letter-spacing:.25em;margin:0}
+#over p{font-size:18px;color:#ffd6d0;margin:14px 0 0}
+#over small{margin-top:28px;font-size:14px;color:#fff;opacity:0}
+#over.ready small{opacity:1;animation:lzfull 1s linear infinite}
+

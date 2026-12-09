@@ -113,7 +113,7 @@ export class DebrisField {
       scene.add(h.group); h.group.updateMatrixWorld(true);
       for (const c of h.chunks) {
         const p = c.center.clone().applyMatrix4(h.group.matrixWorld);
-        this.items.push({ pos: p, vel: new THREE.Vector3(), r: c.radius, h: 0, kind: 'hulk', static: true, mass: 1e9, near: 0 });
+        this.items.push({ pos: p, vel: new THREE.Vector3(), r: c.radius, h: 0, kind: 'hulk', static: true, mass: 1e9, near: 0, hulk: i });
       }
       this.hulks.push(h);
     });
