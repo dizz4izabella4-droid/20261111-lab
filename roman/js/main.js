@@ -777,6 +777,58 @@ async function boot() {
     return true;
   }
 
+  // ---------------------------------------------------------------- 着陸面に吸い付く（謎の重力）[2026-12-09]
+  // 着陸面（巨大隕石の pads）の上 PAD_H 以内に入ると、面へ引き寄せられ、機体の「上」が面の向きにそろう。触れたら吸い付いて止まる。
+  // 吸い付いている間：面に沿った動きだけ残す（ゆっくり）。クイックブースト（＝壁蹴り）かブーストで面から離れると外れる。巡航で降りたら MS に変形する
+  const PAD_H = 90, _pn = V(0, 0, 0), _pc = V(0, 0, 0), _pu = V(0, 0, 0), _pq = new THREE.Quaternion(), _pI = new THREE.Quaternion();
+  function padsNow() { return (S.range ? range && range.pads : world && world.pads) || null; }
+  function alignUp(n, k) {   // 機体の上を n に向ける（k：0〜1 の寄せ具合）
+    _pu.set(0, 1, 0).applyQuaternion(player.quat);
+    _pq.setFromUnitVectors(_pu, n); _pI.identity().slerp(_pq, k); player.quat.premultiply(_pI).normalize();
+  }
+  function padGravity(dt) {
+    const pads = padsNow(); if (!pads || !pads.length || dt <= 0) { S.stick = null; return; }
+    if (S.stickCd > 0) S.stickCd -= dt;
+    const p = player.pos;
+    if (S.stick) {
+      const pd = S.stick; _pn.fromArray(pd.n); _pc.fromArray(pd.c);
+      const vn = player.vel.dot(_pn);
+      if (vn > 40 || player.boosting || player.qb) { S.stick = null; S.stickCd = 0.8; mlog('LIFT OFF', 'k'); return; }
+      player.vel.addScaledVector(_pn, -vn).multiplyScalar(Math.exp(-4 * dt));
+      p.addScaledVector(_pn, PLAYER_R + 0.5 - _v.copy(p).sub(_pc).dot(_pn));
+      alignUp(_pn, 1 - Math.exp(-8 * dt));
+      return '着陸中　クイックブースト（壁蹴り）かブーストで飛び立つ';
+    }
+    if (S.stickCd > 0) return;
+    let best = null, bh = PAD_H;
+    for (const pd of pads) {
+      _pn.fromArray(pd.n); _pc.fromArray(pd.c); _v.copy(p).sub(_pc);
+      const h = _v.dot(_pn); if (h <= 0 || h >= bh) continue;
+      _v.addScaledVector(_pn, -h);   // 面の上での位置
+      const ax = Math.abs(pd.n[0]) ? ['y', 'z'] : Math.abs(pd.n[1]) ? ['x', 'z'] : ['x', 'y'];
+      if (Math.abs(_v[ax[0]]) > pd.w / 2 + 12 || Math.abs(_v[ax[1]]) > pd.d / 2 + 12) continue;
+      best = pd; bh = h;
+    }
+    if (!best) return;
+    _pn.fromArray(best.n);
+    // 巡航形態は、面へ向かって降りてくるときだけ引く（横を素通りするときは何もしない）。近づいたら MS に変形して降りる
+    if (player.form === 'cruise' && !player.xf) {
+      if (player.vel.dot(_pn) > -15) return;
+      if (bh < 70) { player.xf = { t: 0, to: 'ms' }; audio.transform(true); S.xfFlash = 1; }
+    }
+    const k = 1 - bh / PAD_H;   // 近いほど強い
+    // 速度ではなく位置を直接寄せる（MS の姿勢制御が速度を0へ戻そうとしても、引き寄せが消えないように）
+    p.addScaledVector(_pn, -Math.min(bh - (PLAYER_R + 0.5), (25 + 140 * k) * dt));
+    const vn = player.vel.dot(_pn); if (vn < -60) player.vel.addScaledVector(_pn, -60 - vn);   // 叩きつけない
+    alignUp(_pn, (1 - Math.exp(-3 * dt)) * k);
+    bh = _v.copy(p).sub(_pc.fromArray(best.c)).dot(_pn);
+    if (bh < PLAYER_R + 3) {
+      S.stick = best; player.vel.addScaledVector(_pn, -player.vel.dot(_pn));
+      if (player.form === 'cruise' && !player.xf) { player.xf = { t: 0, to: 'ms' }; audio.transform(true); S.xfFlash = 1; }
+      audio.clunk(); shake.add(0.35); input.rumble(0.6, 0.4, 200); mlog('LANDED', 'k');
+    }
+  }
+
   const _lockV = V(0, 0, 0), _lockInp = {};
   function pilot(dt, inp, chatty) {
     if (weapons.locked()) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, qb: false }); }
@@ -913,8 +965,10 @@ async function boot() {
       if (range.toggleGridSkin && input.hit('F4')) { const on = range.toggleGridSkin(); audio.beep(on ? 1300 : 700, 0.08); mlog(on ? 'GRID SKIN ON' : 'GRID SKIN OFF', 'i'); }
       pilot(dt, inp, false);
       physicsRange(dt);
+      const padP = padGravity(dt);
       if (courseName) { const q = player.pos; prompt = `${range.label}　x ${Math.round(q.x)}  y ${Math.round(q.y)}  z ${Math.round(q.z)}${range.toggleGridSkin ? '　［F4］グリッド柄' : ''}`; }
       else { const sAlong = Math.round(RANGE_Z0 - player.pos.z); prompt = `コース ${sAlong} m　ゲート ${range.passed}/${range.gates.length}`; }
+      if (padP) prompt = padP;
     } else if (S.mode === 'flight') {
       S.flightT += dt;
       // 箱庭：近くの構造物だけ当たり判定に入れる／F4 でグリッド柄 [2026-12-09]
@@ -926,6 +980,7 @@ async function boot() {
       // actions
       pilot(dt, inp, true);
       sweepWorld(dt);
+      { const pp = padGravity(dt); if (pp) prompt = pp; }
       const dHome = player.pos.distanceTo(V(0, 0, 0));
       // manual deck capture
       const p = player.pos, fz = _v.set(0, 0, -1).applyQuaternion(player.quat).z;

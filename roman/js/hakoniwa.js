@@ -54,6 +54,8 @@ export class Hakoniwa {
       indexVisuals(sc);
       for (const bx of sc.boxes) this.partOf.set(bx, part);
       this.parts.push(part);
+      // 着陸面（structures_g の pads）も同じだけずらして集める [2026-12-09]
+      if (sc.pads) for (const pd of sc.pads) (this.pads || (this.pads = [])).push({ ...pd, c: [pd.c[0] + off.x, pd.c[1] + off.y, pd.c[2] + off.z] });
     }
     this.vis = true; // main.js の indexVisuals を飛ばす（部品ごとに済ませた）
     this.visStat = { parts: this.parts.length, boxes: this.parts.reduce((n, p) => n + p.own.boxes.length, 0) };
