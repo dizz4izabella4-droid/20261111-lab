@@ -179,3 +179,8 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 台詞：`conversation/tutorial_lines.json`。声は Kokoro で作成（`conversation/tools/build_tutorial_voice.py`）：春・凛は `conversation/audio/L2|L3/tut_*.mp3`、ミオは `ai_voice/tut/`。
   radio.js は行に `file` があればそのファイルを鳴らす（機体AIの行も声あり）。
 - 確認：ヘッドレス Chromium で、9項目のお手本と、キー入力での「あなたの番」が最後まで通ること（終わって発進に移ること）を確かめた。実機の手触りは未確認。
+
+## 実写系の爆発（Gemini 指示書13、2026-12-09 夜）
+- `textures/fx_explosion_fireball.webp`（2048²、4×4＝16コマ、黒地。加算合成）と `textures/fx_explosion_smoke.webp`（1024²、16コマ、RGBA）。
+  元は Gemini の PNG（check_sheet.py で2枚とも PASS）。残煙は元の画像が黒地で暗い（最大の明るさ 60/255 ほど）ので、明るさから透明度を作り、色を明るくした RGBA に変えた。確認用の check_grid_* は入れていない。
+- `js/fx.js` の Explosions：従来の光（閃光・衝撃波の輪・火の粉）はそのまま、上に火球の連番（0.75〜1.65秒、大きさに比例）と残煙の連番（2.2〜3.8秒、size 5 以上だけ）を重ねる。画像が読めるまでは従来の演出だけ。

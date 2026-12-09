@@ -164,13 +164,39 @@ export class Explosions {
     this.tex = glowTexture(128, [[0, 'rgba(255,255,240,1)'], [0.25, 'rgba(255,200,120,0.7)'], [0.6, 'rgba(255,100,40,0.2)'], [1, 'rgba(120,40,20,0)']]);
     this.ringTex = glowTexture(128, [[0, 'rgba(255,255,255,0)'], [0.82, 'rgba(255,255,255,0)'], [0.9, 'rgba(200,230,255,0.9)'], [1, 'rgba(255,255,255,0)']]);
     this.light = new THREE.PointLight(0xffaa66, 0, 600, 1.6); scene.add(this.light);
+    // [2026-12-09] 実写系の爆発（Gemini 指示書13）：火球（加算合成）と残煙（通常合成）の 4×4＝16コマ連番。読めるまでは従来の光の演出だけ
+    this.sheet = {};
+    const ld = new THREE.TextureLoader();
+    for (const k of ['fireball', 'smoke']) ld.load(`textures/fx_explosion_${k}.webp`, (t) => { t.colorSpace = THREE.SRGBColorSpace; this.sheet[k] = t; });
+  }
+  /** 連番の1枚を貼ったスプライト（テクスチャは共有の画像を切り出して使う） */
+  _seq(k, mat) {
+    const t = this.sheet[k].clone(); t.repeat.set(0.25, 0.25); t.needsUpdate = true;
+    mat.map = t;   // 残煙の画像は、元の明るさから透明度を作った RGBA（textures/fx_explosion_smoke.webp。元の画像は黒地で暗いため）
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial(mat)); sp.material.rotation = Math.random() * Math.PI * 2;
+    return sp;
+  }
+  _frame(sp, k) {   // k：0〜15。左上から右へ、上の段から
+    const m = sp.material, f = Math.min(15, Math.max(0, k | 0));
+    m.map.offset.set((f % 4) * 0.25, 0.75 - Math.floor(f / 4) * 0.25);
   }
   spawn(pos, size = 10) {
     const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex, color: new THREE.Color(6, 4, 2.4), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     fl.position.copy(pos); this.scene.add(fl);
     const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.ringTex, color: new THREE.Color(1.5, 1.8, 2.5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     ring.position.copy(pos); this.scene.add(ring);
-    this.list.push({ fl, ring, t: 0, size });
+    const e = { fl, ring, t: 0, size };
+    if (this.sheet.fireball) {
+      e.fb = this._seq('fireball', { color: new THREE.Color(1.6, 1.45, 1.3), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+      e.fb.position.copy(pos); this.scene.add(e.fb); this._frame(e.fb, 0);
+      e.fbDur = 0.75 + Math.min(0.9, size * 0.03);   // 大きい爆発ほどゆっくり
+    }
+    if (this.sheet.smoke && size >= 5) {   // ミサイルの小さな爆発（2.5）は煙なし（数が多いので）
+      e.sm = this._seq('smoke', { color: new THREE.Color(0.62, 0.6, 0.57), depthWrite: false, transparent: true, opacity: 0 });
+      e.sm.position.copy(pos); this.scene.add(e.sm); this._frame(e.sm, 0);
+      e.smDur = 2.2 + Math.min(1.6, size * 0.05);
+    }
+    this.list.push(e);
     this.parts.emit(pos, _v.set(0, 0, 0), size * 9, 120, new THREE.Color(3.5, 1.8, 0.7), size * 0.25, 1.6);
     this.parts.emit(pos, _v.set(0, 0, 0), size * 3, 60, new THREE.Color(2.5, 2.2, 2.0), size * 0.6, 0.7);
     this.light.position.copy(pos); this.light.intensity = 4e5 * size / 10;
@@ -182,7 +208,20 @@ export class Explosions {
       const s = e.size;
       e.fl.scale.setScalar(s * (3 + e.t * 8)); e.fl.material.opacity = Math.max(0, 1 - e.t / 1.1);
       e.ring.scale.setScalar(s * (2 + e.t * 40)); e.ring.material.opacity = Math.max(0, 1 - e.t / 0.8);
-      if (e.t > 1.2) { this.scene.remove(e.fl, e.ring); e.fl.material.dispose(); e.ring.material.dispose(); this.list.splice(i, 1); }
+      if (e.fb) {   // 火球：16コマを fbDur 秒で。少しずつ膨らむ
+        const k = e.t / e.fbDur; e.fb.visible = k < 1;
+        if (k < 1) { this._frame(e.fb, k * 16); e.fb.scale.setScalar(s * (4.2 + 2.2 * Math.sqrt(k))); e.fl.material.opacity *= 0.35; }
+      }
+      if (e.sm) {   // 残煙：火球の少しあとから。ゆっくり広がって消える
+        const k = (e.t - 0.12) / e.smDur; e.sm.visible = k > 0 && k < 1;
+        if (k > 0 && k < 1) { this._frame(e.sm, k * 16); e.sm.scale.setScalar(s * (4 + 3.5 * k)); e.sm.material.opacity = Math.min(1, k * 8) * 0.85; }
+      }
+      const end = Math.max(1.2, e.fb ? e.fbDur : 0, e.sm ? e.smDur + 0.12 : 0);
+      if (e.t > end) {
+        this.scene.remove(e.fl, e.ring); e.fl.material.dispose(); e.ring.material.dispose();
+        for (const x of [e.fb, e.sm]) if (x) { this.scene.remove(x); x.material.map.dispose(); x.material.dispose(); }
+        this.list.splice(i, 1);
+      }
     }
   }
 }
