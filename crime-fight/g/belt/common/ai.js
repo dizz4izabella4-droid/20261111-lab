@@ -23,7 +23,7 @@ BELT.ai = (function () {
     else ai.laneT = 0;
     const same = tg.lane === e.lane;
     // 相手の攻撃が近いときはガード（攻撃を見るたびに一度だけ決める）
-    if (tf.state === 'attack' && tf.atk && tf.atk.f === 1) ai.guard = R(w) < (D.ai === 'boss' ? .25 : .35);
+    if (tf.state === 'attack' && tf.atk && tf.atk.f === 1) ai.guard = R(w) < (D.guardRate != null ? D.guardRate : D.ai === 'boss' ? .25 : .35); // guardRate：盾持ちなどガードが固い敵
     if (tf.state !== 'attack') ai.guard = false;
     if (ai.guard && adx < 1.4 && same && ai.st !== 'attack') { inp[bk] = 1; return inp; }
     switch (ai.st) {

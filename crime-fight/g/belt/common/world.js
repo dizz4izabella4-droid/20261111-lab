@@ -14,9 +14,9 @@ BELT.world = (function () {
     St.sections.forEach((s, si) => s.triggers.forEach(t => trigs.push(Object.assign({ sec: si }, t))));
     const w = {
       frame: 0, seed: o.seed >>> 0, rng: (o.seed >>> 0) || 1, hitstop: 0, np: o.np, rcT: 0, rcWho: -1, M: o.method, stage: St, trigs,
-      superCd: 0, posT: 0, dangerT: 0, dangerWait: 0, diff: o.diff == null ? 1 : o.diff, stageNo: o.stageNo || 0, carry: o.carry || null, pl: [], en: [], items: [], props: [], proj: [], smoke: [], nextId: 1,
-      st: { cx: St.start + T().screenHalf - 1.2, trig: 0, lock: null, hurt: false, act: null, queue: [], goT: 0, clear: false, over: false, endT: 0, boss: null, bossKO: false, sec: 0 },
-      coop: { combo: 0, ent: -1, tossT: 0, lastBy: -1 }, score: { kills: 0, maxCombo: 0, glass: 0, pts: 0, frames: 0, downs: 0, cont: 0, teams: 0, relayMax: 0 },
+      superCd: 0, posT: 0, dangerT: 0, dangerWait: 0, diff: o.diff == null ? 1 : o.diff, stageNo: o.stageNo || 0, carry: o.carry || null, pl: [], en: [], items: [], props: [], proj: [], smoke: [], hz: [], blasts: [], chainT: 0, chainN: 0, nextId: 1,
+      st: { cx: St.start + T().screenHalf - 1.2, trig: 0, lock: null, hurt: false, act: null, queue: [], goT: 0, clear: false, over: false, endT: 0, boss: null, bossKO: false, sec: 0, bonusT: 0, bonusMax: 0, bonusPct: 0, bonusPts: 0 },
+      coop: { combo: 0, ent: -1, tossT: 0, lastBy: -1 }, score: { kills: 0, maxCombo: 0, glass: 0, pts: 0, frames: 0, downs: 0, cont: 0, teams: 0, relayMax: 0, haz: 0, chainMax: 0, gbreak: 0 },
       ev: [], quiet: !!o.quiet, hashes: [], log: [],
     };
     // プレイヤー
@@ -35,6 +35,7 @@ BELT.world = (function () {
     St.sections.forEach((s, si) => {
       s.props.forEach(pr => w.props.push({ id: w.nextId++, kind: pr.kind, x: pr.x, lane: pr.lane, hp: BELT.PROPS[pr.kind].hp, broken: false, drop: pr.drop || null, sec: si }));
       s.items.forEach(it => w.items.push(newItem(w, it.kind, it.x, it.lane)));
+      (s.hazards || []).forEach(h => w.hz.push(Object.assign({ id: w.nextId++, sec: si }, h))); // ステージの仕掛け（炎の柱・ベルトコンベア。位置と周期だけで、状態は持たない）
     });
     return w;
   }
@@ -57,8 +58,10 @@ BELT.world = (function () {
     }
     for (const it of w.items) H.n(it.id).n(it.x).n(it.lane).n(it.dur);
     for (const p of w.props) H.n(p.hp);
+    for (const b of w.blasts) H.n(b.x).n(b.lane).n(b.t).n(b.gen);
+    H.n(w.chainT).n(w.chainN);
     for (const q of w.proj) H.n(q.id).n(q.x).n(q.y).n(q.vx).n(q.vy).n(q.lane).n(q.life);
-    H.n(w.score.kills).n(w.score.glass).n(w.score.pts).n(w.score.maxCombo).n(w.score.downs).n(w.superCd).n(w.score.cont).n(w.score.teams).n(w.score.relayMax).n(w.diff).n(w.stageNo).n(w.posT).n(w.dangerT).n(w.dangerWait);
+    H.n(w.score.kills).n(w.score.glass).n(w.score.pts).n(w.score.maxCombo).n(w.score.downs).n(w.superCd).n(w.score.cont).n(w.score.teams).n(w.score.relayMax).n(w.score.haz).n(w.score.chainMax).n(w.score.gbreak).n(w.diff).n(w.stageNo).n(w.posT).n(w.dangerT).n(w.dangerWait).n(w.st.bonusT).n(w.st.bonusPct);
     return H.hex;
   }
   return { create, resetFighter, newItem, hash };

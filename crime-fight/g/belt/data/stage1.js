@@ -15,8 +15,10 @@ BELT.STAGE1 = {
         { kind: 'trashCan', x: 12.5, lane: 2, drop: 'pipe' },
         { kind: 'trashCan', x: 16.0, lane: 0, drop: 'bottle' },
         { kind: 'streetLight', x: 18.0, lane: 0 },
+        { kind: 'barrel', x: 14.0, lane: 1 }, { kind: 'barrel', x: 14.9, lane: 2 }, // 爆発樽（ロック戦の近く。殴ると爆発して敵も自分も巻き込む）
       ],
       items: [{ kind: 'bench', x: 2.2, lane: 0 }, { kind: 'umbrella', x: 6.0, lane: 2 }, { kind: 'roadSign', x: 11.5, lane: 0 }, { kind: 'pot', x: 13.2, lane: 2 }, { kind: 'bat', x: 3.5, lane: 2 }, { kind: 'bottle', x: 7.5, lane: 1 }, { kind: 'brick', x: 10.5, lane: 2 }, { kind: 'tire', x: 14.0, lane: 1 }, { kind: 'lumber', x: 8.5, lane: 2 }, { kind: 'drum', x: 17.0, lane: 2 }, { kind: 'shell', x: 15.0, lane: 2 }],
+      hazards: [{ kind: 'rider', look: 'bike', lane: 2, dir: -1, speed: 10, period: 960, warn: 110, off: 420, hint: 'バイクが来る！　ラインを変えてよけろ' }], // 路地を走り抜けるバイク
       triggers: [
         { at: 5.5, lock: false, waves: [{ e: 'thug', n: 1, from: 'R' }, { e: 'm_bug', n: 1, from: 'R' }] },
         { at: 12.0, lock: true, waves: [{ e: 'thug', n: 2, from: 'R' }, { e: 'thug', n: 1, from: 'L', after: 1 }, { e: 'thrower', n: 1, from: 'R', after: 1 }, { e: 'm_wolf', n: 2, from: 'R', after: 1 }] },
@@ -28,6 +30,7 @@ BELT.STAGE1 = {
         { kind: 'fluorescent', x: 26.0, lane: 1 }, { kind: 'fluorescent', x: 33.0, lane: 1 }, { kind: 'aquarium', x: 35.5, lane: 0, drop: 'shard' },
         { kind: 'window', x: 39.0, lane: 0 }, { kind: 'showcase', x: 42.0, lane: 0, drop: 'gun' }, { kind: 'fluorescent', x: 41.0, lane: 1 },
         { kind: 'mirror', x: 45.0, lane: 0, drop: 'burger' }, { kind: 'window', x: 47.5, lane: 0 },
+        { kind: 'barrel', x: 31.5, lane: 2 }, { kind: 'barrel', x: 32.4, lane: 1 }, { kind: 'barrel', x: 46.5, lane: 2 },
       ],
       items: [{ kind: 'bigChair', x: 26.5, lane: 1 }, { kind: 'golf', x: 30.0, lane: 1 }, { kind: 'locker', x: 36.5, lane: 0 }, { kind: 'chain', x: 41.0, lane: 2 }, { kind: 'pot', x: 33.0, lane: 2 }, { kind: 'chair', x: 25.0, lane: 2 }, { kind: 'pan', x: 28.5, lane: 1 }, { kind: 'mop', x: 31.0, lane: 2 }, { kind: 'box', x: 34.0, lane: 1 }, { kind: 'lumber', x: 29.0, lane: 2 },
         { kind: 'ext', x: 37.5, lane: 2 }, { kind: 'coffee', x: 38.5, lane: 1 }, { kind: 'drum', x: 43.5, lane: 2 }, { kind: 'print', x: 44.0, lane: 1 }, { kind: 'sign', x: 46.0, lane: 2 }],

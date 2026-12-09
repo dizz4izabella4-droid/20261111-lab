@@ -190,6 +190,180 @@ STAGE2 = r"""() => {
   { CF_BELT.goStage(1, 3); const w = CF_BELT.world; CF_BELT.bot(true); for (let i = 0; i < 60 * 240 && !w.st.clear && !w.st.over; i++) BELT.sim.step(w, CF_BELT.inputs()); CF_BELT.bot(false);
     ok('（参考）ステージ2を自動で遊んだ結果', true, { clear: w.st.clear, over: w.st.over, kills: w.score.kills, x: Math.round(w.st.cx) }); ok('ステージ2も再生が一致', CF_BELT.verify().ok); }
   CF_BELT.restart(1); return out; }"""
+STAGE3 = r"""() => {
+  const out = [], ok = (n, c, i) => out.push((c ? 'PASS ' : 'FAIL ') + n + (i === undefined ? '' : '  ' + JSON.stringify(i)));
+  const B = BELT.BIT;
+  // 全ステージのデータの整合：置いてある物・出てくる敵・敵の技・アイテムの技と当たりがそろっている
+  { const bad = [];
+    for (const st of BELT.STAGES) for (const sec of st.sections) {
+      for (const pr of sec.props) { if (!BELT.PROPS[pr.kind]) bad.push(st.name + ' 壊せる物 ' + pr.kind); if (pr.drop && !BELT.ITEMS[pr.drop]) bad.push(st.name + ' 落とす物 ' + pr.drop); }
+      for (const it of sec.items) if (!BELT.ITEMS[it.kind]) bad.push(st.name + ' アイテム ' + it.kind);
+      for (const tr of sec.triggers) for (const wv of tr.waves) if (!BELT.ENEMIES[wv.e]) bad.push(st.name + ' 敵 ' + wv.e);
+    }
+    for (const k in BELT.ENEMIES) { const D = BELT.ENEMIES[k]; for (const m of D.moves.concat(D.small || [], D.hurl ? [D.hurl] : [])) if (!BELT.MV[m]) bad.push('敵 ' + k + ' の技 ' + m); }
+    for (const k in BELT.ITEMS) { const I = BELT.ITEMS[k]; if (I.move && !BELT.MV[I.move]) bad.push('アイテム ' + k + ' の技'); if (I.hit && !BELT.PROJ_HITS[I.hit]) bad.push('アイテム ' + k + ' の当たり'); }
+    ok('全ステージのデータがそろっている（敵・技・アイテム・壊せる物）', bad.length === 0, bad); }
+  CF_BELT.goStage(2, 5); { const w = CF_BELT.world; ok('ステージ3「廃工場」が始まる（区画3つ）', BELT.STAGES.length === 4 && CF_BELT.stageNo === 2 && w.stage.name === '廃工場' && w.stage.sections.length === 3, { n: BELT.STAGES.length, name: w.stage.name }); }
+  const one = (kind) => { CF_BELT.goStage(2, 2); const w = CF_BELT.world; w.quiet = false; w.st.trig = 99; w.items.length = 0; BELT.sim.spawn(w, kind, 1); const e = w.en.find(x => x.alive); e.entered = true; e.lane = w.pl[0].lane; return { w, e, p: w.pl[0] }; };
+  { const ks = ['welder', 'rigger', 'boss3'].map(k => { const s = one(k); return s.e.kind === k && s.e.alive && (k !== 'boss3' || s.w.st.boss === s.e); }); ok('新しい敵（溶接工・とび職・工場長）が出る', ks.every(Boolean), ks); }
+  { const s = one('welder'); s.e.f.x = s.p.f.x + .7; s.e.f.facing = -1; s.p.f.facing = 1; s.p.f.hp = 100; s.e.ai.st = 'attack'; s.e.ai.t = 5; s.e.f.startAtk(BELT.MV.e_torch);
+    let last = s.p.f.hp, hits = 0; for (let i = 0; i < 90; i++) { s.e.ai.st = 'attack'; BELT.sim.step(s.w, [0]); if (s.p.f.hp < last - .01) hits++; last = s.p.f.hp; }
+    ok('溶接工のバーナーは複数回あぶる（2ヒット以上）', hits >= 2 && s.p.f.hp < 100, { hits, dmg: +(100 - s.p.f.hp).toFixed(1) }); }
+  { const run = (jump) => { const s = one('rigger'); s.e.f.x = s.p.f.x + .8; s.e.f.facing = -1; s.p.f.facing = 1; s.p.f.hp = 100; s.e.ai.st = 'attack'; s.e.ai.t = 5; s.e.f.startAtk(BELT.MV.e_sweep);
+      for (let i = 0; i < 70; i++) { s.e.ai.st = 'attack'; BELT.sim.step(s.w, [jump && i >= 8 && i < 12 ? B.U : 0]); } return 100 - s.p.f.hp; };
+    const a = run(false), b = run(true); ok('とび職の足払い：立っていると当たり、跳べばよけられる', a > 0 && b === 0, { stand: +a.toFixed(1), jump: +b.toFixed(1) }); }
+  { const s = one('boss3'); const e = s.e, q = s.p, seen = new Set(); q.f.hp = 99999;
+    for (let t = 0; t < 40; t++) { // 近くに置いて、近接の技を何回か出させる（遠いと突進が多く、近接の技が出る前に飛ばされるため）
+      e.f.atk = null; e.f.state = 'idle'; e.f.stun = 0; e.f.x = q.f.x + .9; e.f.facing = -1; e.lane = q.lane; e.ai.st = 'approach'; e.ai.cool = 0; e.ai.t = 0; e.ai.plan = null; q.f.state = 'idle'; q.f.atk = null; q.f.stun = 0; q.f.x = Math.min(q.f.x, 6); q.f.hp = 99999; s.w.hitstop = 0;
+      for (let i = 0; i < 20; i++) { BELT.sim.step(s.w, [0]); if (e.f.atk) { seen.add(e.f.atk.def.name); break; } } }
+    ok('工場長が近くで蒸気噴射と叩きつけを使う', seen.has('ボスの蒸気噴射') && seen.has('ボスの叩きつけ'), [...seen]); }
+  { const s = one('boss3'); const e = s.e, q = s.p; q.f.hp = 100; q.lane = 2; e.lane = 0; e.f.x = q.f.x + .9; e.f.facing = -1; q.f.facing = 1; e.ai.st = 'attack'; e.ai.t = 5; e.f.startAtk(BELT.MV.b_steam);
+    for (let i = 0; i < 80; i++) { e.ai.st = 'attack'; BELT.sim.step(s.w, [0]); }
+    ok('蒸気噴射は別のラインにも届く（全ライン）', q.f.hp < 100, { hp: +q.f.hp.toFixed(1) }); }
+  { CF_BELT.goStage(2, 2); const w = CF_BELT.world; w.st.trig = 99; w.items.length = 0; const p = w.pl[0];
+    const pick = kind => { p.hold = null; p.f.state = 'idle'; p.f.atk = null; w.items.length = 0; w.items.push(BELT.world.newItem(w, kind, p.f.x, p.lane)); for (let i = 0; i < 30 && !p.hold; i++) BELT.sim.step(w, [i === 0 ? BELT.BIT.P : 0]); for (let i = 0; i < 3; i++) BELT.sim.step(w, [0]); return p.hold && p.hold.kind; };
+    ok('レンチを拾える', pick('wrench') === 'wrench');
+    { let name = ''; for (let i = 0; i < 40; i++) { BELT.sim.step(w, [i === 0 ? B.P : 0]); if (p.f.atk) name = p.f.atk.def.name; } ok('レンチで殴る（技はレンチ）', name.startsWith('レンチ'), name); }
+    ok('ガスボンベはでかい物として持てる', pick('cylinder') === 'cylinder' && BELT.sim.isHeavy(p)); }
+  { CF_BELT.goStage(2, 2); const w = CF_BELT.world; w.st.clear = true; CF_BELT.showResult(); const t = document.body.innerText; ok('ステージ3クリアでメダル「廃工場」', /メダル：.*廃工場/.test(t) && /ステージ3 クリア/.test(t), (t.match(/メダル：.*/) || [''])[0]); }
+  { localStorage.setItem('crimeFight.beltStage', '2'); if (CF_BELT.paused) CF_BELT.pause(); CF_BELT.restart(1); CF_BELT.pause(); const t = document.body.innerText; CF_BELT.pause(); ok('ステージ3をクリアするとポーズに「ステージ3から」が出る', t.includes('ステージ3から') && t.includes('ステージ2から'));
+    localStorage.removeItem('crimeFight.beltStage'); }
+  { CF_BELT.goStage(2, 3); const w = CF_BELT.world; CF_BELT.bot(true); for (let i = 0; i < 60 * 300 && !w.st.clear && !w.st.over; i++) BELT.sim.step(w, CF_BELT.inputs()); CF_BELT.bot(false);
+    ok('（参考）ステージ3を自動で遊んだ結果', true, { clear: w.st.clear, over: w.st.over, kills: w.score.kills, x: Math.round(w.st.cx), monitors: w.props.filter(p => p.broken && p.kind === 'monitor').length }); ok('ステージ3も再生が一致', CF_BELT.verify().ok); }
+  CF_BELT.restart(1); return out; }"""
+HAZ = r"""() => {
+  const out = [], ok = (n, c, i) => out.push((c ? 'PASS ' : 'FAIL ') + n + (i === undefined ? '' : '  ' + JSON.stringify(i)));
+  const B = BELT.BIT, calm = e => { e.ai.st = 'retreat'; e.ai.t = -9999; };
+  const stage = n => { CF_BELT.goStage(n, 2); const w = CF_BELT.world; w.quiet = false; w.st.trig = 99; w.items.length = 0; return w; };
+  const mk = (w, kind, x, lane) => { const before = new Set(w.en.filter(q => q.alive)); BELT.sim.spawn(w, kind, 1); const e = w.en.find(q => q.alive && !before.has(q)); e.entered = true; e.lane = lane; e.f.x = x; e.f.facing = -1; e.f.hp = e.hpMax = 300; calm(e); return e; };
+  // 樽を殴って壊す：プレイヤーを樽の左に置き、壊れるまで弱攻撃。壊れたあとは pins を外して爆発（とその余波）を進める
+  const smash = (w, b, pins, after) => { const p = w.pl[0]; p.lane = b.lane; p.f.x = b.x - .6; p.f.facing = 1; w.st.cx = b.x + 1;
+    let i = 0; for (; i < 120 && !b.broken; i++) { for (const [e, x] of pins) { calm(e); e.f.x = x; } BELT.sim.step(w, [i % 6 === 0 ? B.P : 0]); }
+    for (let k = 0; k < (after || 50); k++) { for (const [e] of pins) calm(e); BELT.sim.step(w, [0]); } return i; };
+  // データの確認：仕掛けの形
+  { const bad = []; for (const st of BELT.STAGES) for (const sec of st.sections) for (const h of sec.hazards || []) {
+      if (h.kind === 'conveyor') { if (!(h.x0 < h.x1 && (h.dir === 1 || h.dir === -1) && h.speed > 0 && h.lane >= 0 && h.lane <= 2)) bad.push(st.name + ' conveyor'); }
+      else if (h.kind === 'fire') { if (!(h.period > h.warn + h.on && h.on > 0 && h.lane >= 0 && h.lane <= 2 && h.x > sec.x0 && h.x < sec.x1)) bad.push(st.name + ' fire ' + h.x); }
+      else if (h.kind === 'rider') { if (!(h.speed > 0 && (h.dir === 1 || h.dir === -1) && h.lane >= 0 && h.lane <= 2 && h.period > h.warn + BELT.riderRun(h) && h.warn > 0)) bad.push(st.name + ' rider ' + h.lane); }
+      else if (h.kind === 'drop') { if (!(h.period > h.warn && h.warn > 0 && h.lane >= 0 && h.lane <= 2 && h.x > sec.x0 && h.x < sec.x1)) bad.push(st.name + ' drop ' + h.x); }
+      else bad.push(st.name + ' 不明 ' + h.kind); }
+    for (const st of BELT.STAGES) for (const sec of st.sections) for (const pr of sec.props) if (pr.kind === 'barrel' && (pr.x <= sec.x0 || pr.x >= sec.x1)) bad.push(st.name + ' 樽の位置 ' + pr.x);
+    ok('仕掛けのデータの形（コンベア・炎の柱・樽の位置）', bad.length === 0, bad); }
+  // 爆発樽：近い敵と殴った本人に当たり、遠い敵・離れたラインの敵には当たらない。近くの窓（モニター）も割れる
+  { const w = stage(2), b = w.props.find(q => q.kind === 'barrel' && q.x === 21.0), mon = w.props.find(q => q.kind === 'monitor' && q.x === 22.0), p = w.pl[0];
+    const near = mk(w, 'thug', 22.0, 2), far = mk(w, 'thug', 24.4, 2), lane0 = mk(w, 'thug', 21.5, 0);
+    const hp = [near, far, lane0].map(e => e.f.hp), php = p.f.hp;
+    smash(w, b, [[near, 22.0], [far, 24.4], [lane0, 21.5]], 50);
+    ok('爆発樽：近い敵に当たる／遠い敵・別ラインの敵は無事', b.broken && near.f.hp < hp[0] && far.f.hp === hp[1] && lane0.f.hp === hp[2], { near: hp[0] - near.f.hp, far: hp[1] - far.f.hp, lane0: hp[2] - lane0.f.hp });
+    ok('爆発は殴った本人にも当たる（巻き込み）', p.f.hp < php, { dmg: +(php - p.f.hp).toFixed(1) });
+    ok('爆発で近くのモニターが割れる', mon.broken && w.score.glass >= 1);
+    ok('爆発の予約は消える（連鎖なし）', w.blasts.length === 0 && w.score.chainMax === 1, { chain: w.score.chainMax }); }
+  // 連鎖：3つ並んだ樽（ステージ3）を1つ壊すと全部爆発する
+  { const w = stage(2), bs = w.props.filter(q => q.kind === 'barrel' && q.x >= 13 && q.x <= 15), p = w.pl[0]; smash(w, bs.find(q => q.x === 13.0), [], 70);
+    ok('樽が連鎖して3つとも爆発する', bs.length === 3 && bs.every(q => q.broken) && w.score.chainMax === 3 && w.blasts.length === 0, { n: bs.length, chain: w.score.chainMax }); }
+  // 敵を爆発で倒す：K.O. ボーナスとカウント
+  { const w = stage(2), b = w.props.find(q => q.kind === 'barrel' && q.x === 21.0), e = mk(w, 'thug', 22.0, 2); e.f.hp = e.hpMax = 5; const pts0 = w.score.pts;
+    smash(w, b, [[e, 22.0]], 80); ok('爆発で敵を倒すと数えられてボーナスが入る', e.f.state === 'ko' && w.score.haz === 1 && w.score.pts - pts0 >= BELT.TUNING.haz.bonusKO, { st: e.f.state, haz: w.score.haz, pts: w.score.pts - pts0 }); }
+  // ボスは爆発でひるまない（ダメージだけ）
+  { const w = stage(2), b = w.props.find(q => q.kind === 'barrel' && q.x === 21.0), e = mk(w, 'boss3', 22.0, 2); const hp0 = e.f.hp; e.f.facing = -1;
+    smash(w, b, [[e, 22.0]], 4); ok('ボスは爆発でのけぞらず、ダメージは半分', e.f.hp < hp0 && e.f.state !== 'down' && hp0 - e.f.hp < 24, { dmg: +(hp0 - e.f.hp).toFixed(1), st: e.f.state }); }
+  // 炎の柱：燃え始めに同じラインの足元にいる人だけに当たる。跳んでいれば当たらない
+  { const run = (jump) => { const w = stage(2), h = w.hz.find(q => q.kind === 'fire' && q.x === 57.5), p = w.pl[0]; w.st.cx = 60; p.lane = 0; p.f.x = 59.0;
+      const e1 = mk(w, 'thug', 57.5, 2), e2 = mk(w, 'thug', 59.0, 2), e3 = mk(w, 'thug', 57.5, 1), e4 = mk(w, 'thug', 57.5, 2); e4.f.y = jump ? .9 : 0; e4.f.air = !!jump; e4.f.vy = 0; if (jump) e4.f.state = 'jump';
+      const hp = [e1, e2, e3, e4].map(e => e.f.hp); w.score.frames = h.period - h.on - 1; for (let i = 0; i < 2; i++) { for (const e of [e1, e2, e3, e4]) calm(e); BELT.sim.step(w, [0]); }
+      return { e1: hp[0] - e1.f.hp, e2: hp[1] - e2.f.hp, e3: hp[2] - e3.f.hp, e4: hp[3] - e4.f.hp, st: e1.f.state }; };
+    const a = run(false), j = run(true); ok('炎の柱：足元の敵に当たり、離れた敵・別ラインの敵は無事', a.e1 > 0 && a.e2 === 0 && a.e3 === 0 && (a.st === 'down' || a.st === 'ko'), a);
+    ok('炎の柱：燃え始める前は当たらない／跳んでいれば当たらない', run(false) && (() => { const w = stage(2), h = w.hz.find(q => q.kind === 'fire' && q.x === 57.5); w.st.cx = 60; const e = mk(w, 'thug', 57.5, 2), hp = e.f.hp; w.score.frames = h.period - h.on - 40; for (let i = 0; i < 30; i++) { calm(e); BELT.sim.step(w, [0]); } return e.f.hp === hp; })() && j.e4 === 0 && j.e1 > 0, { jumping: j.e4 }); }
+  // 落下物（クレーンの箱・プレス機）：落ちきる瞬間（12歩目）に、同じラインの足元にいる人だけに当たる。落ちきる前（11歩目まで）は当たらない
+  { const run = (steps) => { const w = stage(1), h = w.hz.find(q => q.kind === 'drop' && q.x === 8.5), p = w.pl[0]; w.st.cx = 9; p.lane = 0; p.f.x = 6.5;
+      const a = mk(w, 'thug', 8.5, 2), b = mk(w, 'thug', 10.0, 2), c = mk(w, 'thug', 8.5, 1), d = mk(w, 'thug', 8.5, 2); d.f.y = 3; d.f.air = true; d.f.vy = 0; d.f.state = 'jump'; const hp = [a, b, c, d].map(e => e.f.hp);
+      w.score.frames = h.period - 1 - (h.off || 0) - 12; for (let i = 0; i < steps; i++) { for (const e of [a, b, c, d]) calm(e); BELT.sim.step(w, [0]); }
+      return { a: hp[0] - a.f.hp, b: hp[1] - b.f.hp, c: hp[2] - c.f.hp, d: hp[3] - d.f.hp, st: a.f.state }; };
+    const before = run(11), hit = run(12);
+    ok('落下物：落ちきる前は当たらない', before.a === 0 && before.b === 0 && before.c === 0, before);
+    ok('落下物：落ちきる瞬間に真下の敵に当たる（離れた敵・別ライン・跳んでいる敵は無事）', hit.a > 0 && hit.b === 0 && hit.c === 0 && hit.d === 0 && (hit.st === 'down' || hit.st === 'ko'), hit); }
+  // ベルトコンベア：同じラインの地面にいる人だけ流れる
+  { const run = (lane, air) => { const w = stage(2), p = w.pl[0]; w.st.cx = 32; p.lane = lane; p.f.x = 32.0; p.f.facing = 1; if (air) { p.f.y = 30; p.f.air = true; } const x0 = p.f.x; for (let i = 0; i < 40; i++) BELT.sim.step(w, [0]); return +(p.f.x - x0).toFixed(2); };
+    const a = run(2, false), b = run(1, false), c = run(2, true); ok('ベルトコンベア：同じラインの地面で流される（左へ約1.1m／秒。40Fで約0.73m）', a < -.65 && a > -.8, a); ok('別のライン・空中の人は流されない', Math.abs(b) < .05 && Math.abs(c) < .05, { otherLane: b, air: c }); }
+  // 仕掛けを入れた世界を最初から再生しても同じ結果（炎・コンベアに乱数を使っていない）
+  { const savedHz = BELT.STAGE3.sections[0].hazards; BELT.STAGE3.sections[0].hazards = [{ kind: 'conveyor', x0: 0, x1: 6, lane: 1, dir: 1, speed: 1.0 }, { kind: 'fire', x: 4.0, lane: 1, period: 200, warn: 30, on: 60, off: 0 }];
+    try { CF_BELT.goStage(2, 7); const w = CF_BELT.world; const hp0 = w.pl[0].f.hp; for (let i = 0; i < 700; i++) BELT.sim.step(w, [i % 90 < 6 ? BELT.BIT.P : 0]);
+      ok('炎・コンベアのある世界で、プレイヤーが炎を受ける', w.pl[0].f.hp < hp0, { hp: +w.pl[0].f.hp.toFixed(1), x: +w.pl[0].f.x.toFixed(2) }); ok('炎・コンベアのある世界も再生が一致', CF_BELT.verify().ok);
+    } finally { if (savedHz) BELT.STAGE3.sections[0].hazards = savedHz; else delete BELT.STAGE3.sections[0].hazards; } }
+  // 横切る乗り物（バイク）：予告 → 画面の端から走り抜け、通り道（同じライン）にいる人だけを跳ね飛ばす
+  { const startRun = (w, h, ahead) => { w.score.frames = h.period - BELT.riderRun(h) - (h.off || 0) - 1 - (ahead || 0); };
+    const run = (setup) => { const w = stage(0), h = w.hz.find(q => q.kind === 'rider'), half = BELT.TUNING.screenHalf; w.st.cx = 12; const cx = 12; w.pl[0].lane = 0; w.pl[0].f.x = cx - 3; startRun(w, h);
+      const hit = mk(w, 'thug', cx, h.lane), other = mk(w, 'thug', cx, 1), late = mk(w, 'thug', cx - 2.6, h.lane); const hp = [hit, other, late].map(e => e.f.hp), lane = [h.lane, 1, h.lane], xs = [cx, cx, cx - 2.6]; const es = [hit, other, late]; const hx = [hp[0]];
+      let stAtHit = '', xAtHit = null; for (let i = 0; i < 110; i++) { es.forEach((e, k) => { e.ai.st = 'retreat'; e.ai.t = -9999; e.ai.laneT = 0; e.lane = lane[k]; if (e.f.hp === hp[k]) e.f.x = xs[k]; }); BELT.sim.step(w, [0]); if (!stAtHit && hit.f.hp < hp[0]) { stAtHit = hit.f.state; xAtHit = hit.f.x; } }
+      return { w, h, d: es.map((e, k) => hp[k] - e.f.hp), state: stAtHit, x: hit.f.x, xAtHit }; }; // state は当たった直後の状態（110F後には起き上がっている）
+    const r = run(); ok('バイク：通り道の敵に当たり、別ラインの敵は無事。進行方向（左）へ飛ぶ', r.d[0] > 0 && r.d[1] === 0 && r.d[2] > 0 && (r.state === 'down' || r.state === 'ko') && r.x < 12, { hit: r.d[0], other: r.d[1], late: r.d[2], st: r.state, x: +r.x.toFixed(1) });
+    { const w = stage(0), h = w.hz.find(q => q.kind === 'rider'); w.st.cx = 12; const p = w.pl[0]; p.lane = h.lane; p.f.x = 12; p.f.hp = 100; startRun(w, h); for (let i = 0; i < 100; i++) BELT.sim.step(w, [0]);
+      ok('バイク：味方も同じラインにいれば当たる', p.f.hp < 100, { dmg: +(100 - p.f.hp).toFixed(1) }); }
+    { const w = stage(0), h = w.hz.find(q => q.kind === 'rider'); w.st.cx = 12; w.pl[0].lane = 0; w.pl[0].f.x = 9; startRun(w, h, 130); w.ev.length = 0; let warn = 0, go = 0; for (let i = 0; i < 300; i++) { BELT.sim.step(w, [0]); } for (const e of w.ev) { if (e.t === 'riderWarn') warn++; if (e.t === 'riderGo') go++; }
+      ok('バイク：走る前に予告が1回、走り出しが1回', warn === 1 && go === 1, { warn, go }); }
+    { const w = stage(2), h = w.hz.find(q => q.kind === 'rider'); w.st.cx = 30; const e = mk(w, 'thug', 30, h.lane), hp = e.f.hp; startRun(w, h); for (let i = 0; i < 120; i++) { e.ai.st = 'retreat'; e.ai.t = -9999; e.ai.laneT = 0; e.lane = h.lane; e.f.x = 30; BELT.sim.step(w, [0]); }
+      ok('バイク：別の区画（画面が先へ進んだあと）では走らない', w.st.sec !== h.sec && e.f.hp === hp, { sec: w.st.sec, hsec: h.sec }); } }
+  // 乗り物の入った世界を最初から再生しても一致する（バイクの道をプレイヤーの前に変えて、実際に当たる）
+  { const hz = BELT.STAGE1.sections[0].hazards[0], lane0 = hz.lane; hz.lane = 1;
+    try { CF_BELT.goStage(0, 5); const w = CF_BELT.world, hp0 = w.pl[0].f.hp; for (let i = 0; i < 900; i++) BELT.sim.step(w, [i % 70 < 4 ? B.P : 0]);
+      ok('走るバイクがプレイヤーに当たる（実際の配置の周期で）', w.pl[0].f.hp < hp0 || w.score.downs > 0, { hp: +w.pl[0].f.hp.toFixed(1), downs: w.score.downs }); ok('バイクのある世界も再生が一致', CF_BELT.verify().ok);
+    } finally { hz.lane = lane0; } }
+  // メダル
+  { CF_BELT.goStage(2, 2); const w = CF_BELT.world; w.st.clear = true; w.score.haz = 5; w.score.chainMax = 3; w.score.gbreak = 5; CF_BELT.showResult(); const t = document.body.innerText; ok('メダル「ボンバー」「連鎖爆発」「ガード崩し」', /メダル：.*ボンバー/.test(t) && /メダル：.*連鎖爆発/.test(t) && /メダル：.*ガード崩し/.test(t), (t.match(/メダル：.*/) || [''])[0]); }
+  CF_BELT.restart(1); return out; }"""
+FOE = r"""() => {
+  const out = [], ok = (n, c, i) => out.push((c ? 'PASS ' : 'FAIL ') + n + (i === undefined ? '' : '  ' + JSON.stringify(i)));
+  const B = BELT.BIT;
+  const stage = n => { CF_BELT.goStage(n, 2); const w = CF_BELT.world; w.quiet = false; w.st.trig = 99; w.items.length = 0; for (const pr of w.props) if (pr.kind === 'barrel') { pr.hp = 0; pr.broken = true; } w.hz.length = 0; return w; }; // 樽・落下物の誘爆が混ざらないよう、このテストでは無効にする
+  const mk = (w, kind, x, lane) => { const before = new Set(w.en.filter(q => q.alive)); BELT.sim.spawn(w, kind, 1); const e = w.en.find(q => q.alive && !before.has(q)); e.entered = true; e.lane = lane; e.f.x = x; e.f.facing = -1; e.f.hp = e.hpMax = 300; e.ai.st = 'retreat'; e.ai.t = -9999; return e; };
+  { const bad = []; for (const k in BELT.ITEMS) { const I = BELT.ITEMS[k]; if (I.blast && !BELT.BLASTS[I.blast]) bad.push(k); } for (const k in BELT.BLASTS) { const X = BELT.BLASTS[k]; if (!(X.r > 0 && X.lanes >= 0 && X.en > 0 && X.pl >= 0)) bad.push('BLASTS.' + k); }
+    ok('爆発の仕様がそろっている（爆弾など）', bad.length === 0 && !!BELT.ITEMS.bomb, bad); }
+  // 盾持ち：ガードの割合（攻撃を見たときにガードを決める確率）
+  { const rate = kind => { const w = stage(1), p = w.pl[0]; p.f.x = 10; p.lane = 1; const e = mk(w, kind, 10.8, 1); let n = 0, g = 0;
+      for (let i = 0; i < 300; i++) { p.f.state = 'attack'; p.f.atk = { f: 1 }; e.ai.st = 'approach'; e.ai.t = 0; BELT.ai.think(w, e, BELT.MV); n++; if (e.ai.guard) g++; p.f.state = 'idle'; p.f.atk = null; BELT.ai.think(w, e, BELT.MV); } return +(g / n).toFixed(2); };
+    const r = rate('riot'), t = rate('thug'), b = rate('boss2'); ok('盾持ちはガードが固い（約85%）。チンピラ約35%・ボス約25%は今までどおり', r > .75 && t > .25 && t < .45 && b > .15 && b < .35, { riot: r, thug: t, boss2: b }); }
+  // 盾持ち：立ち攻撃はガードされ、しゃがみ K（下段）は通る
+  { const hit = bits => { const w = stage(1), p = w.pl[0]; w.st.cx = 12; p.lane = 1; p.f.x = 10.0; p.f.facing = 1; const e = mk(w, 'riot', 10.8, 1); const hp0 = e.f.hp; const st = new Set();
+      for (let i = 0; i < 60; i++) { e.f.x = 10.8; e.ai.st = 'retreat'; e.ai.t = -9999; BELT.sim.step(w, [i === 2 ? bits : 0]); st.add(e.f.state); } return { dmg: +(hp0 - e.f.hp).toFixed(1), block: st.has('block'), gb: w.score.gbreak }; };
+    const stand = [B.P, B.K, B.HS].map(hit), low = hit(B.D | B.K);
+    ok('盾持ち：立ち攻撃（P・K・HS）はガードされる（ガード崩しにならない）', stand.every(h => h.dmg === 0 && h.block && h.gb === 0), stand);
+    ok('盾持ち：しゃがみ K（下段）はガードを崩して当たり、ガード崩しに数える', low.dmg > 0 && !low.block && low.gb === 1, low); }
+  // 爆弾：プレイヤーが投げると、着地か当たった所で爆発する。同じラインの近くにだけ当たる（敵は画面の中に置き、ライン移動は止める）
+  { const w = stage(1), p = w.pl[0]; w.st.cx = 14; p.lane = 1; p.f.x = 11; p.f.facing = 1; p.hold = BELT.world.newItem(w, 'bomb', 11, 1); const ar = BELT.sim.arena(w);
+    const pins = [[mk(w, 'thug', 15.0, 1), 15.0], [mk(w, 'thug', 15.0, 2), 15.0], [mk(w, 'thug', Math.min(ar[1] - .1, 17.4), 1), Math.min(ar[1] - .1, 17.4)]]; const [near, otherLane, far] = pins.map(q => q[0]); const hp = [near, otherLane, far].map(e => e.f.hp), php = p.f.hp, lane0 = [near.lane, otherLane.lane, far.lane];
+    for (let i = 0; i < 3; i++) BELT.sim.step(w, [0]); BELT.sim.step(w, [B.P]);
+    for (let i = 0; i < 100; i++) { pins.forEach(([e, x], k) => { e.ai.st = 'retreat'; e.ai.t = -9999; e.ai.laneT = 0; e.lane = lane0[k]; if (!w.score.chainMax) e.f.x = x; }); BELT.sim.step(w, [0]); }
+    ok('爆弾を投げると爆発して、同じラインの近くの敵に当たる（別ライン・遠い敵・投げた本人は無事）', w.score.chainMax >= 1 && near.f.hp < hp[0] && otherLane.f.hp === hp[1] && far.f.hp === hp[2] && p.f.hp === php, { near: hp[0] - near.f.hp, otherLane: hp[1] - otherLane.f.hp, far: hp[2] - far.f.hp, me: php - p.f.hp }); }
+  // 爆弾魔：爆弾を投げてくる（爆風は敵も巻き込む）
+  { const w = stage(1), p = w.pl[0]; w.st.cx = 12; p.lane = 1; p.f.x = 10; p.f.facing = 1; p.f.hp = 100; const e = mk(w, 'bomber', 13.6, 1); const mate = mk(w, 'thug', 10.4, 1); const mhp = mate.f.hp;
+    e.f.facing = -1; e.ai.st = 'attack'; e.ai.t = 5; e.f.startAtk(BELT.MV.e_bomb); let blasted = false;
+    for (let i = 0; i < 100; i++) { e.ai.st = 'attack'; mate.ai.st = 'retreat'; mate.ai.t = -9999; if (!blasted) mate.f.x = 10.4; BELT.sim.step(w, [0]); if (w.score.chainMax) blasted = true; }
+    ok('爆弾魔が爆弾を投げ、爆発する', w.score.chainMax >= 1, { me: +(100 - p.f.hp).toFixed(1), mate: +(mhp - mate.f.hp).toFixed(1) }); }
+  // 新しい敵が出るステージの波を、最初から再生しても一致する
+  { const tr = BELT.STAGE2.sections[0].triggers[0], saved = tr.waves; tr.waves = [{ e: 'riot', n: 1, from: 'R' }, { e: 'bomber', n: 1, from: 'R' }, { e: 'thug', n: 1, from: 'L', after: 1 }];
+    try { CF_BELT.goStage(1, 9); const w = CF_BELT.world; CF_BELT.bot(true); for (let i = 0; i < 1500 && !w.st.over && !w.st.clear; i++) BELT.sim.step(w, CF_BELT.inputs()); CF_BELT.bot(false);
+      ok('（参考）盾持ち・爆弾魔の波を自動で遊んだ結果', true, { over: w.st.over, kills: w.score.kills, blasts: w.score.chainMax, haz: w.score.haz }); ok('盾持ち・爆弾魔の波も再生が一致', CF_BELT.verify().ok);
+    } finally { tr.waves = saved; } }
+  CF_BELT.restart(1); return out; }"""
+BONUS = r"""() => {
+  const out = [], ok = (n, c, i) => out.push((c ? 'PASS ' : 'FAIL ') + n + (i === undefined ? '' : '  ' + JSON.stringify(i)));
+  const B = BELT.BIT;
+  const play = (lane, f, frames, setup) => { CF_BELT.goStage(3, 3); const w = CF_BELT.world, p = w.pl[0], car = w.props.find(q => q.kind === 'car'); p.lane = lane; p.f.x = 4.2; p.f.facing = 1; w.st.cx = 4.7; if (setup) setup(w, car);
+    let i = 0; for (; i < (frames || 2200) && !w.st.clear; i++) BELT.sim.step(w, [f(i)]); return { w, car, frames: i }; };
+  { const w = (CF_BELT.goStage(3, 3), CF_BELT.world); ok('ステージ4はボーナスステージ（敵なし・車が1台）', BELT.STAGES.length === 4 && BELT.STAGES[3].bonus === true && w.stage.name.startsWith('ボーナス') && w.props.filter(q => q.kind === 'car').length === 1 && w.en.filter(e => e.alive).length === 0); }
+  { const r = play(1, () => 0); ok('何もしなくても、30秒たつとクリアで終わる（破壊率0%・ボーナス点0）', r.w.st.clear && r.frames >= 1799 && r.frames <= 1802 && r.w.st.bonusPct === 0 && r.w.st.bonusPts === 0 && r.w.score.pts === 0, { frames: r.frames, pct: r.w.st.bonusPct }); }
+  { const front = play(1, i => i % 8 === 0 ? B.P : 0), back = play(0, i => i % 8 === 0 ? B.P : 0);
+    ok('車は殴るほど壊れる。どのラインからでも壊せる', front.w.st.bonusPct >= 50 && back.w.st.bonusPct >= 50 && front.car.hp < 120, { front: front.w.st.bonusPct, back: back.w.st.bonusPct });
+    ok('殴るたびに点が入り、終わると 破壊率×30 点が加わる', front.w.score.pts > front.w.st.bonusPts && front.w.st.bonusPts === front.w.st.bonusPct * 30, { pts: front.w.score.pts, bonus: front.w.st.bonusPts, pct: front.w.st.bonusPct }); }
+  { const r = play(1, i => i % 8 === 0 ? B.P : 0, 2200, (w, car) => { car.hp = 6; });
+    ok('壊し切ると時間を余らせてクリア（破壊率100%・残り秒×100点が加わる）', r.car.broken && r.w.st.bonusPct === 100 && r.frames < 600 && r.w.st.bonusPts > 3000, { frames: r.frames, pct: r.w.st.bonusPct, bonus: r.w.st.bonusPts }); }
+  // 結果とメダル：ボーナスのクリアは「破壊王」だけ。通常のクリア系メダル・ランクは付かない
+  { const r = play(1, i => i % 8 === 0 ? B.P : 0, 2200, (w, car) => { car.hp = 6; }); CF_BELT.showResult(); const t = document.body.innerText, medal = (t.match(/メダル：.*/) || [''])[0];
+    ok('ボーナスの結果：破壊率を表示し、ランクなし。メダルは「破壊王」だけ', /破壊率/.test(t) && /完全破壊/.test(t) && !/(^|\n)ランク\t/.test(t) && /破壊王/.test(medal) && !/廃工場|港の倉庫|ノーダウン|スピード/.test(medal), medal); }
+  { localStorage.setItem('crimeFight.beltStage', '3'); if (CF_BELT.paused) CF_BELT.pause(); CF_BELT.restart(1); CF_BELT.pause(); const t = document.body.innerText; CF_BELT.pause(); localStorage.removeItem('crimeFight.beltStage'); ok('ステージ3をクリアすると、ポーズに「ボーナスから」が出る', t.includes('ボーナスから') && t.includes('ステージ3から')); }
+  // 同じ入力で最初から再生しても一致する
+  { CF_BELT.goStage(3, 3); const w = CF_BELT.world; for (let i = 0; i < 2200 && !w.st.clear; i++) BELT.sim.step(w, [i < 70 ? B.R : i % 9 === 0 ? B.P : i % 31 === 0 ? B.HS : 0]); ok('ボーナスステージも再生が一致（車の前まで歩いて殴る）', w.st.bonusPct > 0 && CF_BELT.verify().ok, { pct: w.st.bonusPct }); }
+  CF_BELT.restart(1); return out; }"""
 GG = r"""() => {
   const out = [], ok = (n, c, i) => out.push((c ? 'PASS ' : 'FAIL ') + n + (i === undefined ? '' : '  ' + JSON.stringify(i)));
   const B = BELT.BIT;
@@ -260,7 +434,7 @@ def serve(route):
 results, errors = [], []
 with sync_playwright() as p:
     browser = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'])
-    for players, scripts in (('p=1', [JS, JS3, EXTRA1, EXTRA3, HEAVY, GG, GG2, SWORD, REPLAY, JS5, JS6]), ('p=2', [JS2, JS4, EXTRA2, REPLAY, MUSIC]), ('cpu=1', [CPU, REPLAY]), ('p=1', [STAGE2])):
+    for players, scripts in (('p=1', [JS, JS3, EXTRA1, EXTRA3, HEAVY, GG, GG2, SWORD, REPLAY, JS5, JS6]), ('p=2', [JS2, JS4, EXTRA2, REPLAY, MUSIC]), ('cpu=1', [CPU, REPLAY]), ('p=1', [STAGE2, STAGE3, HAZ, FOE, BONUS])):
         ctx = browser.new_context(viewport={'width': 390, 'height': 780})
         for pattern in ('**/three.min.js', '**/GLTFLoader.js', 'http://localhost:8765/**'): ctx.route(pattern, serve)
         page = ctx.new_page(); page.on('pageerror', lambda e: errors.append(str(e)))

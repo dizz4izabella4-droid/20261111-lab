@@ -41,6 +41,53 @@
 - まだないもの：バンディットブリンガーの「押し合い判定より後ろに当たらない」、タイランレイブ以外の覚醒必殺技のキャンセル、元ネタのコンボのダメージの減り方（今まで の G の 1発ごとに9%）。
 - 確認：`_src/tests/sol.py`（PASS 112。資料の JSON を読んで全部の技の発生・ガード・ヒット、溜め、派生、投げ3種、移動、ガトリング、資料のコンボ8本、無敵・低姿勢・ガードポイント、ダメージ）。`ggsys.py` 39（剣の技・素手の技の確認を参考図に合わせて入れ替え）・`modes.py` 24 は技の名前とソルのガトリングに合わせて直した。ベルト `belt/tests/check.py` 99 は変わらず。CPU 同士で 8000F 動かしてエラーなし。実機は未確認。
 
+## ベルトにステージ3「廃工場」を足した（2026-12-05）
+
+利用者の依頼：「格ゲー ベルト 追加要素を探して追加」。ベルトの「次の候補」（ステージ3・敵を増やす）を実装した。詳細は `belt/DESIGN.md` 26章。
+
+- 足したもの：ステージ3（`belt/data/stage3.js`）、敵3種（溶接工・とび職・ボスの工場長）と技3つ（`e_torch`・`e_sweep`・`b_steam`）、アイテム3種（レンチ・ガスボンベ・工場の弁当）、壊せる物（モニター）、メダル3つ、ポーズの「ステージ3から」、背景3つ（`render.js`）。
+- 変えていないもの：格闘の芯（`_src/` の戦う仕組み）、`sim.js`・`ai.js`、対戦の G。`_src/src/arcade.js` は `loadBelt` の一覧に `data/stage3.js` を1つ足しただけ（組み立て直した `index.html` の差分もその1行）。
+- 確認：`belt/tests/check.py` PASS 113／FAIL 0（ステージ3のテストを追加）。人の手での遊び心地と難しさは未確認、実機も未確認。
+
+## ベルト専用：ステージの仕掛け（2026-12-06）
+
+利用者の依頼：「さらに、ベルト専用の要素を考えてみて」。対戦の G には無い、ステージ側の仕掛けを足した。詳細は `belt/DESIGN.md` 27章。
+
+- 足したもの：爆発樽（連鎖・巻き込み）、炎の柱、ベルトコンベア、落下物（クレーンの箱・プレス機）、メダル2つ、ポーズの説明。
+- 変えたもの：`belt/common/sim.js`（`envHit`・`explode`・`hazardStep`、`step` の順番に `hazardStep`）、`world.js`（`hz`・`blasts`・`chainT/chainN`・`score.haz/chainMax` とハッシュ）、`render.js`・`hud.js`、`data/`（`tuning.haz`・`PROPS.barrel`・ステージ1〜3の配置）。格闘の芯（`_src/`）は変えていない。`_src/src/arcade.js`・`index.html` も今回は変更なし。
+- 確認：`belt/tests/check.py` PASS 130／FAIL 0。sol 112・ggsys 39・modes 24 は変わらず。人の手での遊び心地と難しさは未確認、実機も未確認。
+
+## ベルトに盾持ち・爆弾魔・爆弾を足した（2026-12-06）
+
+利用者の依頼：「さらに追加」。27章の爆発を樽以外にも使い、敵を増やした。詳細は `belt/DESIGN.md` 28章。
+
+- 足したもの：盾持ち（ガード率85%）、爆弾魔（爆弾を投げる）、爆弾（拾って投げる）、`BELT.BLASTS`、敵の `hint` 表示。ステージ2・3の敵の波に入れた。
+- 変えたもの：`belt/common/ai.js`（`guardRate` を読むだけ）、`sim.js`（`endItem` で爆弾を爆発に、`explode` が `BELT.BLASTS` も見る）、`render.js`・`hud.js`、`data/`。格闘の芯（`_src/`）は変えていない。
+- 確認：`belt/tests/check.py` PASS 138／FAIL 0。sol 112・ggsys 39・modes 24 は変わらず。人の手での遊び心地と難しさ、実機は未確認。
+
+## ベルトにボーナスステージ「車を壊せ」を足した（2026-12-06）
+
+利用者の依頼：「改良継続」（前の流れの続き）。ベルトの4番目のステージとして、制限時間つきの破壊ボーナスを足した。詳細は `belt/DESIGN.md` 29章。
+
+- 足したもの：`belt/data/stage4.js`、`PROPS.car`、`bonusStep`（`sim.js`）、HUD の残り時間と破壊率、車の見た目（`render.js`）、メダル「破壊王」、ポーズの「ボーナスから」。ボーナスのクリアでは通常のクリア系メダルが付かない（`main.js` の `clr`）。
+- 変えたもの：`_src/src/arcade.js` の `loadBelt` の一覧に `data/stage4.js` を足し、`index.html` を組み立て直した（差分はその1行）。ステージ3が最後でなくなったので、ステージ3の結果は「ステージ3 クリア」。格闘の芯（`_src/`）は変えていない。
+- 確認：`belt/tests/check.py` PASS 146／FAIL 0。sol 112・ggsys 39・modes 24 は変わらず。人の手での遊び心地（制限時間・車の体力）と実機は未確認。
+
+## ベルトに横切る乗り物（バイク・フォークリフト）を足した（2026-12-06）
+
+利用者の依頼：「続けて」。27章の仕掛けの4つ目。詳細は `belt/DESIGN.md` 30章。
+
+- 足したもの：`hazards` の `kind: 'rider'`（バイク・フォークリフト）、`BELT.riderRun`（`tuning.js`）、`sim.js` の `hazardStep`、`render.js` の乗り物と予告の絵、`hud.js` のヒント。ステージ1〜3に配置。
+- 変えていないもの：格闘の芯（`_src/`）、`_src/src/arcade.js`・`index.html`（今回は変更なし）。
+- 確認：`belt/tests/check.py` PASS 152／FAIL 0。sol 112・ggsys 39・modes 24 は変わらず。人の手での遊び心地と実機は未確認。
+
+## ベルト：ガード崩しとフォークリフトの調整（2026-12-06）
+
+利用者の依頼：「続ける」。詳細は `belt/DESIGN.md` 30〜31章。
+
+- 足したもの：盾持ちのガード崩し（`guardBreak`・点・文字・メダル「ガード崩し」）。調整：ステージ2のフォークリフトを前のラインへ・弱めに。
+- 確認：全ステージ×複数シードの bot 耐久テスト（再生一致・エラーなし）、`belt/tests/check.py` PASS 152／FAIL 0、sol 112・ggsys 39・modes 24 は変わらず。人の手での遊び心地と実機は未確認。
+
 ## 組み立てと確認
 
 ```
@@ -49,7 +96,7 @@ python3 crime-fight/g/_src/build.py          # crime-fight/g/index.html を作�
 THREE_DIR=... python3 crime-fight/g/_src/tests/ggsys.py   # 対戦の G（分けた時点で PASS 37）
 THREE_DIR=... python3 crime-fight/g/_src/tests/modes.py   # G と T の入力（PASS 24）
 THREE_DIR=... python3 crime-fight/g/_src/tests/sol.py     # ソル風の既定キャラが資料どおりか（PASS 112）
-THREE_DIR=... python3 crime-fight/g/belt/tests/check.py   # ベルト（PASS 99）
+THREE_DIR=... python3 crime-fight/g/belt/tests/check.py   # ベルト（PASS 152）
 ```
 - `_src/tests/` のほかのテストは分ける前からの物。動かない物があるのは分ける前から（`../HANDOFF.md` の「基本の攻防の改良」）
 
