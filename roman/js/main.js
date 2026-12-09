@@ -786,7 +786,6 @@ async function boot() {
         particles.emit(kickP, _v.copy(kickN).multiplyScalar(18), 26, 70, dustCol, 1.6, 1.1);
         particles.emit(kickP, _v.set(0, 0, 0), 60, 30, new THREE.Color(3, 2, 1), 0.4, 0.35);
       } else if (r === 'qb') {
-        mlog('QUICK BOOST');
         audio.boostKick(); audio.whoosh(clamp(_v.copy(_qd).applyQuaternion(_q.copy(player.quat).invert()).x, -1, 1), 0.6); shake.add(0.3); input.rumble(0.55, 0.5, 140);
       } else audio.beep(380, 0.08, 0.04);
     }
@@ -800,8 +799,8 @@ async function boot() {
     } else
     player.update(dt, inp);
     for (const e of player.events) {
-      if (e === 'boostStart') { mlog('BOOST ON'); audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
-      if (e === 'overheat') { director.notify('boost_empty'); mlog('BOOST OVERHEAT', 'w'); }
+      if (e === 'boostStart') { audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
+      if (e === 'overheat') { /* ブースト枯渇のメッセージ・AI発話は出さない（操縦者の感覚に任せる） */ }
       if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to.toUpperCase()}`, 'k'); }
       if (e === 'xformEnd') { mlog('XFORM LOCK', 'k'); audio.impact(0.45); shake.add(0.35); input.rumble(0.8, 0.3, 160); }
       if (e === 'flip') { mlog('AMBAC FLIP'); audio.whoosh(0, 0.7); audio.impact(0.25); shake.add(0.25); input.rumble(0.35, 0.6, 300); }
@@ -962,7 +961,6 @@ async function boot() {
     if (S.mode === 'flight') {
       if (player.hull < 35) warn = 'HULL CRITICAL';
       else if (player.shield < 25 && player.sinceHit < 6) warn = 'SHIELD LOW';
-      else if (player.boostLock) warn = warn || 'BOOST OVERHEAT';
       if (S.impactT > 0) warn = warn || 'IMPACT';
     }
     S.impactT -= dt;

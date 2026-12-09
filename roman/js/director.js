@@ -230,7 +230,8 @@ export class AIDirector {
     const wl=(s.wingmen||[]).filter(w=>w.dist>800).sort((a,b)=>b.dist-a.dist)[0];
     if(wl) R.push({topic:'wing_lag',kind:'report',U:.35,ctx:{wname:wl.id==='L2'?'2番機':wl.id==='L3'?'3番機':wl.id,wdist:fmtDist(wl.dist)}});
     const eta=this.rate.boost<-.01?s.boost/-this.rate.boost:Infinity;
-    if(s.boost>0&&eta<8) R.push({topic:'boost_eta',kind:'advice',U:.4+.3*(1-eta/8),ctx:{eta:Math.max(1,Math.round(eta)),act:'ブースト使用の抑制'}});
+    // ブースト消費は操縦者の感覚に任せる：AIは話さない [2026-12-09 夜]
+    if(false&&s.boost>0&&eta<8) R.push({topic:'boost_eta',kind:'advice',U:.4+.3*(1-eta/8),ctx:{eta:Math.max(1,Math.round(eta)),act:'ブースト使用の抑制'}});
     if(s.heat>.85) R.push({topic:'heat',kind:'alert',U:.75,ctx:{}});
     if(!thr.length&&this.loadEff<.2&&t-this.lastSpeech>18){                  // 余裕がある時だけ報告と雑談
       R.push({topic:this.stillT>20?'hover':'summary',kind:'report',U:.2,ctx:{}});
