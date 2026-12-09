@@ -4,6 +4,7 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 
 - 操作：キーボード・マウス、Xboxパッド、スマホ（仮想スティック＋ボタン。仮）。巡航形態⇄MS形態の変形あり。
 - 「飛行テスト場」と「巨大構造物テスト」（トレンチ／コロニー／反応炉／ソーラー畑／リング）で操縦感を確かめられる。
+- Gemini に構造物を作らせる／受け取るときは、先に `docs/gemini_kit/gemini_notes.md`（扱い方・注意書き）と `docs/gemini_kit/README.md` を読む。
 - 保存名：`roman.tune`（調整パネル）、`roman.bgmVol`・`roman.bgmOn`（BGM）。
 
 ## 素材・出典
