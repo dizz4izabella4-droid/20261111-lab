@@ -150,3 +150,9 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - `js/hakoniwa.js`：箱庭に3つ追加（`LAYOUT`）。平たい巨岩＝母艦とリング群の間の下、割れ目＝左（格子の檻とコロニーの間）、トンネル＝母艦の後ろの上。外形どうし最短 204m（割れ目とコロニー）。本編のワープにも出る。
 - 機体AIの空域（`main.js` の `ZONE_OF`）には入れていない（空域名が音声と結びついているため）。
 - 確認：`check_common.mjs`・`check_pads.mjs`（Claude側で再実行）とも PASS、Gemini の貼った出力と一致。ヘッドレス（Playwright＋Chrome、SwiftShader）で3コースと本編ワープから出撃→直進し、通り道を無傷で抜けること（船体100のまま）、ページエラーなしを確認。実機・FPS・着陸面の見え方は未確認。
+
+## 巨大隕石の実写テクスチャ（2026-12-09 夜）
+- `textures/tex_rock_basalt.webp`・`tex_rock_crater.webp`・`tex_rock_weathered.webp`・`tex_pad_ledge.webp`：Gemini製（指示書12、PNG 1024² を webp 品質85に変換）。`check_tex.py` で4枚とも PASS。
+- `js/course.js`：巨大隕石3種だけ、材質の色ごとに 暗(0x6b7280)＝玄武岩・中(0x7c8594)＝クレーター・明(0x9ca3af)＝風化岩 を貼る（MAP）。風化岩は遠くで繰り返しが目立つので、画像1枚を200mに広げる（`TILE`）。ほかの岩（小惑星帯・隕石群）は今まで通り `tex_rock`。
+- 着陸面：`_padDecals()` で、各 pad の上に `tex_pad_ledge` を貼った薄い板を 0.25m 浮かせて重ねる（見た目だけ、当たり判定は元の箱）。destruct.js の対応付けでその面の箱の部品になり、箱が壊れると一緒に消える。
+- 確認：ヘッドレス（Playwright＋Chrome、SwiftShader）で3コースの遠景と着陸面の近景を撮影、ページエラー・読み込み失敗なし。実機の色・明るさ・繰り返しの見え方は未確認。

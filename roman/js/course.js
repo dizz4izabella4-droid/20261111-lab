@@ -49,6 +49,7 @@ export class StructureCourse {
     if (NAMES_C.includes(name) || NAMES_D.includes(name) || NAMES_E.includes(name) || NAMES_G.includes(name)) this._tileBoxUV(100);
     this.pads = r.pads || null;   // [Claude 2026-12-09] 着陸面（structures_g）。着陸の動きはまだ無い
     this._applyTextures(name);
+    if (this.pads) this._padDecals();
   }
   // [Claude追記] structures_c の箱は面ごとに UV が 0〜1 なので、画像が巨大な面に1枚だけ伸びる。ワールド寸法 tile(m) ごとに繰り返す UV に直す
   _tileBoxUV(tile) {
@@ -81,18 +82,26 @@ export class StructureCourse {
       depot:   { 0x9ca3af: 'armor', 0x7c8594: 'metal_dark', 0xb4bcc8: 'metal_dark', 0x6b7280: 'deck', 0xd1d5db: 'armor' },
       cargo:   { 0x7c8594: 'metal_dark', 0x9ca3af: 'armor', 0xb4bcc8: 'deck' },
       rockfield: { '*': 'rock' },
-      rock_slab: { '*': 'rock' }, rock_canyon: { '*': 'rock' }, rock_tunnel: { '*': 'rock' },
+      // [Claude 2026-12-09] 指示書12の実写テクスチャ（Gemini製）。暗・中・明の3色に3種の岩肌を割り当てて、まだらにする
+      rock_slab:   { 0x6b7280: 'rock_basalt', 0x7c8594: 'rock_crater', 0x9ca3af: 'rock_weathered', '*': 'rock_crater' },
+      rock_canyon: { 0x6b7280: 'rock_basalt', 0x7c8594: 'rock_crater', 0x9ca3af: 'rock_weathered', '*': 'rock_crater' },
+      rock_tunnel: { 0x6b7280: 'rock_basalt', 0x7c8594: 'rock_crater', 0x9ca3af: 'rock_weathered', '*': 'rock_crater' },
       shards:  { 0x6b7280: 'armor', 0x7c8594: 'metal_dark', 0x9ca3af: 'metal_dark', 0xb4bcc8: 'armor' },
       panels:  { 0xb4bcc8: 'solar', 0xd1d5db: 'solar', 0x9ca3af: 'metal_dark', 0x7c8594: 'metal_dark' },
       wreck:   { 0x7b828e: 'armor', 0x8a919c: 'armor', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark', '*': 'armor' },
     }[name] || {};
     // 白っぽく飛びやすい組み合わせだけ少し暗くする
     const DIM = { wheelarmor: 0x8c8c8c, colony_wingsarmor: 0x7a7a7a, ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0, carrierarmor: 0x6a6a6a, wreckarmor: 0x777777, shardsarmor: 0x777777, buoyarmor: 0x8c8c8c, depotarmor: 0x8c8c8c, depotdeck: 0x9a9a9a, cargoarmor: 0x8c8c8c, cargodeck: 0x9a9a9a, carrierdeck: 0x9a9a9a, stationarmor: 0x7c7c7c, hangararmor: 0x8c8c8c, latticemetal_dark: 0xb0b0b0, latticearmor: 0x8c8c8c };
+    // 画像1枚の大きさの倍率（1 = 100m）。風化岩はひびが大きく、遠くで繰り返しが目立つので 200m にする
+    const TILE = { rock_weathered: 0.5 };
     const loader = new THREE.TextureLoader();
     const cache = {};
     const tex = (n) => cache[n] || (cache[n] = (() => {
       const t = loader.load('textures/tex_' + n + '.webp');
-      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })());
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+      if (TILE[n]) t.repeat.set(TILE[n], TILE[n]);
+      return t; })());
+    this._tex = tex;
     // [Claude追記] panels：YZ向きの板とアンカー箱が同じ色(0x9ca3af)なので、薄い板だけ別材質にして太陽光パネル柄の色(0xb4bcc8)へ振り分ける
     if (name === 'panels') this.group.traverse(o => { const q = o.geometry && o.geometry.parameters;
       if (o.isMesh && q && Math.min(q.width, q.height, q.depth) <= 6) { o.material = o.material.clone(); o.material.color.set(0xb4bcc8); } });
@@ -113,6 +122,26 @@ export class StructureCourse {
       idx.forEach((i, j) => { panelInst.getMatrixAt(i, mat); br.setMatrixAt(j, mat); panelInst.setMatrixAt(i, zero); });
       panelInst.instanceMatrix.needsUpdate = true; br.instanceMatrix.needsUpdate = true;
       this.group.add(br);
+    }
+  }
+  // [Claude 2026-12-09] 着陸面に、平らな岩棚の画像（tex_pad_ledge）を貼った薄い板を重ねる。見た目だけ（当たり判定は元の箱）。
+  // 面から 0.25m 浮かせる。destruct.js の対応付けでは、その面の箱の部品として扱われ、箱が壊れると一緒に消える
+  _padDecals() {
+    const map = this._tex('pad_ledge');
+    const mat = new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: 0.95, metalness: 0,
+      emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    for (const p of this.pads) {
+      const n = new THREE.Vector3(...p.n), g = new THREE.PlaneGeometry(p.w, p.d);
+      const U = g.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * p.w / 100, U.getY(i) * p.d / 100);
+      const m = new THREE.Mesh(g, mat);
+      // PlaneGeometry は XY 面・+Z 向き。w・d は「n の軸を除いた2軸を x→y→z の順」なので、その2軸に合わせて向ける
+      const ax = Math.abs(n.x) ? ['y', 'z'] : Math.abs(n.y) ? ['x', 'z'] : ['x', 'y'];
+      const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(); e1[ax[0]] = 1; e2[ax[1]] = 1;
+      const e3 = new THREE.Vector3().crossVectors(e1, e2); if (e3.dot(n) < 0) e2.negate();
+      m.matrix.makeBasis(e1, e2, new THREE.Vector3().crossVectors(e1, e2));
+      m.matrix.setPosition(new THREE.Vector3(...p.c).addScaledVector(n, 0.25));
+      m.matrixAutoUpdate = false; m.receiveShadow = true; m.name = 'padDecal';
+      this.group.add(m);
     }
   }
   resetGates() {}
