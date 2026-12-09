@@ -11,6 +11,13 @@ BELT.makeMoves = function (C) {
   const o = {
     // トス：2HS（対空・浮かせ）の向き違い。浮いた敵を相方の方へ打ち上げる。↓＋必殺
     toss: Object.assign({}, G.dH, { name: 'トス', sp: true, hits: [Object.assign({}, G.dH.hits[0], { dmg: 6, launch: true, toss: true, reach: .85 })] }),
+    // 必殺技（2026-12-08。通常技を P・S の2つに絞った代わりに、必殺ボタン＋方向で出す。対戦の G のソルの技をベルト向けに作り直した。数値はオリジナル）
+    // ヴォルカニックヴァイパー（↓＋必殺）：出だし11F 無敵で跳び上がる対空。2段で浮かせる（G の 2HS の役目）
+    sp_vv: Object.assign(M('ヴォルカニックヴァイパー', 'upper', 5, 5, 38, { box: [0, .8, .3, 1.5], dmg: 9, launch: true, hs: 30, bs: 16, push: .1, prop: 3 }, { sp: true, key: 'vv', lvl: 3, invuln: 11, hop: 4.0 }), {
+      hits: [H({ st: 5, act: 5, box: [0, .8, .3, 1.5], dmg: 9, launch: true, hs: 30, bs: 16, push: .1, prop: 3 }), H({ st: 11, act: 6, box: [0, .7, .6, 1.9], dmg: 8, launch: true, hs: 30, bs: 16, push: .05, prop: 3 })] }),
+    // バンディットリヴォルヴァー（前＋必殺）：踏み込んで蹴り、2発目で吹き飛ばす
+    sp_rv: Object.assign(M('バンディットリヴォルヴァー', 'hkick', 9, 4, 27, { box: [.1, .85, .35, 1.1], dmg: 7, hs: 18, bs: 12, push: .05, prop: 2 }, { sp: true, key: 'rv', lvl: 3, travel: 2.0, travelEnd: 24 }), {
+      hits: [H({ st: 9, act: 4, box: [.1, .85, .35, 1.1], dmg: 7, hs: 18, bs: 12, push: .05, prop: 2 }), H({ st: 19, act: 5, box: [.1, .95, .2, 1.05], dmg: 11, down: true, blow: 3.0, hs: 22, bs: 14, push: .4, prop: 3 })] }),
     // 全方位技：体力を払って周りを吹き飛ばす。全ラインに当たる
     allRange: M('全方位', 'burst', 5, 6, 24, { box: [-1.05, 1.05, -.2, 1.4], dmg: 8, launch: true, blow: 3.4, allLanes: true, hs: 30, bs: 20, prop: 2 }, { invuln: 22, allRange: true }),
 

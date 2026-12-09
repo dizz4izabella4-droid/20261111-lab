@@ -13,6 +13,22 @@ BELT.TUNING = {
   laneZ: [-1.0, 0, 1.0], // 奥・中・手前の z（m）
   laneMoveF: 7,          // ライン移動にかかるフレーム（移動中は無防備）
   laneCap: 3,            // 1ラインに同時に入れる敵の数
+  // ライン表示（見た目だけ。進行・判定には関係しない。ポーズの「ライン表示」で切る＝localStorage crimeFightG.beltLane）
+  // 影は使わない方針（方針書 4-1）なので、床の線と足元の丸で「どのラインにいるか」を見せる
+  laneGuide: {
+    len: 10,             // 床の線の長さ（m。カメラについてくる。整数）
+    lineW: .08,          // 線の太さ（m）。下に敷く暗い縁取りは 2倍の太さ（明るい床でも暗い床でも見えるように）
+    lineA: .3,           // 誰もいないラインの線の濃さ
+    mineA: .95,          // 味方がいるラインの線の濃さ（味方の色）
+    baseA: .26,          // 縁取りの濃さ（味方のラインは 1.5倍）
+    shadowR: .42,        // 足元の丸の半径（m。大きい敵は体の大きさ倍）
+    shadowA: .38,        // 足元の丸の濃さ
+    ringA: .9,           // 輪の濃さ
+    destA: .8,           // ライン移動の行き先の輪の濃さ
+    col: [0x1fb6ff, 0xff9a1f], // 1P・2P の色（明るい床でも暗い床でも見える濃さ）
+    threat: 0xff5a4a,    // 敵が味方と同じラインにいる（殴り合えるライン）ときの輪の色
+    calm: 0xffffff,
+  },
   screenHalf: 3.9,       // 画面の半分の幅（m）。プレイヤーはこの内側（端から margin）
   screenMargin: .45,
   maxSep: 6.6,           // 2人が離れられる幅
@@ -49,6 +65,10 @@ BELT.TUNING = {
   // ステージの仕掛け（DESIGN 27章）：爆発樽の爆発・炎の柱・ベルトコンベア。数値の基本は stage の hazards と items.js の PROPS.barrel.explode
   haz: { blastDelay: 3, chainDelay: 6, chainWin: 40, bonusKO: 200, bonusGB: 150, fireTick: 24, fireHalf: .55, fireFeet: .45, dropHalf: .7, riderHalf: .9, riderTop: .9, convEdge: .05 },
   startSword: true,      // 始めから剣を持つ（確かめ用に切れる）
+  // 通常技（2026-12-08）：'two'＝P（弱）と S（強）の2つだけ。K・HS・D は押しても何も出ない（代わりに必殺ボタン＋方向で必殺技）。'all'＝今までの P・K・S・HS・D（確かめ用）
+  // 'two' のとき：P＋S（後ろ入れ）＝フォルトレスディフェンス、剣を持って P＋S＝剣を投げる、ガード中に 前＋S＝デッドアングル
+  // 必殺ボタン：ふつう＝地走り炎（飛び道具）、前＝バンディットリヴォルヴァー、↓＝ヴォルカニックヴァイパー（出だし無敵の対空・浮かせ）、後ろ＝トス
+  normals: 'two',
   // でかい物：続けて出す段・歩きの遅さ（倍率）・大回転の出だしの無敵
   heavy: { chain: ['h_swing', 'h_back', 'h_slam'], walk: .72, spinInv: 12 },
   // ピンチ：体力が hp 以下のあいだ、与えるダメージが mul 倍
