@@ -32,7 +32,7 @@ import { HUD } from './hud.js';
 import { PadMap } from './padmap.js';
 
 const $ = (id) => document.getElementById(id);
-const loadMsg = $('loadmsg'), startBtn = $('start'), rangeBtn = $('startRange');
+const loadMsg = $('loadmsg'), startBtn = $('start');
 const tick = (msg) => { loadMsg.textContent = msg; return new Promise(r => setTimeout(r, 16)); };
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -40,7 +40,7 @@ const _m3 = V(0, 0, 0), _m4 = V(0, 0, 0), _v = V(0, 0, 0), _v2 = V(0, 0, 0), _cp
 const EYE = V(0, 3.2, -0.7);
 const PLAYER_R = 6.5;
 const DECK_POS_Y = 40 + 1.4 + 8.1;
-const FIELD_R = 9000;
+const FIELD_R = 13000;   // [2026-12-09] 箱庭の構造物が全部入る広さ（9000→13000）
 
 // ---------------------------------------------------------------- final screen shader
 const FinalShader = {
@@ -139,6 +139,34 @@ async function boot() {
 
   const carrier = buildCarrier(T); scene.add(carrier.group);
   const field = new DebrisField(scene, T, { seed: 42, radius: 8500, clear: 1300 });
+  // [Claude追記 2026-12-09] 本編＝箱庭：本物の母艦を原点に、箱庭の構造物（見た目だけの母艦は除く）を並べる
+  await tick('箱庭の名所を配置中…');
+  const world = new Hakoniwa(scene, { exclude: ['carrier'] });
+  const inWorld = (p, m) => world.parts.some(pt => { const b = pt.bb; return p.x > b[0] - m && p.y > b[1] - m && p.z > b[2] - m && p.x < b[3] + m && p.y < b[4] + m && p.z < b[5] + m; });
+  {
+    // 大きな残骸（hulk）が構造物と重なるなら、空いている場所へ動かす
+    const spots = [[5600, 700, 2600], [-5600, -500, 1800], [6800, -300, -3600], [-2800, 1200, -12800], [800, -1300, 12000], [-9200, 600, 4600]];
+    field.hulks.forEach((h, i) => {
+      const its = field.items.filter(o => o.kind === 'hulk' && o.hulk === i);
+      const hit = () => its.some(o => inWorld(o.pos, o.r + 150));
+      for (let k = 0; k < spots.length && hit(); k++) {
+        const d = new THREE.Vector3(...spots[k]).sub(h.group.position);
+        if (its.some(o => inWorld(o.pos.clone().add(d), o.r + 150))) continue;
+        h.group.position.add(d); h.group.updateMatrixWorld(true); for (const o of its) o.pos.add(d);
+        spots.splice(k, 1); break;
+      }
+    });
+    // 構造物の中や近くに漂うデブリは、構造物の外の群れへ移す（移せなければ消す）
+    for (const it of field.items) if (it.kind !== 'hulk' && inWorld(it.pos, (it.r || 0) + 80)) relocateItem(it);
+  }
+  function relocateItem(it) {
+    for (let k = 0; k < 12; k++) {
+      const cl = field.clusters[Math.random() * field.clusters.length | 0];
+      it.pos.set(Math.random() - 0.5, (Math.random() - 0.5) * 0.6, Math.random() - 0.5).multiplyScalar(cl.sigma * 2).add(cl.c);
+      if (!inWorld(it.pos, (it.r || it.baseR || 0) + 80)) return true;
+    }
+    it.dead = true; it.baseScale = it.baseScale || it.scale; it.baseR = it.baseR || it.r; it.scale = 0.0001; it.r = 0; return false;
+  }
 
   const player = new Player();
   const playerModel = buildMobileSuit(T, 'lead'); scene.add(playerModel);
@@ -249,6 +277,20 @@ async function boot() {
     // レーザーで壊した大きな残骸を戻す（[Claude追記] 2026-12-09）
     for (const it of field.items) if (it.kind === 'hulk' && it.dead) { it.dead = false; it.r = it.baseR; }
     if (!S.range) { field.hulks.forEach(h => (h.group.visible = true)); wing.forEach(w => (w.model.visible = true)); }
+    world.restoreAll(); world.group.visible = !S.range;   // レーザーで壊した構造物を戻す
+  }
+  /** ワープ：箱庭の名所の手前から、僚機を連れて飛行中の状態で始める [2026-12-09] */
+  function warpTo(name) {
+    const part = world.parts.find(p => p.name === name); if (!part) return;
+    setupLaunch();
+    S.mode = 'flight'; S.t = 0; S.flightT = 0; cockpit.setBoot(1.1);
+    player.pos.copy(part.spawn); player.quat.setFromAxisAngle(V(0, 1, 0), part.yaw); player.throttle = 0.65;
+    player.vel.set(0, 0, -250).applyQuaternion(player.quat); player.prevVel.copy(player.vel); S.pPrev.copy(player.pos);
+    for (const w of wing) { w.state = 'formation'; w.pos.copy(w.slot).applyQuaternion(player.quat).add(player.pos); w.vel.copy(player.vel); w.quat.copy(player.quat); w.trails.forEach(t => t.reset()); }
+    world.update(player.pos, true);
+    targets.place(part.spawn, V(0, 0, -1).applyQuaternion(player.quat), gapAt, 16, 5, losFree);
+    S.wingSched = [[2.5, () => radio.say('formation', 2, true)]];
+    mlog(`WARP > ${part.label}`, 'i');
   }
 
   function nearMiss(minGap, pan, thresh) {
@@ -268,7 +310,8 @@ async function boot() {
   }
 
   function hitPlayer(dmg, point) {
-    player.damage(dmg); mlog(`IMPACT ${dmg.toFixed(0)}`, 'w');
+    // [2026-12-09] 接触しても損傷しない（すれすれを攻める遊びのため）。手応え（音・揺れ・画面）だけ
+    mlog('CONTACT', 'w'); dmg = Math.min(dmg, 30);
     S.dmg = Math.min(1, S.dmg + dmg / 40); S.impactT = 0.7; S.glitch = Math.min(1, (S.glitch || 0) + dmg / 25);
     audio.impact(clamp(dmg / 25, 0.3, 1.2)); shake.add(clamp(dmg / 35, 0.25, 0.9)); input.rumble(clamp(dmg / 30, 0.3, 1), 0.5, 220);
     particles.emit(point, _v2.copy(player.vel).multiplyScalar(0.3), 60, 40, new THREE.Color(4, 2.2, 0.8), 0.35, 0.7);
@@ -280,6 +323,7 @@ async function boot() {
     it.pos.set(Math.random() - 0.5, (Math.random() - 0.5) * 0.6, Math.random() - 0.5).multiplyScalar(cl.sigma * 2).add(cl.c);
     if (it.pos.distanceTo(player.pos) < 1500) it.pos.add(_v.set(0, 2000, 0));
     it.scale = it.baseScale; it.r = it.baseR; it.dead = false; it.vel.set(0, 0, 0);
+    if (inWorld(it.pos, it.r + 80)) relocateItem(it);
   }
 
   // ---------------------------------------------------------------- 機体AI（AIDirector v2）＋英語音声（ai_voice）[Claude追記 2026-12-09]
@@ -371,8 +415,9 @@ async function boot() {
   const ZONE_OF = { reactor: 'reactor', hangar: 'hangar', lattice: 'lattice', depot: 'gate', trench: 'trench', rockfield: 'clutter', shards: 'clutter', panels: 'clutter', cargo: 'clutter' };
   const inBox = (p, b) => p.x > b[0] && p.y > b[1] && p.z > b[2] && p.x < b[3] && p.y < b[4] && p.z < b[5];
   function zoneNow() {
-    if (!S.range || !courseName) return 'open';
     const p = player.pos;
+    if (!S.range) { for (const part of world.parts) if (ZONE_OF[part.name] && inBox(p, part.bb)) return ZONE_OF[part.name]; return 'open'; }
+    if (!courseName) return 'open';
     if (range.parts) { for (const part of range.parts) if (ZONE_OF[part.name] && inBox(p, part.bb)) return ZONE_OF[part.name]; return 'open'; }
     const z = ZONE_OF[courseName]; if (!z) return 'open';
     if (!range._zb) { const o = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const { b } of range.boxes) for (let i = 0; i < 3; i++) { o[i] = Math.min(o[i], b[i]); o[i + 3] = Math.max(o[i + 3], b[i + 3]); } range._zb = o; }
@@ -423,6 +468,15 @@ async function boot() {
         if (_v2.addScaledVector(D, -s).length() < (s < BEAM_NEAR ? BEAM_NEAR_R : R) + 8) { gameOver('wing', w.pos.clone(), w); return; }
       }
       if (carrier.group.visible) for (const b of CARRIER.boxes) { const t = hitsBox(b); if (t < Infinity) { gameOver('mother', P.clone().addScaledVector(D, t)); return; } }
+      // 箱庭の構造物
+      const hits = [];
+      for (const bx of world.boxes) { const t = hitsBox(bx.b); if (t < Infinity) hits.push([bx, t]); }
+      for (const [bx, t] of hits) {
+        const b = bx.b; _v2.copy(P).addScaledVector(D, t); _cp.set(clamp(_v2.x, b[0], b[3]), clamp(_v2.y, b[1], b[4]), clamp(_v2.z, b[2], b[5]));
+        const gone = world.destroyBox(bx); if (!gone.length) continue;
+        for (const x of gone) S.near.delete(x);
+        n += gone.length; boomAt(_cp, clamp(Math.cbrt((b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2])) / 4, 3, 28));
+      }
       for (const it of field.items) {
         if (it.dead || !(it.r > 0)) continue;
         _v2.copy(it.pos).sub(P); const s = clamp(_v2.dot(D), 0, L);
@@ -501,6 +555,7 @@ async function boot() {
         tr.pan = clamp(_v.x / (Math.abs(_v.z) + Math.abs(_v.x) + 1), -1, 1);
       }
     });
+    if (S.mode === 'flight') worldBoxes(world.boxes, thresh, sp);
     for (const [it, tr] of S.near) {
       if (tr.seen) continue;
       if (!tr.hit) nearMiss(tr.min, tr.pan, thresh);
@@ -542,11 +597,36 @@ async function boot() {
     physicsWorld(dt);
   }
 
+  /** 箱庭の構造物の箱との接触（跳ね返るだけ）と、かすめ（細い物だけ）[2026-12-09] */
+  function worldBoxes(boxes, thresh, sp) {
+    const p = player.pos;
+    for (const bx of boxes) {
+      const b = bx.b;
+      if (p.x < b[0] - 60 || p.x > b[3] + 60 || p.y < b[1] - 60 || p.y > b[4] + 60 || p.z < b[2] - 60 || p.z > b[5] + 60) continue;
+      const d = Range.closest(b, p, _cp);
+      if (d < PLAYER_R) {
+        let n;
+        if (d < 1e-3) { const pen = [p.x - b[0], b[3] - p.x, p.y - b[1], b[4] - p.y, p.z - b[2], b[5] - p.z]; const k = pen.indexOf(Math.min(...pen)); n = [V(-1, 0, 0), V(1, 0, 0), V(0, -1, 0), V(0, 1, 0), V(0, 0, -1), V(0, 0, 1)][k]; p.addScaledVector(n, pen[k] + PLAYER_R); }
+        else { n = _v.copy(p).sub(_cp).divideScalar(d); p.addScaledVector(n, PLAYER_R - d); }
+        const vn = player.vel.dot(n);
+        if (vn < 0) { player.vel.addScaledVector(n, -1.35 * vn); if (S.time - (S.boxHitT || -9) > 0.25) { S.boxHitT = S.time; hitPlayer(clamp(-vn * 0.12 + 3, 3, 70), _cp.clone()); } }
+        let tr = S.near.get(bx); if (!tr) S.near.set(bx, tr = { min: 0, seen: true, hit: true, pan: 0 }); tr.hit = true; tr.seen = true;
+        continue;
+      }
+      if (!bx.graze || sp < 70) continue;
+      const gap = d - PLAYER_R; if (gap >= thresh) continue;
+      let tr = S.near.get(bx); if (!tr) { tr = { min: gap, seen: true, hit: false, pan: 0 }; S.near.set(bx, tr); }
+      tr.min = Math.min(tr.min, gap); tr.seen = true;
+      _v.copy(_cp).sub(p).applyQuaternion(_q.copy(player.quat).invert());
+      tr.pan = clamp(_v.x / (Math.abs(_v.z) + Math.abs(_v.x) + 1), -1, 1);
+    }
+  }
   /** 線分（点oから単位方向dへ長さL）が最初に当たる障害物までの距離。当たらなければ L より大きい値 */
   function rayObstacle(o, d, L) {
     let best = L + 1;
     if (S.range) { for (const bx of range.boxes) { const t = rayAABB(o, d, best, bx.b); if (t < best) best = t; } return best; }
     if (carrier.group.visible) for (const b of CARRIER.boxes) { const t = rayAABB(o, d, best, b); if (t < best) best = t; }
+    for (const bx of world.boxes) { const t = rayAABB(o, d, best, bx.b); if (t < best) best = t; }
     for (const it of field.items) {
       if (it.dead || !(it.r > 0)) continue;
       const R = it.r + it.h, ox = it.pos.x - o.x, oy = it.pos.y - o.y, oz = it.pos.z - o.z;
@@ -570,6 +650,7 @@ async function boot() {
     let g = 1e9;
     if (S.range) { for (const bx of range.boxes) g = Math.min(g, Range.closest(bx.b, p, _cp)); return g; }
     for (const b of CARRIER.boxes) g = Math.min(g, Range.closest(b, p, _cp));
+    for (const bx of world.boxes) g = Math.min(g, Range.closest(bx.b, p, _cp));
     for (const it of field.items) { if (it.dead) continue; if (p.distanceTo(it.pos) - it.r - it.h > g) continue; g = Math.min(g, field.dist(it, p, _cp)); }
     return g;
   }
@@ -590,6 +671,7 @@ async function boot() {
     else {
       for (const b of CARRIER.boxes) { _cp.set(clamp(player.pos.x, b[0], b[3]), clamp(player.pos.y, b[1], b[4]), clamp(player.pos.z, b[2], b[5])); best = Math.min(best, player.pos.distanceTo(_cp) - PLAYER_R); }
       field.query(player.pos, 300, (it) => { if (!it.dead) best = Math.min(best, field.dist(it, player.pos, _cp) - PLAYER_R); });
+      for (const bx of world.boxes) best = Math.min(best, Range.closest(bx.b, player.pos, _cp) - PLAYER_R);
     }
     return Math.max(0, best);
   }
@@ -599,6 +681,7 @@ async function boot() {
     if (first) {
       S.range = true;
       if (name) { courseName = name; range = name === 'hakoniwa' ? new Hakoniwa(scene) : new StructureCourse(scene, name); } else { courseName = null; range = baseRange; range.group.visible = true; }
+      world.group.visible = false;   // テスト用のコースでは本編の箱庭を隠す
       if (!range.vis) { const st = indexVisuals(range); S.visStat = st; }
       carrier.group.visible = false; field.meshes.forEach(m => (m.visible = false)); field.hulks.forEach(h => (h.group.visible = false));
       wing.forEach(w => (w.model.visible = false));
@@ -675,6 +758,7 @@ async function boot() {
     if (S.range) { for (const bx of range.boxes) test(Range.closest(bx.b, player.pos, _kc), _kc, null); }
     else {
       for (const b of CARRIER.boxes) { _kc.set(clamp(player.pos.x, b[0], b[3]), clamp(player.pos.y, b[1], b[4]), clamp(player.pos.z, b[2], b[5])); test(player.pos.distanceTo(_kc), _kc, null); }
+      for (const bx of world.boxes) test(Range.closest(bx.b, player.pos, _kc), _kc, null);
       field.query(player.pos, reach + 60, (it) => {
         if (it.dead || it.r < 5) return;
         const d = field.dist(it, player.pos, _kc); if (d >= best) return;
@@ -825,6 +909,9 @@ async function boot() {
       else { const sAlong = Math.round(RANGE_Z0 - player.pos.z); prompt = `コース ${sAlong} m　ゲート ${range.passed}/${range.gates.length}`; }
     } else if (S.mode === 'flight') {
       S.flightT += dt;
+      // 箱庭：近くの構造物だけ当たり判定に入れる／F4 でグリッド柄 [2026-12-09]
+      world.update(player.pos);
+      if (input.hit('F4')) { const on = world.toggleGridSkin(); audio.beep(on ? 1300 : 700, 0.08); mlog(on ? 'GRID SKIN ON' : 'GRID SKIN OFF', 'i'); }
       for (let i = S.wingSched.length - 1; i >= 0; i--) if (S.t >= S.wingSched[i][0]) { S.wingSched[i][1](); S.wingSched.splice(i, 1); }
       if (S.t > 1.2 && carrier.shuttle.position.z < CARRIER.catStartZ) carrier.shuttle.position.z = Math.min(CARRIER.catStartZ, carrier.shuttle.position.z + 200 * dt);
       carrier.updateLights(dt, 'idle', 0);
@@ -1021,7 +1108,7 @@ async function boot() {
     const g = input.gpHit;
     if (S.title) {
       if (!S.starting && g.a && !startBtn.disabled) { S.starting = true; startBtn.click(); }
-      if (!S.starting && g.x && !rangeBtn.disabled) { S.starting = true; rangeBtn.click(); }
+
       return;
     }
     if (tune && tune.open) {
@@ -1076,6 +1163,18 @@ async function boot() {
       const rcsK = Math.abs(lastInp.pitch - S.prevInp.p) + Math.abs(lastInp.yaw - S.prevInp.y) + Math.abs(lastInp.roll - S.prevInp.r);
       S.prevInp.p = lastInp.pitch; S.prevInp.y = lastInp.yaw; S.prevInp.r = lastInp.roll;
       if (S.view === 'chase' && rcsK > 0.04 && Math.random() < 0.6) puff(playerModel);
+      // [2026-12-09] スラスターの音：向きを変える入力の変化・回転・横や上下の加速に合わせて、小さく「プシュッ」と鳴る（主観でも聞こえる）
+      if (S.mode === 'flight' || S.mode === 'landing') {
+        _v.copy(player.vel).sub(S.rcsV || player.vel).divideScalar(dt).applyQuaternion(_q.copy(player.quat).invert());
+        const lat = Math.min(600, Math.hypot(_v.x, _v.y)), rot = player.angVel.length();
+        S.rcsAcc = (S.rcsAcc || 0) + rcsK * 4 + dt * (rot * 1.2 + lat / 60);
+        S.rcsCd = (S.rcsCd || 0) - dt;
+        if (S.rcsAcc >= 1 && S.rcsCd <= 0) {
+          audio.rcs(clamp(0.15 + rcsK * 3 + rot * 0.25 + lat / 500, 0.1, 1), clamp(_v.x / 300 + (Math.random() - 0.5) * 0.6, -0.8, 0.8));
+          S.rcsAcc = Math.random() * 0.3; S.rcsCd = 0.05 + Math.random() * 0.06;
+        }
+      }
+      S.rcsV = (S.rcsV || V(0, 0, 0)).copy(player.vel);
       for (const w of wing) if (w.accel > 160 && Math.random() < 0.25) puff(w.model);
     }
     streaks.update(camera.position, S.mode === 'prep' || S.title ? _v.set(0, 0, 0) : player.vel);
@@ -1144,8 +1243,17 @@ async function boot() {
     audio.init(); bgm.set(name ? 'course:' + name : 'range'); input.requestLock(); fade(true);
     setTimeout(() => { $('title').classList.add('hidden'); S.title = false; setupRange(true, name); hud.show(true); fade(false); }, 650);
   };
-  rangeBtn.addEventListener('click', () => startCourse(null));
-  for (const [k, v] of Object.entries(COURSES)) { const b = document.createElement('button'); b.className = 'cbtn'; b.textContent = v.label; b.dataset.course = k; b.onclick = () => startCourse(k); $('courses').appendChild(b); }
+  // [2026-12-09] タイトルは「スタート」と「ワープ」だけ。コースはテスト用に URL（?course）を付けた時だけ出す
+  const startWarp = (name) => {
+    audio.init(); bgm.set('flight'); input.requestLock(); fade(true);
+    setTimeout(() => { $('title').classList.add('hidden'); S.title = false; warpTo(name); hud.show(true); fade(false); }, 650);
+  };
+  for (const part of world.parts) { const b = document.createElement('button'); b.className = 'wbtn'; b.textContent = part.label; b.dataset.warp = part.name; b.onclick = () => startWarp(part.name); $('warps').appendChild(b); }
+  if (new URLSearchParams(location.search).has('course')) {
+    const box = $('courses'); box.classList.remove('hidden');
+    const rb = document.createElement('button'); rb.className = 'cbtn'; rb.textContent = '飛行テスト場'; rb.onclick = () => startCourse(null); box.appendChild(rb);
+    for (const [k, v] of Object.entries(COURSES)) { const b = document.createElement('button'); b.className = 'cbtn'; b.textContent = v.label; b.dataset.course = k; b.onclick = () => startCourse(k); box.appendChild(b); }
+  }
 
   // BGM: ブラウザは操作があるまで音を出せないので、タイトルで最初に触れた時点から流す
   const bgmKick = () => { audio.init(); bgm.set(S.title ? 'title' : 'flight'); };
@@ -1163,8 +1271,8 @@ async function boot() {
   wing[0].dock(CARRIER.catX[1], CARRIER.catStartZ, DECK_POS_Y);
   requestAnimationFrame(frame);
   loadMsg.textContent = '準備完了';
-  startBtn.disabled = false; rangeBtn.disabled = false;
-  window.__game = { get range() { return range; }, bgm, radio, weapons, targets, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
+  startBtn.disabled = false;
+  window.__game = { world, audio, get range() { return range; }, bgm, radio, weapons, targets, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
 boot().catch((e) => { console.error(e); loadMsg.textContent = 'エラー: ' + e.message; });

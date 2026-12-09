@@ -157,6 +157,8 @@ body.ms #padmap .pi.hit{background:rgba(255,193,90,.3)}
 
 #courses{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;font-size:12px;color:#9ab;font-family:'Hiragino Sans',system-ui,sans-serif}
 #courses .cbtn{font-size:12px;padding:5px 10px;letter-spacing:.05em}
+#warps{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;font-size:12px;color:#9ab;font-family:'Hiragino Sans',system-ui,sans-serif}
+#warps .wbtn{font-size:12px;padding:5px 10px;letter-spacing:.05em}
 
 #bgmbox{display:flex;gap:10px;align-items:center;margin-top:22px;font-size:13px;letter-spacing:.08em;color:#9ab;pointer-events:auto}
 #bgmbox button{font-size:13px;padding:5px 12px}
@@ -191,6 +193,7 @@ html,body{overscroll-behavior:none}
   #title button{padding:8px 14px!important;font-size:15px!important;margin:3px 4px 3px 0}
   .tbox{max-width:100%!important}
   #courses{justify-content:flex-start!important;margin-top:6px!important}
+  #warps{justify-content:flex-start!important;margin-top:6px!important}
 }
 
 /* ---------- 最小UI（既定）: 常時は照準・速度・モード・シールド/船体だけを小さく残す ---------- */

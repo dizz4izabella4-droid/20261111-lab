@@ -78,6 +78,17 @@ export class AudioSys {
   _src(buf = this.noise) { const s = this.ctx.createBufferSource(); s.buffer = buf; s.start(this.t, Math.random()); return s; }
   _env(g, a, peak, d) { g.gain.setValueAtTime(0.0001, this.t); g.gain.exponentialRampToValueAtTime(peak, this.t + a); g.gain.exponentialRampToValueAtTime(0.0001, this.t + a + d); }
 
+  /** 姿勢制御スラスター（RCS）の「プシュッ」。k=0〜1 の強さ、pan=左右 [Claude追記 2026-12-09] */
+  rcs(k = 0.5, pan = 0) {
+    if (!this.ready) return;
+    const s = this._src(); const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+    const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.9; bp.frequency.setValueAtTime(2600 + 1800 * Math.random(), this.t);
+    bp.frequency.exponentialRampToValueAtTime(1400, this.t + 0.12);
+    const g = this.ctx.createGain(); this._env(g, 0.004, 0.012 + 0.05 * k, 0.05 + 0.09 * k);
+    const p = this.ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan));
+    s.connect(hp); hp.connect(bp); bp.connect(g); g.connect(p); p.connect(this.master); s.stop(this.t + 0.25);
+  }
+
   whoosh(pan = 0, strength = 1) {
     if (!this.ready) return;
     const s = this._src(); const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.6;

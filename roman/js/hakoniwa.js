@@ -32,17 +32,21 @@ const ACTIVE_R = 3500;   // これより遠い構造物の箱は調べない（�
 const MOTHER = 'carrier';
 
 export class Hakoniwa {
-  constructor(scene) {
+  /** opts.exclude：置かない構造物の名前（本編では見た目だけの母艦 'carrier' を外し、本物の母艦を使う） */
+  constructor(scene, opts = {}) {
+    const ex = new Set(opts.exclude || []);
     this.name = 'hakoniwa'; this.label = '箱庭（試作）';
     this.group = new THREE.Group(); scene.add(this.group);
     this.parts = []; this.partOf = new Map(); this.boxes = []; this.gates = []; this.passed = 0;
     for (const [name, c] of Object.entries(LAYOUT)) {
+      if (ex.has(name)) continue;
       const sc = new StructureCourse(this.group, name);
       // 外形の中心を c に合わせる（箱も同じだけずらす。回転はしない＝軸平行のまま）
       const bb = bounds(sc.boxes), off = new THREE.Vector3(c[0] - (bb[0] + bb[3]) / 2, c[1] - (bb[1] + bb[4]) / 2, c[2] - (bb[2] + bb[5]) / 2);
       sc.group.position.add(off);
       for (const bx of sc.boxes) { const b = bx.b; b[0] += off.x; b[1] += off.y; b[2] += off.z; b[3] += off.x; b[4] += off.y; b[5] += off.z; }
-      const part = { name, own: sc, bb: bounds(sc.boxes), active: false };
+      // ワープ先：その構造物のコースの出撃点（同じだけずらす）と向き
+      const part = { name, label: sc.label, own: sc, bb: bounds(sc.boxes), active: false, spawn: sc.spawn.clone().add(off), yaw: sc.yaw };
       indexVisuals(sc);
       for (const bx of sc.boxes) this.partOf.set(bx, part);
       this.parts.push(part);
@@ -50,7 +54,7 @@ export class Hakoniwa {
     this.vis = true; // main.js の indexVisuals を飛ばす（部品ごとに済ませた）
     this.visStat = { parts: this.parts.length, boxes: this.parts.reduce((n, p) => n + p.own.boxes.length, 0) };
     // 出撃点：母艦の艦首の少し先、前（-Z）向き
-    const m = this.parts.find(p => p.name === MOTHER).bb;
+    const mp = this.parts.find(p => p.name === MOTHER), m = mp ? mp.bb : [-200, -107, -900, 200, 107, 900];
     this.spawn = new THREE.Vector3(0, m[4] + 40, m[2] - 220); this.yaw = 0;
     this.bounds = bounds(this.parts.flatMap(p => p.own.boxes));
     this._floor();
