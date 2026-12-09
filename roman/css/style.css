@@ -192,3 +192,13 @@ html,body{overscroll-behavior:none}
   .tbox{max-width:100%!important}
   #courses{justify-content:flex-start!important;margin-top:6px!important}
 }
+
+/* ---------- 最小UI（既定）: 常時は照準・速度・モード・シールド/船体だけを小さく残す ---------- */
+#hud.min #leftCol{transform:translateY(-50%) scale(.72);transform-origin:right center;opacity:.8}
+#hud.min #rightCol{transform:translateY(-50%) scale(.72);transform-origin:left center;opacity:.8}
+#hud.min #modes{transform:translateX(-50%) scale(.8)}
+#hud.min #status{transform:scale(.7);transform-origin:left bottom;opacity:.75}
+#hud.min #score{transform:scale(.75);transform-origin:right top;opacity:.45}
+#hud.min #reticle{width:96px;height:96px}
+#hud.min #padmap{opacity:0;transition:opacity 1.5s}
+#hud.min.hint #padmap{opacity:1}

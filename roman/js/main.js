@@ -159,6 +159,16 @@ async function boot() {
   const lastInp = input.out;
   const hud = new HUD();
   const padmap = new PadMap($('hud'));
+  // UI表示: 最小(既定)／フル。F2か一時停止中のボタンで切替
+  let uiMin = true, hintT = 0;
+  try { uiMin = localStorage.getItem('roman.uiMin') !== '0'; } catch (e) { /* */ }
+  const applyUi = () => {
+    $('hud').classList.toggle('min', uiMin);
+    if (typeof cockpit !== 'undefined' && cockpit && cockpit.hud360) cockpit.hud360.setMinimal(uiMin);
+    const b = $('uiBtn'); if (b) b.textContent = uiMin ? 'UI：最小' : 'UI：フル';
+    try { localStorage.setItem('roman.uiMin', uiMin ? '1' : '0'); } catch (e) { /* */ }
+  };
+  const toggleUi = () => { uiMin = !uiMin; applyUi(); };
   // スマホ（タッチ端末、または ?touch）: 画面タッチ操作を有効にする
   const isTouch = matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(location.search);
   const doPause = () => { if (S.title) return; S.paused = !S.paused; $('pause').classList.toggle('hidden', !S.paused); if (S.range && tune) tune.show(S.paused); };
@@ -728,7 +738,10 @@ async function boot() {
     renderer.info.reset();
     if (input.hit('F3')) $('perf').classList.toggle('hidden');
     input.poll(player.form);
-    if (input.hit('KeyB') || input.gpHit.left) padmap.toggle();
+    if (input.hit('KeyB') || input.gpHit.left) { padmap.toggle(); hintT = 10; }
+    if (input.hit('F2')) toggleUi();
+    if (S.title) hintT = 12; else if (hintT > 0) hintT -= raw;
+    $('hud').classList.toggle('hint', hintT > 0);
     padMenus();
     if (S.paused || window.__hold) dt = 0;
     simulate(dt);
@@ -868,6 +881,7 @@ async function boot() {
   bv.value = Math.round(bgm.vol * 100); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF';
   bv.addEventListener('input', () => bgm.setVolume(bv.value / 100));
   bo.addEventListener('click', () => { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; });
+  $('uiBtn').addEventListener('click', toggleUi); applyUi();
   $('bgmbox').addEventListener('click', (e) => e.stopPropagation());   // 触っても再開しない
   addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; } });
 

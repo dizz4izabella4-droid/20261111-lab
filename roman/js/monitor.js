@@ -37,6 +37,11 @@ export class MonitorHud {
     for (let i = 0; i < 14; i++) this.stream.push(`${hexs()} ${hexs()} ${hexs()}`);
     this.deco = { reactor: 98, cool: 41, cpu: 22 };
   }
+  // 最小UI: 飛行データ・推進系は小さく薄く、TLM・LOGは隠す
+  setMinimal(on) {
+    for (const p of [this.tl, this.tr]) { p.mesh.scale.setScalar(on ? 0.7 : 1); p.mesh.material.opacity = on ? 0.5 : 0.92; }
+    for (const p of [this.left, this.right]) p.mesh.visible = !on;
+  }
   log(text, kind = 'i') { this.logs.push({ t: this.t, text, kind }); if (this.logs.length > 40) this.logs.shift(); }
 
   update(dt, d) {
