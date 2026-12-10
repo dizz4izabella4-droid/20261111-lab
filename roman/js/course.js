@@ -7,8 +7,9 @@ import { buildStructure as buildD, STRUCTURE_NAMES as NAMES_D } from './structur
 import { buildStructure as buildE, STRUCTURE_NAMES as NAMES_E } from './structures_e.js';
 import { buildStructure as buildG, STRUCTURE_NAMES as NAMES_G } from './structures_g.js';   // [Claude 2026-12-09] 指示書11 着陸できる巨大隕石3種（Gemini製）
 import { buildStructure as buildX, STRUCTURE_NAMES as NAMES_X } from './structures_x.js';
+import { buildStructure as buildI, STRUCTURE_NAMES as NAMES_I } from './structures_i.js';   // [Claude 2026-12-11] 指示書27 敵の前線母艦（Gemini製。ミッション01の標的）
 import { buildStructure as buildH, STRUCTURE_NAMES as NAMES_H } from './structures_h.js';   // [Claude 2026-12-10] 指示書26 人工惑星（Gemini製）   // [Claude 2026-12-09] 使い回しの構造物
-const buildStructure = (n) => (NAMES_H.includes(n) ? buildH(n) : NAMES_X.includes(n) ? buildX(n) : NAMES_G.includes(n) ? buildG(n) : NAMES_E.includes(n) ? buildE(n) : NAMES_D.includes(n) ? buildD(n) : NAMES_C.includes(n) ? buildC(n) : NAMES_B.includes(n) ? buildB(n) : buildA(n));
+const buildStructure = (n) => (NAMES_I.includes(n) ? buildI(n) : NAMES_H.includes(n) ? buildH(n) : NAMES_X.includes(n) ? buildX(n) : NAMES_G.includes(n) ? buildG(n) : NAMES_E.includes(n) ? buildE(n) : NAMES_D.includes(n) ? buildD(n) : NAMES_C.includes(n) ? buildC(n) : NAMES_B.includes(n) ? buildB(n) : buildA(n));
 
 export const COURSES = {
   hakoniwa: { label: '箱庭（試作）' },   // [Claude追記 2026-12-09] 全部を1つの空間に並べる（hakoniwa.js）
@@ -42,6 +43,7 @@ export const COURSES = {
   pl_spires: { label: '人工惑星：尖塔' },
   pl_array:  { label: '人工惑星：アンテナ林' },
   tgt_relay: { label: '中継施設' },
+  enemy_carrier: { label: '敵の前線母艦' },   // [Claude 2026-12-11] structures_i.js
 };
 
 export class StructureCourse {
@@ -55,9 +57,12 @@ export class StructureCourse {
     this.spawn = new THREE.Vector3(...r.spawn); this.bounds = r.bounds;
     // 機体は -Z が前。出発点が -Z 側にある構造物は +Z へ向ける
     this.yaw = (this.spawn.z < -1 && name !== 'colony') ? Math.PI : 0;
-    if (NAMES_C.includes(name) || NAMES_D.includes(name) || NAMES_E.includes(name) || NAMES_G.includes(name) || NAMES_H.includes(name)) this._tileBoxUV(100);
+    if (NAMES_C.includes(name) || NAMES_D.includes(name) || NAMES_E.includes(name) || NAMES_G.includes(name) || NAMES_H.includes(name) || NAMES_I.includes(name)) this._tileBoxUV(100);
     this.pads = r.pads || null;   // [Claude 2026-12-09] 着陸面（structures_g）。着陸の動きはまだ無い
     this._applyTextures(name);
+    // [Claude 2026-12-11] 敵母艦のコア（core:true の箱＝無地の明るい材質）を橙に光らせる。見た目だけ。ミッション側で明滅させてよい
+    if (name === 'enemy_carrier') this.group.traverse(o => { if (o.isMesh && o.material && o.material.color.getHex() === 0xd1d5db) {
+      o.material.color.set(0xffc080); o.material.map = null; o.material.emissive = new THREE.Color(0xff6a1a); o.material.emissiveMap = null; o.material.emissiveIntensity = 1.1; o.material.needsUpdate = true; } });
     if (this.pads) this._padDecals();
   }
   // [Claude追記] structures_c の箱は面ごとに UV が 0〜1 なので、画像が巨大な面に1枚だけ伸びる。ワールド寸法 tile(m) ごとに繰り返す UV に直す
@@ -95,6 +100,8 @@ export class StructureCourse {
       rock_slab:   { 0x6b7280: 'rock_basalt', 0x7c8594: 'rock_crater', 0x9ca3af: 'rock_weathered', '*': 'rock_crater' },
       rock_canyon: { 0x6b7280: 'rock_basalt', 0x7c8594: 'rock_crater', 0x9ca3af: 'rock_weathered', '*': 'rock_crater' },
       rock_tunnel: { 0x6b7280: 'rock_basalt', 0x7c8594: 'rock_crater', 0x9ca3af: 'rock_weathered', '*': 'rock_crater' },
+      // [Claude 2026-12-11] 敵母艦：艦体の3色だけ画像にする。コア(0xd1d5db)は無地のまま明るく残す
+      enemy_carrier: { 0x6b7280: 'armor', 0x7c8594: 'metal_dark', 0x9ca3af: 'carrier_hull' },
       shards:  { 0x6b7280: 'armor', 0x7c8594: 'metal_dark', 0x9ca3af: 'metal_dark', 0xb4bcc8: 'armor' },
       panels:  { 0xb4bcc8: 'solar', 0xd1d5db: 'solar', 0x9ca3af: 'metal_dark', 0x7c8594: 'metal_dark' },
       wreck:   { 0x7b828e: 'armor', 0x8a919c: 'armor', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark', '*': 'armor' },
