@@ -206,3 +206,9 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - `textures/tex_asteroid_rock|carrier_deck|wingman_armor|hangar_floor|antenna_white|buoy_orange|fuel_tank|depot_container_blue.webp`（元は Gemini の PNG、1024²、RGB。つなぎ目の検査は利用者が自分で行う）。
 - 貼った場所：小惑星の岩＝`debris.js` の岩シェーダー（三方向貼り）の画像を差し替え＋course.js の asteroids・rockfield／甲板＝`models.js` の母艦 deckMat（repeat 10×73）＋course の carrier／僚機の装甲＝`ms.js` の main・sub・accent・trim（機体の色をそのまま掛ける）／格納庫の床＝course の hangar の 0x6b7280 面だけ（本編の箱庭には hangar は無い）／アンテナ・ブイ＝buoy／燃料タンク・補給所コンテナ＝depot／漂う貨物＝cargo。
 - 確認：ブイのワープ先で、新しい画像の読み込みと貼り付けを確認（エラー・404 なし）。僚機が画面に出ることを確認。近くで模様を見る確認は未実施。
+
+## 宇宙の背景の実写画像（Gemini 指示書18、2026-12-10）
+- `textures/tex_earth_day|earth_clouds|earth_night|milkyway|nebula_warm|nebula_cool|moon.webp`（7枚。元は 2720×1530 の JPEG。指示の 2:1・4096×2048 では来なかった）。`tex_sun_glare.png`（1024²）は**保留**：中身が円ではなく横長の楕円で、太陽の光にそのまま使うと形が崩れるため。既存の太陽（glowTexture）のまま。
+- `js/space.js`：地球は3枚が読めたら useTex=1 で実写に切り替え（昼＝アルベド、雲＝雲の濃さ、夜景＝都市の灯り。近くの細かいノイズ・オーロラ・大気・光の当たり方は従来のまま）。天の川・星雲は3枚そろったら空のシェーダーを差し替え（星の点は残す）。月は読めたら実写の地図。**読めない間は全部従来の手続き模様のまま。**
+- 画像は 2:1 でないので、UV に任せて貼っている（地図は縦に約12%、横に引き伸ばされて見える）。地球3枚の位置が合っているかは、昼と夜景は大陸が同じ形で一致、雲は位置を確認できないため未確認。左右の端のつなぎ目（seam/内部の差が 1.1〜2.1）は未修正（ノラが確認する）。
+- 確認：ヘッドレスで地球（夜景・雲あり）・星空（星雲が見える）を見て、エラーなし。

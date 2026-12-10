@@ -84,13 +84,15 @@ export function createSpace(renderer, opts = {}) {
 
   // ---------- Earth
   const earthMat = new THREE.ShaderMaterial({
-    uniforms: { tA: { value: tA }, tB: { value: tB }, sunDir: { value: sunDir }, sunObj: { value: new THREE.Vector3() }, spin: { value: 0 }, cloudShift: { value: 0 } },
+    uniforms: { tA: { value: tA }, tB: { value: tB }, sunDir: { value: sunDir }, sunObj: { value: new THREE.Vector3() }, spin: { value: 0 }, cloudShift: { value: 0 },
+      // [2026-12-10] 実写の地球（Gemini 指示書18）。画像が3枚そろって読めたら useTex を 1 にして切り替える（それまでは従来の手続き模様）
+      useTex: { value: 0 }, eDay: { value: null }, eCloud: { value: null }, eNight: { value: null } },
     vertexShader: /* glsl */`
       varying vec3 vObjN; varying vec3 vWN; varying vec3 vWP;
       void main(){ vObjN=normalize(position); vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz;
         vWN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*wp; }`,
     fragmentShader: GLSL_NOISE + EQUI + /* glsl */`
-      uniform sampler2D tA, tB; uniform vec3 sunDir, sunObj; uniform float spin, cloudShift;
+      uniform sampler2D tA, tB, eDay, eCloud, eNight; uniform vec3 sunDir, sunObj; uniform float spin, cloudShift, useTex;
       varying vec3 vObjN; varying vec3 vWN; varying vec3 vWP;
       float detail(vec3 p){ return snoise(p*170.0)*0.5+snoise(p*430.0)*0.3+snoise(p*1150.0)*0.2; }
       void main(){
@@ -111,8 +113,15 @@ export function createSpace(renderer, opts = {}) {
         landCol*=1.0+dl*0.5;
         vec3 alb=mix(ocean, landCol, land);
         alb=mix(alb, vec3(0.75,0.8,0.86), B.b);
+        float landT=land, iceT=B.b, cityT=B.g;
+        if(useTex>0.5){
+          vec3 dc=pow(sampleEq(eDay,p).rgb, vec3(2.2));
+          alb=dc*(1.0+dl*0.35);          // 近くでは細かいノイズで少しだけ精細に
+          landT=smoothstep(-0.01,0.05, dc.r-dc.b*0.85); iceT=0.0;
+          cityT=dot(sampleEq(eNight,p).rgb, vec3(0.45,0.4,0.15));
+        }
         // clouds: baked large scale field + real-time detail for crisp edges
-        float cf=sampleEq(tB,pc).r*2.0-1.0;
+        float cf=useTex>0.5 ? sampleEq(eCloud,pc).r*1.5-0.55 : sampleEq(tB,pc).r*2.0-1.0;
         float dc=dk>0.001 ? detail(pc*1.3+vec3(7.0))*dk : 0.0;
         float clouds=smoothstep(0.08,0.42, cf+dc*0.16);
         clouds*=0.85+0.15*dc;
@@ -122,15 +131,15 @@ export function createSpace(renderer, opts = {}) {
         vec3 H=normalize(sunDir+V);
         float nh=max(dot(N,H),0.0);
         float glint=pow(nh,260.0)*5.0+pow(nh,28.0)*0.18;
-        col+=vec3(1.0,0.88,0.7)*glint*(1.0-land)*(1.0-B.b)*(1.0-clouds)*step(0.0,NdL);
+        col+=vec3(1.0,0.88,0.7)*glint*(1.0-landT)*(1.0-iceT)*(1.0-clouds)*step(0.0,NdL);
         float term=smoothstep(0.3,0.0,NdL)*smoothstep(-0.12,0.04,NdL);
         vec3 cloudCol=vec3(0.96,0.97,1.0)*(diff*1.55+0.002);
         cloudCol*=mix(vec3(1.0), vec3(1.0,0.48,0.22), term);
         vec3 pcs=rotY(normalize(o+sunObj*0.004), spin+cloudShift);
-        float cs=smoothstep(0.08,0.42,sampleEq(tB,pcs).r*2.0-1.0);
+        float cs=smoothstep(0.08,0.42, useTex>0.5 ? sampleEq(eCloud,pcs).r*1.5-0.55 : sampleEq(tB,pcs).r*2.0-1.0);
         col*=1.0-cs*0.45*day;
         col=mix(col, cloudCol, clouds);
-        float city=B.g*(1.0-day)*(1.0-clouds*0.85)*land;
+        float city=cityT*(1.0-day)*(1.0-clouds*0.85)*(useTex>0.5 ? 2.2 : land);
         col+=vec3(1.0,0.62,0.28)*city*1.6;
         float fres=pow(1.0-max(dot(N,V),0.0), 5.0);
         col=mix(col, vec3(0.3,0.55,1.0)*day*0.6, fres*0.35);
@@ -212,9 +221,9 @@ export function createSpace(renderer, opts = {}) {
 
   // ---------- milky way + stars
   const sky = new THREE.Mesh(new THREE.SphereGeometry(300000, 64, 32), new THREE.ShaderMaterial({
-    uniforms: {},
+    uniforms: { useTex: { value: 0 }, tMW: { value: null }, tNW: { value: null }, tNC: { value: null } },
     vertexShader: `varying vec3 vD; void main(){ vD=normalize(position); vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position=p.xyww; }`,
-    fragmentShader: GLSL_NOISE + /* glsl */`varying vec3 vD;
+    fragmentShader: GLSL_NOISE + EQUI + /* glsl */`varying vec3 vD; uniform float useTex; uniform sampler2D tMW, tNW, tNC;
       void main(){ vec3 d=normalize(vD);
         vec3 bn=normalize(vec3(0.3,0.85,0.42));
         float b=dot(d,bn);
@@ -224,6 +233,9 @@ export function createSpace(renderer, opts = {}) {
         vec3 c=vec3(0.55,0.6,0.8)*band*n*0.028*(1.0-dust*0.8);
         c+=vec3(0.9,0.6,0.4)*band*exp(-pow(b/0.05,2.0))*n*0.025;
         c+=vec3(0.25,0.12,0.4)*smoothstep(0.55,0.9,fbm(d*1.5+vec3(9.0),4)*0.5+0.5)*0.03;
+        if(useTex>0.5){   // 実写の天の川と星雲（Gemini 指示書18）に差し替え。星の点（下の Points）は残す
+          c=pow(sampleEq(tMW,d).rgb, vec3(2.2))*0.55 + pow(sampleEq(tNW,d).rgb, vec3(2.2))*0.6 + pow(sampleEq(tNC,d).rgb, vec3(2.2))*0.6;
+        }
         gl_FragColor=vec4(c,1.0); }`,
     side: THREE.BackSide, depthWrite: false,
   }));
@@ -262,11 +274,12 @@ export function createSpace(renderer, opts = {}) {
   // ---------- moon
   const moonDir = new THREE.Vector3(-0.45, 0.32, -0.83).normalize();
   const moon = new THREE.Mesh(new THREE.SphereGeometry(1500, 96, 48), new THREE.ShaderMaterial({
-    uniforms: { sunDir: { value: sunDir } },
+    uniforms: { sunDir: { value: sunDir }, tMoon: { value: null }, useTex: { value: 0 } },
     vertexShader: `varying vec3 vN; varying vec3 vO; void main(){ vO=normalize(position); vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-    fragmentShader: GLSL_NOISE + `uniform vec3 sunDir; varying vec3 vN; varying vec3 vO;
+    fragmentShader: GLSL_NOISE + EQUI + `uniform vec3 sunDir; uniform float useTex; uniform sampler2D tMoon; varying vec3 vN; varying vec3 vO;
       void main(){ float m=fbm(vO*2.5,4); float cr=fbm(vO*14.0,4);
         vec3 c=vec3(0.55,0.54,0.52)*(0.75+0.25*cr)*(1.0-smoothstep(0.0,0.35,m)*0.45);
+        if(useTex>0.5) c=pow(sampleEq(tMoon,normalize(vO)).rgb, vec3(2.2))*1.9;
         float l=max(dot(normalize(vN),sunDir),0.0);
         gl_FragColor=vec4(c*l*1.4,1.0); }`,
   }));
@@ -279,6 +292,17 @@ export function createSpace(renderer, opts = {}) {
   const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(1.1, 0.95, 0.8), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
   sunHalo.scale.setScalar(52000); sunHalo.position.copy(sunCore.position);
   scene.add(sunHalo, sunCore);
+
+  // ---------- 実写の背景画像（Gemini 指示書18）。読めた分から差し替える。地球は3枚そろったら
+  const ld = new THREE.TextureLoader();
+  const eq = (file, done) => ld.load(`textures/${file}.webp`, (tx) => {
+    tx.colorSpace = THREE.NoColorSpace; tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping;
+    tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = renderer.capabilities.getMaxAnisotropy(); done(tx); });   // 色空間は変換しない（シェーダー内で pow(2.2) する）
+  { const e = {}; const tryEarth = () => { if (e.d && e.c && e.n) { earthMat.uniforms.eDay.value = e.d; earthMat.uniforms.eCloud.value = e.c; earthMat.uniforms.eNight.value = e.n; earthMat.uniforms.useTex.value = 1; } };
+    eq('tex_earth_day', (tx) => { e.d = tx; tryEarth(); }); eq('tex_earth_clouds', (tx) => { e.c = tx; tryEarth(); }); eq('tex_earth_night', (tx) => { e.n = tx; tryEarth(); }); }
+  { const u = sky.material.uniforms, e = {}; const tryS = () => { if (e.a && e.b && e.c) { u.tMW.value = e.a; u.tNW.value = e.b; u.tNC.value = e.c; u.useTex.value = 1; } };
+    eq('tex_milkyway', (tx) => { e.a = tx; tryS(); }); eq('tex_nebula_warm', (tx) => { e.b = tx; tryS(); }); eq('tex_nebula_cool', (tx) => { e.c = tx; tryS(); }); }
+  eq('tex_moon', (tx) => { moon.material.uniforms.tMoon.value = tx; moon.material.uniforms.useTex.value = 1; });
 
   let t = 0;
   const tmpV = new THREE.Vector3();
