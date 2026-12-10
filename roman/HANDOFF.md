@@ -201,3 +201,8 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - `js/course.js` の MAP に割り当て：ステーション外壁/骨組み＝station_panel/station_truss、リング＝ring_metal、反応炉の暗い面＝reactor_wall、コロニー（翼つき含む）＝colony_hull、トレンチ＝trench_concrete、格子の檻＝lattice_steel、車輪＝station_panel。画像1枚は 12〜17m（TILE の repeat 6〜8）。白い画像は DIM で少し暗くした。
 - `tex_carrier_hull` は「母艦の構造物コース（carrier）」の 0x8a919c 面に割り当てたが、ゲーム本編の母艦（models.js・T.deck など）には貼っていない。母艦の外壁に貼るなら別途 models.js の側を直す。
 - 確認：ワープで6か所を見て、読み込みのエラー・404 なし。貼り付いた画像の名前を確かめた。近くで模様を見る確認は未実施（自己発光 0.35 で模様が薄まる可能性）。
+
+## 小惑星・甲板・僚機・小物の実写テクスチャ（Gemini 指示書17、2026-12-10）
+- `textures/tex_asteroid_rock|carrier_deck|wingman_armor|hangar_floor|antenna_white|buoy_orange|fuel_tank|depot_container_blue.webp`（元は Gemini の PNG、1024²、RGB。つなぎ目の検査は利用者が自分で行う）。
+- 貼った場所：小惑星の岩＝`debris.js` の岩シェーダー（三方向貼り）の画像を差し替え＋course.js の asteroids・rockfield／甲板＝`models.js` の母艦 deckMat（repeat 10×73）＋course の carrier／僚機の装甲＝`ms.js` の main・sub・accent・trim（機体の色をそのまま掛ける）／格納庫の床＝course の hangar の 0x6b7280 面だけ（本編の箱庭には hangar は無い）／アンテナ・ブイ＝buoy／燃料タンク・補給所コンテナ＝depot／漂う貨物＝cargo。
+- 確認：ブイのワープ先で、新しい画像の読み込みと貼り付けを確認（エラー・404 なし）。僚機が画面に出ることを確認。近くで模様を見る確認は未実施。

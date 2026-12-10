@@ -128,6 +128,10 @@ export function buildCarrier(t) {
   const group = new THREE.Group();
   const hullMat = new THREE.MeshStandardMaterial({ color: 0x8d96a3, metalness: 0.55, roughness: 0.55, map: t.hull.map, bumpMap: t.hull.bump, bumpScale: 2.0, roughnessMap: t.hull.rough });
   const deckMat = new THREE.MeshStandardMaterial({ color: 0xa8adb4, metalness: 0.4, roughness: 0.6, map: t.deck.map, bumpMap: t.deck.bump, bumpScale: 1.5, roughnessMap: t.deck.rough });
+  // [2026-12-09] 甲板に実写テクスチャ（Gemini 指示書17）。UV は面ごとに0〜1なので、甲板（104×730m）の上面は10m四方になるよう繰り返す
+  new THREE.TextureLoader().load('textures/tex_carrier_deck.webp', (tx) => {
+    tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; tx.repeat.set(10, 73);
+    deckMat.map = tx; deckMat.bumpMap = null; deckMat.roughnessMap = null; deckMat.needsUpdate = true; });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x3b4048, metalness: 0.7, roughness: 0.45, map: t.hull.map, bumpMap: t.hull.bump, bumpScale: 1.5 });
   const redMat = new THREE.MeshStandardMaterial({ color: 0x9c1c22, metalness: 0.3, roughness: 0.5, map: t.hull.map });
   const S = 0.012;

@@ -72,7 +72,7 @@ function trussGeo() {
 function rockMaterial(tex) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93, metalness: 0.04 });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.triTex = { value: tex };
+    sh.uniforms.triTex = { value: tex }; m.userData.triU = sh.uniforms.triTex;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP; varying vec3 vON;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D triTex; varying vec3 vOP; varying vec3 vON;')
@@ -106,6 +106,9 @@ export class DebrisField {
       tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; tx.repeat.set(repeat, repeat);
       mat.map = tx; mat.bumpMap = null; mat.roughnessMap = null; if (extra) extra(mat); mat.needsUpdate = true;
     });
+    // 小惑星の岩（指示書17）：三方向から貼る岩のシェーダーの画像を、実写の岩に差し替える
+    ld.load('textures/tex_asteroid_rock.webp', (tx) => { tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; tx.generateMipmaps = true;
+      const tryApply = () => { if (rockM.userData.triU) { rockM.userData.triU.value = tx; } else requestAnimationFrame(tryApply); }; tryApply(); });
     skin('tex_hull_plating', hulkM, 4, (m) => { m.color.set(0xf0f2f5); m.roughness = 0.6; });
     skin('tex_wreck_chunk', chunkM, 1, (m) => { m.color.set(0xe6e8ec); m.roughness = 0.5; });
     skin('tex_solar_cell', solarM, 1);

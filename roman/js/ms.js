@@ -26,6 +26,11 @@ function blk(w, h, d, o = {}) {
 const at = (g, x, y, z, rx = 0, ry = 0, rz = 0) => { if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); if (rz) g.rotateZ(rz); g.translate(x, y, z); return g; };
 function prep(g) { const x = g.index ? g.toNonIndexed() : g; if (!x.attributes.uv) { const n = x.attributes.position.count; x.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); } return x; }
 
+let _wmTex = null;
+function wingmanSkin(...mats) {
+  if (!_wmTex) { _wmTex = new THREE.TextureLoader().load('textures/tex_wingman_armor.webp'); _wmTex.colorSpace = THREE.SRGBColorSpace; _wmTex.wrapS = _wmTex.wrapT = THREE.RepeatWrapping; _wmTex.anisotropy = 8; }
+  for (const m of mats) { m.map = _wmTex; m.bumpMap = null; m.roughnessMap = null; m.needsUpdate = true; }
+}
 export function buildMobileSuit(t, schemeName = 'lead') {
   const S = MS_SCHEMES[schemeName];
   const armor = (color, rough = 0.42, metal = 0.3) => new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough, map: t.fighter.map, bumpMap: t.fighter.bump, bumpScale: 1.1, roughnessMap: t.fighter.rough });
@@ -35,6 +40,9 @@ export function buildMobileSuit(t, schemeName = 'lead') {
     visor: new THREE.MeshBasicMaterial({ color: new THREE.Color(...S.visor) }),
     glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 1.1, 2.4) }),
   };
+  // [2026-12-09] 僚機の装甲に実写テクスチャ（Gemini 指示書17）。読めるまでは従来の模様。画像は白〜明るい灰なので、機体の色（S.main など）をそのまま掛ける
+  wingmanSkin(M.main, M.sub, M.accent, M.trim);
+
   const root = new THREE.Group();
   const J = {};
   const joint = (name, parent, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); g.userData.parts = {}; parent.add(g); J[name] = g; return g; };

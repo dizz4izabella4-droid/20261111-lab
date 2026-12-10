@@ -73,15 +73,15 @@ export class StructureCourse {
       colony_wings: { 0xb4bac4: 'ivy_wall', 0x9ca3af: 'colony_hull', 0x6b7280: 'rock', 0xd1d5db: 'solar', 0x7c8594: 'metal_dark' },
       wheel:   { 0x9ca3af: 'station_panel', 0xd1d5db: 'solar', 0xb4bac4: 'ivy_wall', 0x7c8594: 'metal_dark' },
       rings:   { 0x9ca3af: 'ring_metal' },
-      carrier: { 0x8a919c: 'carrier_hull', 0xb8bec7: 'deck', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark' },
-      asteroids: { '*': 'rock' },
+      carrier: { 0x8a919c: 'carrier_hull', 0xb8bec7: 'carrier_deck', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark' },
+      asteroids: { '*': 'asteroid_rock' },
       station: { 0x9ca3af: 'station_panel', 0x7c8594: 'station_truss', 0xb4bcc8: 'station_truss', 0x6b7280: 'solar', 0xd1d5db: 'station_panel' },
-      hangar:  { 0x7c8594: 'metal_dark', 0x6b7280: 'deck', 0x9ca3af: 'metal_dark', 0xd1d5db: 'armor', 0xb4bcc8: 'armor' },
+      hangar:  { 0x7c8594: 'metal_dark', 0x6b7280: 'hangar_floor', 0x9ca3af: 'metal_dark', 0xd1d5db: 'armor', 0xb4bcc8: 'armor' },
       lattice: { 0x9ca3af: 'lattice_steel', 0xb4bcc8: 'lattice_steel', 0x7c8594: 'lattice_steel', 0xd1d5db: 'lattice_steel' },
-      buoy:    { 0x9ca3af: 'armor', 0x7c8594: 'metal_dark', 0xb4bcc8: 'metal_dark', 0x6b7280: 'solar', 0xd1d5db: 'armor' },
-      depot:   { 0x9ca3af: 'armor', 0x7c8594: 'metal_dark', 0xb4bcc8: 'metal_dark', 0x6b7280: 'deck', 0xd1d5db: 'armor' },
-      cargo:   { 0x7c8594: 'metal_dark', 0x9ca3af: 'armor', 0xb4bcc8: 'deck' },
-      rockfield: { '*': 'rock' },
+      buoy:    { 0x9ca3af: 'antenna_white', 0x7c8594: 'metal_dark', 0xb4bcc8: 'buoy_orange', 0x6b7280: 'solar', 0xd1d5db: 'antenna_white' },
+      depot:   { 0x9ca3af: 'fuel_tank', 0x7c8594: 'metal_dark', 0xb4bcc8: 'depot_container_blue', 0x6b7280: 'deck', 0xd1d5db: 'fuel_tank' },
+      cargo:   { 0x7c8594: 'metal_dark', 0x9ca3af: 'depot_container_blue', 0xb4bcc8: 'deck' },
+      rockfield: { '*': 'asteroid_rock' },
       // [Claude 2026-12-09] 指示書12の実写テクスチャ（Gemini製）。暗・中・明の3色に3種の岩肌を割り当てて、まだらにする
       rock_slab:   { 0x6b7280: 'rock_basalt', 0x7c8594: 'rock_crater', 0x9ca3af: 'rock_weathered', '*': 'rock_crater' },
       rock_canyon: { 0x6b7280: 'rock_basalt', 0x7c8594: 'rock_crater', 0x9ca3af: 'rock_weathered', '*': 'rock_crater' },
@@ -91,11 +91,11 @@ export class StructureCourse {
       wreck:   { 0x7b828e: 'armor', 0x8a919c: 'armor', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark', '*': 'armor' },
     }[name] || {};
     // 白っぽく飛びやすい組み合わせだけ少し暗くする
-    const DIM = { stationstation_panel: 0xb4b4b4, wheelstation_panel: 0xb4b4b4, carriercarrier_hull: 0xc4c4c4, colonycolony_hull: 0xd0d0d0, colony_wingscolony_hull: 0xd0d0d0, wheelarmor: 0x8c8c8c, colony_wingsarmor: 0x7a7a7a, ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0, carrierarmor: 0x6a6a6a, wreckarmor: 0x777777, shardsarmor: 0x777777, buoyarmor: 0x8c8c8c, depotarmor: 0x8c8c8c, depotdeck: 0x9a9a9a, cargoarmor: 0x8c8c8c, cargodeck: 0x9a9a9a, carrierdeck: 0x9a9a9a, stationarmor: 0x7c7c7c, hangararmor: 0x8c8c8c, latticemetal_dark: 0xb0b0b0, latticearmor: 0x8c8c8c };
+    const DIM = { buoyantenna_white: 0xb8b8b8, depotfuel_tank: 0xc4c4c4, hangarhangar_floor: 0xd8d8d8, stationstation_panel: 0xb4b4b4, wheelstation_panel: 0xb4b4b4, carriercarrier_hull: 0xc4c4c4, colonycolony_hull: 0xd0d0d0, colony_wingscolony_hull: 0xd0d0d0, wheelarmor: 0x8c8c8c, colony_wingsarmor: 0x7a7a7a, ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0, carrierarmor: 0x6a6a6a, wreckarmor: 0x777777, shardsarmor: 0x777777, buoyarmor: 0x8c8c8c, depotarmor: 0x8c8c8c, depotdeck: 0x9a9a9a, cargoarmor: 0x8c8c8c, cargodeck: 0x9a9a9a, carrierdeck: 0x9a9a9a, stationarmor: 0x7c7c7c, hangararmor: 0x8c8c8c, latticemetal_dark: 0xb0b0b0, latticearmor: 0x8c8c8c };
     // 画像1枚の大きさの倍率（1 = 100m）。風化岩はひびが大きく、遠くで繰り返しが目立つので 200m にする
     const TILE = { rock_weathered: 0.5,
       // [2026-12-09] 指示書16（Gemini）の8枚：1枚 約12〜16m（画像の大きさ指定は 8〜16m）
-      station_panel: 8, station_truss: 8, reactor_wall: 8, ring_metal: 6, colony_hull: 8, trench_concrete: 8, lattice_steel: 8, carrier_hull: 8 };
+      station_panel: 8, asteroid_rock: 3, carrier_deck: 10, hangar_floor: 12, antenna_white: 25, buoy_orange: 25, fuel_tank: 25, depot_container_blue: 20, station_truss: 8, reactor_wall: 8, ring_metal: 6, colony_hull: 8, trench_concrete: 8, lattice_steel: 8, carrier_hull: 8 };
     const loader = new THREE.TextureLoader();
     const cache = {};
     const tex = (n) => cache[n] || (cache[n] = (() => {
