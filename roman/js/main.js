@@ -16,7 +16,8 @@ import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
 import { Radio, LINES as RADIO_LINES } from './radio.js';
 import { Weapons, rayAABB, LASER } from './weapons.js';
-import { indexVisuals, destroyBox, restoreAll, beamHitsBox } from './destruct.js';
+import { indexVisuals, destroyBox, restoreAll, beamHitsBox, breakHooks } from './destruct.js';
+import { Collapse } from './collapse.js';
 import { Targets } from './targets.js';
 import { Bgm } from './bgm.js';
 import { TouchControls } from './touch.js';
@@ -319,7 +320,7 @@ async function boot() {
     // レーザーで壊した大きな残骸を戻す（[Claude追記] 2026-12-09）
     for (const it of field.items) if (it.kind === 'hulk' && it.dead) { it.dead = false; it.r = it.baseR; }
     if (!S.range) { field.hulks.forEach(h => (h.group.visible = true)); wing.forEach(w => (w.model.visible = true)); }
-    world.restoreAll(); world.group.visible = !S.range;   // レーザーで壊した構造物を戻す
+    collapse.clear(); world.restoreAll(); world.group.visible = !S.range;   // レーザーで壊した構造物を戻す
   }
   /** ワープ：箱庭の名所の手前から、僚機を連れて飛行中の状態で始める [2026-12-09] */
   function warpTo(name) {
@@ -389,6 +390,8 @@ async function boot() {
       radio.external({ s: 'AI', ja: m.text, en }, done, urgent);
     } });
   radio.blocked = () => !!(AIV && AIV.isBusy());
+  // [2026-12-10] レーザーのため・照射中と、撃ち終わって2.5秒は、艦長の台詞も声だけ（字幕は機体AIのシークエンスに使う）
+  radio.quiet = () => weapons.locked() || weapons.lz.cool > LASER.cool - 2.5;
   // [2026-12-09] 機体AIの声も Web Audio で鳴らす（スマホで黙らないように）。部品は最初の操作のあと先に読んでおく
   if (AIV) AIV.makeAudio = (url, vol) => audio.voice(url, vol);
 
@@ -491,6 +494,15 @@ async function boot() {
     if (fxBudget-- > 0) explosions.spawn(p.clone(), size);
     else particles.emit(p, _v.set(0, 0, 0), size * 7, 20, DEB_COL, size * 0.35, 1.4);
   }
+  // [2026-12-10] 壊れた部品は破片になって飛ぶ。箱庭の構造物は、ある程度壊れたら残りも連鎖して崩れる（見た目。collapse.js）
+  const collapse = new Collapse(scene);
+  breakHooks.onBreak = (recs) => collapse.shatter(recs);
+  let cascAudioT = 0;
+  const cascBoom = (p, size, big) => {
+    explosions.spawn(p, size);
+    const now = performance.now();
+    if (big || now - cascAudioT > 260) { cascAudioT = now; audio.explosion(big ? 1.6 : 0.55); shake.add(big ? 0.6 : 0.06); }
+  };
   function laserDestroy(P, D, L) {
     if (S.mode !== 'flight') return;
     const R = LASER.radius; fxBudget = 3; let n = 0;
@@ -503,6 +515,7 @@ async function boot() {
         const b = bx.b;
         _v2.copy(P).addScaledVector(D, t); _cp.set(clamp(_v2.x, b[0], b[3]), clamp(_v2.y, b[1], b[4]), clamp(_v2.z, b[2], b[5]));
         if (mother || (range.isMother && range.isMother(bx))) { gameOver('mother', _cp.clone()); return; }
+        collapse.from.copy(_cp); collapse.dir = D;
         const gone = range.destroyBox ? range.destroyBox(bx) : destroyBox(range, bx); if (!gone.length) continue;
         for (const x of gone) S.near.delete(x);
         n += gone.length;
@@ -520,9 +533,15 @@ async function boot() {
       for (const bx of world.boxes) { const t = hitsBox(bx.b); if (t < Infinity) hits.push([bx, t]); }
       for (const [bx, t] of hits) {
         const b = bx.b; _v2.copy(P).addScaledVector(D, t); _cp.set(clamp(_v2.x, b[0], b[3]), clamp(_v2.y, b[1], b[4]), clamp(_v2.z, b[2], b[5]));
+        collapse.from.copy(_cp); collapse.dir = D;
         const gone = world.destroyBox(bx); if (!gone.length) continue;
         for (const x of gone) S.near.delete(x);
         n += gone.length; boomAt(_cp, clamp(Math.cbrt((b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2])) / 4, 3, 28));
+        // レーザーが当たった構造物は、当たった所から外へ連鎖して崩れる（母艦は除く）
+        const part = world.partOf.get(bx), own = part && part.own;
+        if (own && !own._casc && !world.isMother(bx)) {
+            collapse.cascade(own, _cp, (x) => { const g = world.destroyBox(x); for (const y of g) S.near.delete(y); return g; }, cascBoom);
+        }
       }
       for (const it of field.items) {
         if (it.dead || !(it.r > 0)) continue;
@@ -734,7 +753,7 @@ async function boot() {
       wing.forEach(w => (w.model.visible = false));
       tune = new TunePanel(FLIGHT, FLIGHT_DEFAULT);
     }
-    if (range.restoreAll) range.restoreAll(); else restoreAll(range); // レーザーで壊した箱を戻す（[Claude追記] 2026-12-09）
+    collapse.clear(); if (range.restoreAll) range.restoreAll(); else restoreAll(range); // レーザーで壊した箱を戻す（[Claude追記] 2026-12-09）
     cockpit.setBoot(1.1); S.glitch = 0;
     player.reset(); player.throttle = 0.65;
     if (courseName) { player.pos.copy(range.spawn); player.quat.setFromAxisAngle(V(0, 1, 0), range.yaw); }
@@ -1288,7 +1307,7 @@ async function boot() {
       for (const w of wing) if (w.accel > 160 && Math.random() < 0.25) puff(w.model);
     }
     streaks.update(camera.position, S.mode === 'prep' || S.title ? _v.set(0, 0, 0) : player.vel);
-    particles.update(dt); explosions.update(dt);
+    particles.update(dt); explosions.update(dt); collapse.update(dt);
     // lights
     sun.target.position.copy(camera.position); sun.position.copy(camera.position).addScaledVector(SUN_DIR, 1500);
     space.update(dt, camera);
@@ -1407,7 +1426,7 @@ async function boot() {
   requestAnimationFrame(frame);
   loadMsg.textContent = '準備完了';
   startBtn.disabled = false;
-  window.__game = { world, audio, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
+  window.__game = { world, audio, collapse, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
 boot().catch((e) => { console.error(e); loadMsg.textContent = 'エラー: ' + e.message; });

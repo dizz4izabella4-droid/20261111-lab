@@ -65,6 +65,10 @@ export function indexVisuals(owner) {
   return owner.visStat;
 }
 
+/** [2026-12-10] 部品を隠す直前に呼ぶ（collapse.js の破片用）。onBreak(recs) */
+export const breakHooks = { onBreak: null };
+const broke = (recs) => { if (breakHooks.onBreak && recs && recs.length) breakHooks.onBreak(recs); };
+
 const holeMat = new THREE.MeshBasicMaterial({ color: 0x020203 });
 const rimMat = new THREE.LineBasicMaterial({ color: new THREE.Color(3.2, 1.1, 0.3) });
 const unitBox = new THREE.BoxGeometry(1, 1, 1), unitEdges = new THREE.EdgesGeometry(unitBox);
@@ -84,13 +88,13 @@ export function destroyBox(owner, bx) {
   const g = owner.grp && owner.grp.get(bx);
   if (g) {
     const out = []; for (const x of g.boxes) if (remove(owner, x)) out.push(x);
-    if (out.length) hide(g.recs, true);
-    const own = owner.vis && owner.vis.get(bx); if (own) hide(own, true);
+    if (out.length) { broke(g.recs); hide(g.recs, true); }
+    const own = owner.vis && owner.vis.get(bx); if (own) { broke(own); hide(own, true); }
     return out;
   }
   if (!remove(owner, bx)) return [];
   const recs = owner.vis && owner.vis.get(bx);
-  if (recs) hide(recs, true);
+  if (recs) { broke(recs); hide(recs, true); }
   else { // 見た目が大きな1枚（円筒など）：黒い穴と赤熱した縁で、壊れた所を見せる
     const b = bx.b, m = new THREE.Mesh(unitBox, holeMat), e = new THREE.LineSegments(unitEdges, rimMat);
     for (const o of [m, e]) { o.position.set((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2); o.scale.set(b[3] - b[0] + 0.4, b[4] - b[1] + 0.4, b[5] - b[2] + 0.4); owner.group.add(o); owner.breaches.push(o); }
@@ -100,6 +104,8 @@ export function destroyBox(owner, bx) {
 
 /** 壊した箱を全部元に戻す */
 export function restoreAll(owner) {
+  owner._casc = false;   // [2026-12-10] 連鎖崩壊（collapse.js）を止め、丸ごと隠した部品を戻す
+  if (owner._cHidden) { for (const o of owner._cHidden) o.visible = true; owner._cHidden.length = 0; }
   if (owner.breaches) { for (const o of owner.breaches) owner.group.remove(o); owner.breaches.length = 0; }
   if (!owner.destroyed || !owner.destroyed.length) return;
   for (const bx of owner.destroyed) {

@@ -145,6 +145,7 @@ export class Radio {
   update(dt) {
     if (this.cur) {
       this.cur.t += dt;
+      if (this.cur.spk === 'CTRL' && this.quiet && this.quiet()) this.el.classList.remove('on');   // 話している途中でレーザーが始まったら字幕を消す
       const done = this.cur.ended || (!this.cur.speaking && this.cur.t > this.cur.dur) || this.cur.t > this.cur.dur + 6;
       if (done) { if (this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } this.audio.squelch(true); this.audio.static(false); this.cur = null; this.gap = 0.35; this.hideT = 1.4; }
       return;
@@ -155,14 +156,16 @@ export class Radio {
     const line = this.queue.shift(); if (!line) return;
     const sp = SPK[line.s];
     // [2026-12-10] 僚機（L2・L3）は声だけ出して字幕は出さない（発射シークエンスの字幕が僚機の雑談で上書きされるため）
-    if (line.s === 'L2' || line.s === 'L3') { this.el.classList.remove('on'); }
+    // 艦長（CTRL）も、レーザーの間（quiet() が真）は声だけ
+    const hush = line.s === 'L2' || line.s === 'L3' || (line.s === 'CTRL' && this.quiet && this.quiet());
+    if (hush) { this.el.classList.remove('on'); }
     else {
     this.who.textContent = `${sp.tag}  ·  ${sp.ja}`; this.who.style.color = sp.color;
     this.ja.textContent = line.ja; this.en.textContent = line.en;
     this.el.classList.add('on');
     }
     this.audio.squelch(false); this.audio.static(true);
-    const cur = this.cur = { t: 0, dur: line.dur ? line.dur + 0.3 : Math.max(1.6, line.en.length * 0.068), speaking: false, ended: false };
+    const cur = this.cur = { t: 0, dur: line.dur ? line.dur + 0.3 : Math.max(1.6, line.en.length * 0.068), speaking: false, ended: false, spk: line.s };
     const synth = () => {
       if (!(this.synth && this.voiceOn && this.voices.m)) return;
       const u = new SpeechSynthesisUtterance(line.en);
