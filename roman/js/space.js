@@ -295,6 +295,36 @@ export function createSpace(renderer, opts = {}) {
   // [2026-12-10] 太陽の光の実写画像（Gemini 指示書20、真円・端は黒）。読めたら芯の光だけ差し替える
   new THREE.TextureLoader().load('textures/tex_sun_glare.webp', (tx) => { tx.colorSpace = THREE.SRGBColorSpace; sunCore.material.map = tx; sunCore.material.color.setRGB(9, 8.4, 7.6); sunCore.material.needsUpdate = true; });
 
+  // ---------- 遠くの星の円盤画像（Gemini 指示書21）。黒い地の真円の絵を、板（スプライト）にして空に浮かべる（球に貼らないので伸びない）
+  // 黒に近い所は透明にして星空の上に重ねる（明るさから不透明度を作る）。読めなければ何も出さない（既存表示のまま）
+  const discs = [];
+  const addDisc = (file, dir, angDeg, frac, opt = {}) => {
+    const dist = 200000, size = 2 * dist * Math.tan(angDeg * Math.PI / 360) / frac;
+    const place = (tx) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, color: new THREE.Color(opt.gain || 1, opt.gain || 1, opt.gain || 1), transparent: true, depthWrite: false, blending: opt.add ? THREE.AdditiveBlending : THREE.NormalBlending, rotation: opt.rot || 0 }));
+      sp.scale.setScalar(size); sp.position.copy(new THREE.Vector3(...dir).normalize()).multiplyScalar(dist); sp.renderOrder = -8; scene.add(sp); discs.push(sp); if (opt.onPlace) opt.onPlace();
+    };
+    if (opt.add) { new THREE.TextureLoader().load(`textures/${file}.webp`, (tx) => { tx.colorSpace = THREE.SRGBColorSpace; place(tx); }); return; }
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height), q = d.data;
+      for (let i = 0; i < q.length; i += 4) q[i + 3] = Math.min(255, Math.max(q[i], q[i + 1], q[i + 2]) * 10);
+      g.putImageData(d, 0, 0);
+      const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      place(tx);
+    };
+    img.src = `textures/${file}.webp`;
+  };
+  // 星の大きさは画像の幅に対する割合（frac）。方向・見かけの大きさ（度）は空のバランスで決めた（太陽・月から離す）
+  addDisc('tex_planet_gas', [0.55, 0.30, -0.78], 4.5, 0.80);
+  addDisc('tex_planet_ice', [-0.85, 0.25, 0.46], 2.0, 0.74);
+  addDisc('tex_planet_mars', [0.15, 0.62, 0.77], 1.3, 0.80);
+  addDisc('tex_planet_lava', [-0.95, 0.12, -0.30], 1.0, 0.79);
+  addDisc('tex_comet', [0.78, 0.50, -0.37], 14, 1.0, { add: true, gain: 2.2 });
+  // 月：太陽が背後にあるので満月に近い向き（画像の光は左上から）。画像が読めたら手続きの球は隠す
+  addDisc('tex_planet_moon', moonDir.toArray(), 1.43, 0.713, { onPlace: () => { moon.visible = false; } });
+
   // ---------- 実写の背景画像（Gemini 指示書18）。読めた分から差し替える。地球は3枚そろったら
   const ld = new THREE.TextureLoader();
   const eq = (file, done) => ld.load(`textures/${file}.webp`, (tx) => {
@@ -307,7 +337,7 @@ export function createSpace(renderer, opts = {}) {
   let t = 0;
   const tmpV = new THREE.Vector3();
   return {
-    scene, camera, sunDir, earthCenter, R, ALT, earth,
+    scene, camera, sunDir, earthCenter, R, ALT, earth, discs,
     update(dt, mainCam) {
       t += dt;
       earthMat.uniforms.spin.value = t * 0.0009;
