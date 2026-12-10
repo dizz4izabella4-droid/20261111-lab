@@ -17,6 +17,7 @@ export const LASER = {
   range: 3000,      // 届く距離(m)
   radius: 30,       // 的への当たり幅(m) [5倍に: 6→30]
   width: 45,        // 見た目の太さ（外側の半径, 満タン時, 先端側）(m) [5倍に: 9→45]
+  visScale: 2,      // [2026-12-10] 見た目の太さの倍率（利用者の希望：倍）。当たり幅(radius)・僚機の退避・AIの回避距離は width のまま変えない
   tipRatio: 0.036,  // 銃口での太さ ＝ width×この比（約1.6m。以前の根元の太さのまま）
   taperLen: 100,    // 銃口から、この距離(m)かけて全幅へ広がる
   recoil: 45,       // 撃ち始めの反動（m/s を後ろへ）
@@ -329,7 +330,7 @@ export class Weapons {
     this.beamOuter.visible = this.beamCore.visible = on;
     if (on) {
       const fade = clamp(L.t / 0.25, 0, 1) * clamp((L.dur - L.t) / 0.06, 0, 1);
-      const w = LASER.width * L.power;
+      const w = LASER.width * LASER.visScale * L.power;
       for (const [m, r] of [[this.beamOuter, w], [this.beamCore, w * 0.38]]) {
         m.position.copy(P); m.quaternion.copy(player.quat); m.scale.set(r, r, hitD);
         m.material.uniforms.len.value = hitD; m.material.uniforms.k.value = fade; m.material.uniforms.time.value += dt;

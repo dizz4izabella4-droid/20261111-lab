@@ -154,9 +154,13 @@ export class Radio {
     if (this.blocked && this.blocked()) return;   // 機体AIが話している間は待つ
     const line = this.queue.shift(); if (!line) return;
     const sp = SPK[line.s];
+    // [2026-12-10] 僚機（L2・L3）は声だけ出して字幕は出さない（発射シークエンスの字幕が僚機の雑談で上書きされるため）
+    if (line.s === 'L2' || line.s === 'L3') { this.el.classList.remove('on'); }
+    else {
     this.who.textContent = `${sp.tag}  ·  ${sp.ja}`; this.who.style.color = sp.color;
     this.ja.textContent = line.ja; this.en.textContent = line.en;
     this.el.classList.add('on');
+    }
     this.audio.squelch(false); this.audio.static(true);
     const cur = this.cur = { t: 0, dur: line.dur ? line.dur + 0.3 : Math.max(1.6, line.en.length * 0.068), speaking: false, ended: false };
     const synth = () => {
