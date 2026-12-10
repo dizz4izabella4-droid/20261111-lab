@@ -101,7 +101,14 @@ export class StructureCourse {
       rock_canyon: { 0x6b7280: 'rock_basalt', 0x7c8594: 'rock_crater', 0x9ca3af: 'rock_weathered', '*': 'rock_crater' },
       rock_tunnel: { 0x6b7280: 'rock_basalt', 0x7c8594: 'rock_crater', 0x9ca3af: 'rock_weathered', '*': 'rock_crater' },
       // [Claude 2026-12-11] 敵母艦：艦体の3色だけ画像にする。コア(0xd1d5db)は無地のまま明るく残す
-      enemy_carrier: { 0x6b7280: 'armor', 0x7c8594: 'metal_dark', 0x9ca3af: 'carrier_hull' },
+      enemy_carrier: { 0x6b7280: 'enemy_hull_dark', 0x7c8594: 'enemy_hull_plate', 0x9ca3af: 'enemy_hull_mark' },   // [Claude 2026-12-11] 指示書28
+      // [Claude 2026-12-11] 指示書28：人工惑星。色ごとの意味づけは無いので、部品ごとに質感を決める
+      pl_core:   { 0x7c8594: 'pl_surface', 0x9ca3af: 'pl_surface', 0xb4bcc8: 'pl_surface' },
+      pl_city:   { 0x7c8594: 'pl_city_facade', 0x9ca3af: 'pl_city_facade', 0xb4bcc8: 'pl_city_facade', 0xd1d5db: 'pl_spire_metal', 0x6b7280: 'pl_surface' },
+      pl_trench: { 0x6b7280: 'pl_trench_wall', 0x7c8594: 'pl_trench_wall', 0x9ca3af: 'pl_trench_wall', 0xb4bcc8: 'pl_trench_wall' },
+      pl_port:   { 0x6b7280: 'pl_port_deck', 0x7c8594: 'pl_port_deck', 0x9ca3af: 'pl_surface', 0xb4bcc8: 'pl_surface', 0xd1d5db: 'pl_spire_metal' },
+      pl_spires: { 0x7c8594: 'pl_spire_metal', 0x9ca3af: 'pl_spire_metal', 0xb4bcc8: 'pl_spire_metal', 0x6b7280: 'pl_spire_metal' },
+      pl_array:  { 0x6b7280: 'pl_spire_metal', 0x7c8594: 'pl_spire_metal', 0x9ca3af: 'pl_spire_metal' },
       shards:  { 0x6b7280: 'armor', 0x7c8594: 'metal_dark', 0x9ca3af: 'metal_dark', 0xb4bcc8: 'armor' },
       panels:  { 0xb4bcc8: 'solar', 0xd1d5db: 'solar', 0x9ca3af: 'metal_dark', 0x7c8594: 'metal_dark' },
       wreck:   { 0x7b828e: 'armor', 0x8a919c: 'armor', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark', '*': 'armor' },
@@ -111,7 +118,9 @@ export class StructureCourse {
     // 画像1枚の大きさの倍率（1 = 100m）。風化岩はひびが大きく、遠くで繰り返しが目立つので 200m にする
     const TILE = { rock_weathered: 0.5,
       // [2026-12-09] 指示書16（Gemini）の8枚：1枚 約12〜16m（画像の大きさ指定は 8〜16m）
-      station_panel: 8, asteroid_rock: 3, carrier_deck: 10, hangar_floor: 12, antenna_white: 25, buoy_orange: 25, fuel_tank: 25, depot_container_blue: 20, station_truss: 8, reactor_wall: 8, ring_metal: 6, colony_hull: 8, trench_concrete: 8, lattice_steel: 8, carrier_hull: 8 };
+      station_panel: 8, asteroid_rock: 3, carrier_deck: 10, hangar_floor: 12, antenna_white: 25, buoy_orange: 25, fuel_tank: 25, depot_container_blue: 20, station_truss: 8, reactor_wall: 8, ring_metal: 6, colony_hull: 8, trench_concrete: 8, lattice_steel: 8, carrier_hull: 8,
+      // [2026-12-11] 指示書28（Gemini）の8枚。巨大な面が多いので、1枚を 12〜30m に広げる
+      enemy_hull_dark: 6, enemy_hull_plate: 6, enemy_hull_mark: 4, pl_surface: 4, pl_city_facade: 8, pl_trench_wall: 6, pl_port_deck: 8, pl_spire_metal: 10 };
     const loader = new THREE.TextureLoader();
     const cache = {};
     const tex = (n) => cache[n] || (cache[n] = (() => {

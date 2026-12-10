@@ -31,5 +31,6 @@
   - `shiji26_artificial_planet.md`：指示書26 人工惑星（本体＋5街区＋破壊目標の中継施設）→ `js/structures_h.js`。Gemini に渡すのは指示書・`check_common.mjs`・見本 `js/structures_g.js`。のちの「構造物の破壊任務」イベントの舞台。2026-12-10 作成（未発注）。
   - `shiji27`（敵の前線母艦 `js/structures_i.js`）：原本は `../mission01/to_gemini_shiji27.md`。2026-12-11 受け取り。共通検査 `COMMON_CHECK_PASSED=true`（157箱・三角形1,884・はみ出し0%・すり抜け0%）、Claude の追加検査（コア7箱・palette[4]はコアのみ・上/左/右の通り道あり・発進口の奥40mに箱なし・箱の重なり0）も合格。`course.js` に登録済み（見た目のみ。ミッション側は Codex が使う）。未公開。
   - `shiji28_planet_carrier_textures.md`：指示書28 人工惑星と敵母艦の実写テクスチャ8枚（1024²）。今の組（26 人工惑星・27 敵母艦・28 質感）の3回目。Gemini に渡すのは指示書と `ref_planet_carrier_now.jpg`。2026-12-11 作成（未発注）。
+  - `shiji28`（追記）：2026-12-11 受け取り・8枚すべて組み込み。`textures/tex_enemy_hull_*`（敵母艦の艦体3色）・`tex_pl_*`（惑星：本体の殻=pl_core、街=pl_city、トレンチ=pl_trench、港=pl_port、尖塔・アンテナ=pl_spires/pl_array）。`course.js` の色ごとの割当表と `TILE` で指定。中継施設 tgt_relay は対象外（既存のまま）。
   - 06〜07 は原本がリポジトリに無い。
 - `animation_formats.md`：ゲーム向けアニメーション形式のまとめ（利用者提供、2026-12-09）。Gemini はテクスチャのほか、スプライトシート・シェーダー・パーティクル設定なども作れる。次の指示書の題材を選ぶときの参考。
