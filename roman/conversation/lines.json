@@ -5,7 +5,10 @@
 "id": "boot_a_0",
 "s": "AI",
 "en": "Systems online. Good morning, Lancer One!",
-"ja": "システム起動。おはようございます、ランサー1！"
+"ja": "システム起動。おはようございます、ランサー1！",
+"file": "ai_voice/conv/boot_a_0.mp3",
+"dur": 2.87,
+"voiced": true
 }
 ],
 [
@@ -13,7 +16,10 @@
 "id": "boot_b_0",
 "s": "AI",
 "en": "Core boot complete. All systems green. I'll be with you all the way.",
-"ja": "コア起動完了。全系統グリーン。最後までご一緒します。"
+"ja": "コア起動完了。全系統グリーン。最後までご一緒します。",
+"file": "ai_voice/conv/boot_b_0.mp3",
+"dur": 4.23,
+"voiced": true
 }
 ],
 [
@@ -21,7 +27,10 @@
 "id": "boot_c_0",
 "s": "AI",
 "en": "Power up. Hello, Lancer One. Ready when you are.",
-"ja": "電源投入。こんにちは、ランサー1。いつでもどうぞ。"
+"ja": "電源投入。こんにちは、ランサー1。いつでもどうぞ。",
+"file": "ai_voice/conv/boot_c_0.mp3",
+"dur": 3.0,
+"voiced": true
 }
 ],
 [
@@ -29,13 +38,19 @@
 "id": "boot_d_0",
 "s": "AI",
 "en": "Boot sequence complete.",
-"ja": "ブートシーケンス完了。"
+"ja": "ブートシーケンス完了。",
+"file": "ai_voice/conv/boot_d_0.mp3",
+"dur": 1.49,
+"voiced": true
 },
 {
 "id": "boot_d_1",
 "s": "AI",
 "en": "Did you sleep well? Your pulse says no.",
-"ja": "よく眠れましたか？ 脈拍はそう言っていません。"
+"ja": "よく眠れましたか？ 脈拍はそう言っていません。",
+"file": "ai_voice/conv/boot_d_1.mp3",
+"dur": 2.32,
+"voiced": true
 }
 ]
 ],
@@ -77,7 +92,10 @@
 "id": "launch_go_a_0",
 "s": "AI",
 "en": "Catapult armed. Launching in three, two, one!",
-"ja": "カタパルト作動。3、2、1、射出！"
+"ja": "カタパルト作動。3、2、1、射出！",
+"file": "ai_voice/conv/launch_go_a_0.mp3",
+"dur": 2.93,
+"voiced": true
 },
 {
 "id": "launch_go_a_1",
@@ -93,7 +111,10 @@
 "id": "launch_go_b_0",
 "s": "AI",
 "en": "Launch sequence locked.",
-"ja": "射出シーケンス固定。"
+"ja": "射出シーケンス固定。",
+"file": "ai_voice/conv/launch_go_b_0.mp3",
+"dur": 1.36,
+"voiced": true
 },
 {
 "id": "launch_go_b_1",
@@ -109,7 +130,10 @@
 "id": "launch_go_c_0",
 "s": "AI",
 "en": "Hold on tight!",
-"ja": "しっかり掴まって！"
+"ja": "しっかり掴まって！",
+"file": "ai_voice/conv/launch_go_c_0.mp3",
+"dur": 1.07,
+"voiced": true
 },
 {
 "id": "launch_go_c_1",
@@ -724,7 +748,10 @@
 "id": "chatter_l_0",
 "s": "AI",
 "en": "Albatross, may I ask a question?",
-"ja": "アルバトロス、質問してもいいですか？"
+"ja": "アルバトロス、質問してもいいですか？",
+"file": "ai_voice/conv/chatter_l_0.mp3",
+"dur": 2.17,
+"voiced": true
 },
 {
 "id": "chatter_l_1",
@@ -738,7 +765,10 @@
 "id": "chatter_l_2",
 "s": "AI",
 "en": "Is this considered a vacation?",
-"ja": "これは休暇扱いになりますか？"
+"ja": "これは休暇扱いになりますか？",
+"file": "ai_voice/conv/chatter_l_2.mp3",
+"dur": 1.8,
+"voiced": true
 },
 {
 "id": "chatter_l_3",
@@ -1053,7 +1083,10 @@
 "id": "chatter_ab_0",
 "s": "AI",
 "en": "Lancer Two has logged one smile from Lancer Three. Time: eleven seconds ago.",
-"ja": "ランサー2が3番の微笑みを1件記録。11秒前です。"
+"ja": "ランサー2が3番の微笑みを1件記録。11秒前です。",
+"file": "ai_voice/conv/chatter_ab_0.mp3",
+"dur": 5.67,
+"voiced": true
 },
 {
 "id": "chatter_ab_1",
@@ -1066,7 +1099,10 @@
 "id": "chatter_ab_2",
 "s": "AI",
 "en": "Sorry, I can't. It's too precious.",
-"ja": "ごめんなさい、できません。貴重すぎて。"
+"ja": "ごめんなさい、できません。貴重すぎて。",
+"file": "ai_voice/conv/chatter_ab_2.mp3",
+"dur": 2.04,
+"voiced": true
 }
 ],
 [
@@ -1137,7 +1173,10 @@
 "id": "chatter_af_0",
 "s": "AI",
 "en": "Self-diagnostic complete. Mood: cheerful. Is that a problem?",
-"ja": "自己診断完了。気分は元気いっぱい。問題ですか？"
+"ja": "自己診断完了。気分は元気いっぱい。問題ですか？",
+"file": "ai_voice/conv/chatter_af_0.mp3",
+"dur": 4.23,
+"voiced": true
 },
 {
 "id": "chatter_af_1",
@@ -1151,7 +1190,10 @@
 "id": "chatter_af_2",
 "s": "AI",
 "en": "Always accurate, always cheerful!",
-"ja": "いつも正確で、いつも元気です！"
+"ja": "いつも正確で、いつも元気です！",
+"file": "ai_voice/conv/chatter_af_2.mp3",
+"dur": 2.06,
+"voiced": true
 }
 ],
 [
@@ -1293,7 +1335,10 @@
 "id": "chatter_am_0",
 "s": "AI",
 "en": "Albatross, requesting permission to feel proud.",
-"ja": "アルバトロス、誇らしく思う許可を申請します。"
+"ja": "アルバトロス、誇らしく思う許可を申請します。",
+"file": "ai_voice/conv/chatter_am_0.mp3",
+"dur": 3.06,
+"voiced": true
 },
 {
 "id": "chatter_am_1",

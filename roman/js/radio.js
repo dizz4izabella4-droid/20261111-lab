@@ -1,7 +1,7 @@
 // Radio chatter: English speech (Web Speech API) + Japanese subtitles. The player never speaks.
 export const SPK = {
   CTRL: { tag: 'ALBATROSS / TAKAMORI', ja: '艦長 高森', color: '#ffd27a', voice: 'm', pitch: 0.7, rate: 0.95 },
-  L2: { tag: 'LANCER 2 / HARU', ja: '春', color: '#9fd6ff', voice: 'm', pitch: 0.92, rate: 1.06 },
+  L2: { tag: 'LANCER 2 / HARU', ja: '春', color: '#9fd6ff', voice: 'f2', pitch: 0.92, rate: 1.06 },
   L3: { tag: 'LANCER 3 / RIN', ja: '凛', color: '#ffa8d8', voice: 'f', pitch: 1.12, rate: 1.1 },
   AI: { tag: 'SYSTEM', ja: '機体AI', color: '#9effc1', voice: 'ai', pitch: 0.62, rate: 1.0 },
 };
