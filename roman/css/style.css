@@ -344,10 +344,10 @@ body.touchmode .kcfgrow #kcfgBtn,body.touchmode #pause .kcfgP{display:none}
 #tut .tn button{font:600 11px var(--mono);padding:3px 9px;background:rgba(0,0,0,.45);color:#cfefff;border:1px solid rgba(140,210,255,.5);border-radius:3px;cursor:pointer}
 
 /* ---- 画面の背景画像（指示書24）。.hasbg は画像が読めたときだけ付く。読めなければ従来の見た目 ---- */
-#title.hasbg{background:linear-gradient(90deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.35) 45%,rgba(0,0,0,0) 70%),var(--bg) center/cover no-repeat #000}
+#title.hasbg{background:linear-gradient(90deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.35) 45%,rgba(0,0,0,0) 70%),var(--bg) var(--bgpos,center)/cover no-repeat #000}
 @keyframes bgin{from{opacity:0}to{opacity:.92}}
-#over.hasbg::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--bg) center/cover no-repeat;opacity:.92;animation:bgin 1.8s ease-out 1.2s both}
-#pause.hasbg::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--bg) center/cover no-repeat;opacity:.85}
+#over.hasbg::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--bg) var(--bgpos,center)/cover no-repeat;opacity:.92;animation:bgin 1.8s ease-out 1.2s both}
+#pause.hasbg::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--bg) var(--bgpos,center)/cover no-repeat;opacity:.85}
 #over.hasbg p,#over.hasbg small{text-shadow:0 0 6px #000,0 0 3px #000,0 0 12px rgba(0,0,0,.8)}
 #pause .rangeOnly{display:none;margin-left:8px}
 body.inrange #pause .rangeOnly{display:inline-block}
