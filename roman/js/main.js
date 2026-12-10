@@ -35,6 +35,32 @@ import { KeyConfig } from './keycfg.js';
 import { Tutorial } from './tutorial.js';
 
 const $ = (id) => document.getElementById(id);
+
+// ---- 画面の背景画像（指示書24）：タイトル／ゲームオーバー／一時停止。読めなければ従来の見た目のまま ----
+(function screenBackgrounds() {
+  const SETS = {
+    title: ['bg_title_carrier', 'bg_title_ring', 'bg_title_belt', 'bg_title_planet'],
+    over: ['bg_over_wreck', 'bg_over_debris', 'bg_over_planet_dark'],
+    pause: ['bg_pause_nebula', 'bg_pause_stars', 'bg_pause_limb'],
+  };
+  const ok = {};
+  const apply = (id, name) => { const el = $(id); if (!el || !name) return; el.style.setProperty('--bg', 'url(' + new URL('textures/' + name + '.webp', document.baseURI).href + ')'); el.classList.add('hasbg'); };
+  const pick = (id) => { const l = (ok[id] || []); return l.length ? l[Math.floor(Math.random() * l.length)] : null; };
+  for (const id of Object.keys(SETS)) {
+    ok[id] = [];
+    for (const name of SETS[id]) {
+      const im = new Image();
+      im.onload = () => { ok[id].push(name); if (id === 'title' && ok[id].length === 1) apply('title', name); };
+      im.src = 'textures/' + name + '.webp';
+    }
+  }
+  const watch = (id, isOn) => {
+    const el = $(id); if (!el) return; let was = isOn(el);
+    new MutationObserver(() => { const now = isOn(el); if (now && !was) apply(id, pick(id)); was = now; }).observe(el, { attributes: true, attributeFilter: ['class'] });
+  };
+  watch('over', (el) => el.classList.contains('on'));
+  watch('pause', (el) => !el.classList.contains('hidden'));
+})();
 const loadMsg = $('loadmsg'), startBtn = $('start');
 const tick = (msg) => { loadMsg.textContent = msg; return new Promise(r => setTimeout(r, 16)); };
 
