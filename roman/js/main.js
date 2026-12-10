@@ -1115,8 +1115,9 @@ async function boot() {
     }
     const iq = _q.copy(player.quat).invert();
     const wingL = wing.filter(w => w.state !== 'docked').map(w => { const l = _v.copy(w.pos).sub(player.pos).applyQuaternion(iq); return { x: l.x, z: l.z }; });
-    const home = _v2.copy(player.pos).negate().applyQuaternion(iq);
-    const down = _v.set(0, -1, 0).applyQuaternion(iq);
+    // [2026-12-10] 母艦の向き・姿勢は、下で _v/_v2 を使い回す前に数値で確定する（以前は上書きされた値が計器に渡っていた）
+    _v2.copy(player.pos).negate().applyQuaternion(iq); const homeX = _v2.x, homeZ = _v2.z;
+    _v.set(0, -1, 0).applyQuaternion(iq); const attPitch = Math.asin(clamp(_v.z, -1, 1)), attBank = Math.atan2(_v.x, -_v.y);
     // 360度モニター用の実測値
     const fwd = _v.set(0, 0, -1).applyQuaternion(player.quat), rgt = _v2.set(1, 0, 0).applyQuaternion(player.quat), upv = _m3.set(0, 1, 0).applyQuaternion(player.quat);
     const R2D = 180 / Math.PI, lv = _m4.copy(player.vel).applyQuaternion(iq), sp = player.speed;
@@ -1132,8 +1133,8 @@ async function boot() {
       gl: { x: player.accelLocal.x / 32, y: player.accelLocal.y / 32, z: player.accelLocal.z / 32 }, lv: { x: lv.x, y: lv.y, z: lv.z },
       pos: player.pos, prox: S.prox, time: S.time, thrust: ms ? Math.max(ii.fwd, bst) : Math.max(player.throttle, bst),
       qbReady: player.qbCd <= 0 && !player.boostLock && player.boost >= FLIGHT.qbCost, kick: S.kickAvail, thr: tg, perf: S.perf,
-      radar, wing: wingL, home: { x: home.x, z: home.z },
-      pitch: Math.asin(clamp(down.z, -1, 1)), bank: Math.atan2(down.x, -down.y),
+      radar, wing: wingL, home: { x: homeX, z: homeZ },
+      pitch: attPitch, bank: attBank,
       speed: player.speed, g: player.g, drift: player.drift, throttle: player.throttle,
       shield: player.shield, hull: player.hull, boost: player.boost, boostLock: player.boostLock,
       warn: S.warn === 'IMPACT' ? '' : S.warn,
@@ -1313,7 +1314,10 @@ async function boot() {
 
   $('help').innerHTML = document.querySelector('.keys').innerHTML + '<div><b>P</b>画質切替（高・中・低）</div>';
 
+  // [2026-12-10] 開始の入口（スタート・ワープ・テスト場・チュートリアル）は最初の1回だけ受け付ける（650ms の暗転中の連打で二重に初期化していた）
+  let entered = false; const enterOnce = () => { if (entered) return false; entered = true; return true; };
   startBtn.addEventListener('click', () => {
+    if (!enterOnce()) return;
     audio.init(); bgm.set('launch');
     input.requestLock();
     fade(true);
@@ -1324,11 +1328,13 @@ async function boot() {
   });
 
   const startCourse = (name) => {
+    if (!enterOnce()) return;
     audio.init(); bgm.set(name ? 'course:' + name : 'range'); input.requestLock(); fade(true);
     setTimeout(() => { $('title').classList.add('hidden'); S.title = false; setupRange(true, name); hud.show(true); fade(false); }, 650);
   };
   // [2026-12-09] タイトルは「スタート」と「ワープ」だけ。コースはテスト用に URL（?course）を付けた時だけ出す
   const startWarp = (name) => {
+    if (!enterOnce()) return;
     audio.init(); bgm.set('flight'); input.requestLock(); fade(true);
     setTimeout(() => { $('title').classList.add('hidden'); S.title = false; warpTo(name); hud.show(true); fade(false); }, 650);
   };
@@ -1340,7 +1346,9 @@ async function boot() {
   }
 
   // BGM: ブラウザは操作があるまで音を出せないので、タイトルで最初に触れた時点から流す
-  const bgmKick = () => { audio.init(); bgm.set(S.title ? 'title' : 'flight');
+  // [2026-12-10] pointerdown と keydown の両方で動いていた（2回目で場面の曲が 'flight' に上書きされていた）。最初の1回で両方を外す
+  const bgmKick = () => { for (const ev of ['pointerdown', 'keydown']) window.removeEventListener(ev, bgmKick);
+    audio.init(); bgm.set(S.title ? 'title' : 'flight');
     if (AIV && AIV.clipUrls) setTimeout(() => audio.preload([...new Set(AIV.clipUrls())]), 1500); };   // [2026-12-09] 機体AIの声の部品を先読み
   for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, bgmKick, { once: true });
   const bv = $('bgmVol'), bo = $('bgmOn');
@@ -1360,6 +1368,7 @@ async function boot() {
         bgm.set('launch'); setupLaunch(); fade(false); }, 650);
     } });
   { const tb = $('tutBtn'); if (tb) tb.addEventListener('click', () => {
+    if (!enterOnce()) return;
     audio.init(); bgm.set('course:rock_slab'); input.requestLock(); fade(true);
     setTimeout(() => { $('title').classList.add('hidden'); S.title = false; setupRange(true, 'rock_slab'); hud.show(true); fade(false); tut.start(); }, 650);
   }); }

@@ -78,13 +78,17 @@
   AIVoice.missing = function (pieces) { return pieces.filter(p => !D.clips[p.text]).map(p => p.text); };
   function playPieces(pieces) {
     return new Promise(res => {
-      let i = 0;
+      let i = 0, done = false;
+      // [ゲーム側で追記 2026-12-10] 停止（stop）でも必ず1回だけ終える。終わった後に古いタイマーが来ても何もしない
+      const finish = () => { if (done) return; done = true; if (AIVoice._end === finish) AIVoice._end = null; AIVoice._cur = null; res(); };
+      AIVoice._end = finish;
       const next = () => {
-        if (AIVoice._stopFlag || i >= pieces.length) { AIVoice._cur = null; res(); return; }
+        if (done) return;
+        if (AIVoice._stopFlag || i >= pieces.length) { finish(); return; }
         const p = pieces[i++], a = audioFor(p.text);
         if (!a) { next(); return; }
         AIVoice._cur = a;
-        const go = () => { a.onended = () => setTimeout(next, p.gap * 1000); a.onerror = next; a.play().catch(next); };
+        const go = () => { if (done) return; a.onended = () => setTimeout(next, p.gap * 1000); a.onerror = next; a.play().catch(next); };
         setTimeout(go, i === 1 ? 0 : 0);
       };
       next();
@@ -116,6 +120,7 @@
   AIVoice.stop = function (keepQueue) {
     AIVoice._stopFlag = true; if (!keepQueue) AIVoice._q.length = 0;
     if (AIVoice._cur) { try { AIVoice._cur.pause(); AIVoice._cur.onended = null; } catch (e) {} AIVoice._cur = null; }
+    if (AIVoice._end) AIVoice._end();   // [ゲーム側で追記 2026-12-10] 再生中の待ちを終わらせる（以前は止めると以後ずっと busy のままだった）
     if (global.speechSynthesis) global.speechSynthesis.cancel();
   };
   AIVoice.isBusy = () => AIVoice._busy;
