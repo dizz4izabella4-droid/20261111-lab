@@ -32,5 +32,10 @@
   - `shiji27`（敵の前線母艦 `js/structures_i.js`）：原本は `../mission01/to_gemini_shiji27.md`。2026-12-11 受け取り。共通検査 `COMMON_CHECK_PASSED=true`（157箱・三角形1,884・はみ出し0%・すり抜け0%）、Claude の追加検査（コア7箱・palette[4]はコアのみ・上/左/右の通り道あり・発進口の奥40mに箱なし・箱の重なり0）も合格。`course.js` に登録済み（見た目のみ。ミッション側は Codex が使う）。未公開。
   - `shiji28_planet_carrier_textures.md`：指示書28 人工惑星と敵母艦の実写テクスチャ8枚（1024²）。今の組（26 人工惑星・27 敵母艦・28 質感）の3回目。Gemini に渡すのは指示書と `ref_planet_carrier_now.jpg`。2026-12-11 作成（未発注）。
   - `shiji28`（追記）：2026-12-11 受け取り・8枚すべて組み込み。`textures/tex_enemy_hull_*`（敵母艦の艦体3色）・`tex_pl_*`（惑星：本体の殻=pl_core、街=pl_city、トレンチ=pl_trench、港=pl_port、尖塔・アンテナ=pl_spires/pl_array）。`course.js` の色ごとの割当表と `TILE` で指定。中継施設 tgt_relay は対象外（既存のまま）。
+  - `shiji29_static_ruins.md`：指示書29 旧施設跡・採掘跡・組立工場の外観3種（静的な形だけ。動き・出現・攻撃に関わる項目なし）→ `js/structures_j.js`。次の組（指示書29〜31）の1回目。Gemini に渡すのは指示書・`check_common.mjs`・`structures_g.js`。2026-12-11 作成（納品済み・組み込み済み）。
+  - `shiji29`（追記）：2026-12-11 受け取り。`js/structures_j.js`（`ruin_outpost` 156箱・`ruin_mine` 155箱・`ruin_foundry` 158箱）。共通検査 `COMMON_CHECK_PASSED=true`（三角形1,860〜1,896、はみ出し0%、すり抜け0%）、追加検査（箱の重なり0、最明色の目印20/17/24個で最大辺22〜24m、幅40m以上の貫通すき間が各軸にあり）も合格。`course.js` に登録（見た目だけ。既存の画像を割り当て。ゲーム進行には使わない）。未公開。
+  - `shiji30_ruin_textures.md`：指示書30 旧施設跡・採掘跡・組立工場の実写テクスチャ8枚（1024²）。次の組の2回目。Gemini に渡すのは指示書と `ref_ruins_now.jpg`。2026-12-11 作成（納品済み・組み込み済み）。
+  - `shiji30`（追記）：2026-12-11 受け取り・8枚すべて旧施設跡・採掘跡・組立工場に組み込み（`textures/tex_ruin_*.webp`、割当は `course.js`）。未公開。
+  - `shiji31_ui_parts.md`：指示書31 ブリーフィング画面とタイトルのUI部品8枚（文字・戦闘絵なし）。次の組の3回目。Gemini に渡すのは指示書と `ref_ui_now.jpg`。2026-12-11 作成（納品済み。採用＝字幕の板・区切り・走査線の3点、保留＝ブリーフィング背景・マップ枠・パネル枠・ボタン2種（画面が未実装）。`ui/` に8点とも置いてある）。
   - 06〜07 は原本がリポジトリに無い。
 - `animation_formats.md`：ゲーム向けアニメーション形式のまとめ（利用者提供、2026-12-09）。Gemini はテクスチャのほか、スプライトシート・シェーダー・パーティクル設定なども作れる。次の指示書の題材を選ぶときの参考。

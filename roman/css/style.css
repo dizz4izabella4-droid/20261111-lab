@@ -353,3 +353,8 @@ body.touchmode .kcfgrow #kcfgBtn,body.touchmode #pause .kcfgP{display:none}
 body.inrange #pause .rangeOnly{display:inline-block}
 body.touchmode #pause .kcfgP.rangeOnly{display:none}
 body.touchmode.inrange #pause .kcfgP.rangeOnly{display:inline-block}
+
+/* [Claude 2026-12-11] 指示書31の画面装飾（採用3点）。ui/ にはほかの5点（ブリーフィング背景・マップ枠・パネル枠・ボタン2種）も置いてあるが、その画面が未実装なので、まだ配線していない */
+#title::after{content:'';position:absolute;inset:0;pointer-events:none;background:url(../ui/ui_scanline.png) 0 0/256px 256px repeat}
+#title .tbox .sub::after{content:'';display:block;height:16px;margin-top:10px;background:url(../ui/ui_divider.png) left center/min(520px,100%) 16px no-repeat;opacity:.75}
+#subs{padding:.5em 2.4em;background:url(../ui/ui_subtitle_bar.png) center/100% 100% no-repeat}
