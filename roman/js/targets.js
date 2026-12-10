@@ -12,6 +12,12 @@ const ringGeo = new THREE.TorusGeometry(8, 0.55, 6, 32);
 const coreMat = new THREE.MeshStandardMaterial({ color: 0x331a10, emissive: new THREE.Color(3.2, 1.3, 0.35), roughness: 0.4, metalness: 0.3 });
 const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.9, 0.3) });
 
+// [2026-12-10] 標的の輪の帯の実写画像（Gemini 指示書23）。表示用の画像を差し替えるだけ。読めなければ従来の単色のまま
+new THREE.TextureLoader().load('textures/tex_target_ring.webp', (tx) => {
+  tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.MirroredRepeatWrapping; tx.repeat.set(1, 2);
+  ringMat.map = tx; ringMat.color.setRGB(1.8, 1.8, 1.8); ringMat.needsUpdate = true;
+});
+
 export class Targets {
   constructor(scene) {
     this.scene = scene; this.list = []; this.group = new THREE.Group(); scene.add(this.group);

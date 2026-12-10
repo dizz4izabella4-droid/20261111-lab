@@ -55,6 +55,13 @@ function glowTex(stops) {
   const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [o, col] of stops) gr.addColorStop(o, col);
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); return t;
 }
+// 画像を読み込めたら材質の map だけ差し替える。zoom<1 は画像の中心を拡大（輪の見かけの大きさを従来に合わせるため）
+function swapMap(mat, file, zoom = 1) {
+  new THREE.TextureLoader().load(`textures/${file}.webp`, (tx) => {
+    tx.colorSpace = THREE.SRGBColorSpace; if (zoom !== 1) { tx.repeat.set(zoom, zoom); tx.offset.set(0.5 - zoom / 2, 0.5 - zoom / 2); }
+    mat.map = tx; mat.needsUpdate = true;
+  });
+}
 function ringTex() {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
   g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(32, 32, 26, 0, Math.PI * 2); g.stroke();
@@ -133,6 +140,11 @@ export class Weapons {
     const rg = glowTex([[0, 'rgba(255,255,255,0)'], [0.78, 'rgba(255,255,255,0)'], [0.88, 'rgba(255,200,255,1)'], [1, 'rgba(255,120,230,0)']]);
     this.chgRings = [0, 1, 2].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: rg, color: new THREE.Color(2.4, 0.9, 2.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); s.visible = false; scene.add(s); return s; });
     this.lzP = new THREE.Vector3(); this.lzD = new THREE.Vector3(0, 0, -1);
+    // [2026-12-10] 武器の光の実写画像（Gemini 指示書23）。表示用の画像を差し替えるだけ（大きさ・色の掛け方・出し方は従来のまま）。読めなければ従来の手続き画像のまま
+    swapMap(this.mark.material, 'wpn_lock_ring');
+    swapMap(this.muzzle.material, 'wpn_muzzle_flash');
+    swapMap(this.impact.material, 'wpn_beam_head');
+    swapMap(this.chgRings[0].material, 'wpn_charge_ring_soft', 0.88); swapMap(this.chgRings[1].material, 'wpn_charge_ring_sharp', 0.79); swapMap(this.chgRings[2].material, 'wpn_charge_ring_soft', 0.88);
     // ---- ミサイル
     this.ms = []; this.mslCool = 0; this.pending = []; this.locks = [];
     const head = glowTex([[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,220,160,0.7)'], [1, 'rgba(255,140,60,0)']]);
