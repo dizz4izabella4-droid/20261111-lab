@@ -12,7 +12,7 @@ Paste text = this whole file. Attach `lines_m01.json`. If the attachment is miss
 
 ## Do
 1. Rewrite each `en` so it sounds like natural, tight military-radio talk for that speaker. Keep the meaning, the facts and the numbers (12 km, 1,500 m, 20 seconds, etc.).
-2. Keep each `en` short: at most 18 words, and at most the original length + 3 words.
+2. Keep each `en` short: never longer than the original line (count the words). Shorter is better.
 3. Make the lines easy for text-to-speech: no abbreviations that TTS misreads (write "kilometers", not "km"), no symbols, no ALL CAPS, no ellipses.
 4. If your `en` changes the meaning noticeably, also rewrite the `ja` (Japanese subtitle) to match. Haru's Japanese uses 「オレ」 and a rough tone; Rin's Japanese is polite (です・ます).
 5. Keep every `id`, `s`, key and the array structure exactly as given. Do not add, remove or reorder lines.
