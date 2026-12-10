@@ -195,3 +195,9 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - `js/debris.js`：hulkM・chunkM・solarM・contM に読み込み後に貼る（読めるまでは従来の作り物の模様）。外板は UV が約83mで1周なので repeat 4（1枚約20m）。従来の bump／roughness の画像は外した。
 - 指示書15の後半4枚（岩・母艦外壁・甲板・僚機装甲）は未受け取り。指示書16に母艦外壁を移した。
 - 確認：ヘッドレスで残骸の外板（焦げ跡・リベット）がゲーム内に出ることを確認。金属片・太陽電池・コンテナは貼ったが、近くで見た確認は未実施。
+
+## 大型構造物の実写テクスチャ（Gemini 指示書16、2026-12-10）
+- `textures/tex_station_panel|station_truss|reactor_wall|ring_metal|colony_hull|trench_concrete|lattice_steel|carrier_hull.webp`（元は Gemini の PNG、1024²、RGB。つなぎ目の検査は利用者が自分で行う）。
+- `js/course.js` の MAP に割り当て：ステーション外壁/骨組み＝station_panel/station_truss、リング＝ring_metal、反応炉の暗い面＝reactor_wall、コロニー（翼つき含む）＝colony_hull、トレンチ＝trench_concrete、格子の檻＝lattice_steel、車輪＝station_panel。画像1枚は 12〜17m（TILE の repeat 6〜8）。白い画像は DIM で少し暗くした。
+- `tex_carrier_hull` は「母艦の構造物コース（carrier）」の 0x8a919c 面に割り当てたが、ゲーム本編の母艦（models.js・T.deck など）には貼っていない。母艦の外壁に貼るなら別途 models.js の側を直す。
+- 確認：ワープで6か所を見て、読み込みのエラー・404 なし。貼り付いた画像の名前を確かめた。近くで模様を見る確認は未実施（自己発光 0.35 で模様が薄まる可能性）。
