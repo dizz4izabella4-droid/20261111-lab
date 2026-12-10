@@ -298,11 +298,9 @@ export function createSpace(renderer, opts = {}) {
   const eq = (file, done) => ld.load(`textures/${file}.webp`, (tx) => {
     tx.colorSpace = THREE.NoColorSpace; tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping;
     tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = renderer.capabilities.getMaxAnisotropy(); done(tx); });   // 色空間は変換しない（シェーダー内で pow(2.2) する）
-  { const e = {}; const tryEarth = () => { if (e.d && e.c && e.n) { earthMat.uniforms.eDay.value = e.d; earthMat.uniforms.eCloud.value = e.c; earthMat.uniforms.eNight.value = e.n; earthMat.uniforms.useTex.value = 1; } };
-    eq('tex_earth_day', (tx) => { e.d = tx; tryEarth(); }); eq('tex_earth_clouds', (tx) => { e.c = tx; tryEarth(); }); eq('tex_earth_night', (tx) => { e.n = tx; tryEarth(); }); }
+  // [2026-12-10] 地球・月の実写（指示書18）は画像が横長（16:9）で球に貼ると引き伸ばされるため、既存の手続き表示に戻した（読み込まない）。シェーダーの useTex 分岐は残してある（画像が正しい縦横比で来たら再び読み込む）
   { const u = sky.material.uniforms, e = {}; const tryS = () => { if (e.a && e.b && e.c) { u.tMW.value = e.a; u.tNW.value = e.b; u.tNC.value = e.c; u.useTex.value = 1; } };
     eq('tex_milkyway', (tx) => { e.a = tx; tryS(); }); eq('tex_nebula_warm', (tx) => { e.b = tx; tryS(); }); eq('tex_nebula_cool', (tx) => { e.c = tx; tryS(); }); }
-  eq('tex_moon', (tx) => { moon.material.uniforms.tMoon.value = tx; moon.material.uniforms.useTex.value = 1; });
 
   let t = 0;
   const tmpV = new THREE.Vector3();

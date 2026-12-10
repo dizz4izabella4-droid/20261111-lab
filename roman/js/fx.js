@@ -168,6 +168,29 @@ export class Explosions {
     this.sheet = {};
     const ld = new THREE.TextureLoader();
     for (const k of ['fireball', 'smoke']) ld.load(`textures/fx_explosion_${k}.webp`, (t) => { t.colorSpace = THREE.SRGBColorSpace; this.sheet[k] = t; });
+    // [2026-12-10] 戦闘の演出のスプライトシート（Gemini 指示書19）。小爆発・青い爆発・火花・レーザー着弾・バリア波紋・粉塵。読めた分から使う（見た目だけ。挙動は変えない）
+    for (const [k, f] of [['small', 'explosion_small'], ['blue', 'explosion_blue'], ['sparks', 'impact_sparks'], ['laserhit', 'laser_hit'], ['ripple', 'shield_ripple'], ['dust', 'dust_burst']])
+      ld.load(`textures/fx_${f}.webp`, (t) => { t.colorSpace = THREE.SRGBColorSpace; this.sheet[k] = t; });
+    this.one = []; this.oneBudget = 0;
+  }
+  /** 単発の連番スプライト（4×4＝16コマ）。kind：small／blue／sparks／laserhit／ripple／dust。画像が読めていなければ何もしない */
+  sprite(kind, pos, size, dur = 0.8, opacity = 1) {
+    const sh = this.sheet[kind]; if (!sh || this.one.length > 40) return false;
+    const t = sh.clone(); t.repeat.set(0.25, 0.25); t.needsUpdate = true;
+    const dust = kind === 'dust';
+    const m = new THREE.SpriteMaterial({ map: t, color: dust ? new THREE.Color(0.7, 0.66, 0.6) : new THREE.Color(1.5, 1.4, 1.3), blending: dust ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
+    if (dust) m.alphaMap = t;
+    m.rotation = kind === 'ripple' ? 0 : Math.random() * Math.PI * 2;
+    const sp = new THREE.Sprite(m); sp.position.copy(pos); sp.scale.setScalar(size); this.scene.add(sp);
+    this.one.push({ sp, t: 0, dur, size, opacity }); return true;
+  }
+  _updateOne(dt) {
+    for (let i = this.one.length - 1; i >= 0; i--) {
+      const e = this.one[i]; e.t += dt; const k = e.t / e.dur;
+      if (k >= 1) { this.scene.remove(e.sp); e.sp.material.map.dispose(); e.sp.material.dispose(); this.one.splice(i, 1); continue; }
+      const f = Math.min(15, Math.floor(k * 16)); e.sp.material.map.offset.set((f % 4) * 0.25, 0.75 - Math.floor(f / 4) * 0.25);
+      e.sp.material.opacity = e.opacity;
+    }
   }
   /** 連番の1枚を貼ったスプライト（テクスチャは共有の画像を切り出して使う） */
   _seq(k, mat) {
@@ -180,13 +203,15 @@ export class Explosions {
     const m = sp.material, f = Math.min(15, Math.max(0, k | 0));
     m.map.offset.set((f % 4) * 0.25, 0.75 - Math.floor(f / 4) * 0.25);
   }
-  spawn(pos, size = 10) {
+  spawn(pos, size = 10, kind) {
     const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex, color: new THREE.Color(6, 4, 2.4), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     fl.position.copy(pos); this.scene.add(fl);
     const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.ringTex, color: new THREE.Color(1.5, 1.8, 2.5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     ring.position.copy(pos); this.scene.add(ring);
     const e = { fl, ring, t: 0, size };
-    if (this.sheet.fireball) {
+    if (kind === 'blue' && this.sheet.blue) { e.fb = this._seq('blue', { color: new THREE.Color(1.5, 1.5, 1.6), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }); e.fb.position.copy(pos); this.scene.add(e.fb); this._frame(e.fb, 0); e.fbDur = 1.0 + Math.min(0.9, size * 0.03); }
+    else if (size < 5 && this.sheet.small) { e.fb = this._seq('small', { color: new THREE.Color(1.5, 1.4, 1.3), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }); e.fb.position.copy(pos); this.scene.add(e.fb); this._frame(e.fb, 0); e.fbDur = 0.55; }
+    else if (this.sheet.fireball) {
       e.fb = this._seq('fireball', { color: new THREE.Color(1.6, 1.45, 1.3), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
       e.fb.position.copy(pos); this.scene.add(e.fb); this._frame(e.fb, 0);
       e.fbDur = 0.75 + Math.min(0.9, size * 0.03);   // 大きい爆発ほどゆっくり
@@ -202,6 +227,7 @@ export class Explosions {
     this.light.position.copy(pos); this.light.intensity = 4e5 * size / 10;
   }
   update(dt) {
+    this._updateOne(dt);
     this.light.intensity *= Math.exp(-dt * 6);
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i]; e.t += dt;

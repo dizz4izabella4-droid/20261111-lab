@@ -320,6 +320,7 @@ async function boot() {
     S.dmg = Math.min(1, S.dmg + dmg / 40); S.impactT = 0.7; S.glitch = Math.min(1, (S.glitch || 0) + dmg / 25);
     audio.impact(clamp(dmg / 25, 0.3, 1.2)); shake.add(clamp(dmg / 35, 0.25, 0.9)); input.rumble(clamp(dmg / 30, 0.3, 1), 0.5, 220);
     particles.emit(point, _v2.copy(player.vel).multiplyScalar(0.3), 60, 40, new THREE.Color(4, 2.2, 0.8), 0.35, 0.7);
+    explosions.sprite('sparks', point, 10 + clamp(dmg, 0, 30) * 0.5, 0.6); explosions.sprite('ripple', point, 30, 0.9, 0.7); // [指示書19] 見た目のみ
     director.notify('hit', { src: 'collision', dmg }); // 被弾・船体・シールドの報告は機体AI（ディレクター）が話す [2026-12-09]
   }
 
@@ -509,7 +510,7 @@ async function boot() {
     if (S.mode === 'over') return;
     S.mode = 'over'; S.t = 0; S.overClick = false;
     weapons.reset(); radio.clear(); if (AIV) AIV.stop();
-    explosions.spawn(at, 24); audio.explosion(1.8); shake.add(1); input.rumble(1, 1, 1200); S.glitch = 1;
+    explosions.spawn(at, 24, 'blue'); audio.explosion(1.8); shake.add(1); input.rumble(1, 1, 1200); S.glitch = 1;
     if (w) { w.state = 'lost'; w.model.visible = false; }
     S.overBooms = [0.18, 0.42, 0.7, 1.0, 1.35].map((t, i) => ({ t, p: at.clone().add(_v.set(Math.sin(i * 2.1), Math.cos(i * 1.7), Math.sin(i * 3.3)).multiplyScalar(kind === 'mother' ? 60 : 14)), s: kind === 'mother' ? 18 : 9 }));
     const el = $('over');
@@ -830,6 +831,7 @@ async function boot() {
       S.stick = best; player.vel.addScaledVector(_pn, -player.vel.dot(_pn));
       if (player.form === 'cruise' && !player.xf) { player.xf = { t: 0, to: 'ms' }; audio.transform(true); S.xfFlash = 1; }
       audio.clunk(); shake.add(0.35); input.rumble(0.6, 0.4, 200); mlog('LANDED', 'k');
+      explosions.sprite('dust', _v.copy(p).addScaledVector(_pn, -(PLAYER_R + 1)), 22, 1.4, 0.8); // [指示書19] 見た目のみ
     }
   }
 
@@ -1008,7 +1010,7 @@ async function boot() {
       // chatter
       if (!radio.busy()) { S.chatT -= dt; if (S.chatT <= 0) { S.chatT = 45 + Math.random() * 40; radio.say('chatter', 1); } }
       if (player.hull <= 0) {
-        S.mode = 'down'; S.t = 0; explosions.spawn(player.pos.clone(), 14); audio.explosion(1.3); shake.add(1);
+        S.mode = 'down'; S.t = 0; explosions.spawn(player.pos.clone(), 14, 'blue'); audio.explosion(1.3); shake.add(1);
         radio.clear(); radio.say('down', 3, true); S.downPos = player.pos.clone();
       }
     } else if (S.mode === 'landing') {

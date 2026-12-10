@@ -326,6 +326,7 @@ export class Weapons {
       if (hitD < LASER.range - 1) {
         this.impact.visible = true; this.impact.position.copy(end); this.impact.scale.setScalar(30 + Math.random() * 20);
         this.particles.emit(end, _v.copy(D).multiplyScalar(-120), 160, 6, new THREE.Color(3, 1.4, 2.4), 1.6, 0.6);
+        this._lhT = (this._lhT || 0) - dt; if (this._lhT <= 0) { this._lhT = 0.12; this.explosions.sprite('laserhit', end, 26, 0.45, 0.9); } // [指示書19] 見た目のみ
       } else this.impact.visible = false;
     } else this.impact.visible = false;
   }
