@@ -50,10 +50,12 @@ const FinalShader = {
   uniforms: {
     tDiffuse: { value: null }, time: { value: 0 }, ca: { value: 0.004 }, gBlack: { value: 0 }, dmg: { value: 0 },
     sunPos: { value: new THREE.Vector2(0.5, 0.5) }, sunVis: { value: 0 }, blur: { value: 0 }, aspect: { value: 1.7 }, glitch: { value: 0 },
+    // [2026-12-10] 画面の実写素材（Gemini 指示書22）。読めたら useOv を 1 にして、被弾の赤い縁・通信乱れのノイズ・フィルムの粒を画像に差し替える（読めなければ従来の手続き）
+    tWarn: { value: null }, tStatic: { value: null }, tGrain: { value: null }, useOv: { value: 0 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform float time, ca, gBlack, dmg, sunVis, blur, aspect, glitch; uniform vec2 sunPos; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float time, ca, gBlack, dmg, sunVis, blur, aspect, glitch, useOv; uniform vec2 sunPos; uniform sampler2D tWarn, tStatic, tGrain; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
     vec3 sampleCA(vec2 uv){ vec2 c=uv-0.5; vec2 o=c*ca*(0.3+dot(c,c)*2.0);
       return vec3(texture2D(tDiffuse, uv+o).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv-o).b); }
@@ -63,7 +65,9 @@ const FinalShader = {
         float gb=step(0.78, hash(vec2(row, fr))); uv.x+=(hash(vec2(row+3.0, fr))-0.5)*0.05*glitch*gb; }
       vec2 c=uv-0.5;
       vec3 col=sampleCA(uv);
-      if(glitch>0.01) col+=(hash(uv*vec2(731.0,377.0)+time)-0.5)*0.12*glitch;
+      if(glitch>0.01){ if(useOv>0.5){ vec2 so=vec2(hash(vec2(floor(time*24.0),1.0)), hash(vec2(floor(time*24.0),2.0)));
+          col+=(texture2D(tStatic, uv*vec2(5.0*aspect/1.78,2.8)+so).r-0.354)*0.22*glitch; }
+        else col+=(hash(uv*vec2(731.0,377.0)+time)-0.5)*0.12*glitch; }
       if(blur>0.01){ vec3 acc=col; float r2=dot(c,c);
         for(int i=1;i<6;i++){ float k=float(i)/5.0*blur*0.05*r2*3.0; acc+=sampleCA(uv-c*k); }
         col=acc/6.0; }
@@ -90,9 +94,11 @@ const FinalShader = {
       col*=1.0-gBlack*smoothstep(0.1,0.65,v*(0.7+gBlack*0.6));
       // damage
       col=mix(col, col*vec3(1.4,0.35,0.3)+vec3(0.15,0.0,0.0), dmg*0.55);
-      col+=vec3(0.5,0.02,0.0)*dmg*smoothstep(0.3,0.9,v);
+      if(useOv>0.5) col+=texture2D(tWarn, uv).rgb*0.6*dmg;
+      else col+=vec3(0.5,0.02,0.0)*dmg*smoothstep(0.3,0.9,v);
       // grain
-      col+=(hash(uv*vec2(1733.0,977.0)+fract(time)*31.0)-0.5)*0.014;
+      if(useOv>0.5) col+=(texture2D(tGrain, uv*vec2(5.0*aspect/1.78,2.8)+vec2(hash(vec2(fract(time),3.0)),hash(vec2(fract(time),4.0)))).r-0.505)*0.08;
+      else col+=(hash(uv*vec2(1733.0,977.0)+fract(time)*31.0)-0.5)*0.014;
       gl_FragColor=vec4(col,1.0);
     }`,
 };
@@ -235,6 +241,11 @@ async function boot() {
   const cockPass = new RenderPass(cockpit.scene, cockpit.camera); cockPass.clear = false; cockPass.clearDepth = true;
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.42, 0.4, 1.3);
   const finalPass = new ShaderPass(FinalShader);
+  { // 画面の実写素材（指示書22）。3枚そろって読めたときだけ切り替える
+    const o = {}, tryO = () => { if (o.w && o.s && o.g) { const u = finalPass.uniforms; u.tWarn.value = o.w; u.tStatic.value = o.s; u.tGrain.value = o.g; u.useOv.value = 1; } };
+    const lo = (f, k, rep) => new THREE.TextureLoader().load(`textures/${f}.webp`, (tx) => { tx.colorSpace = THREE.NoColorSpace; if (rep) tx.wrapS = tx.wrapT = THREE.RepeatWrapping; o[k] = tx; tryO(); });
+    lo('tex_screen_warning', 'w', false); lo('tex_screen_static', 's', true); lo('tex_screen_grain', 'g', true);
+  }
   // guard: a single NaN/Inf pixel would black out the whole frame through the bloom chain
   const scrubPass = new ShaderPass({ uniforms: { tDiffuse: { value: null } },
     vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
