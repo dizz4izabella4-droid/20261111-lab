@@ -41,6 +41,17 @@ export const SCHEMES = {
   three: { white: 0xe4e2ea, main: 0x5b3c8e, accent: 0xcf3f86, trim: 0xd7c7ef, eye: [2.6, 0.6, 2.6] },
 };
 
+// [2026-12-10] 実写テクスチャ（Gemini 指示書20）。1回だけ読み込み、読めたら対象の材質の map を差し替える（読めなければ従来の模様のまま）
+const _skinCache = {};
+function skin(file, mats, fn) {
+  const apply = (tx) => { for (const m of mats) { m.map = tx; m.bumpMap = null; m.roughnessMap = null; if (fn) fn(m); m.needsUpdate = true; } };
+  const c = _skinCache[file];
+  if (c) { if (c.tx) apply(c.tx); else c.cb.push(apply); return; }
+  const e = _skinCache[file] = { tx: null, cb: [apply] };
+  new THREE.TextureLoader().load(`textures/${file}.webp`, (tx) => {
+    tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; e.tx = tx; e.cb.forEach(f => f(tx)); e.cb.length = 0; });
+}
+
 export function buildFighter(t, schemeName = 'lead') {
   const S = SCHEMES[schemeName];
   const armor = (color) => new THREE.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.42, map: t.fighter.map, bumpMap: t.fighter.bump, bumpScale: 1.2, roughnessMap: t.fighter.rough });
@@ -134,6 +145,9 @@ export function buildCarrier(t) {
     deckMat.map = tx; deckMat.bumpMap = null; deckMat.roughnessMap = null; deckMat.needsUpdate = true; });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x3b4048, metalness: 0.7, roughness: 0.45, map: t.hull.map, bumpMap: t.hull.bump, bumpScale: 1.5 });
   const redMat = new THREE.MeshStandardMaterial({ color: 0x9c1c22, metalness: 0.3, roughness: 0.5, map: t.hull.map });
+  skin('tex_carrier_body', [hullMat], (m) => { m.color.set(0xd2d8e0); });
+  skin('tex_carrier_hull_dark', [darkMat], (m) => { m.color.set(0xd8d8d8); });
+  skin('tex_carrier_trim_red', [redMat], (m) => { m.color.set(0xe6dcdc); });
   const S = 0.012;
   const add = (g, m, cast = true) => { const me = new THREE.Mesh(g, m); me.castShadow = cast; me.receiveShadow = true; group.add(me); return me; };
   const hullParts = [], darkParts = [], redParts = [];
@@ -185,7 +199,9 @@ export function buildCarrier(t) {
     nozzleParts.push(cyl(14.5, 14.5, 6, 32).translate(sx, sy, 380));
     glowParts.push(new THREE.CircleGeometry(13.5, 32).translate(sx, sy, 386));
   }
-  add(merge(nozzleParts), new THREE.MeshStandardMaterial({ color: 0x24272c, metalness: 0.9, roughness: 0.35, side: THREE.DoubleSide }));
+  const nozMat = new THREE.MeshStandardMaterial({ color: 0x24272c, metalness: 0.9, roughness: 0.35, side: THREE.DoubleSide });
+  skin('tex_engine_nozzle', [nozMat], (m) => { m.color.set(0xb0b0b0); });
+  add(merge(nozzleParts), nozMat);
   add(merge(glowParts), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 2.0, 4.2) }), false);
   const engGlowTex = glowTexture(128, [[0, 'rgba(160,210,255,1)'], [0.3, 'rgba(90,150,255,0.35)'], [1, 'rgba(60,100,255,0)']]);
   for (const sx of [-34, 34]) for (const sy of [-17, 17]) {
@@ -196,6 +212,7 @@ export function buildCarrier(t) {
   // window strips & bridge glass
   const wt = windowTexture(11); wt.repeat.set(6, 1);
   const winMat = new THREE.MeshBasicMaterial({ map: wt, color: new THREE.Color(1.6, 1.6, 1.6), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+  skin('tex_carrier_windows', [winMat], (m) => { m.map.repeat.set(30, 1); m.color.setRGB(1.3, 1.3, 1.3); });   // 14m四方に1枚（窓の列）
   for (const sx of [-1, 1]) {
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(420, 14), winMat);
     pl.rotation.y = sx * Math.PI / 2; pl.position.set(sx * 106.3, -2, 25); group.add(pl);

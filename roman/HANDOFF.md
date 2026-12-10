@@ -219,3 +219,8 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
   - 火花＋バリア波紋：`hitPlayer`。レーザー着弾：weapons.js のレーザー命中部（0.12秒ごと）。粉塵：着陸（`LANDED`）。すべて見た目のみ。
 - 保留（元画像は `/mnt/project-files/orbital/gemini-19/held/`）：`fx_missile_trail`・`fx_thruster_flame`。連続して出し続ける演出なので、使い回しの仕組み（プールかインスタンス）が要る。
 - 指示書18：天の川・星雲2枚は採用（抽象的で引き伸ばしが目立たない）。**地球（昼・雲・夜景）と月は既存の手続き表示に戻した**（16:9 の画像を球に貼ると伸びるため）。`space.js` のシェーダーの `useTex` 分岐は残してあり、正方形や正しい比の画像が来たら読み込みを足せばよい。元画像は `gemini-18/held/`。太陽の光（楕円）も保留。
+
+## 指示書20（自機・母艦・エンジン・窓・太陽の光）（2026-12-10）
+- 組み込み：`textures/tex_carrier_body|carrier_hull_dark|carrier_trim_red|engine_nozzle|carrier_windows|sun_glare.webp`（1024²。元は PNG）。`js/models.js` に `skin(file, mats, fn)`（読めたら map を差し替え、読めなければ従来の模様）。母艦の外壁・暗部・赤・ノズル・窓（14m四方に1枚＝repeat(30,1)）、`space.js` の太陽の芯（sunCore）に真円の光。
+- 注意：Gemini の `tex_carrier_hull.png` は、既にある指示書16の同名ファイル（大型構造物用）と衝突するため `tex_carrier_body.webp` の名前で入れた。
+- 保留：`tex_fighter_armor`・`tex_fighter_frame`。`buildFighter`（models.js）はどこからも呼ばれておらず（一人称のみ・僚機は ms.js ＋指示書17の装甲）、画面に出ないため。元画像は `/mnt/project-files/orbital/gemini-20/held/`。

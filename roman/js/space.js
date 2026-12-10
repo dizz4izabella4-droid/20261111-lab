@@ -292,6 +292,8 @@ export function createSpace(renderer, opts = {}) {
   const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(1.1, 0.95, 0.8), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
   sunHalo.scale.setScalar(52000); sunHalo.position.copy(sunCore.position);
   scene.add(sunHalo, sunCore);
+  // [2026-12-10] 太陽の光の実写画像（Gemini 指示書20、真円・端は黒）。読めたら芯の光だけ差し替える
+  new THREE.TextureLoader().load('textures/tex_sun_glare.webp', (tx) => { tx.colorSpace = THREE.SRGBColorSpace; sunCore.material.map = tx; sunCore.material.color.setRGB(9, 8.4, 7.6); sunCore.material.needsUpdate = true; });
 
   // ---------- 実写の背景画像（Gemini 指示書18）。読めた分から差し替える。地球は3枚そろったら
   const ld = new THREE.TextureLoader();
