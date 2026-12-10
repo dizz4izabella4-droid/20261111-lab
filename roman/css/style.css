@@ -349,3 +349,7 @@ body.touchmode .kcfgrow #kcfgBtn,body.touchmode #pause .kcfgP{display:none}
 #over.hasbg::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--bg) center/cover no-repeat;opacity:.92;animation:bgin 1.8s ease-out 1.2s both}
 #pause.hasbg::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--bg) center/cover no-repeat;opacity:.85}
 #over.hasbg p,#over.hasbg small{text-shadow:0 0 6px #000,0 0 3px #000,0 0 12px rgba(0,0,0,.8)}
+#pause .rangeOnly{display:none;margin-left:8px}
+body.inrange #pause .rangeOnly{display:inline-block}
+body.touchmode #pause .kcfgP.rangeOnly{display:none}
+body.touchmode.inrange #pause .kcfgP.rangeOnly{display:inline-block}

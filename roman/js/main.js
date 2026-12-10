@@ -751,7 +751,7 @@ async function boot() {
       if (!range.vis) { const st = indexVisuals(range); S.visStat = st; }
       carrier.group.visible = false; field.meshes.forEach(m => (m.visible = false)); field.hulks.forEach(h => (h.group.visible = false));
       wing.forEach(w => (w.model.visible = false));
-      tune = new TunePanel(FLIGHT, FLIGHT_DEFAULT);
+      if (!tune) tune = new TunePanel(FLIGHT, FLIGHT_DEFAULT);   // [2026-12-10] チュートリアル→テスト場で2つ作らない
     }
     collapse.clear(); if (range.restoreAll) range.restoreAll(); else restoreAll(range); // レーザーで壊した箱を戻す（[Claude追記] 2026-12-09）
     cockpit.setBoot(1.1); S.glitch = 0;
@@ -1218,6 +1218,7 @@ async function boot() {
     if (raw > 0 && raw < 1) { const P = S.perf; P.fps += (1 / raw - P.fps) * 0.1; P.ms += (raw * 1000 - P.ms) * 0.1; }
     renderer.info.reset();
     if (input.hit('F3')) $('perf').classList.toggle('hidden');
+    if (S._inr !== !!S.range) { S._inr = !!S.range; document.body.classList.toggle('inrange', S._inr); }   // 一時停止の「発艦へ」を出すか
     input.poll(player.form);
     if (tut && !S.paused) tut.override(input.out);
     if (input.hit('KeyB') || input.gpHit.left) { padmap.toggle(); hintT = 10; }
@@ -1249,6 +1250,7 @@ async function boot() {
       return;
     }
     if (g.view && S.range && tune) { if (input.locked) document.exitPointerLock(); tune.show(true); S.paused = true; $('pause').classList.remove('hidden'); return; }
+    if (g.y && S.paused && S.range) { goLaunch(); return; }   // [2026-12-10] テスト場の一時停止中、Y で発艦へ
     if (g.menu) { S.paused = !S.paused; $('pause').classList.toggle('hidden', !S.paused); }
   }
   function simulate(dt) {
@@ -1407,11 +1409,20 @@ async function boot() {
   for (const id of ['kcfgBtn', 'kcfgPause']) { const b = $(id); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); keycfg.show(true); }); }
   // チュートリアル [2026-12-09]：平たい巨岩のコースで、僚機の頼み→自動操縦のお手本→自分でやる。終わったら母艦から発進
   tut = new Tutorial({ S, player, weapons, input, radio, audio, lines: RADIO_LINES, range: () => range,
+    // [2026-12-10] チュートリアルが終わったら、テスト場（的のある飛行場）へ。テスト場は一時停止の「発艦へ」（パッドはY）で母艦から発進
     finish: () => {
       fade(true);
-      setTimeout(() => { if (range && range.group) range.group.visible = false; S.range = false; carrier.group.visible = true; field.meshes.forEach(m => (m.visible = true));
-        bgm.set('launch'); setupLaunch(); fade(false); }, 650);
+      setTimeout(() => { if (range && range.group) range.group.visible = false; setupRange(true, null); fade(false);
+        mlog('TEST RANGE : 一時停止 →「発艦へ」で出撃', 'i'); }, 650);
     } });
+  const goLaunch = () => {
+    if (!S.range || S.title) return;
+    if (tune) tune.show(false);
+    S.paused = false; $('pause').classList.add('hidden'); input.requestLock(); fade(true);
+    setTimeout(() => { if (range && range.group) range.group.visible = false; S.range = false; carrier.group.visible = true; field.meshes.forEach(m => (m.visible = true));
+      bgm.set('launch'); setupLaunch(); fade(false); }, 650);
+  };
+  { const lb = $('launchGo'); if (lb) lb.addEventListener('click', (e) => { e.stopPropagation(); goLaunch(); }); }
   { const tb = $('tutBtn'); if (tb) tb.addEventListener('click', () => {
     if (!enterOnce()) return;
     audio.init(); bgm.set('course:rock_slab'); input.requestLock(); fade(true);
