@@ -71,7 +71,7 @@ const _m3 = V(0, 0, 0), _m4 = V(0, 0, 0), _v = V(0, 0, 0), _v2 = V(0, 0, 0), _cp
 const EYE = V(0, 3.2, -0.7);
 const PLAYER_R = 6.5;
 const DECK_POS_Y = 40 + 1.4 + 8.1;
-const FIELD_R = 13000;   // [2026-12-09] 箱庭の構造物が全部入る広さ（9000→13000）
+const FIELD_R = 16000;   // [2026-12-10] 人工惑星（中心 z=-10500、外形 約±1.6km）まで入る広さ（13000→16000）
 
 // ---------------------------------------------------------------- final screen shader
 const FinalShader = {
@@ -1393,7 +1393,7 @@ async function boot() {
     audio.init(); bgm.set('flight'); input.requestLock(); fade(true);
     setTimeout(() => { $('title').classList.add('hidden'); S.title = false; warpTo(name); hud.show(true); fade(false); }, 650);
   };
-  for (const part of world.parts) { const b = document.createElement('button'); b.className = 'wbtn'; b.textContent = part.label; b.dataset.warp = part.name; b.onclick = () => startWarp(part.name); $('warps').appendChild(b); }
+  for (const part of world.parts) { if (part.nowarp) continue; const b = document.createElement('button'); b.className = 'wbtn'; b.textContent = part.label; b.dataset.warp = part.name; b.onclick = () => startWarp(part.name); $('warps').appendChild(b); }
   if (new URLSearchParams(location.search).has('course')) {
     const box = $('courses'); box.classList.remove('hidden');
     const rb = document.createElement('button'); rb.className = 'cbtn'; rb.textContent = '飛行テスト場'; rb.onclick = () => startCourse(null); box.appendChild(rb);

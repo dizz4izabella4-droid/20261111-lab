@@ -9,6 +9,7 @@ import { gridMaterial } from './range.js';
 import { indexVisuals, destroyBox, restoreAll } from './destruct.js';
 
 // 名前：[中心x, 中心y, 中心z]（m）。構造物の外形の中心をこの点に合わせる
+export const PLANET = [0, 0, -10500];   // [2026-12-10] 人工惑星の中心（docs/world_layout.md ⑦）
 export const LAYOUT = {
   // [2026-12-10] 配置に意味を持たせて組み直した（docs/world_layout.md）。軸：−Z＝航路の先（前）、＋Z＝後ろ、＋X＝右、＋Y＝上（地球は下）
   // ① 母艦泊地（原点）：母艦と、補給・荷揚げ・出港の目印
@@ -36,6 +37,13 @@ export const LAYOUT = {
   // ⑥ 戦場跡（右後ろ）：昔の戦いで沈んだ艦隊と、泊地へ流れてくる破片
   wreck:     [2700, 0, 4300],       // 艦隊の残骸
   shards:    [1300, 300, 3000],     // 破片群：残骸から泊地のほうへ流れてきた破片
+  // ⑦ 人工惑星（航路の先）：一辺2kmの本体に、街・溝・港・尖塔・アンテナ林。origin＝惑星の中心（6つを同じ座標で重ねる）。ワープは溝（正面）だけ
+  pl_core:   { origin: PLANET, nowarp: true },
+  pl_trench: { origin: PLANET },   // 正面（泊地側）の溝
+  pl_city:   { origin: PLANET, nowarp: true },   // 上の面の街
+  pl_port:   { origin: PLANET, nowarp: true },   // 右の面の港
+  pl_spires: { origin: PLANET, nowarp: true },   // 下の面の尖塔
+  pl_array:  { origin: PLANET, nowarp: true },   // 奥の面のアンテナ林
 };
 const ACTIVE_R = 3500;   // これより遠い構造物の箱は調べない（レーザーの届く距離3000mより少し長く）
 const MOTHER = 'carrier';
@@ -51,11 +59,12 @@ export class Hakoniwa {
       if (ex.has(name)) continue;
       const sc = new StructureCourse(this.group, name);
       // 外形の中心を c に合わせる（箱も同じだけずらす。回転はしない＝軸平行のまま）
-      const bb = bounds(sc.boxes), off = new THREE.Vector3(c[0] - (bb[0] + bb[3]) / 2, c[1] - (bb[1] + bb[4]) / 2, c[2] - (bb[2] + bb[5]) / 2);
+      const bb = bounds(sc.boxes), off = c.origin ? new THREE.Vector3(...c.origin)   // [2026-12-10] origin：構造物の原点をそこへ（外形の中心では合わせない）
+        : new THREE.Vector3(c[0] - (bb[0] + bb[3]) / 2, c[1] - (bb[1] + bb[4]) / 2, c[2] - (bb[2] + bb[5]) / 2);
       sc.group.position.add(off);
       for (const bx of sc.boxes) { const b = bx.b; b[0] += off.x; b[1] += off.y; b[2] += off.z; b[3] += off.x; b[4] += off.y; b[5] += off.z; }
       // ワープ先：その構造物のコースの出撃点（同じだけずらす）と向き
-      const part = { name, label: sc.label, own: sc, bb: bounds(sc.boxes), active: false, spawn: sc.spawn.clone().add(off), yaw: sc.yaw };
+      const part = { name, label: sc.label, own: sc, bb: bounds(sc.boxes), active: false, nowarp: !!c.nowarp, spawn: sc.spawn.clone().add(off), yaw: sc.yaw };
       indexVisuals(sc);
       for (const bx of sc.boxes) this.partOf.set(bx, part);
       this.parts.push(part);

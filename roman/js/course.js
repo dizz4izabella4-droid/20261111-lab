@@ -6,8 +6,9 @@ import { buildStructure as buildC, STRUCTURE_NAMES as NAMES_C } from './structur
 import { buildStructure as buildD, STRUCTURE_NAMES as NAMES_D } from './structures_d.js';
 import { buildStructure as buildE, STRUCTURE_NAMES as NAMES_E } from './structures_e.js';
 import { buildStructure as buildG, STRUCTURE_NAMES as NAMES_G } from './structures_g.js';   // [Claude 2026-12-09] 指示書11 着陸できる巨大隕石3種（Gemini製）
-import { buildStructure as buildX, STRUCTURE_NAMES as NAMES_X } from './structures_x.js';   // [Claude 2026-12-09] 使い回しの構造物
-const buildStructure = (n) => (NAMES_X.includes(n) ? buildX(n) : NAMES_G.includes(n) ? buildG(n) : NAMES_E.includes(n) ? buildE(n) : NAMES_D.includes(n) ? buildD(n) : NAMES_C.includes(n) ? buildC(n) : NAMES_B.includes(n) ? buildB(n) : buildA(n));
+import { buildStructure as buildX, STRUCTURE_NAMES as NAMES_X } from './structures_x.js';
+import { buildStructure as buildH, STRUCTURE_NAMES as NAMES_H } from './structures_h.js';   // [Claude 2026-12-10] 指示書26 人工惑星（Gemini製）   // [Claude 2026-12-09] 使い回しの構造物
+const buildStructure = (n) => (NAMES_H.includes(n) ? buildH(n) : NAMES_X.includes(n) ? buildX(n) : NAMES_G.includes(n) ? buildG(n) : NAMES_E.includes(n) ? buildE(n) : NAMES_D.includes(n) ? buildD(n) : NAMES_C.includes(n) ? buildC(n) : NAMES_B.includes(n) ? buildB(n) : buildA(n));
 
 export const COURSES = {
   hakoniwa: { label: '箱庭（試作）' },   // [Claude追記 2026-12-09] 全部を1つの空間に並べる（hakoniwa.js）
@@ -33,6 +34,14 @@ export const COURSES = {
   rock_slab:   { label: '平たい巨岩' },     // [Claude 2026-12-09] structures_g.js
   rock_canyon: { label: '割れ目の巨岩' },
   rock_tunnel: { label: 'トンネルの巨岩' },
+  // [Claude 2026-12-10] 人工惑星（structures_h.js）。6つは同じ座標で重ねて1つの惑星になる
+  pl_core:   { label: '人工惑星（本体）' },
+  pl_trench: { label: '人工惑星' },
+  pl_city:   { label: '人工惑星：街' },
+  pl_port:   { label: '人工惑星：港' },
+  pl_spires: { label: '人工惑星：尖塔' },
+  pl_array:  { label: '人工惑星：アンテナ林' },
+  tgt_relay: { label: '中継施設' },
 };
 
 export class StructureCourse {
@@ -46,7 +55,7 @@ export class StructureCourse {
     this.spawn = new THREE.Vector3(...r.spawn); this.bounds = r.bounds;
     // 機体は -Z が前。出発点が -Z 側にある構造物は +Z へ向ける
     this.yaw = (this.spawn.z < -1 && name !== 'colony') ? Math.PI : 0;
-    if (NAMES_C.includes(name) || NAMES_D.includes(name) || NAMES_E.includes(name) || NAMES_G.includes(name)) this._tileBoxUV(100);
+    if (NAMES_C.includes(name) || NAMES_D.includes(name) || NAMES_E.includes(name) || NAMES_G.includes(name) || NAMES_H.includes(name)) this._tileBoxUV(100);
     this.pads = r.pads || null;   // [Claude 2026-12-09] 着陸面（structures_g）。着陸の動きはまだ無い
     this._applyTextures(name);
     if (this.pads) this._padDecals();
