@@ -15,9 +15,10 @@ import { Cockpit } from './cockpit.js';
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
 import { Radio, LINES as RADIO_LINES } from './radio.js';
-import { Weapons, rayAABB, LASER } from './weapons.js';
+import { Weapons, rayAABB, LASER, MISSILE } from './weapons.js';
 import { indexVisuals, destroyBox, restoreAll, beamHitsBox, breakHooks } from './destruct.js';
 import { Collapse } from './collapse.js';
+import { Drones } from './drones.js';
 import { Targets } from './targets.js';
 import { Bgm } from './bgm.js';
 import { TouchControls } from './touch.js';
@@ -230,9 +231,12 @@ async function boot() {
   const padmap = new PadMap($('hud'));
   // ---- 武器と標的
   const targets = new Targets(scene);
-  const weapons = new Weapons({ scene, particles, explosions, shake, input, targets, obstacle: (o, d, L) => rayObstacle(o, d, L),
+  // [2026-12-10] 敵ドローン（体当たり型）。武器からは標的と同じに見えるよう、標的とまとめて渡す
+  const drones = new Drones(scene);
+  const tgtAll = { get list() { return targets.list.concat(drones.list); }, kill: (t) => (t.drone ? drones.kill(t) : targets.kill(t)) };
+  const weapons = new Weapons({ scene, particles, explosions, shake, input, targets: tgtAll, obstacle: (o, d, L) => rayObstacle(o, d, L),
     log: (t, k) => mlog(t, k),
-    onKill: () => { S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog('TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); },
+    onKill: (t) => { S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); },
     onLaser: (k) => { S.glitch = Math.max(S.glitch || 0, 0.35 + 0.3 * k); },
     // MS形態のレーザーは右手の銃の先から出す（[Claude追記] 2026-12-09）
     msMuzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; },
@@ -315,7 +319,8 @@ async function boot() {
     S.mode = 'prep'; S.t = 0; S.land = null; S.near.clear(); S.wingSched = []; S.flightT = 0;
     pTrails.forEach(t => t.reset());
     radio.clear();
-    placeTargets(); weapons.reset();
+    placeTargets(); weapons.reset(); weapons.unlimited = !!S.range;   // [2026-12-10] 出撃＝補給。テスト場は弾数無制限
+    drones.setActive(!S.range); drones.reset();
     cockpit.headPos.set(0, 0, 0); cockpit.headVel.set(0, 0, 0);
     // レーザーで壊した大きな残骸を戻す（[Claude追記] 2026-12-09）
     for (const it of field.items) if (it.kind === 'hulk' && it.dead) { it.dead = false; it.r = it.baseR; }
@@ -352,14 +357,14 @@ async function boot() {
     else if (Math.random() < 0.4) radio.say('near', 1);
   }
 
-  function hitPlayer(dmg, point) {
+  function hitPlayer(dmg, point, src = 'collision') {
     // [2026-12-09] 接触しても損傷しない（すれすれを攻める遊びのため）。手応え（音・揺れ・画面）だけ
     mlog('CONTACT', 'w'); dmg = Math.min(dmg, 30);
     S.dmg = Math.min(1, S.dmg + dmg / 40); S.impactT = 0.7; S.glitch = Math.min(1, (S.glitch || 0) + dmg / 25);
     audio.impact(clamp(dmg / 25, 0.3, 1.2)); shake.add(clamp(dmg / 35, 0.25, 0.9)); input.rumble(clamp(dmg / 30, 0.3, 1), 0.5, 220);
     particles.emit(point, _v2.copy(player.vel).multiplyScalar(0.3), 60, 40, new THREE.Color(4, 2.2, 0.8), 0.35, 0.7);
     explosions.sprite('sparks', point, 10 + clamp(dmg, 0, 30) * 0.5, 0.6); explosions.sprite('ripple', point, 30, 0.9, 0.7); // [指示書19] 見た目のみ
-    director.notify('hit', { src: 'collision', dmg }); // 被弾・船体・シールドの報告は機体AI（ディレクター）が話す [2026-12-09]
+    director.notify('hit', { src, dmg }); // 被弾・船体・シールドの報告は機体AI（ディレクター）が話す [2026-12-09]
   }
 
   function respawnItem(it) {
@@ -762,7 +767,7 @@ async function boot() {
     S.mode = 'flight'; S.t = 0; S.flightT = 0; S.near.clear(); S.score.cc = 0; S.score.chain = 0; S.score.pts = 0; S.score.lastT = -99;
     range.resetGates(); S.rangeLast.copy(player.pos);
     pTrails.forEach(t => t.reset());
-    placeTargets(); weapons.reset();
+    placeTargets(); weapons.reset(); weapons.unlimited = true; drones.setActive(false);   // [2026-12-10] テスト場：弾数無制限・ドローンなし
   }
 
   function physicsRange(dt) {
@@ -969,7 +974,7 @@ async function boot() {
       player.pos.x = damp(player.pos.x, 0, 3, dt); player.pos.y = damp(player.pos.y, CARRIER.deckY + MS_STAND_H, 6, dt);
       player.quat.slerp(_q.identity(), 1 - Math.exp(-4 * dt));
       player.vel.set(0, 0, -L.v); player.pos.addScaledVector(player.vel, dt);
-      if (L.v <= 0) { L.phase = 'stop'; L.t = 0; radio.say('landed', 3, true); }
+      if (L.v <= 0) { L.phase = 'stop'; L.t = 0; radio.say('landed', 3, true); mlog(`REARM ― LASER ×${LASER.shots} / MISSILE ×${MISSILE.salvos}`, 'g'); audio.beep(1200, 0.12); }   // [2026-12-10] 補給（実際の補充は次の setupLaunch の weapons.reset）
     } else if (L.phase === 'stop') {
       L.t += dt; player.vel.set(0, 0, 0);
       if (L.t > 2.5) fade(true);
@@ -1261,6 +1266,9 @@ async function boot() {
       weapons.update(dt, player, fl ? { laser: io.laser, msl: io.msl } : null, camera.position);
       if (fl) { updateDirector(dt); seqUpdate(); }
       targets.update(dt);
+      drones.update(dt, player, PLAYER_R, fl, (d) => {   // [2026-12-10] 体当たり
+        explosions.spawn(d.pos.clone(), 12); drones.kill(d); audio.explosion(0.6); mlog('DRONE RAM', 'w'); hitPlayer(22, d.pos.clone(), 'drone');
+      });
     }
     else if (S.title) { carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }
     field.update(dt);
@@ -1437,7 +1445,7 @@ async function boot() {
   requestAnimationFrame(frame);
   loadMsg.textContent = '準備完了';
   startBtn.disabled = false;
-  window.__game = { world, audio, collapse, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
+  window.__game = { world, audio, collapse, drones, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
 boot().catch((e) => { console.error(e); loadMsg.textContent = 'エラー: ' + e.message; });

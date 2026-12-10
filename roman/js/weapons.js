@@ -17,6 +17,7 @@ export const LASER = {
   range: 3000,      // 届く距離(m)
   radius: 30,       // 的への当たり幅(m) [5倍に: 6→30]
   width: 45,        // 見た目の太さ（外側の半径, 満タン時, 先端側）(m) [5倍に: 9→45]
+  shots: 3,         // [2026-12-10] 撃てる回数。母艦に戻ると補給（reset）。テスト場は無制限（unlimited）
   visScale: 2,      // [2026-12-10] 見た目の太さの倍率（利用者の希望：倍）。当たり幅(radius)・僚機の退避・AIの回避距離は width のまま変えない
   tipRatio: 0.036,  // 銃口での太さ ＝ width×この比（約1.6m。以前の根元の太さのまま）
   taperLen: 100,    // 銃口から、この距離(m)かけて全幅へ広がる
@@ -27,6 +28,7 @@ export const LASER = {
 };
 export const MISSILE = {
   // [2026-12-09] 8→24発の一斉射。ロックは最大8つ（1つの的に3発ずつ）。
+  salvos: 20,      // [2026-12-10] 一斉射の回数。母艦に戻ると補給（reset）。テスト場は無制限（unlimited）
   count: 24, lockMax: 8, interval: 0.022, cone: 30 * Math.PI / 180, range: 3000, reload: 4.0,
   life: 7.0, eject: 0.3, speed: 950, accel: 1500, turn: 7.0, fuse: 6,
   // 曲げて放出（マクロスプラス風）：外へ大きく散ってから、1発ずつ違う弧とねじれで的へ集まる
@@ -148,6 +150,7 @@ export class Weapons {
     swapMap(this.chgRings[0].material, 'wpn_charge_ring_soft', 0.88); swapMap(this.chgRings[1].material, 'wpn_charge_ring_sharp', 0.79); swapMap(this.chgRings[2].material, 'wpn_charge_ring_soft', 0.88);
     // ---- ミサイル
     this.ms = []; this.mslCool = 0; this.pending = []; this.locks = [];
+    this.lzAmmo = LASER.shots; this.mslAmmo = MISSILE.salvos; this.unlimited = false;
     const head = glowTex([[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,220,160,0.7)'], [1, 'rgba(255,140,60,0)']]);
     for (let i = 0; i < MISSILE.count * 2; i++) {
       const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: head, color: new THREE.Color(4, 3.2, 2.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -181,6 +184,7 @@ export class Weapons {
     this.sqAbort = 0;
     if (this.audio && this.audio.charge) this.audio.charge(0);
     this.mslCool = 0; this.pending.length = 0;
+    this.lzAmmo = LASER.shots; this.mslAmmo = MISSILE.salvos;   // [2026-12-10] 補給（出撃のたび・母艦に戻ったとき）
     for (const m of this.ms) { m.on = false; m.fade = 0; m.spr.visible = false; m.trail.intensity = 0; m.trail.reset(); }
     this._hideLaser();
   }
@@ -231,7 +235,9 @@ export class Weapons {
     const L = this.lz, P = _v, D = _v2;
     const held = !!(ctl && ctl.laser);
     if (L.cool > 0) L.cool -= dt;
-    if (L.state === 'ready' && held && L.cool <= 0) {
+    if (L.state === 'ready' && held && L.cool <= 0 && !this.unlimited && this.lzAmmo <= 0) {   // [2026-12-10] 弾切れ
+      if (!this._lzEmptyT || this._lzEmptyT < performance.now()) { this._lzEmptyT = performance.now() + 2500; this.log && this.log('LASER EMPTY ― 母艦で補給', 'w'); if (this.audio) this.audio.beep(300, 0.15); }
+    } else if (L.state === 'ready' && held && L.cool <= 0) {
       L.state = 'charge'; L.charge = 0; L.full = false; L.ph = 0; L.energy = 0; L.eFrom = 0; L.eTo = 0; L.eT = 0; L.eDur = 0; this.sqLines.length = 0; this.sqAbort = 0;
       this.onChargeStart && this.onChargeStart(); this.log && this.log('FIRING SEQUENCE', 'w');
     }
@@ -246,7 +252,7 @@ export class Weapons {
       L.eT += dt; L.energy = L.eDur > 0 ? L.eFrom + (L.eTo - L.eFrom) * Math.min(1, L.eT / L.eDur) : L.eTo;
       if (!held) {
         if (L.full) {
-          L.state = 'fire'; L.power = 1;
+          L.state = 'fire'; L.power = 1; if (!this.unlimited) this.lzAmmo = Math.max(0, this.lzAmmo - 1);
           L.t = LASER.fireTime * L.power; L.dur = L.t;
           this._nose(player, P, D);
           player.vel.addScaledVector(D, -LASER.recoil * L.power);
@@ -360,9 +366,11 @@ export class Weapons {
 
   _missiles(dt, player, ctl, camPos) {
     if (this.mslCool > 0) this.mslCool -= dt;
-    this.locks = this.mslCool <= 0 ? this._lockList(player) : [];
-    if (ctl && ctl.msl && this.mslCool <= 0) {
-      const tg = this.locks;
+    this.locks = this.mslCool <= 0 && (this.unlimited || this.mslAmmo > 0) ? this._lockList(player) : [];
+    if (ctl && ctl.msl && this.mslCool <= 0 && !this.unlimited && this.mslAmmo <= 0) {   // [2026-12-10] 弾切れ
+      this.log && this.log('MISSILE EMPTY ― 母艦で補給', 'w'); if (this.audio) this.audio.beep(300, 0.15); this.mslCool = 0.6;
+    } else if (ctl && ctl.msl && this.mslCool <= 0) {
+      const tg = this.locks; if (!this.unlimited) this.mslAmmo--;
       const right = _v.set(1, 0, 0).applyQuaternion(player.quat), up = _v2.set(0, 1, 0).applyQuaternion(player.quat), back = _v3.set(0, 0, 1).applyQuaternion(player.quat);
       // [2026-12-09] 24発を、機体のまわりへ花が開くように散らす（黄金角で方向をばらけさせ、少し後ろ向きにも出す）
       const N = MISSILE.count;
@@ -458,10 +466,12 @@ export class Weapons {
     const L = this.lz;
     this._seqHud(show);
     const lzK = L.state === 'charge' ? L.energy / 100 : L.state === 'fire' ? L.t / L.dur : L.cool > 0 ? 1 - L.cool / LASER.cool : 1;
-    const lzTxt = L.state === 'charge' ? (L.full ? 'RELEASE' : 'SEQUENCE') : L.state === 'fire' ? 'FIRE' : L.cool > 0 ? L.cool.toFixed(1) + 's' : 'READY';
+    const lzN = this.unlimited ? '' : ` ×${this.lzAmmo}`;
+    const lzTxt = L.state === 'charge' ? (L.full ? 'RELEASE' : 'SEQUENCE') : L.state === 'fire' ? 'FIRE' : (!this.unlimited && this.lzAmmo <= 0) ? 'EMPTY' : L.cool > 0 ? L.cool.toFixed(1) + 's' + lzN : 'READY' + lzN;
     this._bar(this.wLz, lzK, lzTxt, L.state === 'fire' ? 'fire' : L.cool > 0 ? 'cool' : L.state === 'charge' ? 'chg' : '');
     const mK = this.mslCool > 0 ? 1 - this.mslCool / MISSILE.reload : 1;
-    this._bar(this.wMs, mK, this.mslCool > 0 ? this.mslCool.toFixed(1) + 's' : `LOCK ${this.locks.length}`, this.mslCool > 0 ? 'cool' : this.locks.length ? 'lock' : '');
+    const msN = this.unlimited ? '' : ` ×${this.mslAmmo}`;
+    this._bar(this.wMs, mK, (!this.unlimited && this.mslAmmo <= 0) ? 'EMPTY' : this.mslCool > 0 ? this.mslCool.toFixed(1) + 's' + msN : `LOCK ${this.locks.length}` + msN, this.mslCool > 0 ? 'cool' : this.locks.length ? 'lock' : '');
   }
   /** 発射シークエンスの画面 */
   _seqHud(show) {
