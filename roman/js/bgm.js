@@ -7,12 +7,15 @@ export const TRACKS = {
   gravity: { src: 'audio/bgm_gravity_fades.mp3', gain: 0.7, title: 'Gravity Fades', credit: '利用者提供' },
 };
 export const SCENE_TRACK = { default: 'distant_sun', title: 'calling', 'course:hakoniwa': 'gravity' };   // 例: title:'…', launch:'…', 'course:trench':'…', flight:'…', combat:'…'
+// [2026-12-10] 曲順：true なら、最初の曲だけ全曲からランダムに選び、あとは登録順に次の曲へ（最後の次は最初）。場面が変わっても曲は切り替えない。false なら従来どおり場面ごとの曲。
+export const PLAYLIST = true;
 const XF = 4;          // ループ／切替のクロスフェード秒
 const DUCK = 0.3;      // 無線の台詞中の音量倍率
 
 export class Bgm {
   constructor(audio) {
     this.audio = audio; this.scene = null; this.track = null; this.slots = [];
+    this.order = Object.keys(TRACKS); this.idx = -1;
     this.vol = 0.7; this.on = true; this.duck = 1; this.started = false;
     try { const v = parseFloat(localStorage.getItem('roman.bgmVol')); if (!isNaN(v)) this.vol = Math.min(1, Math.max(0, v)); this.on = localStorage.getItem('roman.bgmOn') !== '0'; } catch (e) {}
   }
@@ -27,8 +30,13 @@ export class Bgm {
   /** 場面を切り替える（audio.init() 後に呼ぶ） */
   set(scene) {
     if (!this.audio.ctx) return;
-    const key = SCENE_TRACK[scene] || SCENE_TRACK.default;
     this.scene = scene;
+    if (PLAYLIST) {
+      if (this.started) return;
+      this.idx = Math.floor(Math.random() * this.order.length);
+      this.started = true; this.track = this.order[this.idx]; this._play(this.track); return;
+    }
+    const key = SCENE_TRACK[scene] || SCENE_TRACK.default;
     if (this.started && key === this.track) return;
     this.started = true; this.track = key; this._play(key);
   }
@@ -55,7 +63,7 @@ export class Bgm {
       // ループ: 終わり際に、もう一方の枠で同じ曲を頭から重ねる
       if (s.target > 0 && s.el.duration && s.el.currentTime > s.el.duration - XF) {
         const other = this.slots[1 - i];
-        if (!other || other.target === 0) { const o = this._slot(1 - i); if (o) { o.key = s.key; o.el.src = TRACKS[s.key].src; o.el.currentTime = 0; o.target = 1; o.fade = 0; o.el.play().catch(() => {}); s.target = 0; } }
+        if (!other || other.target === 0) { const o = this._slot(1 - i); if (o) { let nk = s.key; if (PLAYLIST) { this.idx = (this.order.indexOf(s.key) + 1) % this.order.length; nk = this.order[this.idx]; this.track = nk; } o.key = nk; o.el.src = TRACKS[nk].src; o.el.currentTime = 0; o.target = 1; o.fade = 0; o.el.play().catch(() => {}); s.target = 0; } }
       }
       if (s.target === 0 && s.fade <= 0.001 && !s.el.paused) s.el.pause();
     }
