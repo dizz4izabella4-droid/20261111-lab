@@ -11,7 +11,7 @@ Paste text = this whole file. You write every line from scratch. No draft exists
 
 ## 2. Speakers (keep these personalities)
 - `CTRL` Captain Takamori (male). Commander of Albatross. Speaks the briefing.
-- `L2` Haru (female pilot). Cheerful, reckless, rough boyish speech, taunts enemies. Japanese first person: 「オレ」.
+- `L2` Haru (female pilot). Cheerful, reckless, rough boyish speech, taunts enemies. Japanese first person: 「私」 only (never 「オレ」「俺」「僕」); the roughness is in word endings and attitude, not the pronoun.
 - `L3` Rin (female pilot). Calm, precise, polite, reports numbers. Japanese: です・ます.
 - `AI` Mio (female onboard AI of the player's craft). Bright, supportive. Use sparingly (at most 4 lines total).
 - The player never speaks.
