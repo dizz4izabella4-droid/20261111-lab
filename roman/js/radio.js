@@ -116,7 +116,7 @@ export class Radio {
     const now = performance.now() / 1000;
     if (!force && this.cool[key] && now < this.cool[key]) return false;
     const vars = LINES[key]; if (!vars) return false;
-    if (this.queue.length >= 3) {
+    if (this.queue.length >= 6) {
       const low = this.queue.reduce((a, b) => (a.pri <= b.pri ? a : b));
       if (low.pri >= pri) return false;
       this.queue.splice(this.queue.indexOf(low), 1);
@@ -145,7 +145,6 @@ export class Radio {
   update(dt) {
     if (this.cur) {
       this.cur.t += dt;
-      if (this.cur.spk === 'CTRL' && this.quiet && this.quiet()) this.el.classList.remove('on');   // 話している途中でレーザーが始まったら字幕を消す
       const done = this.cur.ended || (!this.cur.speaking && this.cur.t > this.cur.dur) || this.cur.t > this.cur.dur + 6;
       if (done) { if (this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } this.audio.squelch(true); this.audio.static(false); this.cur = null; this.gap = 0.35; this.hideT = 1.4; }
       return;
@@ -157,9 +156,8 @@ export class Radio {
     const sp = SPK[line.s];
     // [2026-12-10] 僚機（L2・L3）は声だけ出して字幕は出さない（発射シークエンスの字幕が僚機の雑談で上書きされるため）
     // 艦長（CTRL）も、レーザーの間（quiet() が真）は声だけ
-    const hush = line.s === 'L2' || line.s === 'L3' || (line.s === 'CTRL' && this.quiet && this.quiet());
-    if (hush) { this.el.classList.remove('on'); }
-    else {
+    // [2026-12-11] セリフ最優先：僚機・艦長の字幕も常に出す（隠さない）
+    {
     this.who.textContent = `${sp.tag}  ·  ${sp.ja}`; this.who.style.color = sp.color;
     this.ja.textContent = line.ja; this.en.textContent = line.en;
     this.el.classList.add('on');

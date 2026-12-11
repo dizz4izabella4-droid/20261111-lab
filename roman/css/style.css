@@ -67,13 +67,13 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font-f
 
 /* ---------- radio subtitles ---------- */
 #subs{position:fixed;left:50%;bottom:16vh;transform:translateX(-50%);transform-origin:50% 100%;max-width:min(880px,90vw);text-align:center;   /* [2026-12-10] PC版は等倍（半分にしていたのを2倍に戻した）。スマホ（touchmode）は従来どおり半分 */
-  pointer-events:none;opacity:0;transition:opacity .25s}
+  pointer-events:none;opacity:0;transition:opacity .25s;z-index:45}   /* [2026-12-11] 字幕は最前面（HUD・パネルに隠れない） */
 #subs.on{opacity:1}
-body.touchmode #subs{transform:translateX(-50%) scale(.5)}
+body.touchmode #subs{transform:translateX(-50%) scale(.8)}
 #subs .who{display:inline-block;font-family:var(--mono);font-size:12px;letter-spacing:.2em;padding:2px 10px;margin-bottom:6px;
   border:1px solid currentColor;background:rgba(0,0,0,.45)}
 #subs .ja{font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP',system-ui,sans-serif;font-size:22px;
-  line-height:1.45;color:#fff;text-shadow:0 0 6px #000,0 0 2px #000;background:rgba(0,0,0,.35);padding:4px 14px;border-radius:3px}
+  line-height:1.45;color:#fff;text-shadow:0 0 6px #000,0 0 2px #000;background:rgba(0,0,0,.62);padding:4px 14px;border-radius:3px}
 #subs .en{font-family:var(--mono);font-size:13px;color:rgba(255,255,255,.6);margin-top:4px;text-shadow:0 0 4px #000}
 
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s}

@@ -90,7 +90,7 @@ const STEPS = [
     check(T) { return T.g.weapons.mslCool > 0; } },
   { key: 'tut_laser', title: '攻撃：レーザー', at: OPEN, form: 'cruise', weapons: true,
     rows: [['mod', '切替'], ['attack', '＋攻撃を押している間、連射']],
-    tip: '切替を押しながら攻撃を押し続けると、細いレーザーを撃ち続ける（回数無制限）',
+    tip: '切替＋攻撃で細いレーザーを連射（回数無制限）。1秒以上押し続けると極太の準備に入り、離すと発射',
     demo(t, o, T) {
       const L = T.g.weapons.lz;
       if (t > 0.6 && L.state !== 'fire' && !T.m.fired) { o.mod = true; o.laser = !L.full; if (L.full) T.m.fired = true; }

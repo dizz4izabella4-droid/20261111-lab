@@ -8,7 +8,7 @@ import { clamp } from './util.js';
 
 // [2026-12-11] 通常のレーザー：溜めなし・照射0.5秒・冷却0.5秒・見た目は細い（極太の1/4）・当たり幅は同じ・機体は止めない。
 // 極太（今までのレーザー：溜め→読み上げ→照射）は lzThick=true のときだけ。初回任務の強化の一撃に使う。
-export const LASER_NORMAL = { fire: 0.5, cool: 0.5, vis: 0.25 };
+export const LASER_NORMAL = { fire: 0.5, cool: 0.5, vis: 0.25, holdThick: 1.0 };
 export const LASER = {
   // [2026-12-09 夜] 発射シークエンス：押し続けると機体AIが段階を読み上げ、言い終わるごとに次へ進む（ため時間は台詞の長さで決まる）。
   // 最後の「撃てます」で撃てる状態になり、離すと発射。それより前に離したら中止（最初からやり直し）。
@@ -153,7 +153,7 @@ export class Weapons {
     swapMap(this.chgRings[0].material, 'wpn_charge_ring_soft', 0.88); swapMap(this.chgRings[1].material, 'wpn_charge_ring_sharp', 0.79); swapMap(this.chgRings[2].material, 'wpn_charge_ring_soft', 0.88);
     // ---- ミサイル
     this.ms = []; this.mslCool = 0; this.pending = []; this.locks = [];
-    this.lzAmmo = LASER.shots; this.mslAmmo = MISSILE.salvos; this.unlimited = false; this.lzThick = false;
+    this.lzAmmo = LASER.shots; this.mslAmmo = MISSILE.salvos; this.unlimited = false; this.lzHold = 0;
     const head = glowTex([[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,220,160,0.7)'], [1, 'rgba(255,140,60,0)']]);
     for (let i = 0; i < MISSILE.count * 2; i++) {
       const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: head, color: new THREE.Color(4, 3.2, 2.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -238,9 +238,13 @@ export class Weapons {
     const L = this.lz, P = _v, D = _v2;
     const held = !!(ctl && ctl.laser);
     if (L.cool > 0) L.cool -= dt;
+    // [2026-12-11] 押し続けて1秒で極太の準備（溜め）に入る。1秒未満で離せば細いレーザーだけ。極太を撃ったあとは、一度離すまで再び入らない
+    if (held) { if (this.lzHold >= 0) this.lzHold += dt; } else this.lzHold = 0;
+    this._thickNow = held && this.lzHold >= LASER_NORMAL.holdThick && (L.state === 'ready' || (L.state === 'fire' && L.thin)) && (this.unlimited || this.lzAmmo > 0);
+    if (this._thickNow) { L.state = 'ready'; L.cool = 0; this.lzHold = -1; }
     if (L.state === 'ready' && held && L.cool <= 0 && !this.unlimited && this.lzAmmo <= 0) {   // [2026-12-10] 弾切れ
       if (!this._lzEmptyT || this._lzEmptyT < performance.now()) { this._lzEmptyT = performance.now() + 2500; this.log && this.log('LASER EMPTY ― 母艦で補給', 'w'); if (this.audio) this.audio.beep(300, 0.15); }
-    } else if (L.state === 'ready' && held && L.cool <= 0 && !this.lzThick) {
+    } else if (L.state === 'ready' && held && L.cool <= 0 && !this._thickNow) {
       // 通常：押している間、溜めなしで撃ち続ける（照射0.5秒＋冷却0.5秒）。機体は止めない・反動なし
       L.state = 'fire'; L.thin = true; L.power = 1; L.t = LASER_NORMAL.fire; L.dur = L.t; L.coolMax = LASER_NORMAL.cool;
       if (!this.unlimited && isFinite(this.lzAmmo)) this.lzAmmo = Math.max(0, this.lzAmmo - 1);
