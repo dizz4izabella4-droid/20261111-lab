@@ -28,6 +28,8 @@ import { Player, FLIGHT, FLIGHT_DEFAULT } from './player.js';
 import { Range, RANGE_Z0 } from './range.js';
 import { StructureCourse, COURSES } from './course.js';
 import { Hakoniwa } from './hakoniwa.js';
+import { placePractice } from './practice.js';   // [2026-12-11] 自由飛行の練習用の構造物
+import { Warp, DESTS, DEST_R } from './warp.js';   // [2026-12-11] ワープの輪と三つの行き先
 import { AIDirector } from './director.js';
 import { TunePanel } from './tune.js';
 import { Wingman } from './wingmen.js';
@@ -186,6 +188,10 @@ async function boot() {
   // [Claude追記 2026-12-09] 本編＝箱庭：本物の母艦を原点に、箱庭の構造物（見た目だけの母艦は除く）を並べる
   await tick('箱庭の名所を配置中…');
   const world = new Hakoniwa(scene, { exclude: ['carrier'], viewDist: Q0.view || 0 });
+  // [2026-12-11] ワープの輪（行き先ごと）と、練習用の構造物（シード固定。母艦のまわり・名所・輪と重ならない）
+  const warp = new Warp(world);
+  world.practiceCount = placePractice(world, [...warp.avoidBoxes(), [-1400, -900, -2600, 1400, 900, 1600]]);
+  world.update(world.spawn, true);
   // [2026-12-11] 試作：?proto=city のときだけ、上の街（pl_city）の見た目を作り直した版に差し替える（当たり判定は同じ）
   let protoCityG = null;
   if (new URLSearchParams(location.search).get('proto') === 'city') import('./proto_city.js').then(m => { protoCityG = m.protoCity(scene, world); }).catch(e => console.error('proto_city', e));
@@ -315,12 +321,14 @@ async function boot() {
     score: { cc: 0, chain: 0, lastT: -99, pts: 0 }, near: new Map(), land: null, impactT: 0, dmg: 0,
     flightT: 0, kickAvail: false, prox: 9999, perf: { fps: 60, ms: 16, calls: 0, tris: 0 }, thr: [0, 0, 0, 0, 0, 0, 0, 0], chatT: 40, offerT: 0, hulkSaid: new Set(), wingSched: [], launchDist: 0, fov: 72, time: 0,
     title: true, prevInp: { p: 0, y: 0, r: 0 }, glitch: 0, range: false, rangeLast: new THREE.Vector3(), pPrev: new THREE.Vector3(),
+    dest: null, warping: false,   // [2026-12-11] ワープの行き先にいる間（warp.js の行き先の情報）／暗転中
   };
   const chase = { q: new THREE.Quaternion(), pos: V(0, 0, 0) };
   const fadeEl = $('fade');
   const fade = (on) => { fadeEl.style.opacity = on ? 1 : 0; };
 
   function setupLaunch() {
+    if (S.dest) { world.setDest(null); S.dest = null; showDestUi(); }   // [2026-12-11] 行き先から出撃し直すときは、本編へ戻す
     radioEp.newMission();   // [2026-12-11] 追加無線：ここから次の出撃準備までを1任務と数える
     player.reset();
     player.pos.set(CARRIER.catX[0], DECK_POS_Y, CARRIER.catStartZ); player.quat.identity();
@@ -352,6 +360,71 @@ async function boot() {
     targets.place(part.spawn, V(0, 0, -1).applyQuaternion(player.quat), gapAt, 16, 5, losFree);
     S.wingSched = [[2.5, () => radio.say('formation', 2, true)]];
     mlog(`WARP > ${part.label}`, 'i');
+  }
+
+  // ---------------------------------------------------------------- [2026-12-11] ワープの輪と行き先（warp.js）
+  // 自機だけが行き先へ移る。僚機は輪の手前で待ち（state 'hold'：動かない）、戻ったら隊形へ戻ってくる。敵ドローン・ミサイルは本編に残る
+  const _wq = new THREE.Quaternion();
+  function placePlayer(pos, yaw, speed) {
+    player.pos.copy(pos); player.quat.setFromAxisAngle(V(0, 1, 0), yaw); player.angVel.set(0, 0, 0);
+    player.vel.set(0, 0, -speed).applyQuaternion(player.quat); player.prevVel.copy(player.vel); S.pPrev.copy(player.pos);
+    pTrails.forEach(t => t.reset()); S.near.clear(); S.stick = null; S.gv = 0;
+  }
+  async function enterDest(gate, dir) {
+    if (S.warping || S.dest) return; S.warping = true;
+    fade(true); audio.whoosh(0, 1); shake.add(0.3); mlog(`WARP > ${gate.d.label}`, 'i');
+    let info;
+    try { [info] = await Promise.all([warp.ensure(gate.d.id, { lite: quality.level === 'low' || quality.level === 'min' }), new Promise(r => setTimeout(r, 450))]); }
+    catch (e) { console.error('warp', e); mlog('WARP FAILED', 'w'); fade(false); S.warping = false; return; }
+    weapons.clearFlying();
+    for (const w of wing) if (w.state === 'formation' || w.state === 'launching') { w.state = 'hold'; w.vel.set(0, 0, 0); }
+    world.setDest(gate.d.id);
+    S.dest = Object.assign(info, { gate, dir: dir || -1 });
+    placePlayer(info.spawn, info.yaw, 160);
+    world.update(player.pos, true);
+    showDestUi(); S.warping = false; fade(false);
+  }
+  function leaveDest() {
+    if (!S.dest || S.warping) return; S.warping = true;
+    const g = S.dest.gate, dir = S.dest.dir;
+    fade(true); audio.whoosh(0, 1); mlog('WARP > 自由飛行', 'i');
+    setTimeout(() => {
+      weapons.clearFlying(); world.setDest(null); S.dest = null;
+      // くぐった輪の向こう側に、くぐった向きのまま出る
+      placePlayer(_v.copy(g.c).add(V(0, 0, 300 * dir)), dir < 0 ? 0 : Math.PI, 160);
+      for (const w of wing) if (w.state === 'hold') w.state = 'formation';
+      world.update(player.pos, true); showDestUi(); S.warping = false; fade(false);
+    }, 450);
+  }
+  /** 行き先の中だけ：弱い重力・地面・空域の端 */
+  function destPhysics(dt) {
+    const D = S.dest; if (!D) return '';
+    // 機体の姿勢制御（MS の停止・巡航の速度の向きそろえ）に消されないよう、重力で落ちる速さ S.gv は別に持って位置に足す。
+    // 上昇しているとき（自分の上向きの速さ 8m/s 以上）は打ち消されていく。落ちる速さの上限は 45m/s
+    if (!S.stick) {
+      S.gv = Math.max(-45, (S.gv || 0) - D.gravity * dt);
+      if (player.vel.y > 8) S.gv *= Math.exp(-2.5 * dt);
+      player.pos.y += S.gv * dt;
+    } else S.gv = 0;
+    if (D.ground && !S.stick) {
+      const lx = player.pos.x - D.base.x, lz = player.pos.z - D.base.z, h = D.ground(lx, lz);
+      if (h != null) { const y0 = D.base.y + h + PLAYER_R + 1.5; if (player.pos.y < y0) { player.pos.y = y0; S.gv = 0; if (player.vel.y < 0) player.vel.y = 0; } }
+    }
+    const d = _v.copy(player.pos).sub(D.base);
+    if (d.length() > DEST_R) { player.vel.addScaledVector(d.normalize(), -160 * dt); return 'LEAVING AREA'; }
+    return '';
+  }
+  function showDestUi() { const b = $('destBack'); if (b) b.classList.toggle('hidden', !S.dest); }
+  /** ?dest=<id>：スタートからその行き先へ直接入る（戻ると、自由飛行のその行き先の輪の向こう側） */
+  function startDest(id) {
+    const gate = warp.gates.find(g => g.d.id === id); if (!gate) return false;
+    setupLaunch();
+    S.mode = 'flight'; S.t = 0; S.flightT = 0; cockpit.setBoot(1.1);
+    placePlayer(_v.copy(gate.c).add(V(0, 0, 400)), 0, 160);
+    for (const w of wing) { w.state = 'formation'; w.pos.copy(w.slot).applyQuaternion(player.quat).add(player.pos); w.vel.copy(player.vel); w.quat.copy(player.quat); w.trails.forEach(t => t.reset()); }
+    world.update(player.pos, true);
+    enterDest(gate, -1);
+    return true;
   }
 
   function nearMiss(minGap, pan, thresh) {
@@ -501,7 +574,7 @@ async function boot() {
     s.weapons.laser.state = lz.state === 'charge' || lz.state === 'fire' ? 'charging' : lz.cool > 0 ? 'cooldown' : 'ready';
     s.weapons.missile.reload = Math.max(0, weapons.mslCool); s.weapons.missile.locks = weapons.locks.length;
     s.wingmen = S.range ? [] : wing.filter(w => w.state === 'formation').map(w => ({ id: w.name, dist: w.pos.distanceTo(player.pos) }));
-    director.cfg.BOUNDARY = S.range ? 1e9 : FIELD_R;
+    director.cfg.BOUNDARY = S.range || S.dest ? 1e9 : FIELD_R;
     // 最高速の更新（500m/s 以上で、前の記録より50m/s 速いとき）
     if (player.speed > Math.max(500, (S.vmax || 0) + 50)) { S.vmax = player.speed; director.notify('speed_record', { v: `${Math.round(player.speed)}メートル毎秒` }); }
     director.update(s, dt);
@@ -1141,6 +1214,11 @@ async function boot() {
       if (inM1() && mission.speedCap > 0 && player.vel.length() > mission.speedCap) player.vel.setLength(mission.speedCap);   // 曳航の速さの上限（自動）
       sweepWorld(dt);
       { const pp = padGravity(dt); if (pp) prompt = pp; }
+      // [2026-12-11] ワープ：自由飛行では輪、行き先では帰りの輪を、自機がくぐったか
+      warp.update(dt);
+      let destWarn = '';
+      if (S.dest) { destWarn = destPhysics(dt); if (!S.warping && warp.checkReturn(S.dest, S.pPrev, player.pos)) leaveDest(); prompt = prompt || `${S.dest.label}（帰りの輪で戻る）`; }
+      else if (!inM1() && !S.warping) { const hit = warp.check(S.pPrev, player.pos); if (hit) enterDest(hit.g, hit.dir); }
       const dHome = player.pos.distanceTo(V(0, 0, 0));
       // manual deck capture
       const p = player.pos, fz = _v.set(0, 0, -1).applyQuaternion(player.quat).z;
@@ -1154,8 +1232,11 @@ async function boot() {
       if (S.farT > 0) { S.farT -= dt; prompt = '母艦から遠すぎます（3km以内で着艦できます）'; }
       // boundary
       const dist = player.pos.length();
+      if (S.dest) { if (destWarn) warn = destWarn; }   // [2026-12-11] 行き先の中は、行き先の空域（DEST_R）で見る
+      else {
       if (dist > FIELD_R && !inM1()) { warn = 'LEAVING AREA'; radio.say('leave', 3); }   // 初回任務の敵基地は FIELD_R の少し外にある
       if (dist > FIELD_R + 1500) player.vel.addScaledVector(_v.copy(player.pos).normalize(), -160 * dt);
+      }
       // zone callouts
       const cl = field.clusterAt(player.pos);
       if (cl && !cl.announced && !inM1()) { cl.announced = true; S.denseT = S.time; radio.say('dense', 2); setTimeout(() => (cl.announced = false), 180000); }
@@ -1417,7 +1498,7 @@ async function boot() {
     particles.update(dt); explosions.update(dt); collapse.update(dt);
     // lights
     sun.target.position.copy(camera.position); sun.position.copy(camera.position).addScaledVector(SUN_DIR, 1500);
-    space.update(dt, camera);
+    if (S.dest) { camera.position.sub(S.dest.base); space.update(dt, camera); camera.position.add(S.dest.base); } else space.update(dt, camera);   // [2026-12-11] 行き先でも宇宙の背景は本編と同じ見え方
     S.glitch = Math.max(0, (S.glitch || 0) - dt * 1.5);
     cockpit.updateLighting(player.quat, SUN_DIR, S.mode === 'flight' && player.hull < 35, S.glitch);
     cockpit.updateControls(lastInp, player.throttle);
@@ -1476,7 +1557,9 @@ async function boot() {
     fade(true);
     setTimeout(() => {
       $('title').classList.add('hidden');
-      S.title = false; setupLaunch(); hud.show(true); fade(false);
+      S.title = false;
+      if (!(DEST_Q && startDest(DEST_Q))) setupLaunch();   // [2026-12-11] ?dest=<id>：その行き先へ直接
+      hud.show(true); fade(false);
     }, 650);
   });
 
@@ -1542,6 +1625,10 @@ async function boot() {
       bgm.set('launch'); setupLaunch(); fade(false); }, 650);
   };
   { const lb = $('launchGo'); if (lb) lb.addEventListener('click', (e) => { e.stopPropagation(); goLaunch(); }); }
+  { const db = $('destBack'); if (db) db.addEventListener('click', (e) => { e.stopPropagation(); S.paused = false; $('pause').classList.add('hidden'); input.requestLock(); leaveDest(); }); }   // [2026-12-11]
+  // [2026-12-11] ?dest=<id>：別の公開URLとして、スタートからその行き先へ入る
+  const DEST_Q = (() => { const q = new URLSearchParams(location.search).get('dest'); return DESTS.some(d => d.id === q) ? q : null; })();
+  if (DEST_Q) startBtn.textContent = `スタート（ワープ先：${DESTS.find(d => d.id === DEST_Q).label}）`;
   { const tb = $('tutBtn'); if (tb) tb.addEventListener('click', () => {
     if (!enterOnce()) return;
     audio.init(); bgm.set('course:rock_slab'); input.requestLock(); fade(true);
@@ -1556,7 +1643,7 @@ async function boot() {
   requestAnimationFrame(frame);
   loadMsg.textContent = '準備完了';
   startBtn.disabled = false;
-  window.__game = { get mission() { return mission; }, world, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
+  window.__game = { get mission() { return mission; }, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
 boot().catch((e) => { console.error(e); loadMsg.textContent = 'エラー: ' + e.message; });

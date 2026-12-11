@@ -3,6 +3,7 @@
 // ミサイル・レーザーで落とせる（weapons.js からは標的と同じ形 { pos, r, alive } に見える）。落とすと少しして巣へ戻る。
 import * as THREE from 'three';
 import { rng } from './util.js';
+import { SPREAD } from './hakoniwa.js';   // [2026-12-11] 名所の間隔を広げたので、巣も同じ倍率で区画に合わせる
 
 export const DRONE_R = 8;            // 当たり判定の半径(m)
 const SIGHT = 1600;                  // これより近いと気づいて向かってくる(m)
@@ -37,7 +38,7 @@ export class Drones {
       const body = new THREE.Mesh(bodyGeo, bodyMat), fin = new THREE.Mesh(finGeo, bodyMat), eye = new THREE.Mesh(eyeGeo, eyeMat);
       eye.position.set(0, 0.4, -6.2); obj.add(body, fin, eye); this.group.add(obj);
       const glow = new THREE.Sprite(glowMat); glow.scale.setScalar(0.022); glow.renderOrder = 5; obj.add(glow);
-      const home = new THREE.Vector3(...nest.c).add(new THREE.Vector3((r() - 0.5) * 500, (r() - 0.5) * 300, (r() - 0.5) * 500));
+      const home = new THREE.Vector3(...nest.c).multiplyScalar(SPREAD).add(new THREE.Vector3((r() - 0.5) * 500, (r() - 0.5) * 300, (r() - 0.5) * 500));
       this.list.push({ drone: true, obj, pos: obj.position, r: DRONE_R, alive: true, t: 0, home, vel: new THREE.Vector3(), chase: false, ph: r() * 6.28 });
     }
     this.reset();

@@ -50,6 +50,12 @@ export const MISSION_LAYOUT = {
   orbital_cannon: [-14300, 1200, -4600],   // 軌道照射砲（砲口は +X＝コロニーの方）
   enemy_carrier:  [-15900, 1200, -4600],   // 敵基地（砲の後ろに停泊。任務中は壊れない）
 };
+// [2026-12-11] 自由飛行の構造物どうしの間隔を広げる（本人の依頼）：LAYOUT の座標を原点（母艦）から SPREAD 倍に離して置く。
+// 区画の並び・向きは変えない。初回任務に関わるコロニー（砲の狙い）と、母艦・人工惑星（origin 指定）は動かさない
+export const SPREAD = 1.6;
+const KEEP_POS = new Set(['carrier', 'colony_wings']);
+/** LAYOUT の名前の、実際に置く中心座標（SPREAD を掛けた後） */
+export const placed = (name) => { const c = LAYOUT[name]; return !Array.isArray(c) || KEEP_POS.has(name) ? c : c.map(v => v * SPREAD); };
 const ACTIVE_R = 3500;   // これより遠い構造物の箱は調べない（レーザーの届く距離3000mより少し長く）
 const MOTHER = 'carrier';
 
@@ -60,24 +66,11 @@ export class Hakoniwa {
     this.name = 'hakoniwa'; this.label = '箱庭（試作）';
     this.group = new THREE.Group(); scene.add(this.group);
     this.parts = []; this.partOf = new Map(); this.boxes = []; this.gates = []; this.passed = 0;
-    this.missionOn = false;
+    this.missionOn = false; this.destOn = null;
     this.viewDist = opts.viewDist || 0;   // [2026-12-11] 画質「最軽量」：これより遠い構造物は見た目だけ隠す（0＝隠さない。当たり判定は ACTIVE_R のまま）
     for (const [name, c, mission] of [...Object.entries(LAYOUT), ...Object.entries(MISSION_LAYOUT).map(([n, c]) => [n, c, true])]) {
       if (ex.has(name)) continue;
-      const sc = new StructureCourse(this.group, name);
-      // 外形の中心を c に合わせる（箱も同じだけずらす。回転はしない＝軸平行のまま）
-      const bb = bounds(sc.boxes), off = c.origin ? new THREE.Vector3(...c.origin)   // [2026-12-10] origin：構造物の原点をそこへ（外形の中心では合わせない）
-        : new THREE.Vector3(c[0] - (bb[0] + bb[3]) / 2, c[1] - (bb[1] + bb[4]) / 2, c[2] - (bb[2] + bb[5]) / 2);
-      sc.group.position.add(off);
-      for (const bx of sc.boxes) { const b = bx.b; b[0] += off.x; b[1] += off.y; b[2] += off.z; b[3] += off.x; b[4] += off.y; b[5] += off.z; }
-      // ワープ先：その構造物のコースの出撃点（同じだけずらす）と向き
-      const part = { name, label: sc.label, own: sc, bb: bounds(sc.boxes), active: false, nowarp: !!c.nowarp || !!mission, spawn: sc.spawn.clone().add(off), yaw: sc.yaw, mission: !!mission, off };
-      if (mission) sc.group.visible = false;
-      indexVisuals(sc);
-      for (const bx of sc.boxes) this.partOf.set(bx, part);
-      this.parts.push(part);
-      // 着陸面（structures_g の pads）も同じだけずらして集める [2026-12-09]
-      if (sc.pads) for (const pd of sc.pads) (this.pads || (this.pads = [])).push({ ...pd, c: [pd.c[0] + off.x, pd.c[1] + off.y, pd.c[2] + off.z] });
+      this.addPart(name, new StructureCourse(this.group, name), mission || Array.isArray(c) === false || KEEP_POS.has(name) ? c : c.map(v => v * SPREAD), { mission: !!mission, nowarp: !!c.nowarp || !!mission });
     }
     this.vis = true; // main.js の indexVisuals を飛ばす（部品ごとに済ませた）
     this.visStat = { parts: this.parts.length, boxes: this.parts.reduce((n, p) => n + p.own.boxes.length, 0) };
@@ -89,15 +82,47 @@ export class Hakoniwa {
     this._skin = false;
     this.update(this.spawn, true);
   }
+  /**
+   * [2026-12-11] 構造物を1つ足す（コンストラクタ・練習用の構造物 practice.js・ワープの輪と行き先 warp.js が使う）。
+   * own：boxes（{b:[x0,y0,z0,x1,y1,z1]}）と group を持つ物（StructureCourse と同じ形）。c：外形の中心 [x,y,z]、または { origin }（原点をそこへ）。
+   * f：mission（初回任務だけ出す）／free（自由飛行だけ。初回任務の間は隠す）／dest（ワープの行き先の id。その行き先にいる間だけ出す）／keep（壊れない）／nowarp／grid（もともとグリッド柄。F4 で変えない）
+   */
+  addPart(name, own, c, f = {}) {
+    const sc = own;
+    if (sc.group.parent !== this.group) this.group.add(sc.group);
+    const bb = bounds(sc.boxes), off = c.origin ? new THREE.Vector3(...c.origin)
+      : new THREE.Vector3(c[0] - (bb[0] + bb[3]) / 2, c[1] - (bb[1] + bb[4]) / 2, c[2] - (bb[2] + bb[5]) / 2);
+    sc.group.position.add(off);
+    for (const bx of sc.boxes) { const b = bx.b; b[0] += off.x; b[1] += off.y; b[2] += off.z; b[3] += off.x; b[4] += off.y; b[5] += off.z; }
+    const part = { name, label: sc.label, own: sc, bb: bounds(sc.boxes), active: false, nowarp: !!f.nowarp, spawn: sc.spawn ? sc.spawn.clone().add(off) : null, yaw: sc.yaw || 0, mission: !!f.mission, free: !!f.free, dest: f.dest || null, keep: !!f.keep, grid: !!f.grid, off };
+    if (part.mission || part.dest) sc.group.visible = false;
+    if (!part.keep) indexVisuals(sc);
+    for (const bx of sc.boxes) this.partOf.set(bx, part);
+    this.parts.push(part);
+    if (sc.pads) for (const pd of sc.pads) (this.pads || (this.pads = [])).push({ ...pd, c: [pd.c[0] + off.x, pd.c[1] + off.y, pd.c[2] + off.z] });
+    return part;
+  }
+  /** この構造物を、今出してよいか（初回任務・ワープの行き先による） */
+  shown(part) {
+    if (part.mission) return this.missionOn;
+    if (part.dest) return this.destOn === part.dest;
+    if (part.free) return !this.missionOn && !this.destOn;
+    return true;
+  }
+  /** [2026-12-11] ワープの行き先に入る（id）／出る（null）。行き先の構造物だけを出し、ほかの当たり判定は外す */
+  setDest(id) {
+    this.destOn = id || null;
+    for (const part of this.parts) if (part.dest || part.free) part.own.group.visible = this.shown(part);
+  }
   /** 自機の近くの構造物だけ当たり判定に入れる */
   update(p, force) {
     let changed = !!force;
     for (const part of this.parts) {
       const b = part.bb;
       const dx = Math.max(b[0] - p.x, 0, p.x - b[3]), dy = Math.max(b[1] - p.y, 0, p.y - b[4]), dz = Math.max(b[2] - p.z, 0, p.z - b[5]);
-      const on = (!part.mission || this.missionOn) && dx * dx + dy * dy + dz * dz < ACTIVE_R * ACTIVE_R;
+      const ok = this.shown(part), on = ok && dx * dx + dy * dy + dz * dz < ACTIVE_R * ACTIVE_R;
       if (on !== part.active) { part.active = on; changed = true; }
-      if (this.viewDist && !part.mission) part.own.group.visible = dx * dx + dy * dy + dz * dz < this.viewDist * this.viewDist;
+      if (this.viewDist && ok && !part.mission) part.own.group.visible = dx * dx + dy * dy + dz * dz < this.viewDist * this.viewDist;
     }
     if (changed) { this.boxes.length = 0; for (const part of this.parts) if (part.active) for (const bx of part.own.boxes) this.boxes.push(bx); }
     return changed;
@@ -105,14 +130,14 @@ export class Hakoniwa {
   /** [2026-12-11] 初回任務の構造物（砲・敵基地）を出す／隠す */
   setMission(on) {
     this.missionOn = !!on;
-    for (const part of this.parts) if (part.mission) part.own.group.visible = this.missionOn;
+    for (const part of this.parts) if (part.mission || part.free) part.own.group.visible = this.shown(part);
     this.update(this.spawn, true);
   }
   part(name) { return this.parts.find(p => p.name === name); }
   activeNames() { return this.parts.filter(p => p.active).map(p => p.name); }
   isMother(bx) { const p = this.partOf.get(bx); return !!p && p.name === MOTHER; }
   destroyBox(bx) {
-    const part = this.partOf.get(bx); if (!part) return [];
+    const part = this.partOf.get(bx); if (!part || part.keep) return [];
     const gone = destroyBox(part.own, bx);
     if (gone.length) { const s = new Set(gone); for (let i = this.boxes.length - 1; i >= 0; i--) if (s.has(this.boxes[i])) this.boxes.splice(i, 1); }
     return gone;
@@ -125,7 +150,7 @@ export class Hakoniwa {
   setGridSkin(on) {
     if (on === this._skin) return; this._skin = on;
     const gm = gridMaterial();
-    for (const part of this.parts) part.own.group.traverse(o => {
+    for (const part of this.parts) if (!part.grid && !part.keep) part.own.group.traverse(o => {
       if (!o.isMesh || o === this.floor) return;
       if (on) { if (!o.userData.skin0) o.userData.skin0 = o.material; o.material = gm; } else if (o.userData.skin0) o.material = o.userData.skin0;
     });

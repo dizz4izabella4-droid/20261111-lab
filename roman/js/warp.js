@@ -1,0 +1,117 @@
+// [2026-12-11] ワープの輪と行き先（本人の依頼）
+// ・自由飛行に、行き先ごとのワープの輪を置く。くぐれるのは操縦中の自機だけ（僚機・敵ドローン・ミサイルは調べない）。
+// ・くぐると、その行き先へ自機だけが移る。僚機はワープの輪の手前で待つ（動かない）。
+// ・行き先は本編の空域から十分離れた場所（DEST_BASE）に、その行き先の構造物だけを出す。宇宙の背景は本編と同じ（space.js の位置は行き先の原点からの相対で渡す）。
+// ・行き先の中だけ、弱い重力（下向き、GRAVITY m/s²）を足す。
+// ・戻る手段：行き先の航路の出口にある「帰りの輪」をくぐる／一時停止画面の「ワープ元へ戻る」。戻ると、くぐった輪の向こう側に出て、待っていた僚機と合流する。
+// ・行き先の中身は js/dest/*.js（比較試作三案。原本の HTML から、飛ぶのに要る形・当たり判定だけを移した）。
+// ・別の公開URL：index.html?dest=<id> で、スタートからその行き先へ直接入る（戻ると、自由飛行のその行き先の輪の向こう側）。
+import * as THREE from 'three';
+
+export const GRAVITY = 3.0;    // 行き先の中の弱い重力（m/s²、下向き）
+export const DEST_R = 5000;    // 行き先の空域の広さ（行き先の原点から。これより外は押し戻す）
+
+/** 行き先の一覧。gate：自由飛行での輪の中心（m）。base：行き先の原点（本編の空域・カメラの遠景 40km より十分外） */
+export const DESTS = [
+  { id: 'arcgate04', label: 'アークゲート04', credit: 'Gemini', color: 0x40e0ff, load: () => import('./dest/arcgate04.js'),
+    gate: [1600, 650, -2300], base: [120000, 0, 0] },
+  { id: 'thirddock', label: '段丘式軌道港・第三ドック', credit: 'ChatGPT設計＋Codex', color: 0xffb040, load: () => import('./dest/thirddock.js'),
+    gate: [2200, 650, -2300], base: [0, 0, 120000] },
+  { id: 'hakuro', label: 'ハクロ氷精製港', credit: 'ノラ（Opus）', color: 0x90ffb0, load: () => import('./dest/hakuro.js'),
+    gate: [2800, 650, -2300], base: [-120000, 0, 0] },
+];
+const GATE_R = 140;       // 輪の半径（太さの中心）
+const GATE_TUBE = 9;      // 輪の太さ（半径）
+const GATE_IN = GATE_R - GATE_TUBE - 8;   // くぐったとみなす半径
+
+// ---- 見た目
+const portalMat = (color) => new THREE.ShaderMaterial({
+  uniforms: { t: { value: 0 }, col: { value: new THREE.Color(color) }, on: { value: 1 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform float t; uniform vec3 col; uniform float on; varying vec2 vUv;
+    void main(){ vec2 p = vUv * 2.0 - 1.0; float r = length(p); if (r > 1.0) discard;
+      float sw = 0.5 + 0.5 * sin(r * 26.0 - t * 5.0 + atan(p.y, p.x) * 3.0);
+      float a = (0.10 + 0.22 * sw * smoothstep(0.0, 1.0, r)) * on + 0.04;
+      gl_FragColor = vec4(col * (0.6 + sw) * (0.25 + 0.75 * on), a); }`,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+});
+function labelSprite(text, sub, color) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, 1024, 256);
+  g.textAlign = 'center'; g.fillStyle = '#' + new THREE.Color(color).getHexString();
+  g.font = 'bold 84px sans-serif'; g.fillText(text, 512, 110);
+  g.font = '52px sans-serif'; g.fillStyle = '#d8e4f0'; g.fillText(sub, 512, 200);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false }));
+  sp.scale.set(320, 80, 1); return sp;
+}
+/** 輪（見た目と当たり判定の箱）。axis：'z'＝Z方向にくぐる／'x' */
+export function makeRing(R, tube, color, axis, label, sub) {
+  const own = { boxes: [], group: new THREE.Group(), label: label || 'ワープの輪', spawn: new THREE.Vector3(0, 0, 0), yaw: 0 };
+  const mat = new THREE.MeshStandardMaterial({ color: 0x18202c, emissive: new THREE.Color(color), emissiveIntensity: 2.0, roughness: 0.5, metalness: 0.3 });
+  const torus = new THREE.Mesh(new THREE.TorusGeometry(R, tube, 8, 64), mat);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(R - tube, 48), portalMat(color));
+  const g = new THREE.Group(); g.add(torus, disc); if (axis === 'x') g.rotation.y = Math.PI / 2;
+  own.group.add(g); own.portal = disc.material; own.ringMat = mat;
+  if (label) { const sp = labelSprite(label, sub || '', color); sp.position.set(0, R + 90, 0); own.group.add(sp); own.sprite = sp; }
+  const N = 32, t = tube + 1;
+  for (let k = 0; k < N; k++) {
+    const a0 = k / N * Math.PI * 2, a1 = (k + 1) / N * Math.PI * 2;
+    const u0 = Math.cos(a0) * R, v0 = Math.sin(a0) * R, u1 = Math.cos(a1) * R, v1 = Math.sin(a1) * R;
+    const ulo = Math.min(u0, u1) - t, uhi = Math.max(u0, u1) + t, vlo = Math.min(v0, v1) - t, vhi = Math.max(v0, v1) + t;
+    own.boxes.push({ b: axis === 'z' ? [ulo, vlo, -t, uhi, vhi, t] : [-t, vlo, ulo, t, vhi, uhi], graze: true });
+  }
+  return own;
+}
+/** prev→cur の線分が、中心 c・向き axis・半径 rin の輪の面を、穴の中で横切ったか。横切った向き（+1/−1）か 0 */
+export function crossed(prev, cur, c, axis, rin) {
+  const k = axis === 'z' ? 'z' : 'x', u = axis === 'z' ? 'x' : 'z';
+  const a = prev[k] - c[k], b = cur[k] - c[k];
+  if (a === b || a * b > 0) return 0;
+  const s = a / (a - b), pu = prev[u] + (cur[u] - prev[u]) * s - c[u], py = prev.y + (cur.y - prev.y) * s - c.y;
+  return pu * pu + py * py < rin * rin ? (b < a ? -1 : 1) : 0;
+}
+
+export class Warp {
+  /** world：Hakoniwa。輪を自由飛行の部品として足す（初回任務の間は隠れる。壊れない） */
+  constructor(world) {
+    this.world = world; this.gates = []; this.dests = new Map(); this.t = 0;
+    for (const d of DESTS) {
+      const own = makeRing(GATE_R, GATE_TUBE, d.color, 'z', d.label, `ワープ（${d.credit}）`);
+      const part = world.addPart('warp_' + d.id, own, d.gate, { free: true, keep: true, nowarp: true });
+      this.gates.push({ d, part, own, c: new THREE.Vector3(...d.gate), axis: 'z' });
+    }
+  }
+  /** 避けたい外形（練習構造物の配置用）：輪のまわり */
+  avoidBoxes() { return this.gates.map(g => g.part.bb); }
+  get(id) { return DESTS.find(d => d.id === id) || null; }
+  /** 行き先を組み立てる（初回だけ。読み込みに時間がかかるので Promise） */
+  async ensure(id, opts = {}) {
+    if (this.dests.has(id)) return this.dests.get(id);
+    const d = this.get(id); if (!d) throw new Error('unknown dest ' + id);
+    const mod = await d.load();
+    const r = await mod.build(THREE, opts);
+    const own = { boxes: r.boxes.map(b => ({ b: b.slice(), graze: Math.min(b[3] - b[0], b[4] - b[1], b[5] - b[2]) <= 30 })), group: r.group, label: d.label, spawn: new THREE.Vector3(...r.spawn), yaw: r.yaw || 0 };
+    const part = this.world.addPart('dest_' + id, own, { origin: d.base }, { dest: id, nowarp: true });
+    // 帰りの輪（航路の出口）。壊れない
+    const ex = r.exit, ro = makeRing(r.exitR || 120, 8, d.color, ex.axis, '帰りの輪', 'くぐると自由飛行へ戻る');
+    const rp = this.world.addPart('dest_' + id + '_ret', ro, { origin: [d.base[0] + ex.c[0], d.base[1] + ex.c[1], d.base[2] + ex.c[2]] }, { dest: id, keep: true, nowarp: true });
+    const base = new THREE.Vector3(...d.base);
+    const info = { d, part, ret: { part: rp, own: ro, c: new THREE.Vector3(...ex.c).add(base), axis: ex.axis, rin: (r.exitR || 120) - 16 }, base, spawn: own.spawn.clone().add(base), yaw: own.yaw,
+      ground: r.ground || null, gravity: r.gravity != null ? r.gravity : GRAVITY, stats: r.stats || null, label: d.label };
+    this.dests.set(id, info);
+    return info;
+  }
+  /** 自由飛行：自機がくぐった輪 { g, dir }（dir：くぐった向き −1＝−Z へ／+1＝+Z へ）。無ければ null */
+  check(prev, cur) {
+    for (const g of this.gates) { const dir = crossed(prev, cur, g.c, g.axis, GATE_IN); if (dir) return { g, dir }; }
+    return null;
+  }
+  /** 行き先：帰りの輪をくぐったか */
+  checkReturn(info, prev, cur) { return !!crossed(prev, cur, info.ret.c, info.ret.axis, info.ret.rin); }
+  update(dt) {
+    this.t += dt;
+    for (const g of this.gates) g.own.portal.uniforms.t.value = this.t;
+    for (const v of this.dests.values()) v.ret.own.portal.uniforms.t.value = this.t;
+  }
+}

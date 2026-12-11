@@ -192,6 +192,13 @@ export class Weapons {
     for (const m of this.ms) { m.on = false; m.fade = 0; m.spr.visible = false; m.trail.intensity = 0; m.trail.reset(); }
     this._hideLaser();
   }
+  /** [2026-12-11] ワープの前後：飛んでいるミサイルと照射・溜めだけを消す（弾数・冷却は残す） */
+  clearFlying() {
+    if (this.lz.state !== 'ready') Object.assign(this.lz, { state: 'ready', charge: 0, t: 0, full: false, ph: 0, energy: 0, eTo: 0, eFrom: 0, eDur: 0 });
+    this.sqAbort = 0; if (this.audio && this.audio.charge) this.audio.charge(0); this.pending.length = 0;
+    for (const m of this.ms) { m.on = false; m.fade = 0; m.spr.visible = false; m.trail.intensity = 0; m.trail.reset(); }
+    this._hideLaser();
+  }
   _hideLaser() { this.beamOuter.visible = this.beamCore.visible = this.guide.visible = this.mark.visible = this.muzzle.visible = this.impact.visible = false; for (const r of this.chgRings) r.visible = false; }
   /** 発射シークエンスを1段進める（main.js が台詞に合わせて呼ぶ）。ph：画面の段階、eTo：出力%の目標、dur：そこまでの秒 */
   seqStep(ph, eTo, dur) {
