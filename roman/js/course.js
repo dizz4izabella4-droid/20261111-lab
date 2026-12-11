@@ -9,8 +9,9 @@ import { buildStructure as buildG, STRUCTURE_NAMES as NAMES_G } from './structur
 import { buildStructure as buildX, STRUCTURE_NAMES as NAMES_X } from './structures_x.js';
 import { buildStructure as buildJ, STRUCTURE_NAMES as NAMES_J } from './structures_j.js';   // [Claude 2026-12-11] 指示書29 旧施設跡・採掘跡・組立工場の外観（Gemini製。静的な背景のみ）
 import { buildStructure as buildI, STRUCTURE_NAMES as NAMES_I } from './structures_i.js';   // [Claude 2026-12-11] 指示書27 敵の前線母艦（Gemini製。ミッション01の標的）
+import { buildStructure as buildK, STRUCTURE_NAMES as NAMES_K } from './structures_k.js';   // [Claude 2026-12-11] 指示書39 軌道照射砲（Gemini製。初回任務の標的）
 import { buildStructure as buildH, STRUCTURE_NAMES as NAMES_H } from './structures_h.js';   // [Claude 2026-12-10] 指示書26 人工惑星（Gemini製）   // [Claude 2026-12-09] 使い回しの構造物
-const buildStructure = (n) => (NAMES_J.includes(n) ? buildJ(n) : NAMES_I.includes(n) ? buildI(n) : NAMES_H.includes(n) ? buildH(n) : NAMES_X.includes(n) ? buildX(n) : NAMES_G.includes(n) ? buildG(n) : NAMES_E.includes(n) ? buildE(n) : NAMES_D.includes(n) ? buildD(n) : NAMES_C.includes(n) ? buildC(n) : NAMES_B.includes(n) ? buildB(n) : buildA(n));
+const buildStructure = (n) => (NAMES_K.includes(n) ? buildK(n) : NAMES_J.includes(n) ? buildJ(n) : NAMES_I.includes(n) ? buildI(n) : NAMES_H.includes(n) ? buildH(n) : NAMES_X.includes(n) ? buildX(n) : NAMES_G.includes(n) ? buildG(n) : NAMES_E.includes(n) ? buildE(n) : NAMES_D.includes(n) ? buildD(n) : NAMES_C.includes(n) ? buildC(n) : NAMES_B.includes(n) ? buildB(n) : buildA(n));
 
 export const COURSES = {
   hakoniwa: { label: '箱庭（試作）' },   // [Claude追記 2026-12-09] 全部を1つの空間に並べる（hakoniwa.js）
@@ -48,6 +49,7 @@ export const COURSES = {
   ruin_mine: { label: '採掘跡' },
   ruin_foundry: { label: '組立工場' },
   enemy_carrier: { label: '敵の前線母艦' },   // [Claude 2026-12-11] structures_i.js
+  orbital_cannon: { label: '軌道照射砲' },     // [Claude 2026-12-11] structures_k.js（初回任務だけに出す）
 };
 
 export class StructureCourse {
@@ -56,16 +58,17 @@ export class StructureCourse {
     this.name = name; this.label = COURSES[name].label;
     this.group = r.group; scene.add(this.group);
     // 細い物（柱・板・枠）はニアミス判定の対象にする
-    this.boxes = r.boxes.map(({ b }) => ({ b, graze: Math.min(b[3] - b[0], b[4] - b[1], b[5] - b[2]) <= 30 }));
+    this.boxes = r.boxes.map(({ b, core }) => (core ? { b, graze: Math.min(b[3] - b[0], b[4] - b[1], b[5] - b[2]) <= 30, core: true } : { b, graze: Math.min(b[3] - b[0], b[4] - b[1], b[5] - b[2]) <= 30 }));   // [2026-12-11] core（核）の印を残す（初回任務）
+    if (r.muzzle) this.muzzle = r.muzzle; if (r.emitters) this.emitters = r.emitters;   // [2026-12-11] 軌道照射砲：砲口と防衛射撃の出る点
     this.gates = []; this.passed = 0;
     this.spawn = new THREE.Vector3(...r.spawn); this.bounds = r.bounds;
     // 機体は -Z が前。出発点が -Z 側にある構造物は +Z へ向ける
     this.yaw = (this.spawn.z < -1 && name !== 'colony') ? Math.PI : 0;
-    if (NAMES_C.includes(name) || NAMES_D.includes(name) || NAMES_E.includes(name) || NAMES_G.includes(name) || NAMES_H.includes(name) || NAMES_I.includes(name) || NAMES_J.includes(name)) this._tileBoxUV(100);
+    if (NAMES_C.includes(name) || NAMES_D.includes(name) || NAMES_E.includes(name) || NAMES_G.includes(name) || NAMES_H.includes(name) || NAMES_I.includes(name) || NAMES_J.includes(name) || NAMES_K.includes(name)) this._tileBoxUV(100);
     this.pads = r.pads || null;   // [Claude 2026-12-09] 着陸面（structures_g）。着陸の動きはまだ無い
     this._applyTextures(name);
     // [Claude 2026-12-11] 敵母艦のコア（core:true の箱＝無地の明るい材質）を橙に光らせる。見た目だけ。ミッション側で明滅させてよい
-    if (name === 'enemy_carrier') this.group.traverse(o => { if (o.isMesh && o.material && o.material.color.getHex() === 0xd1d5db) {
+    if (name === 'enemy_carrier' || name === 'orbital_cannon') this.group.traverse(o => { if (o.isMesh && o.material && o.material.color.getHex() === 0xd1d5db) {
       o.material.color.set(0xffc080); o.material.map = null; o.material.emissive = new THREE.Color(0xff6a1a); o.material.emissiveMap = null; o.material.emissiveIntensity = 1.1; o.material.needsUpdate = true; } });
     if (this.pads) this._padDecals();
   }
@@ -110,6 +113,7 @@ export class StructureCourse {
       ruin_outpost: { 0x6b7280: 'ruin_outpost_plate', 0x7c8594: 'ruin_outpost_wall', 0x9ca3af: 'ruin_outpost_slab', 0xb4bcc8: 'ruin_outpost_wall' },
       ruin_mine:    { 0x6b7280: 'ruin_mine_rock', 0x7c8594: 'ruin_mine_steel', 0x9ca3af: 'ruin_mine_gravel', 0xb4bcc8: 'ruin_mine_rock' },
       ruin_foundry: { 0x6b7280: 'ruin_foundry_rail', 0x7c8594: 'ruin_foundry_panel', 0x9ca3af: 'ruin_foundry_panel', 0xb4bcc8: 'ruin_foundry_rail' },
+      orbital_cannon: { 0x6b7280: 'cannon_hull', 0x7c8594: 'cannon_truss', 0x9ca3af: 'cannon_radiator' },   // [Claude 2026-12-11] 指示書40。核(0xd1d5db)は無地で光らせる
       enemy_carrier: { 0x6b7280: 'enemy_hull_dark', 0x7c8594: 'enemy_hull_plate', 0x9ca3af: 'enemy_hull_mark' },   // [Claude 2026-12-11] 指示書28
       // [Claude 2026-12-11] 指示書28：人工惑星。色ごとの意味づけは無いので、部品ごとに質感を決める
       pl_core:   { 0x7c8594: 'pl_surface', 0x9ca3af: 'pl_surface', 0xb4bcc8: 'pl_surface' },
@@ -131,7 +135,8 @@ export class StructureCourse {
       // [2026-12-11] 指示書28（Gemini）の8枚。巨大な面が多いので、1枚を 12〜30m に広げる
       enemy_hull_dark: 6, enemy_hull_plate: 6, enemy_hull_mark: 4, pl_surface: 4, pl_city_facade: 8, pl_trench_wall: 6, pl_port_deck: 8, pl_spire_metal: 10,
       // [2026-12-11] 指示書30（Gemini）の8枚
-      ruin_outpost_plate: 8, ruin_outpost_wall: 8, ruin_outpost_slab: 8, ruin_mine_rock: 8, ruin_mine_steel: 8, ruin_mine_gravel: 12, ruin_foundry_panel: 8, ruin_foundry_rail: 8 };
+      ruin_outpost_plate: 8, ruin_outpost_wall: 8, ruin_outpost_slab: 8, ruin_mine_rock: 8, ruin_mine_steel: 8, ruin_mine_gravel: 12, ruin_foundry_panel: 8, ruin_foundry_rail: 8,
+      cannon_hull: 6, cannon_truss: 6, cannon_radiator: 8 };
     const loader = new THREE.TextureLoader();
     const cache = {};
     const tex = (n) => cache[n] || (cache[n] = (() => {

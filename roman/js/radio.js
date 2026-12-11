@@ -154,14 +154,15 @@ export class Radio {
     this.epId = null;
   }
   episodeActive() { return !!this.epId && (!!(this.cur && this.cur.ep) || this.queue.some(l => l.ep)); }
-  clear() { this.epId = null; this.queue.length = 0; if (this.cur && this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } if (this.synth) this.synth.cancel(); this.cur = null; this.el.classList.remove('on'); this.audio.static(false); }
+  clear() { if (this.cur && this.cur.mid && this.onEnd) this.onEnd(this.cur.mid);   // [2026-12-11] 初回任務の台詞（mid）が途中で消えても、終わった扱いにして進行を止めない
+    this.epId = null; this.queue.length = 0; if (this.cur && this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } if (this.synth) this.synth.cancel(); this.cur = null; this.el.classList.remove('on'); this.audio.static(false); }
   busy() { return !!this.cur || this.queue.length > 0; }
 
   update(dt) {
     if (this.cur) {
       this.cur.t += dt;
       const done = this.cur.ended || (!this.cur.speaking && this.cur.t > this.cur.dur) || this.cur.t > this.cur.dur + 6;
-      if (done) { if (this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } this.audio.squelch(true); this.audio.static(false); if (this.cur.ep && !this.queue.some(l => l.ep)) this.epId = null; this.cur = null; this.gap = 0.35; this.hideT = 1.4; }
+      if (done) { if (this.cur.mid && this.onEnd) this.onEnd(this.cur.mid); if (this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } this.audio.squelch(true); this.audio.static(false); if (this.cur.ep && !this.queue.some(l => l.ep)) this.epId = null; this.cur = null; this.gap = 0.35; this.hideT = 1.4; }
       return;
     }
     if (this.hideT > 0) { this.hideT -= dt; if (this.hideT <= 0 && !this.queue.length) this.el.classList.remove('on'); }
@@ -178,7 +179,8 @@ export class Radio {
     this.el.classList.add('on');
     }
     this.audio.squelch(false); this.audio.static(true);
-    const cur = this.cur = { t: 0, dur: line.dur ? line.dur + 0.3 : Math.max(1.6, line.en.length * 0.068), speaking: false, ended: false, spk: line.s, ep: line.ep };
+    const cur = this.cur = { t: 0, dur: line.dur ? line.dur + 0.3 : Math.max(1.6, line.en.length * 0.068), speaking: false, ended: false, spk: line.s, ep: line.ep, mid: line.mid };
+    if (line.mid && this.onStart) this.onStart(line.mid);   // [2026-12-11] 初回任務（mission_m1.js）が台詞の始まり・終わりで進む
     if (line.ep) {   // 追加無線：音声未収録なので字幕だけ（合成音声も鳴らさない）。読める長さだけ出す
       cur.dur = Math.max(2.4, line.ja.length * 0.17 + 0.9);
       return;

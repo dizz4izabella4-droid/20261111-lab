@@ -53,7 +53,8 @@ export class Bgm {
   update(dt, ducking) {
     if (!this.audio.ctx) return;
     this.duck += ((ducking ? DUCK : 1) - this.duck) * Math.min(1, dt * (ducking ? 6 : 1.5));
-    const master = this.on ? this.vol * this.vol : 0;                    // 音量は2乗カーブで滑らかに
+    this.sil = (this.sil || 0) + Math.max(-dt / 2, Math.min(dt / 2, (this.silent ? 1 : 0) - (this.sil || 0)));   // [2026-12-11] 初回任務の帰り道は無音（2秒で消す）。本人のON/OFF設定は触らない
+    const master = (this.on ? this.vol * this.vol : 0) * (1 - this.sil);   // 音量は2乗カーブで滑らかに
     for (let i = 0; i < this.slots.length; i++) {
       const s = this.slots[i]; if (!s) continue;
       const rate = dt / XF;

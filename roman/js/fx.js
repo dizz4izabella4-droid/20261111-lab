@@ -169,7 +169,8 @@ export class Explosions {
     const ld = new THREE.TextureLoader();
     for (const k of ['fireball', 'smoke']) ld.load(`textures/fx_explosion_${k}.webp`, (t) => { t.colorSpace = THREE.SRGBColorSpace; this.sheet[k] = t; });
     // [2026-12-10] 戦闘の演出のスプライトシート（Gemini 指示書19）。小爆発・青い爆発・火花・レーザー着弾・バリア波紋・粉塵。読めた分から使う（見た目だけ。挙動は変えない）
-    for (const [k, f] of [['small', 'explosion_small'], ['blue', 'explosion_blue'], ['sparks', 'impact_sparks'], ['laserhit', 'laser_hit'], ['ripple', 'shield_ripple'], ['dust', 'dust_burst']])
+    for (const [k, f] of [['small', 'explosion_small'], ['blue', 'explosion_blue'], ['sparks', 'impact_sparks'], ['laserhit', 'laser_hit'], ['ripple', 'shield_ripple'], ['dust', 'dust_burst'],
+      ['leak', 'leak_smoke'], ['spark', 'short_spark'], ['breakup', 'cannon_breakup']])   // [2026-12-11] 指示書41・42（初回任務：止まった機体の煙・火花、砲の崩壊）
       ld.load(`textures/fx_${f}.webp`, (t) => { t.colorSpace = THREE.SRGBColorSpace; this.sheet[k] = t; });
     this.one = []; this.oneBudget = 0;
   }
