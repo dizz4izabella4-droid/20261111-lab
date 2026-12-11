@@ -358,7 +358,7 @@ BELT.view = (function () {
       f.render();
       if (e.team === 0 && (f.state === 'dash' || f.state === 'airdash' || (f.state === 'attack' && f.atk && f.atk.super)) && (w.frame % 3 === 0)) BELT.shards.spark(f.x - f.facing * .35, f.y + 1, M.z(e), false, f.atk && f.atk.super ? 0xffd400 : 0x5ad8ff); // 残像
       if (f.state === 'attack' && f.atk && f.atk.def.wpn) { const h = f.atk.def.hits[0]; if (f.atk.f >= h.st && f.atk.f < h.st + h.act) { const b = h.box, B = C.BODY; for (let k = 0; k < 3; k++) { const u = (k + .5) / 3; BELT.shards.spark(f.x + f.facing * (b[0] + (b[1] - b[0]) * u) * B, f.y + (b[2] + (b[3] - b[2]) * (f.atk.f - h.st) / Math.max(1, h.act)) * B, M.z(e), false, 0xbfe6ff); } } } // 剣の光の筋
-      if (e.team === 0 && f.state === 'attack' && f.atk && (f.atk.def.key === 'vv' || f.atk.def.key === 'rv') && (w.frame % 2 === 0)) BELT.shards.spark(f.x + f.facing * .25, f.y + (f.atk.def.key === 'vv' ? 1.1 : .5), M.z(e), false, 0xff8a2a); // ヴァイパー・リヴォルヴァーの炎の尾（見た目だけ）
+      if (e.team === 0 && f.state === 'attack' && f.atk && (f.atk.def.key === 'vv' || f.atk.def.key === 'rv' || f.atk.def.key === 'tr') && (w.frame % 2 === 0)) BELT.shards.spark(f.x + f.facing * .25, f.y + (f.atk.def.key === 'vv' ? 1.1 : .5), M.z(e), false, 0xff8a2a); // ヴァイパー・リヴォルヴァーの炎の尾（見た目だけ）
       if (e.team === 0 && e.fd && (w.frame % 4 === 0)) BELT.shards.spark(f.x + f.facing * .3, f.y + 1, M.z(e), false, 0x5aff8a, true); // フォルトレスのバリア
       if (f.state === 'attack' && f.atk && f.atk.def === BELT.MV.h_spin) f.R.root.rotation.y += Math.min(f.atk.f, 40) * .45; // 大回転は体ごと回す（見た目だけ）
       // 持っている物（右手）
@@ -436,7 +436,17 @@ BELT.view = (function () {
       case 'ikStart': C.sfx('super'); shake = Math.max(shake, .05); break;
       case 'ik': if (e.hit) { flash(.85, true); lines(1); chroma(1); tilt(.06); ring(e.x, e.z, 2); C.fx('heat_smash', e.x, (e.y || 0) + 1, e.z, { s: 2.8, col: 0xff8080 }); BELT.sound.glass(1.5, pan(e.x)); C.sfx('heavy'); shake = Math.max(shake, .22); buzz([90, 40, 160]); BELT.shards.burst(e.x, e.y + 1, e.z, 80, { color: 0xff3a3a, w: 1.6, h: 2, size: 1.5, power: 1.8 }); fin = { x: e.x, t: 0, life: 1.8, zoom: .5 }; } break;
       case 'heavyHit': chroma(.6); tilt(.03); ring(e.x, T().laneZ[1], 1); crack(e.x, T().laneZ[1], .9); BELT.sound.thud(BELT.ITEMS[e.kind].snd || 'wood', 1.4, pan(e.x)); break;
-      case 'sp': { const big = e.k === 'vv'; ring(e.x, e.z, big ? 1.3 : .9, 0xff9a3a); BELT.shards.burst(e.x, big ? .3 : .6, e.z, big ? 16 : 10, { color: 0xff8a2a, w: .8, h: big ? 1.6 : .8, size: .9, power: big ? 1.1 : .8 }); if (big) { lines(.25); shake = Math.max(shake, .04); } break; } // 必殺技の出だし（名前は HUD）
+      case 'sp': { const big = e.k === 'vv' || e.k === 'tr'; ring(e.x, e.z, big || e.k === 'nrv' ? 1.3 : .9, e.k === 'nrv' ? 0xb06aff : 0xff9a3a); BELT.shards.burst(e.x, big ? .3 : .6, e.z, big ? 16 : 10, { color: 0xff8a2a, w: .8, h: big ? 1.6 : .8, size: .9, power: big ? 1.1 : .8 }); if (big) { lines(.25); shake = Math.max(shake, .04); } break; } // 必殺技の出だし（名前は HUD）
+      case 'spHit': { // 必殺ごとの当たりの演出（見た目だけ）
+        const o = 0xff8a2a, y = e.y + .6;
+        if (e.k === 'vv') { BELT.shards.burst(e.x, e.y + .2, e.z, e.fin ? 22 : 12, { color: o, w: .9, h: 2.4, size: .9, power: 1.2 }); ring(e.x, e.z, 1.0, o); }
+        else if (e.k === 'rv') { BELT.shards.spark(e.x, y, e.z, true, o); if (e.fin) { ring(e.x, e.z, 1.2, o); shake = Math.max(shake, .07); } }
+        else if (e.k === 'ct') { ring(e.x, e.z, 1.7, 0xd8c8a0); lines(.35); BELT.shards.burst(e.x, e.y + .1, e.z, 26, { color: 0xd8c8a0, w: 2.4, h: .9, size: 1, power: 1.2 }); shake = Math.max(shake, .15); }
+        else if (e.k === 'nrv') { BELT.shards.spark(e.x, y, e.z, !!e.fin, 0xb06aff); if (e.fin) { ring(e.x, e.z, 1.5, 0xb06aff); BELT.shards.burst(e.x, y, e.z, 18, { color: 0xb06aff, w: 1.6, h: 1.6, size: .9, power: 1.1 }); shake = Math.max(shake, .08); } }
+        else if (e.k === 'fa') { ring(e.x, e.z, 1.9, 0xffe06a); lines(.45); BELT.shards.burst(e.x, y, e.z, 26, { color: 0xffe06a, w: 2, h: 2, size: 1, power: 1.4 }); C.sfx('heavy'); shake = Math.max(shake, .13); }
+        else if (e.k === 'bb') { ring(e.x, e.z, 1.6, o); BELT.shards.burst(e.x, e.y + .1, e.z, 20, { color: o, w: 2.2, h: .8, size: .9, power: 1.1 }); C.sfx('heavy'); shake = Math.max(shake, .1); }
+        else if (e.k === 'tr') { BELT.shards.spark(e.x, y, e.z, !!e.fin, o); if (e.fin) { ring(e.x, e.z, 2.0, 0xff5a4a); lines(.5); BELT.shards.burst(e.x, y, e.z, 34, { color: 0xff5a4a, w: 2, h: 2, size: 1.1, power: 1.5 }); C.sfx('heavy'); shake = Math.max(shake, .15); } }
+        break; }
       case 'spin': C.sfx('swing'); shake = Math.max(shake, .05); break;
       case 'drop': C.sfx('land'); break;
       case 'swap': C.sfx('land'); break;

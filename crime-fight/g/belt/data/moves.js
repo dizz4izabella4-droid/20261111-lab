@@ -18,6 +18,18 @@ BELT.makeMoves = function (C) {
     // バンディットリヴォルヴァー（前＋必殺）：踏み込んで蹴り、2発目で吹き飛ばす
     sp_rv: Object.assign(M('バンディットリヴォルヴァー', 'hkick', 9, 4, 27, { box: [.1, .85, .35, 1.1], dmg: 7, hs: 18, bs: 12, push: .05, prop: 2 }, { sp: true, key: 'rv', lvl: 3, travel: 2.0, travelEnd: 24 }), {
       hits: [H({ st: 9, act: 4, box: [.1, .85, .35, 1.1], dmg: 7, hs: 18, bs: 12, push: .05, prop: 2 }), H({ st: 19, act: 5, box: [.1, .95, .2, 1.05], dmg: 11, down: true, blow: 3.0, hs: 22, bs: 14, push: .4, prop: 3 })] }),
+    // バンディットブリンガー（空中で必殺）：斜め下へ急降下して叩きつける。着地までずっと当たりが出る
+    sp_bb: Object.assign(M('バンディットブリンガー', 'jkick', 5, 26, 8, { box: [.1, .95, -.55, .45], dmg: 12, down: true, blow: 1.6, hs: 24, bs: 14, push: .3, prop: 3 }, { sp: true, key: 'bb', air: true, landRec: 12 }), {}),
+    // タイランレイブ（P＋S を押しながら必殺。テンション50を使う）：踏み込みながら5連続で殴り、最後に大きく吹き飛ばす。出だし無敵・長い硬直
+    sp_tr: Object.assign(M('タイランレイブ', 'cross', 12, 3, 30, { box: [.1, 1.0, .3, 1.4], dmg: 4, hs: 16, bs: 12, push: .12, prop: 1 }, { sp: true, key: 'tr', lvl: 3, invuln: 8, travel: 1.3, travelEnd: 44 }), {
+      hits: [0, 1, 2, 3, 4].map(k => H({ st: 12 + k * 6, act: 3, box: [.1, 1.0, .3, 1.4], dmg: 4, hs: 16, bs: 12, push: .12, prop: 1 })).concat([H({ st: 44, act: 4, box: [.1, 1.15, .2, 1.5], dmg: 11, down: true, blow: 3.6, hs: 24, bs: 16, push: .5, prop: 3 })]) }),
+    // ナイトレイドヴォルテックス（S を押しながら ↓＋必殺）：前も後ろも巻き込む渦。3段で敵を引き寄せ、最後に倒す。囲まれたときの技
+    sp_nrv: Object.assign(M('ナイトレイドヴォルテックス', 'burst', 10, 3, 30, { box: [-.95, .95, -.1, 1.3], dmg: 4, hs: 14, bs: 10, push: -.35, prop: 1 }, { sp: true, key: 'nrv', lvl: 3 }), {
+      hits: [H({ st: 10, act: 3, box: [-.95, .95, -.1, 1.3], dmg: 4, hs: 14, bs: 10, push: -.35, prop: 1 }), H({ st: 16, act: 3, box: [-.95, .95, -.1, 1.3], dmg: 4, hs: 14, bs: 10, push: -.35, prop: 1 }), H({ st: 22, act: 4, box: [-1.0, 1.0, -.1, 1.4], dmg: 8, down: true, blow: 1.4, hs: 22, bs: 14, push: .2, prop: 2 })] }),
+    // ぶっきらぼうに投げる（S を押しながら 前＋必殺）：踏み込んで掴むコマンド投げ（ガード中の敵は掴めない＝核の仕様）。当たれば大ダメージ、外すと隙だらけ。奥・手前を押していればライン飛ばし
+    sp_ct: { name: 'ぶっきらぼうに投げる', key: 'ct', sp: true, pose: 'cross', total: 30, hits: [], cthrow: { name: 'ぶっきらぼうに投げる', key: 'ct', w: [7, 9], end: 26, range: 1.15, lunge: 2.0, dmg: 26, noTech: true, hold: [22, 38] } },
+    // ファフニール（S を押しながら必殺）：遅いが長く届く突き。当たれば大きく吹き飛ばす
+    sp_fa: Object.assign(M('ファフニール', 'cross', 20, 4, 34, { box: [.3, 1.55, .35, 1.35], dmg: 17, down: true, blow: 3.6, hs: 26, bs: 16, push: .5, prop: 3 }, { sp: true, key: 'fa', lvl: 3 }), {}),
     // 全方位技：体力を払って周りを吹き飛ばす。全ラインに当たる
     allRange: M('全方位', 'burst', 5, 6, 24, { box: [-1.05, 1.05, -.2, 1.4], dmg: 8, launch: true, blow: 3.4, allLanes: true, hs: 30, bs: 20, prop: 2 }, { invuln: 22, allRange: true }),
 
