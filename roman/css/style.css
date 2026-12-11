@@ -358,3 +358,12 @@ body.touchmode.inrange #pause .kcfgP.rangeOnly{display:inline-block}
 #title::after{content:'';position:absolute;inset:0;pointer-events:none;background:url(../ui/ui_scanline.png) 0 0/256px 256px repeat}
 #title .tbox .sub::after{content:'';display:block;height:16px;margin-top:10px;background:url(../ui/ui_divider.png) left center/min(520px,100%) 16px no-repeat;opacity:.75}
 #subs{padding:.5em 2.4em;background:url(../ui/ui_subtitle_bar.png) center/100% 100% no-repeat}
+
+/* [2026-12-11] 未配線だったUI部品の配線（見た目のみ。ボタン板＝ui_btn_normal/hover、パネル枠＝ui_panel_frame）。
+   「スタート」ボタン（#start）はそのまま。ブリーフィング用の ui_brief_bg・ui_map_frame は、画面が未実装のため配線しない。 */
+#bgmbox button,#pause .kcfgP,.kcfgrow button,#tut .tn button{
+  border:0;border-radius:0;color:#e6f3ee;cursor:pointer;
+  border-image:url(../ui/ui_btn_normal.png) 34 fill/12px stretch;background:none;padding:8px 18px}
+#bgmbox button:hover,#pause .kcfgP:hover,.kcfgrow button:hover,#tut .tn button:hover{
+  border-image:url(../ui/ui_btn_hover.png) 34 fill/12px stretch;color:#fff}
+#kcfg .kbox,#help{border:0;border-image:url(../ui/ui_panel_frame.png) 40/14px stretch}

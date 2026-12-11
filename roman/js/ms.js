@@ -7,8 +7,8 @@ import { damp, clamp } from './util.js';
 // Original humanoid "mobile suit" (about 16 m tall). Origin = pelvis. Front = -Z, up = +Y.
 export const MS_SCHEMES = {
   lead: { main: 0xe7e9ed, sub: 0x2a323d, accent: 0x17a99c, trim: 0xf07a1c, visor: [0.35, 2.8, 2.2] },
-  two: { main: 0x8d916c, sub: 0x383b31, accent: 0xc8772a, trim: 0xd8cfb0, visor: [3.0, 1.4, 0.3] },
-  three: { main: 0xdcd6ea, sub: 0x3b3350, accent: 0x9257cf, trim: 0xf2a2c9, visor: [3.0, 0.6, 2.0] },
+  two: { main: 0x3f6db0, sub: 0x1f2b3f, accent: 0xc8772a, trim: 0xd8cfb0, visor: [3.0, 1.4, 0.3] },
+  three: { main: 0xb8352f, sub: 0x3a1f21, accent: 0x7a1f3a, trim: 0xf2a2c9, visor: [3.0, 0.6, 2.0] },
 };
 export const MS_STAND_H = 9.5;   // pelvis height above the soles when standing
 export const MS_CROUCH_H = 8.1;

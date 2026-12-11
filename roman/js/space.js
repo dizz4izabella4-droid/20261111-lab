@@ -364,6 +364,19 @@ export function createSpace(renderer, opts = {}) {
   addDisc('st_solar', [0.088, 0.853, -0.515], 0.9, 0.72);
   addDisc('st_spindle', [-0.823, 0.556, -0.118], 0.7, 0.72);
   addDisc('st_tank_farm', [0.586, 0.589, -0.557], 0.6, 0.72);
+  // 指示書38：遠景の天体12点（黒地の円盤。外側は透明になる）
+  addDisc('disc2_dark_basalt', [-0.687, 0.723, 0.070], 1.2, 0.76);
+  addDisc('disc2_desert_rust', [-0.089, 0.431, 0.898], 1.0, 0.76);
+  addDisc('disc2_frozen_ocean', [0.820, 0.086, 0.566], 2.2, 0.76);
+  addDisc('disc2_green_world', [-0.903, 0.379, -0.203], 1.4, 0.76);
+  addDisc('disc2_ocean', [-0.140, 0.691, -0.709], 1.1, 0.76);
+  addDisc('disc2_pocked_grey', [0.596, 0.340, 0.727], 1.8, 0.76);
+  addDisc('disc2_purple_gas', [-0.165, 0.954, 0.250], 1.5, 0.76);
+  addDisc('disc2_storm_giant', [0.731, 0.586, 0.349], 0.9, 0.76);
+  addDisc('disc2_sulfur_moon', [0.694, 0.409, -0.593], 1.0, 0.76);
+  addDisc('disc2_teal_ice_giant', [0.266, 0.960, 0.089], 2.6, 0.76);
+  addDisc('disc2_twilight', [0.641, 0.766, -0.049], 1.3, 0.76);
+  addDisc('disc2_white_cloud', [0.301, 0.302, -0.905], 1.6, 0.76);
   addDisc('tex_comet', [0.78, 0.50, -0.37], 14, 1.0, { add: true, gain: 2.2 });
   // 月：太陽が背後にあるので満月に近い向き（画像の光は左上から）。画像が読めたら手続きの球は隠す
   addDisc('tex_planet_moon', moonDir.toArray(), 1.43, 0.713, { onPlace: () => { moon.visible = false; } });
