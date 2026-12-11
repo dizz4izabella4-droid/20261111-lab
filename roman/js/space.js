@@ -321,6 +321,37 @@ export function createSpace(renderer, opts = {}) {
   addDisc('tex_planet_ice', [-0.85, 0.25, 0.46], 2.0, 0.74);
   addDisc('tex_planet_mars', [0.15, 0.62, 0.77], 1.3, 0.80);
   addDisc('tex_planet_lava', [-0.95, 0.12, -0.30], 1.0, 0.79);
+  // 指示書32：遠景の天体8点（黒背景の円盤。画像の光は左上から）。太陽・月・既存の星から離して置く
+  addDisc('disc_ringed_giant', [0.05, 0.55, -0.83], 3.0, 0.76);
+  addDisc('disc_banded_orange', [0.966, 0.051, 0.254], 1.6, 0.76);
+  addDisc('disc_cloud_blue', [-0.449, 0.1, 0.888], 1.2, 0.76);
+  addDisc('disc_cratered_brown', [0.2, 0.12, -0.972], 1.0, 0.76);
+  addDisc('disc_night_city', [-0.249, 0.798, 0.549], 1.8, 0.76);
+  addDisc('disc_crescent_haze', [0.855, -0.252, -0.453], 2.2, 0.76);
+  addDisc('disc_ice_moon', [0.844, 0.298, 0.447], 0.9, 0.76);
+  addDisc('disc_red_dwarf', [-0.71, 0.608, -0.355], 0.8, 0.76);
+  // 指示書33：遠景の銀河4・星雲4（黒地・四辺は真っ黒。加算で薄く重ねる）。frac は画像の幅に対する天体の広がり
+  addDisc('neb_spiral_face', [-0.35, 0.549, -0.759], 6.0, 0.75, { add: true, gain: 0.9 });
+  addDisc('neb_spiral_edge', [0.451, 0.702, 0.551], 7.0, 0.75, { add: true, gain: 0.9 });
+  addDisc('neb_barred_spiral', [-0.798, 0.549, 0.249], 5.0, 0.72, { add: true, gain: 0.9 });
+  addDisc('neb_elliptical', [0.0, 0.25, 0.97], 4.0, 0.70, { add: true, gain: 0.9 });
+  addDisc('neb_emission_red', [0.35, 0.80, -0.50], 11.0, 0.65, { add: true, gain: 0.9 });
+  addDisc('neb_reflection_blue', [-0.251, 0.902, -0.351], 9.0, 0.65, { add: true, gain: 0.9 });
+  addDisc('neb_planetary_ring', [-0.619, 0.1, -0.779], 3.0, 0.584, { add: true, gain: 0.9 });
+  addDisc('neb_dust_dark', [0.983, 0.151, -0.1], 12.0, 0.65, { add: true, gain: 0.9 });
+  // 指示書34：遠景の小天体12点（岩10・氷2。黒地の画像で、外側は透明になる）。大きさは長い方向の見かけの角度
+  addDisc('sb_rock_potato', [-0.160, 0.024, -0.987], 0.5, 0.72);
+  addDisc('sb_rock_elongated', [-0.461, 0.481, 0.746], 0.7, 0.72);
+  addDisc('sb_rock_peanut', [0.637, 0.739, 0.219], 0.6, 0.72);
+  addDisc('sb_rock_angular', [0.332, 0.931, -0.154], 0.4, 0.72);
+  addDisc('sb_rock_cratered', [-0.774, 0.334, -0.538], 0.8, 0.72);
+  addDisc('sb_rock_rust', [0.818, -0.217, 0.533], 0.5, 0.72);
+  addDisc('sb_metal_ore', [0.843, 0.536, 0.048], 0.6, 0.72);
+  addDisc('sb_rock_split', [0.781, 0.193, -0.594], 0.7, 0.72);
+  addDisc('sb_ice_chunk', [0.355, -0.236, -0.904], 0.5, 0.72);
+  addDisc('sb_ice_dirty', [-0.726, -0.053, 0.686], 0.6, 0.72);
+  addDisc('sb_rock_pitted', [-0.518, 0.834, -0.188], 0.4, 0.72);
+  addDisc('sb_rock_banded', [-0.979, 0.167, 0.114], 0.9, 0.72);
   addDisc('tex_comet', [0.78, 0.50, -0.37], 14, 1.0, { add: true, gain: 2.2 });
   // 月：太陽が背後にあるので満月に近い向き（画像の光は左上から）。画像が読めたら手続きの球は隠す
   addDisc('tex_planet_moon', moonDir.toArray(), 1.43, 0.713, { onPlace: () => { moon.visible = false; } });
