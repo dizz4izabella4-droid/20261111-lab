@@ -15,7 +15,7 @@ import { Cockpit } from './cockpit.js';
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
 import { Radio, LINES as RADIO_LINES } from './radio.js';
-import { Weapons, rayAABB, LASER, MISSILE } from './weapons.js';
+import { Weapons, rayAABB, LASER, MISSILE, visR } from './weapons.js';
 import { indexVisuals, destroyBox, restoreAll, beamHitsBox, breakHooks } from './destruct.js';
 import { Collapse } from './collapse.js';
 import { Drones } from './drones.js';
@@ -465,6 +465,7 @@ async function boot() {
   // 字幕は無線の字幕欄（日本語＋英語）。声は ai_voice（ミオの声のクリップをつなぐ）。無線（僚機・艦長）とは順番に話す。
   let tut = null;   // チュートリアル（下で作る）
   let mission = null;   // [2026-12-11] 初回任務（下で作る）。mission.active のときだけ動く
+  const m1Cleared = () => { try { return localStorage.getItem('roman.m1Cleared') === '1'; } catch (e) { return false; } };   // [2026-12-11] 初回任務をクリアした（自機が改修され、極太を単独で撃てる）
   const inM1 = () => !!(mission && mission.active);
   const AIV = window.AIVoice || null;
   const director = new AIDirector({
@@ -569,7 +570,7 @@ async function boot() {
   }
   function updateDirector(dt) {
     const s = dState, lz = weapons.lz;
-    s.shield = player.shield; s.hull = player.hull; s.speed = player.speed; s.vel = player.vel; s.pos = player.pos; s.boost = player.boost;
+    s.shield = player.shield; s.hull = player.hull; s.speed = player.speed; s.vel = player.vel; s.pos = player.pos; s.noBound = inM1();   /* [2026-12-11] 初回任務の目標は空域の外：空域の端の警告だけ出さない */ s.boost = player.boost;
     s.mode = player.form === 'ms' ? 'ms' : 'cruise'; s.fa = !player.drift; s.testCourse = !!S.range; s.zone = zoneNow();
     s.weapons.laser.state = lz.state === 'charge' || lz.state === 'fire' ? 'charging' : lz.cool > 0 ? 'cooldown' : 'ready';
     s.weapons.missile.reload = Math.max(0, weapons.mslCool); s.weapons.missile.locks = weapons.locks.length;
@@ -658,9 +659,11 @@ async function boot() {
   };
   function laserDestroy(P, D, L) {
     if (S.mode !== 'flight') return;
-    const R = LASER.radius; fxBudget = 3; let n = 0;
-    const thin = !!weapons.lz.thin;   // 通常（細い）レーザーは、母艦・コロニー・僚機に当たっても壊さず、ゲームオーバーにもならない [2026-12-11]
-    const hitsBox = (b) => Math.min(beamHitsBox(P, D, 0, BEAM_NEAR, BEAM_NEAR_R, b), beamHitsBox(P, D, BEAM_NEAR, L, R, b));
+    fxBudget = 3; let n = 0;
+    const thin = !!weapons.lz.thin;   // 通常（細い）レーザーは、母艦・コロニー・僚機に当たっても壊さず、ゲームオーバーにもならない [2026-12-11]（細いレーザーは同日廃止。thin は常に偽）
+    // [2026-12-11 試遊の手直し] 極太：当たり幅＝見えているビームの太さ（visR。根元の細い所も同じ式）。射線上の物は手前で止めずにまとめて壊す
+    const R = thin ? LASER.radius : visR(L), NR = thin ? BEAM_NEAR_R : visR(BEAM_NEAR / 2);
+    const hitsBox = (b) => Math.min(beamHitsBox(P, D, 0, BEAM_NEAR, NR, b), beamHitsBox(P, D, BEAM_NEAR, L, R, b));
     if (S.range) {
       const mother = courseName === 'carrier' || courseName === 'hangar'; // 母艦アルバトロス（外と格納庫）は味方
       const hits = [];
@@ -679,18 +682,20 @@ async function boot() {
       if (!thin) for (const w of wing) {
         if (w.state === 'docked' || w.state === 'lost') continue;
         _v2.copy(w.pos).sub(P); const s = _v2.dot(D); if (s < 0 || s > L) continue;
-        if (_v2.addScaledVector(D, -s).length() < (s < BEAM_NEAR ? BEAM_NEAR_R : R) + 8) { gameOver('wing', w.pos.clone(), w); return; }
+        if (_v2.addScaledVector(D, -s).length() < (s < BEAM_NEAR ? NR : R) + 8) { gameOver('wing', w.pos.clone(), w); return; }
       }
       if (!thin && carrier.group.visible) for (const b of CARRIER.boxes) { const t = hitsBox(b); if (t < Infinity) { gameOver('mother', P.clone().addScaledVector(D, t)); return; } }
       // 箱庭の構造物
       const hits = [];
-      for (const bx of world.boxes) { if (thin) { const pn = world.partOf.get(bx); if (world.isMother(bx) || (pn && pn.name === 'colony_wings')) continue; } const t = hitsBox(bx.b); if (t < Infinity) hits.push([bx, t]); }
-      // [2026-12-11] 初回任務：砲と敵基地は壊れない（砲の核に極太が当たったときだけ、砲が崩れる）。極太でコロニーを撃つとゲームオーバー
+      const cand = thin ? world.boxes : world.beamBoxes(P, D, L, R, (bb, r) => beamHitsBox(P, D, 0, L, r, bb));   // 極太は 3.5km の外の構造物にも届く
+      for (const bx of cand) { if (thin) { const pn = world.partOf.get(bx); if (world.isMother(bx) || (pn && pn.name === 'colony_wings')) continue; } const t = hitsBox(bx.b); if (t < Infinity) hits.push([bx, t]); }
+      // [2026-12-11] 初回任務：極太でコロニーを撃つとゲームオーバー。[試遊の手直し] 砲は、見えているビームがどこかに当たれば崩れる（核に限らない）。敵基地も射線上なら壊れる
       if (inM1()) for (let i = hits.length - 1; i >= 0; i--) {
         const [bx, t] = hits[i], pn = world.partOf.get(bx);
-        if (pn && pn.mission) { if (!thin && bx.core && pn.name === 'orbital_cannon') mission.coreHit(P.clone().addScaledVector(D, t)); hits.splice(i, 1); continue; }
+        if (pn && pn.name === 'orbital_cannon') { if (!thin && !mission.cannonDown) mission.coreHit(P.clone().addScaledVector(D, t)); if (!thin && mission.cannonDown) continue; hits.splice(i, 1); continue; }
         if (!thin && pn && pn.name === 'colony_wings') { gameOver('colony', P.clone().addScaledVector(D, t)); return; }
       }
+      if (inM1() && !thin) n += mission.beamRocks(P, D, L, R);   // 道中の岩
       for (const [bx, t] of hits) {
         const b = bx.b; _v2.copy(P).addScaledVector(D, t); _cp.set(clamp(_v2.x, b[0], b[3]), clamp(_v2.y, b[1], b[4]), clamp(_v2.z, b[2], b[5]));
         collapse.from.copy(_cp); collapse.dir = D;
@@ -706,7 +711,7 @@ async function boot() {
       for (const it of field.items) {
         if (it.dead || !(it.r > 0)) continue;
         _v2.copy(it.pos).sub(P); const s = clamp(_v2.dot(D), 0, L);
-        const rr = it.r + it.h + (s < BEAM_NEAR ? BEAM_NEAR_R : R);
+        const rr = it.r + it.h + (s < BEAM_NEAR ? NR : R);
         if (_v2.addScaledVector(D, -s).lengthSq() > rr * rr) continue;
         if (it.kind === 'hulk') { // 大きな残骸は丸ごと壊す
           const h = field.hulks[it.hulk];
@@ -1135,7 +1140,7 @@ async function boot() {
       L.t += dt; player.vel.set(0, 0, 0);
       if (L.t > 2.5) fade(true);
       if (L.t > 3.6) {
-        if (inM1()) { if (!mission.resultShown && !L.res) { L.res = true; fade(false); mission.showResult(() => { mission.leave(); setupLaunch(); }); } if (input.gpHit.a) mission.closeResult(); }   // [2026-12-11] 初回任務：結果を出す
+        if (inM1()) { if (!mission.resultShown && !L.res) { L.res = true; fade(false); mission.showResult(() => { mission.leave(); setupLaunch(); fade(false); }); } if (input.gpHit.a) mission.closeResult(); }   // [2026-12-11] 初回任務：結果を出す
         else { setupLaunch(); fade(false); }
       }
     }
@@ -1212,6 +1217,7 @@ async function boot() {
       if (inM1() && mission.noBoost) { inp.boost = false; inp.qb = false; }   // [2026-12-11] 曳航中はブーストなし
       pilot(dt, inp, true);
       if (inM1() && mission.speedCap > 0 && player.vel.length() > mission.speedCap) player.vel.setLength(mission.speedCap);   // 曳航の速さの上限（自動）
+      if (inM1()) mission.collide(PLAYER_R, (dmg, pt) => hitPlayer(dmg, pt));   // [試遊の手直し] 道中の岩
       sweepWorld(dt);
       { const pp = padGravity(dt); if (pp) prompt = pp; }
       // [2026-12-11] ワープ：自由飛行では輪、行き先では帰りの輪を、自機がくぐったか
@@ -1440,6 +1446,10 @@ async function boot() {
     if (!S.title && dt > 0) updateGame(dt);
     if (!S.title && dt > 0) {
       const fl = S.mode === 'flight', io = input.out;
+      // [2026-12-11 試遊の手直し] 極太レーザーは、初回任務をクリアするまで使えない（テスト場は使える）。初回任務の中は任務が決める（リンと接続した一撃だけ）
+      if (!inM1()) { weapons.lzLock = !S.range && !m1Cleared(); weapons.lzState = weapons.lzLock ? 'LOCKED' : ''; }
+      input.allowLaser = !weapons.lzLock; weapons.sel = input.sel || 'msl';
+      if (io.selDenied && fl) { audio.beep(300, 0.15); mlog(inM1() ? 'LASER LOCKED ― リンの給電を待つ' : 'LASER LOCKED ― 初回任務のクリアで解放', 'w'); }
       weapons.update(dt, player, fl ? { laser: io.laser, msl: io.msl } : null, camera.position);
       if (fl) { updateDirector(dt); seqUpdate(); }
       targets.update(dt);
@@ -1608,7 +1618,8 @@ async function boot() {
         mlog('TEST RANGE : 一時停止 →「発艦へ」で出撃', 'i'); }, 650);
     } });
   // [2026-12-11] 初回任務（mission_m1.js）。タイトルの「初回任務」から入る
-  mission = new MissionM1({ scene, camera, world, wing, player, radio, weapons, bgm, audio, explosions, hud, mlog,
+  mission = new MissionM1({ scene, camera, world, wing, player, radio, weapons, bgm, audio, explosions, hud, mlog, input, fade,
+    rockMat: field.meshes[0] ? field.meshes[0].material : null,
     colonyPos: _colony, carrierPos: V(0, 0, 0),
     cascade: (part, at) => collapse.cascade(part.own, at, (x) => { const g = world.destroyBox(x); for (const y of g) S.near.delete(y); return g; }, cascBoom),
     gameOver: (kind, at) => gameOver(kind, at), startLanding: () => startLanding('auto') });

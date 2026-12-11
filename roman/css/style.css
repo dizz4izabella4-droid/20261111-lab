@@ -258,6 +258,11 @@ button,input[type=range]{touch-action:manipulation}
 #wpn .w.chg,#wpn .w.fire{color:#ff9ee8}#wpn .w.chg i b,#wpn .w.fire i b{background:#ff7ade}
 #wpn .w.cool i b{background:var(--hud-dim)}
 #wpn .w.lock{color:#ff8a7a}
+/* [2026-12-11] 選んでいる兵装（攻撃で撃つ方）に枠と印。未解放は薄く */
+#wpn .w{padding:3px 6px;border:1px solid transparent}
+#wpn .w.sel{color:var(--hud);border-color:var(--hud);box-shadow:0 0 8px rgba(141,255,214,.35)}
+#wpn .w.sel span::before{content:'▶ '}
+#wpn .w.off{opacity:.45}
 #hud.min #wpn{transform:translateX(-50%) scale(.85)}
 /* [Claude追記 2026-12-09 夜] レーザーの発射シークエンス（右：段階とゲージ、左：計算式、中央：撃てます／中止、画面の枠） */
 #lzseq,#lzcalc{display:none;position:absolute;top:22%;width:300px;font-size:11px;letter-spacing:.06em;color:#ff9cf2;text-shadow:0 0 6px rgba(255,70,210,.8);

@@ -15,12 +15,12 @@ const TOP = { pos: V(-50, 330, -10), yaw: 0 };         // 上の着陸面の 80m
 const PAD = {
   cruise: { up: '右スティック上', down: '右スティック下', left: '左スティック左', right: '左スティック右', mouse: '左スティック（機首）', boost: 'RT', space: 'LT' },
   ms: { up: '左スティック上', down: '左スティック下', left: '左スティック左', right: '左スティック右', space: '—（キーボードのみ）', sink: '—（キーボードのみ）', dash: 'LT / RT', mouse: '右スティック（向き）', boost: 'A（短く）', boostHold: 'A（長押し）' },
-  any: { xform: 'Y', attack: 'X', mod: '十字キー下（押しながら）' },
+  any: { xform: 'Y', attack: 'X', mod: '十字キー下（押して切替）' },
 };
 const TOUCH = {
   cruise: { up: '右側を上へ', down: '右側を下へ', left: '左スティック左', right: '左スティック右', mouse: '左スティック（機首）', boost: 'ブースト', space: 'ブレーキ' },
   ms: { up: '左スティック上', down: '左スティック下', left: '左スティック左', right: '左スティック右', space: '—', sink: '—', dash: '左右スラスター', mouse: '右側（向き）', boost: 'QB', boostHold: 'QB（長押し）' },
-  any: { xform: '変形', attack: '攻撃', mod: '切替（先に押す）' },
+  any: { xform: '変形', attack: '攻撃', mod: '切替' },
 };
 const PCX = { mouse: 'マウス', boostHold: null };   // PC：boostHold はブーストのキーを長押し
 
@@ -89,8 +89,8 @@ const STEPS = [
     demo(t, o) { o.msl = t > 0.8 && t < 0.9; return t > 3.5; },
     check(T) { return T.g.weapons.mslCool > 0; } },
   { key: 'tut_laser', title: '攻撃：レーザー', at: OPEN, form: 'cruise', weapons: true,
-    rows: [['mod', '切替'], ['attack', '＋攻撃を押している間、連射']],
-    tip: '切替＋攻撃で細いレーザーを連射（回数無制限）。1秒以上押し続けると極太の準備に入り、離すと発射',
+    rows: [['mod', '切替（押すたびにミサイル⇄レーザー）'], ['attack', '長押し→「撃てます」で離す']],
+    tip: '切替で極太レーザーを選ぶ（選んだままになる）。攻撃を長押しで溜め、離すと発射。もう一度切替でミサイルに戻る',
     demo(t, o, T) {
       const L = T.g.weapons.lz;
       if (t > 0.6 && L.state !== 'fire' && !T.m.fired) { o.mod = true; o.laser = !L.full; if (L.full) T.m.fired = true; }

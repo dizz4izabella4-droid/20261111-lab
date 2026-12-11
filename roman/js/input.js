@@ -114,7 +114,7 @@ export class Input {
       barrel = ha('q') ? 1 : ha('e') ? -1 : 0;
     }
     if (this.wheel) { thr += -this.wheel * 3; this.wheel = 0; }
-    // [2026-12-09] 攻撃ボタン1つ：そのまま押す＝ミサイル、切替（V・マウス右・パッド十字下）を押しながら＝レーザー（長押し→離して発射）
+    // [2026-12-09] 攻撃ボタン1つ。[2026-12-11] 切替は押すたびに兵装を切り替える（下の sel）
     let atk = this.mouseL || ka('attack'), mod = this.mouseR || ka('mod');
     let xform = ha('xform'), drift = ha('drift'), view = false, land = ha('land');
 
@@ -145,7 +145,13 @@ export class Input {
     o.throttleDelta = thr; o.boost = boost; o.brake = brake; o.thrust = !ms && (ka('up') || (P && P.val(BTN.rt) > 0.3));
     o.slideX = clamp(slideX, -1, 1); o.slideY = clamp(slideY, -1, 1); o.fwd = clamp(fwd, 0, 1); o.rev = clamp(rev, 0, 1); o.dash = clamp(dash, -1, 1);
     const atkHit = atk && !this.atkPrev; this.atkPrev = atk;
-    o.laser = atk && mod; o.msl = atkHit && !mod; o.mod = mod;
+    // [2026-12-11 試遊の手直し] 切替（V・マウス右・パッド十字下・スマホ「切替」）は押すたびに兵装を切り替えて保持する（ミサイル⇄極太レーザー）。攻撃で選んでいる方を撃つ
+    // 極太が未解放（allowLaser=false）のときは切り替わらない（selDenied で知らせる）
+    const modHit = mod && !this.modPrev; this.modPrev = mod; o.selDenied = false;
+    if (!this.sel) this.sel = 'msl';
+    if (modHit) { if (this.sel === 'msl' && this.allowLaser === false) o.selDenied = true; else this.sel = this.sel === 'msl' ? 'lz' : 'msl'; }
+    if (this.sel === 'lz' && this.allowLaser === false) this.sel = 'msl';
+    o.laser = atk && this.sel === 'lz'; o.msl = atkHit && this.sel === 'msl'; o.mod = mod; o.selHit = modHit; o.sel = this.sel;
     o.qb = qb; o.flip = flip; o.barrel = barrel; o.xform = xform; o.drift = drift; o.view = view; o.land = land;
     return o;
   }

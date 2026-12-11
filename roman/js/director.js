@@ -222,7 +222,7 @@ export class AIDirector {
       ctx:{clock:clockOf(c0.bearing),tti:Math.max(1,Math.round(c0.tti)),act:s.mode==='ms'?'減速して横へ':'旋回して回避'}});
     if(!test&&s.hull!==undefined){ const eff=(s.shield||0)+s.hull/C.DAMAGE.overflow, hits=S.avgHit?Math.max(1,Math.ceil(eff/S.avgHit)):undefined;   // 実測の被弾量がある時だけ「あと◯回」
       if(s.hull<25) R.push({topic:'hp_crit',kind:'alert',U:.9,ctx:{hits}}); else if(s.hull<50) R.push({topic:'hp_low',kind:'report',U:.55,ctx:{hits}}); }
-    if(s.pos){ const r=Math.hypot(s.pos.x,s.pos.y,s.pos.z), B=C.BOUNDARY;
+    if(s.pos&&!s.noBound){ const r=Math.hypot(s.pos.x,s.pos.y,s.pos.z), B=C.BOUNDARY;
       if(r>B*.88) R.push({topic:'boundary',kind:'alert',U:r>B*.97?.9:.5,ctx:{rem:Math.max(0,Math.round((B-r)/10)*10)}}); }
     const z=ZONES[s.zone];
     if(z?.narrow&&s.speed>C.FLIGHT.cruise*1.3) R.push({topic:'zone_speed',kind:'advice',U:.55,ctx:{zname:z.name,v:Math.round(s.speed),margin:z.margin,cruise:C.FLIGHT.cruise}});

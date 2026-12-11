@@ -17,10 +17,11 @@ export const LASER = {
   chargeFull: 8.0,
   fireTime: 2.4,    // 照射時間（満タン時。チャージ量で 0.7〜1.0倍）[倍に: 1.2→2.4]
   cool: 6.0,        // 照射後の冷却 [倍に: 3.0→6.0]
-  range: 3000,      // 届く距離(m)
+  range: 3000,      // 届く距離(m)（ミサイルのロックなど。極太のビームは thickRange まで手前で止まらず届く）
+  thickRange: 8000, // [2026-12-11] 極太のビームの長さ。見えているビームの太さ（visR）と長さで、射線上の物をまとめて壊す
   radius: 30,       // 的への当たり幅(m) [5倍に: 6→30]
   width: 45,        // 見た目の太さ（外側の半径, 満タン時, 先端側）(m) [5倍に: 9→45]
-  shots: Infinity,  // [2026-12-11] 通常のレーザーは回数無限（旧 3）。極太（lzThick）は初回任務専用の1発         // [2026-12-10] 撃てる回数。母艦に戻ると補給（reset）。テスト場は無制限（unlimited）
+  shots: 3,         // [2026-12-11 試遊の手直し] 兵装はミサイルと極太レーザーだけ。極太の単独発射は初回任務のクリア後に解放、上限3発（母艦で補給）。初回任務のリンとの接続の一撃は数えない         // [2026-12-10] 撃てる回数。母艦に戻ると補給（reset）。テスト場は無制限（unlimited）
   visScale: 2,      // [2026-12-10] 見た目の太さの倍率（利用者の希望：倍）。当たり幅(radius)・僚機の退避・AIの回避距離は width のまま変えない
   tipRatio: 0.036,  // 銃口での太さ ＝ width×この比（約1.6m。以前の根元の太さのまま）
   taperLen: 100,    // 銃口から、この距離(m)かけて全幅へ広がる
@@ -75,6 +76,9 @@ function ringTex() {
   return new THREE.CanvasTexture(c);
 }
 
+const SOLO_COLOR = new THREE.Color(2.6, 0.55, 1.9), LINK_COLOR = new THREE.Color(0.7, 1.9, 2.8);   // [2026-12-11] 単独（ふだん）／リンと接続（初回任務）
+/** [2026-12-11] 極太のビームの、銃口から s(m) の所の見た目の半径（シェーダーと同じ式）。当たりもこの太さにする */
+export function visR(s) { const k = Math.min(1, Math.max(0, s / LASER.taperLen)); const sm = k * k * (3 - 2 * k); return LASER.width * LASER.visScale * (LASER.tipRatio + (1 - LASER.tipRatio) * sm); }
 // 太いビーム：円柱を機首方向(-Z)に伸ばし、根元を細く絞る。中心が明るく縁が淡い。
 function beamMat(color, core) {
   return new THREE.ShaderMaterial({
@@ -129,7 +133,7 @@ export class Weapons {
     // ---- レーザー
     this.lz = { state: 'ready', charge: 0, t: 0, cool: 0, power: 1, hitD: 0 };
     const geo = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true); geo.translate(0, 0.5, 0); geo.rotateX(-Math.PI / 2); // 0..-1 へ伸びる
-    this.beamOuter = new THREE.Mesh(geo, beamMat(new THREE.Color(2.6, 0.55, 1.9), 1.4));
+    this.beamOuter = new THREE.Mesh(geo, beamMat(SOLO_COLOR.clone(), 1.4));
     this.beamCore = new THREE.Mesh(geo, beamMat(new THREE.Color(3.0, 2.2, 3.2), 3.0));
     for (const m of [this.beamOuter, this.beamCore]) { m.frustumCulled = false; m.visible = false; m.renderOrder = 5; scene.add(m); }
     // 到達想定ライン（チャージ中・照射中）と、届く先の印
@@ -154,6 +158,8 @@ export class Weapons {
     // ---- ミサイル
     this.ms = []; this.mslCool = 0; this.pending = []; this.locks = [];
     this.lzAmmo = LASER.shots; this.mslAmmo = MISSILE.salvos; this.unlimited = false; this.lzHold = 0;
+    this.noThin = true;   // [2026-12-11] 細いレーザーは廃止（兵装はミサイルと極太だけ）。押したらすぐ極太の溜めに入る
+    this.lzLock = false; this.lzThickOnly = false; this.linkShot = false; this.sel = 'msl'; this.lzState = '';
     const head = glowTex([[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,220,160,0.7)'], [1, 'rgba(255,140,60,0)']]);
     for (let i = 0; i < MISSILE.count * 2; i++) {
       const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: head, color: new THREE.Color(4, 3.2, 2.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -187,7 +193,7 @@ export class Weapons {
     this.sqAbort = 0;
     if (this.audio && this.audio.charge) this.audio.charge(0);
     this.mslCool = 0; this.pending.length = 0;
-    this.lzLock = false; this.lzThickOnly = false;   // [2026-12-11] 初回任務の制限を外す
+    this.lzThickOnly = false; this.linkShot = false;   // [2026-12-11] 初回任務の制限を外す（lzLock は main.js が解放の有無で決める）
     this.lzAmmo = LASER.shots; this.mslAmmo = MISSILE.salvos;   // [2026-12-10] 補給（出撃のたび・母艦に戻ったとき）
     for (const m of this.ms) { m.on = false; m.fade = 0; m.spr.visible = false; m.trail.intensity = 0; m.trail.reset(); }
     this._hideLaser();
@@ -249,9 +255,9 @@ export class Weapons {
     if (L.cool > 0) L.cool -= dt;
     // [2026-12-11] 押し続けて1秒で極太の準備（溜め）に入る。1秒未満で離せば細いレーザーだけ。極太を撃ったあとは、一度離すまで再び入らない
     if (held) { if (this.lzHold >= 0) this.lzHold += dt; } else this.lzHold = 0;
-    this._thickNow = held && this.lzHold >= (this.lzThickOnly ? 0 : LASER_NORMAL.holdThick) && (L.state === 'ready' || (L.state === 'fire' && L.thin)) && (this.unlimited || this.lzAmmo > 0);
+    this._thickNow = held && this.lzHold >= (this.lzThickOnly || this.noThin ? 0 : LASER_NORMAL.holdThick) && (L.state === 'ready' || (L.state === 'fire' && L.thin)) && (this.unlimited || this.linkShot || this.lzAmmo > 0);
     if (this._thickNow) { L.state = 'ready'; L.cool = 0; this.lzHold = -1; }
-    if (L.state === 'ready' && held && L.cool <= 0 && !this.unlimited && this.lzAmmo <= 0) {   // [2026-12-10] 弾切れ
+    if (L.state === 'ready' && held && L.cool <= 0 && !this.unlimited && !this.linkShot && this.lzAmmo <= 0) {   // [2026-12-10] 弾切れ
       if (!this._lzEmptyT || this._lzEmptyT < performance.now()) { this._lzEmptyT = performance.now() + 2500; this.log && this.log('LASER EMPTY ― 母艦で補給', 'w'); if (this.audio) this.audio.beep(300, 0.15); }
     } else if (L.state === 'ready' && held && L.cool <= 0 && !this._thickNow) {
       // 通常：押している間、溜めなしで撃ち続ける（照射0.5秒＋冷却0.5秒）。機体は止めない・反動なし
@@ -276,7 +282,8 @@ export class Weapons {
       L.eT += dt; L.energy = L.eDur > 0 ? L.eFrom + (L.eTo - L.eFrom) * Math.min(1, L.eT / L.eDur) : L.eTo;
       if (!held) {
         if (L.full) {
-          L.state = 'fire'; L.power = 1; if (!this.unlimited) this.lzAmmo = Math.max(0, this.lzAmmo - 1);
+          L.state = 'fire'; L.power = 1; L.link = !!this.linkShot; if (!this.unlimited && !this.linkShot) this.lzAmmo = Math.max(0, this.lzAmmo - 1);
+          this.beamOuter.material.uniforms.color.value.copy(L.link ? LINK_COLOR : SOLO_COLOR);   // リンと接続した一撃は色を変えて、単独発射と見分ける
           L.t = LASER.fireTime * L.power; L.dur = L.t;
           this._nose(player, P, D);
           player.vel.addScaledVector(D, -LASER.recoil * L.power);
@@ -308,8 +315,10 @@ export class Weapons {
     this._nose(player, P, D);
     this.lzP.copy(P); this.lzD.copy(D);
     // 照射中は射線上の物を壊す（一撃必殺）。壊れた後の残りで届く先を決める
-    if (L.state === 'fire' && this.destroy) this.destroy(P, D, LASER.range);
-    const hitD = Math.min(LASER.range, this.obstacle(P, D, LASER.range));
+    // [2026-12-11] 極太：見えているビームの長さ・太さのまま壊す（手前の物で止めない）
+    const thick = !L.thin, bLen = thick ? LASER.thickRange : LASER.range;
+    if (L.state === 'fire' && this.destroy) this.destroy(P, D, bLen);
+    const hitD = thick ? bLen : Math.min(LASER.range, this.obstacle(P, D, LASER.range));
     L.hitD = hitD;
     const end = _v3.copy(P).addScaledVector(D, hitD);
     // 到達想定ライン
@@ -322,7 +331,7 @@ export class Weapons {
       const s = (t.pos.x - P.x) * D.x + (t.pos.y - P.y) * D.y + (t.pos.z - P.z) * D.z;
       if (s < 0 || s > hitD) continue;
       const px = P.x + D.x * s - t.pos.x, py = P.y + D.y * s - t.pos.y, pz = P.z + D.z * s - t.pos.z;
-      if (px * px + py * py + pz * pz < (t.r + LASER.radius) ** 2) {
+      if (px * px + py * py + pz * pz < (t.r + (thick ? visR(s) : LASER.radius)) ** 2) {
         if (L.state === 'fire') this._kill(t, t.pos.clone());
         else if (s < aimD) { aimD = s; aimT = t; }
       }
@@ -366,7 +375,7 @@ export class Weapons {
         m.material.uniforms.len.value = hitD; m.material.uniforms.k.value = fade; m.material.uniforms.time.value += dt;
       }
       // 当たった所：火花と光
-      if (hitD < LASER.range - 1) {
+      if (hitD < LASER.range - 1 && !thick) {
         this.impact.visible = true; this.impact.position.copy(end); this.impact.scale.setScalar(30 + Math.random() * 20);
         this.particles.emit(end, _v.copy(D).multiplyScalar(-120), 160, 6, new THREE.Color(3, 1.4, 2.4), 1.6, 0.6);
         this._lhT = (this._lhT || 0) - dt; if (this._lhT <= 0) { this._lhT = 0.12; this.explosions.sprite('laserhit', end, 26, 0.45, 0.9); } // [指示書19] 見た目のみ
@@ -491,11 +500,13 @@ export class Weapons {
     this._seqHud(show);
     const lzK = L.state === 'charge' ? L.energy / 100 : L.state === 'fire' ? L.t / L.dur : L.cool > 0 ? 1 - L.cool / (L.coolMax || LASER.cool) : 1;
     const lzN = (this.unlimited || !isFinite(this.lzAmmo)) ? '' : ` ×${this.lzAmmo}`;
-    const lzTxt = L.state === 'charge' ? (L.full ? 'RELEASE' : 'SEQUENCE') : L.state === 'fire' ? 'FIRE' : (!this.unlimited && isFinite(this.lzAmmo) && this.lzAmmo <= 0) ? 'EMPTY' : L.cool > 0 ? L.cool.toFixed(1) + 's' + lzN : 'READY' + lzN;
-    this._bar(this.wLz, lzK, lzTxt, L.state === 'fire' ? 'fire' : L.cool > 0 ? 'cool' : L.state === 'charge' ? 'chg' : '');
+    // [2026-12-11] 選んでいる兵装に印（sel）。極太は 未解放（LOCKED）・接続（LINK：初回任務のリンとの一撃）・単独の残り回数（×n）を出す
+    const lzTxt = this.lzLock ? (this.lzState || 'LOCKED') : this.linkShot && L.state === 'ready' ? 'LINK READY' : L.state === 'charge' ? (L.full ? 'RELEASE' : 'SEQUENCE') : L.state === 'fire' ? 'FIRE' : (!this.unlimited && isFinite(this.lzAmmo) && this.lzAmmo <= 0) ? 'EMPTY' : L.cool > 0 ? L.cool.toFixed(1) + 's' + lzN : 'READY' + lzN;
+    const sl = (k) => (this.sel === k ? ' sel' : '');
+    this._bar(this.wLz, this.lzLock ? 0 : lzK, lzTxt, (L.state === 'fire' ? 'fire' : L.cool > 0 ? 'cool' : L.state === 'charge' ? 'chg' : '') + (this.lzLock ? ' off' : '') + sl('lz'));
     const mK = this.mslCool > 0 ? 1 - this.mslCool / MISSILE.reload : 1;
     const msN = this.unlimited ? '' : ` ×${this.mslAmmo}`;
-    this._bar(this.wMs, mK, (!this.unlimited && this.mslAmmo <= 0) ? 'EMPTY' : this.mslCool > 0 ? this.mslCool.toFixed(1) + 's' + msN : `LOCK ${this.locks.length}` + msN, this.mslCool > 0 ? 'cool' : this.locks.length ? 'lock' : '');
+    this._bar(this.wMs, mK, (!this.unlimited && this.mslAmmo <= 0) ? 'EMPTY' : this.mslCool > 0 ? this.mslCool.toFixed(1) + 's' + msN : `LOCK ${this.locks.length}` + msN, (this.mslCool > 0 ? 'cool' : this.locks.length ? 'lock' : '') + sl('msl'));
   }
   /** 発射シークエンスの画面 */
   _seqHud(show) {

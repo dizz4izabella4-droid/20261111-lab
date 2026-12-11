@@ -2,29 +2,36 @@
 // 設計：ORBITAL_初回任務_実装設計書 v7.4（ノラ作成）。台詞は承認済みの29行（conversation/m1_lines.json）をそのまま使う。Claude は台詞を書かない。
 // 段階：P0_BRIEF（甲板で艦長の語り）→ P1_APPROACH（発艦〜砲から4km）→ P2_DECOY（ハルが囮・リンが給電）
 //       → P3_STRIKE（強化の一撃で砲の核を撃つ）→ P4_RETURN（二機を曳航して帰る。速さは自動で制限・BGMなし）→ P5_DOCK（自動着艦）→ 結果。
-// 失敗は2つ：時間切れ（240秒）'late'、コロニーへの誤射（極太のときだけ）'colony'。どちらも発艦からやり直し。
+// 失敗は2つ：時間切れ'late'、コロニーへの誤射（極太のときだけ）'colony'。どちらも発艦からやり直し。
+// [2026-12-11 試遊の手直し] 砲は艦首の先 約100km（ブーストで2〜3分）。道中に岩の帯。ハルは道中も囮でも縦横無尽に飛び、被弾は砲を止めたあと（結果の前）の出来事にした。
+//   リンは自機のそばで支える。強化の一撃は「リンと接続した一撃」（weapons.linkShot、色が違う）。クリアすると自機が改修され、ふだんも極太を単独で3発撃てる（roman.m1Cleared）。
+//   台詞29行の文面は変えていない。鳴らす順番だけ：8〜10（囮・給電）→15・16→（一撃）→17・18→ハル被弾→11〜14→19〜25→（帰投の暗転）→26→27〜29。
 // main.js とのつなぎ目：setupLaunch（begin）・発艦（onLaunched）・毎フレーム（update / prepUpdate）・レーザーの当たり（coreHit）・着艦の終わり（showResult）。
 // 未決の所は仮の実装（下の M1 の値）。本人の決定が出たら、ここだけを差し替える。
 import * as THREE from 'three';
+import { rockGeo } from './debris.js';
 
 export const M1 = {
-  limit: 240,        // 制限時間（発艦から。秒）
+  limit: 360,        // 制限時間（発艦から。秒）。[試遊の手直し] 往路がブーストで約2分20秒になったので 240→360（往路で不当に迫らないように）
   contact: 4000,     // 砲の中心からこの距離に入ったら P2（m）
-  decoyR: 1200,      // ハルの囮の円の半径（m）
-  decoyUp: 300,      // 囮の円の高さ（砲の中心より上。強化の一撃の射線に入りにくくする。仮）
-  decoySpeed: 250,   // 囮の円を回る速さ（m/s）
+  decoyR: 1100,      // ハルの囮の軌道の半径（m）
+  decoyUp: 600,      // 囮の軌道の高さ（砲の中心より上。強化の一撃の射線に入りにくくする。仮）
+  decoySpeed: 480,   // 囮の速さ（m/s）。上下にも大きく振る（縦横無尽）
   supplySec: 20,     // 【未決・仮】リンの給電：20秒で自動に満ちる（かつ P2 の最後の台詞が鳴り終わったら）
   rinBack: 40,       // 給電中、リンは自機の後ろ 40m
   towBack: 30, towGap: 24, pullSec: 4,   // 曳航：自機の後ろ 30m に左右並び（間隔 24m）。遠くても線を伸ばして4秒で引き寄せる（案2）
   capMin: 120, capMax: 300,              // 曳航の速さの上限（m/s）
   homeLine: 3000,    // 母艦まで 3,000m で「母艦が見えてきました」
   dockDist: 1500,    // 母艦まで 1,500m で自動着艦（P5）
-  boltEvery: 0.4, boltSpeed: 1600,       // 砲の防衛射撃（見た目だけ。当たり判定なし）
+  boltEvery: 0.4, boltSpeed: 1600,       // 砲の防衛射撃（見た目だけ。当たり判定なし。ハルには当たらない）
+  // 道中の岩の帯（初回任務の間だけ出す）：砲までの直線のまわりに、z が belt0〜belt1 の間に beltN 本。1本は半径 beltR の円盤に beltRocks 個。岩どうしの隙間は gapMin 以上
+  belt0: -16000, belt1: -94000, beltN: 11, beltR: 2600, beltDepth: 600, beltRocks: 120, rockMin: 18, rockMax: 115, gapMin: 130, seed: 4101,
+  skipHome: 8000,    // 帰り道の会話（19〜25行目）が終わったら、母艦から この距離の所まで暗転で帰投する（約100kmを曳航速度で飛ぶと5分以上かかるため。仮）
   lateBeam: 1.5,     // 時間切れ：砲がコロニーへ撃つ光（秒）
 };
 const SPK = { 'タカモリ': 'CTRL', 'ハル': 'L2', 'リン': 'L3', 'ミオ': 'AI' };
 const GAP = 0.65;    // 台詞と台詞の間（radio.js の gap ＋ 余裕。速さの上限の計算に使う）
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0);
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0), _z = new THREE.Vector3(0, 0, 1);
 
 export class MissionM1 {
   /** d: { scene, camera, world, wing, player, radio, weapons, bgm, audio, explosions, hud, mlog, colonyPos, carrierPos, cascade(part, at), gameOver(kind, at), startLanding(), sayFallback } */
@@ -34,6 +41,7 @@ export class MissionM1 {
     d.radio.onStart = (n) => { if (this.active) this.started.add(n), this._onStart(n); };
     d.radio.onEnd = (n) => { if (this.active && !this.ended.has(n)) { this.ended.add(n); this._onEnd(n); } };
     this.started = new Set(); this.ended = new Set(); this.queued = new Set();
+    this.rocks = null;
     this._buildVisuals(); this._buildHud();
   }
 
@@ -44,6 +52,9 @@ export class MissionM1 {
   leave() {
     this.active = false; this.phase = 'off';
     this.d.world.setMission(false); this.d.bgm.silent = false;
+    if (this.rockMesh) this.rockMesh.forEach(m => (m.visible = false));
+    for (const w of this.d.wing) w.fast = false;
+    const wp = this.d.weapons; wp.linkShot = false;
     this._hideAll(); this.hud.root.style.display = 'none'; this.result.style.display = 'none';
   }
   /** 出撃準備のたび（setupLaunch の最後）。任務中なら、最初（甲板）からやり直す */
@@ -54,7 +65,9 @@ export class MissionM1 {
     this.started.clear(); this.ended.clear(); this.queued.clear();
     this.cannonDown = false; this.strikeReady = false; this.lateT = -1; this.warned = {}; this.resultShown = false;
     this.speedCap = 0; this.noBoost = false; this.boltT = 0; this.fxT = 0; this.briefSkipped = false;
-    this.tows = []; this.decoyA = 0; this.p4T = 0; this.clockAtHit = null;
+    this.tows = []; this.decoyA = 0; this.p4T = 0; this.clockAtHit = null; this.hitEv = null; this.rockHits = 0; this.skipT = -1; this.skipped = false;
+    d.weapons.linkShot = false; d.weapons.lzLock = true; d.weapons.lzThickOnly = false; d.weapons.lzState = 'NEED LINK';   // 初回任務の極太は、リンと接続した一撃だけ
+    for (const w of d.wing) { w.fast = true; w.damaged = false; }
     d.world.setMission(true); d.bgm.silent = false;
     const part = d.world.part('orbital_cannon');
     this.cannon = part;
@@ -64,6 +77,7 @@ export class MissionM1 {
     this.emitters = (part.own.emitters || []).map(e => new THREE.Vector3(...e).add(part.off));
     this._hideAll();
     this.charge.visible = true; this.hud.root.style.display = ''; this.result.style.display = 'none';
+    this._buildRocks(); this._resetRocks();
   }
 
   // ---------------------------------------------------------------- 台詞
@@ -97,9 +111,12 @@ export class MissionM1 {
   }
   _onEnd(n) {
     const d = this.d;
-    if (n === 10) { this._hit(d.wing[0]); this.say(11, 12, 13, 14); }   // 「痛っ」の直前にハルが被弾
-    if (n === 16) { d.weapons.lzLock = false; d.weapons.lzThickOnly = true; this.strikeReady = true; d.mlog('BOOSTED LASER READY', 'w'); d.audio.beep(1400, 0.2); }
-    if (n === 18) this._enterP4();
+    if (n === 16) {   // リンと接続した一撃が撃てる（兵装はレーザーに自動で切り替える）
+      const w = d.weapons; w.lzLock = false; w.lzThickOnly = true; w.linkShot = true; w.lzState = ''; if (d.input) { d.input.allowLaser = true; d.input.sel = 'lz'; }
+      this.strikeReady = true; d.mlog('BOOSTED LASER READY ― LINK', 'w'); d.audio.beep(1400, 0.2);
+    }
+    if (n === 18) this._startHitEvent();               // 砲を止めたあと：ハルが寄ってきたところで、残った防衛射撃に撃たれる（結果の前の出来事）
+    if (n === 14 && this.phase === 'HIT') this._enterP4();
     if (n === 19) this._tow(d.wing[1], -1);            // リンを曳航（左）
     if (n === 22) this._tow(d.wing[0], 1);             // ハルも曳航（右）
   }
@@ -133,11 +150,14 @@ export class MissionM1 {
       if (d.wing[0].state === 'formation') { d.wing[0].state = 'decoy'; _v.copy(d.wing[0].pos).sub(this.cannonC); this.decoyA = Math.atan2(_v.z, _v.x); }
       if (d.wing[1].state === 'formation') d.wing[1].state = 'supply';
       if (this.supplyOn) this.supply = Math.min(1, this.supply + dt / M1.supplySec);
-      if (this.supply >= 1 && this.said(14)) { this.phase = 'P3'; this.say(15, 16); }
+      if (this.supply >= 1 && this.said(10)) { this.phase = 'P3'; this.say(15, 16); }
     } else if (this.phase === 'P3') {
       // 強化の一撃を外したら、もう一度撃てる（lzThickOnly のまま）
     } else if (this.phase === 'P4') {
       this.p4T += dt;
+      // 19〜25行目が終わったら、暗転して母艦の近くまで帰投する（仮）
+      if (this.said(25) && !this.skipped && dHome > M1.skipHome) { if (this.skipT < 0) this.skipT = 0; }
+      if (this.skipT >= 0) { this.skipT += dt; if (this.skipT > 1.2 && this.d.fade) this.d.fade(true); if (this.skipT > 2.0) this._skipHome(); }
       if (this.said(25) && dHome < M1.homeLine) this.say(26);
       if (dHome < M1.dockDist && mode === 'flight') { this.say(26, 27, 28, 29); this.phase = 'P5'; this.speedCap = 0; this.noBoost = true; d.startLanding(); }
       this._cap(dHome);
@@ -152,6 +172,7 @@ export class MissionM1 {
       this.lateT += dt; this._lateBeam();
       if (this.lateT > M1.lateBeam) { this.lateT = -99; this.beam.visible = false; d.gameOver('late', d.colonyPos.clone()); }
     }
+    if (this.phase === 'HIT') this._hitEventUpdate(dt);
     this._wingmen(dt);
     this._fx(dt);
     this._hudUpdate(dt);
@@ -167,11 +188,13 @@ export class MissionM1 {
 
   prompt() {
     if (!this.active) return '';
+    if (this.skipT >= 0 && !this.skipped) return '帰投中…';
     switch (this.phase) {
       case 'P0': return this.briefDone() ? 'SHIFT／RT（ブースト）でカタパルト発進' : '任務説明中…（Enter で飛ばす）';
-      case 'P1': return '目標：軌道照射砲（左の奥）へ急行';
+      case 'P1': return '目標：軌道照射砲（艦首の先 約100km）へ急行 ― ブースト推奨。岩の帯をよけて進む';
       case 'P2': return `給電中… ${Math.round(this.supply * 100)}%`;
-      case 'P3': return this.strikeReady ? '強化レーザー：切替＋攻撃を長押し →「撃てます」で離す　狙い：砲の核（上・左右の隙間）' : '';
+      case 'P3': return this.strikeReady ? 'リンと接続した強化レーザー：攻撃を長押し →「撃てます」で離す　狙い：軌道照射砲' : '';
+      case 'HIT': return '';
       case 'P4': return `曳航中 ― 速さの上限 ${Math.round(this.speedCap || M1.capMax)} m/s`;
       default: return '';
     }
@@ -182,8 +205,8 @@ export class MissionM1 {
     const d = this.d;
     this.phase = 'P2'; d.weapons.lzLock = true;   // 給電が始まったら、強化の一撃までレーザーは撃てない（決定3の読み取り）
     const haru = d.wing[0], rin = d.wing[1];
-    if (haru.state !== 'docked') { haru.state = 'decoy'; _v.copy(haru.pos).sub(this.cannonC); this.decoyA = Math.atan2(_v.z, _v.x); }
-    if (rin.state !== 'docked') rin.state = 'supply';
+    if (haru.state !== 'docked' && haru.state !== 'launching') { haru.state = 'decoy'; _v.copy(haru.pos).sub(this.cannonC); this.decoyA = Math.atan2(_v.z, _v.x); }
+    if (rin.state !== 'docked' && rin.state !== 'launching') rin.state = 'supply';
     this.say(8, 9, 10);
   }
   /** 強化の一撃が核に当たった（main.js の laserDestroy から） */
@@ -191,12 +214,46 @@ export class MissionM1 {
     if (!this.active || this.cannonDown || this.phase !== 'P3') return false;
     const d = this.d;
     this.cannonDown = true; this.running = false; this.clockAtHit = this.clock; this.charge.visible = false;
-    d.weapons.lzLock = true; d.weapons.lzThickOnly = false; this.strikeReady = false;
+    d.weapons.lzLock = true; d.weapons.lzThickOnly = false; d.weapons.lzState = 'LINK OFF'; this.strikeReady = false;
+    setTimeout(() => { d.weapons.linkShot = false; if (d.input) d.input.sel = 'msl'; }, 3000);   // 照射が終わってから接続を切る
     d.cascade(this.cannon, at);
     for (let i = 0; i < 4; i++) setTimeout(() => d.explosions.sprite('breakup', at.clone().add(_v.set(Math.sin(i * 2.3), Math.cos(i * 1.9), Math.sin(i * 3.1)).multiplyScalar(60 + i * 40)), 520 + i * 120, 3.2), i * 450);
     d.audio.explosion(2); d.mlog('ORBITAL CANNON DOWN', 'g');
     this.say(17, 18);
     return true;
+  }
+  /** 砲を止めたあと：ハルが自機のそばへ戻ったところで、崩れる砲の残った防衛射撃が1発だけハルに当たる */
+  _startHitEvent() {
+    this.phase = 'HIT'; this.hitEv = { t: 0, fired: false };
+  }
+  _hitEventUpdate(dt) {
+    const d = this.d, ev = this.hitEv, haru = d.wing[0]; if (!ev) return;
+    ev.t += dt;
+    const near = haru.pos.distanceTo(d.player.pos) < 320;
+    if (!ev.fired && (near || ev.t > 8) && (haru.state === 'regroup' || haru.state === 'decoy' || haru.state === 'formation')) {
+      ev.fired = true;
+      // 砲の残骸の、ハルに近い側の点から撃つ
+      const e = this.emitters.length ? this.emitters.reduce((a, b) => (a.distanceTo(haru.pos) < b.distanceTo(haru.pos) ? a : b)) : this.cannonC;
+      const b = this.bolts.find(x => !x.on);
+      if (b) { b.on = true; b.hitW = haru; b.p.copy(e); b.v.copy(haru.pos).sub(e); b.life = b.v.length() / (M1.boltSpeed * 1.4); b.v.normalize().multiplyScalar(M1.boltSpeed * 1.4); b.s.visible = true; }
+      else this._boltHit(haru);
+      d.mlog('WARNING ― RESIDUAL FIRE', 'w');
+    }
+  }
+  _boltHit(w) {
+    if (w.damaged) return;
+    this._hit(w); this.say(11, 12, 13, 14);   // 「痛っ」から。文面は変えていない（鳴らす時機だけ、砲を止めたあとに移した）
+  }
+  _skipHome() {
+    const d = this.d, pl = d.player;
+    this.skipped = true; this.skipT = -1;
+    pl.pos.set(0, 400, -M1.skipHome + 500); pl.vel.set(0, 0, Math.min(this.speedCap || M1.capMax, 250));
+    pl.quat.setFromAxisAngle(_up, Math.PI);   // ＋Z（母艦）向き
+    if (pl.prevVel) pl.prevVel.copy(pl.vel);
+    for (const tw of this.tows) { tw.t = M1.pullSec; this._towSlot(tw.side, tw.w.pos); tw.w.quat.copy(pl.quat); }
+    for (const b of this.bolts) { b.on = false; b.s.visible = false; }
+    if (d.fade) setTimeout(() => d.fade(false), 200);
+    d.mlog('RTB ― ALBATROSS 8km', 'i');
   }
   _enterP4() {
     const d = this.d;
@@ -241,18 +298,46 @@ export class MissionM1 {
     return out.set(side * M1.towGap / 2, -3, M1.towBack).applyQuaternion(pl.quat).add(pl.pos);
   }
   _wingmen(dt) {
-    const d = this.d, pl = d.player;
+    const d = this.d, pl = d.player, haru = d.wing[0], rin = d.wing[1];
+    // 往路：隊形に入ったら、ハルは縦横無尽に（weave）、リンは自機のそばで支える（escort）
+    if (this.phase === 'P1') {
+      if (haru.state === 'formation') haru.state = 'weave';
+      if (rin.state === 'formation') rin.state = 'escort';
+    } else if (this.phase === 'P2' || this.phase === 'P3') {
+      if (haru.state === 'formation' || haru.state === 'weave') { haru.state = 'decoy'; _v.copy(haru.pos).sub(this.cannonC); this.decoyA = Math.atan2(_v.z, _v.x); }
+      if ((rin.state === 'formation' || rin.state === 'escort') && this.phase === 'P2') rin.state = 'supply';
+    }
+    const t = this.t;
     for (const w of d.wing) {
-      if (w.state === 'decoy') {
-        // 砲のまわりの円へ向かい、決まった速さで回る
-        this.decoyA += (M1.decoySpeed / M1.decoyR) * dt;   // 囮はハルだけ
-        const tgt = _v.set(Math.cos(this.decoyA) * M1.decoyR, M1.decoyUp, Math.sin(this.decoyA) * M1.decoyR).add(this.cannonC);
+      if (w.state === 'weave') {
+        // 自機のまわりを大きく、上下左右に回り込む（機動力を見せる）。たまに横転
+        const off = _v.set(Math.sin(t * 0.55) * 220 - 60 + Math.sin(t * 1.7) * 40, Math.sin(t * 0.83 + 1) * 140 + 30, Math.cos(t * 0.47) * 160 + 20).applyQuaternion(pl.quat).add(pl.pos);
+        const prev = _v2.copy(w.pos);
+        w.pos.lerp(off, 1 - Math.exp(-2.2 * dt)); w.pos.addScaledVector(pl.vel, dt);
+        w.vel.copy(w.pos).sub(prev).divideScalar(Math.max(dt, 1e-3));
+        this._face(w, w.vel, dt, Math.sin(t * 0.9) * 1.4 + (Math.sin(t * 0.31) > 0.93 ? t * 6 : 0));
+      } else if (w.state === 'escort') {
+        const tgt = _v.set(26, -3, 34).applyQuaternion(pl.quat).add(pl.pos);
+        w.pos.lerp(tgt, 1 - Math.exp(-5 * dt)); w.pos.addScaledVector(pl.vel, dt * (1 - Math.exp(-5 * dt)));
+        w.vel.copy(pl.vel); w.quat.slerp(pl.quat, 1 - Math.exp(-4 * dt));
+      } else if (w.state === 'decoy' && this.cannonDown && d.weapons.lz.state !== 'fire') {
+        w.state = 'regroup';   // 照射が終わったら、ハルは自機のそばへ戻ってくる（ビームを横切らないように、照射中は囮の軌道のまま）
+      } else if (w.state === 'decoy') {
+        // 砲のまわりを、上下にも大きく振りながら速く回る（縦横無尽）。防衛射撃は追うが当たらない
+        this.decoyA += (M1.decoySpeed / M1.decoyR) * dt;
+        const a = this.decoyA, rr = M1.decoyR * (1 + 0.25 * Math.sin(a * 1.7));
+        const tgt = _v.set(Math.cos(a) * rr, M1.decoyUp + Math.sin(a * 2.3) * 300, Math.sin(a) * rr).add(this.cannonC);
         const to = _v2.copy(tgt).sub(w.pos), dist = to.length();
-        const sp = dist > 80 ? Math.min(700, 200 + dist) : M1.decoySpeed;
-        w.vel.copy(to).normalize().multiplyScalar(Math.min(sp, dist / Math.max(dt, 1e-3)));
-        if (dist <= 80) { w.vel.set(-Math.sin(this.decoyA), 0, Math.cos(this.decoyA)).multiplyScalar(M1.decoySpeed); w.pos.lerp(tgt, 1 - Math.exp(-3 * dt)); }
-        w.pos.addScaledVector(w.vel, dt);
-        this._face(w, w.vel, dt);
+        if (dist > 120) { w.vel.copy(to).normalize().multiplyScalar(Math.min(900, 250 + dist)); w.pos.addScaledVector(w.vel, dt); }
+        else { const prev = _v2.copy(w.pos); w.pos.lerp(tgt, 1 - Math.exp(-4 * dt)); w.vel.copy(w.pos).sub(prev).divideScalar(Math.max(dt, 1e-3)); }
+        this._face(w, w.vel, dt, Math.sin(a * 3) * 1.3);
+      } else if (w.state === 'regroup') {
+        const tgt = _v.set(-45, 12, 60).applyQuaternion(pl.quat).add(pl.pos);
+        const to = _v2.copy(tgt).sub(w.pos); let dist = to.length();
+        if (dist > 400) { to.y += Math.min(300, dist * 0.3); }   // 遠いうちは少し上を回って戻る
+        w.vel.copy(to).normalize().multiplyScalar(Math.min(1000, 60 + dist * 1.5)).add(pl.vel);
+        if (dist < 40) w.pos.lerp(tgt, 1 - Math.exp(-3 * dt)); else w.pos.addScaledVector(w.vel, dt);
+        this._face(w, w.vel, dt, 0);
       } else if (w.state === 'supply') {
         const tgt = _v.set(0, 4, M1.rinBack).applyQuaternion(pl.quat).add(pl.pos);
         w.vel.copy(tgt).sub(w.pos).multiplyScalar(6).add(pl.vel);
@@ -279,9 +364,11 @@ export class MissionM1 {
       }
     }
   }
-  _face(w, dir, dt) {
+  _face(w, dir, dt, roll = 0) {
     if (dir.lengthSq() < 1) return;
-    _m.lookAt(_v2.set(0, 0, 0), _v.copy(dir).normalize(), _up); _q.setFromRotationMatrix(_m);
+    const f = _v3.copy(dir).normalize();
+    _m.lookAt(_v4.set(0, 0, 0), f, _up); _q.setFromRotationMatrix(_m);
+    if (roll) _q.multiply(_q2.setFromAxisAngle(_z, roll));
     w.quat.slerp(_q, 1 - Math.exp(-4 * dt));
   }
 
@@ -320,15 +407,15 @@ export class MissionM1 {
     }
     // 防衛射撃：ハルが囮のあいだ（被弾のあとも、砲が止まるまで間を空けて続く）
     const haru = d.wing[0];
-    const firing = !this.cannonDown && (this.phase === 'P2' || this.phase === 'P3') && this.emitters.length && haru.state !== 'docked';
+    const firing = !this.cannonDown && (this.phase === 'P2' || this.phase === 'P3') && this.emitters.length && haru.state === 'decoy';
     if (firing) {
       this.boltT -= dt;
       if (this.boltT <= 0) {
-        this.boltT = haru.state === 'decoy' ? M1.boltEvery : M1.boltEvery * 3;
+        this.boltT = M1.boltEvery;
         const b = this.bolts.find(x => !x.on);
         if (b) {
           const e = this.emitters[(Math.random() * this.emitters.length) | 0];
-          b.on = true; b.p.copy(e); b.v.copy(haru.pos).add(_v.set((Math.random() - 0.5) * 120, (Math.random() - 0.5) * 80, (Math.random() - 0.5) * 120)).sub(e);
+          b.on = true; b.p.copy(e); b.v.copy(haru.pos).addScaledVector(haru.vel, -0.35).add(_v.set((Math.random() - 0.5) * 160, (Math.random() - 0.5) * 120, (Math.random() - 0.5) * 160)).sub(e);   // 遅れて追う＝当たらない
           b.life = b.v.length() / M1.boltSpeed + 0.3; b.v.normalize().multiplyScalar(M1.boltSpeed); b.s.visible = true;
         }
       }
@@ -339,7 +426,7 @@ export class MissionM1 {
       // 画像は右向きの光。画面上での進む向きに回す
       _v.copy(b.p).project(d.camera); _v2.copy(b.p).addScaledVector(b.v, 0.05).project(d.camera);
       b.s.material.rotation = Math.atan2((_v2.y - _v.y) / d.camera.aspect, _v2.x - _v.x) || 0;
-      if (b.life <= 0) { b.on = false; b.s.visible = false; }
+      if (b.life <= 0) { b.on = false; b.s.visible = false; if (b.hitW) { const w = b.hitW; b.hitW = null; this._boltHit(w); } }
     }
     // 止まった機体：煙と火花（ハルは被弾。リンはエネルギー切れなので出さない）
     this.fxT -= dt;
@@ -357,6 +444,71 @@ export class MissionM1 {
       const L = a.distanceTo(b); if (L < 0.1) { r.visible = false; return; }
       r.visible = true; r.position.copy(a); r.lookAt(b); r.scale.set(1, 1, L);
     });
+  }
+  // ---------------------------------------------------------------- 道中の岩の帯（当たり判定は球。見た目の岩の 0.9 倍）
+  _buildRocks() {
+    if (this.rocks) return;
+    const d = this.d, rnd = mulberry32(M1.seed), rocks = [];
+    const from = new THREE.Vector3(0, 1200, -14000), to = this.cannonC.clone();   // 人工惑星を越えたあとの、砲へのまっすぐな道筋
+    for (let k = 0; k < M1.beltN; k++) {
+      const z = M1.belt0 + (M1.belt1 - M1.belt0) * (k / Math.max(1, M1.beltN - 1));
+      const c = from.clone().lerp(to, (z - from.z) / (to.z - from.z));
+      let placed = 0, tries = 0;
+      const a0 = rnd() * Math.PI * 2;
+      while (placed < M1.beltRocks && tries++ < M1.beltRocks * 40) {
+        // 最初の5個は大岩（道筋の真ん中と、そのまわり650m）＝まっすぐ飛ぶと必ずよける。残りは真ん中ほど密に
+        const big = placed < 5;
+        const a = big ? a0 + placed * Math.PI / 2 : rnd() * Math.PI * 2, rr = big ? (placed === 0 ? 0 : 650) : rnd() * M1.beltR;
+        const r = big ? 150 + rnd() * 60 : M1.rockMin + Math.pow(rnd(), 2.2) * (M1.rockMax - M1.rockMin);
+        const p = new THREE.Vector3(c.x + Math.cos(a) * rr, c.y + Math.sin(a) * rr * 0.85, c.z + (rnd() - 0.5) * 2 * M1.beltDepth);
+        if (rocks.some(o => o.p.distanceTo(p) < o.r + r + M1.gapMin)) continue;
+        rocks.push({ p, r, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 6, rnd() * 6, rnd() * 6)), v: rnd() < 0.5 ? 0 : 1, alive: true });
+        placed++;
+      }
+    }
+    this.rocks = rocks;
+    const mat = d.rockMat || new THREE.MeshStandardMaterial({ color: 0x8a8580, roughness: 0.95 });
+    const geos = [rockGeo(2, 61, new THREE.Vector3(1, 0.8, 0.9)), rockGeo(2, 79, new THREE.Vector3(1, 0.7, 0.85))];
+    for (const g of geos) { g.computeBoundingSphere(); }
+    this.rockMesh = geos.map((g, i) => {
+      const n = rocks.filter(o => o.v === i).length;
+      const m = new THREE.InstancedMesh(g, mat, Math.max(1, n)); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.visible = false;
+      m.userData.br = g.boundingSphere.radius; d.scene.add(m); return m;
+    });
+    const idx = [0, 0];
+    for (const o of rocks) { o.mesh = this.rockMesh[o.v]; o.i = idx[o.v]++; }
+  }
+  _resetRocks() {
+    const _s = new THREE.Vector3(), M = new THREE.Matrix4();
+    for (const o of this.rocks) { o.alive = true; const k = o.r / (o.mesh.userData.br || 1); M.compose(o.p, o.q, _s.set(k, k, k)); o.mesh.setMatrixAt(o.i, M); }
+    for (const m of this.rockMesh) { m.instanceMatrix.needsUpdate = true; m.visible = true; }
+  }
+  /** 自機と岩の当たり（押し戻し＋跳ね返り＋手応え）。hit(dmg, point) は main の hitPlayer */
+  collide(R, hit) {
+    if (!this.active || !this.rocks) return;
+    const pl = this.d.player, p = pl.pos;
+    for (const o of this.rocks) {
+      if (!o.alive) continue;
+      const rr = o.r * 0.9 + R, dx = p.x - o.p.x, dy = p.y - o.p.y, dz = p.z - o.p.z, d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 >= rr * rr) continue;
+      const dd = Math.sqrt(d2) || 1, n = _v.set(dx / dd, dy / dd, dz / dd);
+      p.copy(o.p).addScaledVector(n, rr + 0.05);
+      const vn = pl.vel.dot(n);
+      if (vn < 0) { pl.vel.addScaledVector(n, -1.35 * vn); if (hit && (!o.hitT || this.t - o.hitT > 0.25)) { o.hitT = this.t; this.rockHits = (this.rockHits || 0) + 1; hit(Math.min(30, -vn * 0.15 + 2), o.p.clone().addScaledVector(n, o.r * 0.9)); } }
+    }
+  }
+  /** 極太のビーム（P から D へ L、太さ R）に掛かった岩を壊す。壊した数を返す */
+  beamRocks(P, D, L, R) {
+    if (!this.rocks) return 0;
+    let n = 0; const Z = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (const o of this.rocks) {
+      if (!o.alive) continue;
+      _v.copy(o.p).sub(P); const s = Math.min(L, Math.max(0, _v.dot(D)));
+      if (_v.addScaledVector(D, -s).lengthSq() > (o.r + R) ** 2) continue;
+      o.alive = false; o.mesh.setMatrixAt(o.i, Z); o.mesh.instanceMatrix.needsUpdate = true; n++;
+      if (n <= 4) this.d.explosions.spawn(o.p.clone(), Math.min(40, 6 + o.r / 3));
+    }
+    return n;
   }
   _lateBeam() {
     const a = this.muzzle, b = this.d.colonyPos, L = a.distanceTo(b);
@@ -406,8 +558,12 @@ export class MissionM1 {
     if (this.resultShown) return; this.resultShown = true; this.onClose = onClose;
     this.d.bgm.silent = false; this.hud.root.style.display = 'none'; this.hud.warn.style.opacity = 0;
     const c = this.clockAtHit != null ? this.clockAtHit : this.clock;
-    this.result.querySelector('.b').innerHTML = `軌道照射砲：機能停止<br>砲の発射まで残り ${Math.max(0, Math.round(M1.limit - c))} 秒<br>ハル・リン：曳航して帰艦`;
+    let first = true; try { first = localStorage.getItem('roman.m1Cleared') !== '1'; localStorage.setItem('roman.m1Cleared', '1'); } catch (e) { /* */ }
+    this.result.querySelector('.b').innerHTML = `軌道照射砲：機能停止<br>砲の発射まで残り ${Math.max(0, Math.round(M1.limit - c))} 秒<br>ハル・リン：曳航して帰艦`
+      + (first ? '<br><span style="color:#ffb347">自機を改修 ― 極太レーザーを単独で撃てるようになった（1出撃 3発・母艦で補給）</span>' : '<br><span style="opacity:.7">極太レーザー（単独）：1出撃 3発</span>');
     this.result.style.display = 'flex';
   }
   closeResult() { if (!this.resultShown) return; this.resultShown = false; this.result.style.display = 'none'; const f = this.onClose; this.onClose = null; if (f) f(); }
 }
+
+function mulberry32(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

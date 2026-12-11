@@ -50,10 +50,10 @@ export class Wingman {
           if (d < need) { if (d < 1e-3) { _v2.set(Math.sign(this.slot.x || 1), 0, 0).applyQuaternion(player.quat); d = 1; } _a.addScaledVector(_v2, 2600 * (1 - d / need) / d); dodge = true; }
         }
       }
-      const cap = dodge ? 2600 : A ? 1100 : 700;
+      const cap = dodge ? 2600 : (A || this.fast) ? 1100 : 700;
       const al = _a.length(); if (al > cap) _a.multiplyScalar(cap / al);
       this.vel.addScaledVector(_a, dt);
-      const s = this.vel.length(), vmax = A ? 900 : 640; if (s > vmax) this.vel.multiplyScalar(vmax / s);
+      const s = this.vel.length(), vmax = this.fast ? 1000 : A ? 900 : 640;   // [2026-12-11] fast：初回任務の往路（自機のブースト 800m/s に遅れない） if (s > vmax) this.vel.multiplyScalar(vmax / s);
       this.pos.addScaledVector(this.vel, dt);
       // orientation: player heading + bank into lateral accel
       const fwd = _v.set(0, 0, -1).applyQuaternion(player.quat);

@@ -19,7 +19,7 @@ export const ACTIONS = [
   ['drift',  '慣性ドリフト',                   ['KeyF']],
   ['land',   '自動着艦',                       ['KeyL']],
   ['attack', '攻撃（ミサイル）※マウス左も',    ['KeyJ', 'KeyG']],
-  ['mod',    '切替：押しながら攻撃＝レーザー ※マウス右も', ['KeyV', 'KeyK']],
+  ['mod',    '兵装の切替（ミサイル⇄極太レーザー）※マウス右も', ['KeyV', 'KeyK']],
 ];
 const KEY = 'roman.keys';
 export function loadKeys() {

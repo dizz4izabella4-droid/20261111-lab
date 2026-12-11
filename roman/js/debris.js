@@ -6,7 +6,7 @@ import { convexGeo, buildHulk } from './models.js';
 const TABLE = 8192, CELL = 120;
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3();
 
-function rockGeo(detail, seed, squash) {
+export function rockGeo(detail, seed, squash) {   // [2026-12-11] 初回任務の道中の岩でも使う
   let g = new THREE.IcosahedronGeometry(1, detail);
   g.deleteAttribute('normal'); g.deleteAttribute('uv');
   g = mergeVertices(g);
