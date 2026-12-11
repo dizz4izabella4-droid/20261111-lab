@@ -224,3 +224,11 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 組み込み：`textures/tex_carrier_body|carrier_hull_dark|carrier_trim_red|engine_nozzle|carrier_windows|sun_glare.webp`（1024²。元は PNG）。`js/models.js` に `skin(file, mats, fn)`（読めたら map を差し替え、読めなければ従来の模様）。母艦の外壁・暗部・赤・ノズル・窓（14m四方に1枚＝repeat(30,1)）、`space.js` の太陽の芯（sunCore）に真円の光。
 - 注意：Gemini の `tex_carrier_hull.png` は、既にある指示書16の同名ファイル（大型構造物用）と衝突するため `tex_carrier_body.webp` の名前で入れた。
 - 保留：`tex_fighter_armor`・`tex_fighter_frame`。`buildFighter`（models.js）はどこからも呼ばれておらず（一人称のみ・僚機は ms.js ＋指示書17の装甲）、画面に出ないため。元画像は `/mnt/project-files/orbital/gemini-20/held/`。
+
+## 追加無線56話（ハルとリンの雑談・ChatGPT台本、2026-12-11）
+- 台本：`conversation/radio_extra.json`（`radio_01`〜`radio_56`、各4発言。元は `ORBITAL_radio_56_20261211.md`）。**字幕のみ**（音声は未収録。合成音声も鳴らさない）。
+- 抽選：`js/radio_ep.js`（`RadioEpisodes`）。値は `RADIO_EP`（任務中の抽選30〜60秒ごと・前の話から60秒以上・1任務2話まで・待機中は発進案内の5秒後に1回）。1任務＝`setupLaunch` から次の `setupLaunch` まで。
+- 場面判定：`main.js` の `radioEpUpdate`。各話の `scene` に当てる。prep（最初の待機）／landed（着艦後の待機）／post_launch（発進20〜60秒）／cruise（発進60秒以降・母艦3.5km以遠）／cruise_long（150秒以降）／colony（コロニー翼4km以内）／after_debris・after_hit・after_hulk・after_danger（それぞれの出来事のあと）／rtb（母艦へ向かって近づいている）／mother_view（母艦が正面に見える）。
+  - `dormant`（21 ビーコン、39 訓練終了後、42 すれ違いが解けたあと、45 着艦順）は、ゲームにまだ該当場面が無いので流れない。
+- 打ち切り：必須の無線（`radio.say` の pri 2 以上）・機体AIの急ぐ話・敵の接近・警告・極太レーザー・発進・着艦誘導が始まったら、残りを捨てる（`radio.cutEpisode`）。打ち切った話も、その任務では二度と流さない。
+- 人名表記：`conversation/speakers.json` の表示名を ハル・リン・艦長 タカモリ に変更（本人の決定）。

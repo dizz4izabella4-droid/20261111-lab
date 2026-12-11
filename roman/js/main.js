@@ -35,6 +35,8 @@ import { HUD } from './hud.js';
 import { PadMap } from './padmap.js';
 import { KeyConfig } from './keycfg.js';
 import { Tutorial } from './tutorial.js';
+import { RadioEpisodes, RADIO_EP } from './radio_ep.js';
+import { LAYOUT } from './hakoniwa.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -226,6 +228,7 @@ async function boot() {
   const shake = new Shake();
   const audio = new AudioSys();
   const radio = new Radio(audio);   // 会話データの読み込みは下（発射シークエンスの台詞と一緒に）
+  const radioEp = new RadioEpisodes(radio); radioEp.load();   // [2026-12-11] 追加無線56話（字幕のみ）
   const bgm = new Bgm(audio);
   const input = new Input(canvas);
   const lastInp = input.out;
@@ -312,6 +315,7 @@ async function boot() {
   const fade = (on) => { fadeEl.style.opacity = on ? 1 : 0; };
 
   function setupLaunch() {
+    radioEp.newMission();   // [2026-12-11] 追加無線：ここから次の出撃準備までを1任務と数える
     player.reset();
     player.pos.set(CARRIER.catX[0], DECK_POS_Y, CARRIER.catStartZ); player.quat.identity();
     wing[0].dock(CARRIER.catX[1], CARRIER.catStartZ, DECK_POS_Y);
@@ -361,7 +365,7 @@ async function boot() {
 
   function hitPlayer(dmg, point, src = 'collision') {
     // [2026-12-09] 接触しても損傷しない（すれすれを攻める遊びのため）。手応え（音・揺れ・画面）だけ
-    mlog('CONTACT', 'w'); dmg = Math.min(dmg, 30);
+    mlog('CONTACT', 'w'); dmg = Math.min(dmg, 30); S.hitT = S.time;
     S.dmg = Math.min(1, S.dmg + dmg / 40); S.impactT = 0.7; S.glitch = Math.min(1, (S.glitch || 0) + dmg / 25);
     audio.impact(clamp(dmg / 25, 0.3, 1.2)); shake.add(clamp(dmg / 35, 0.25, 0.9)); input.rumble(clamp(dmg / 30, 0.3, 1), 0.5, 220);
     particles.emit(point, _v2.copy(player.vel).multiplyScalar(0.3), 60, 40, new THREE.Color(4, 2.2, 0.8), 0.35, 0.7);
@@ -513,6 +517,7 @@ async function boot() {
       dThr.sort((a, b) => a.dist - b.dist);
     }
     dState.threats = dThr;
+    if (dThr.length) S.dangerT = S.time;   // 最後に敵が向かってきていた時刻（追加無線の「危険が去ってから」に使う）
     // 接近音：向かってきている間、近いほど速く高く鳴る（1600m で1秒おき → 150m で0.12秒おき）。気づかれた瞬間は二音
     if (dThr.length > dWasN) { audio.beep(660, 0.12, 0.08); setTimeout(() => audio.beep(990, 0.16, 0.08), 140); dBeepT = 0.5; }
     dWasN = dThr.length;
@@ -520,6 +525,34 @@ async function boot() {
       const k = clamp((dThr[0].dist - 150) / 1450, 0, 1);
       dBeepT -= dt; if (dBeepT <= 0) { dBeepT = 0.12 + 0.88 * k; audio.beep(1250 - 450 * k, 0.05, 0.06); }
     }
+  }
+  // ---------------------------------------------------------------- 追加無線の場面判定 [2026-12-11]（台本の「｜」の後ろの条件を、ゲームで分かる状態に当てた）
+  const _colony = V(...LAYOUT.colony_wings), _toHome = V(0, 0, 0);
+  function radioEpUpdate(dt, warn) {
+    const sc = [], ago = (t) => (t === undefined ? 1e9 : S.time - t);
+    let ctx = { scenes: sc, prep: false, wing: false, captain: !S.range, mio: true, calm: true };
+    if (S.range || (tut && tut.active)) { ctx.calm = false; }
+    else if (S.mode === 'prep') {
+      ctx.prep = true; ctx.wing = true;
+      if (S.said2 && S.t > 3) sc.push(S.returned ? 'landed' : 'prep');   // 帰着後の待機は「着艦済み」の話だけ、最初の待機は「発艦前」の話だけ
+    } else if (S.mode === 'flight') {
+      ctx.wing = wing.every(w => w.state === 'formation');
+      ctx.calm = !warn && !dThr.length && weapons.lz.state !== 'charge' && !(weapons.lz.state === 'fire' && !weapons.lz.thin) && ago(S.hitT) > 6;
+      const dHome = player.pos.length(), ft = S.flightT;
+      if (ft > 20 && ft < 60) sc.push('post_launch');
+      if (ft > 60 && dHome > 3500) sc.push('cruise');
+      if (ft > 150 && dHome > 3500) sc.push('cruise_long');
+      if (player.pos.distanceTo(_colony) < 4000) sc.push('colony');
+      if (ago(S.denseT) > 10 && ago(S.denseT) < 90) sc.push('after_debris');
+      if (ago(S.hitT) > 10 && ago(S.hitT) < 60) sc.push('after_hit');
+      if (ago(S.hulkT) > 15 && ago(S.hulkT) < 90) sc.push('after_hulk');
+      if (ago(S.dangerT) > 8 && ago(S.dangerT) < 90) sc.push('after_danger');
+      _toHome.copy(player.pos).negate().normalize();
+      const closing = player.vel.dot(_toHome);
+      if (ft > 90 && dHome > 1500 && dHome < 6000 && closing > 60) sc.push('rtb');
+      if (ft > 60 && dHome > 1500 && dHome < 4000 && _v.set(0, 0, -1).applyQuaternion(player.quat).dot(_toHome) > 0.77) sc.push('mother_view');
+    } else { ctx.calm = false; }   // 発進・着艦誘導・大破・ゲームオーバーの間は流さない（流れていたら打ち切る）
+    radioEp.update(dt, ctx);
   }
   const clockJa = (b) => (Math.round(b / 30) % 12 || 12) + '時';
 
@@ -1007,7 +1040,7 @@ async function boot() {
       player.pos.x = damp(player.pos.x, 0, 3, dt); player.pos.y = damp(player.pos.y, CARRIER.deckY + MS_STAND_H, 6, dt);
       player.quat.slerp(_q.identity(), 1 - Math.exp(-4 * dt));
       player.vel.set(0, 0, -L.v); player.pos.addScaledVector(player.vel, dt);
-      if (L.v <= 0) { L.phase = 'stop'; L.t = 0; radio.say('landed', 3, true); mlog(`REARM ― MISSILE ×${MISSILE.salvos}`, 'g'); audio.beep(1200, 0.12); }   // [2026-12-10] 補給（実際の補充は次の setupLaunch の weapons.reset）
+      if (L.v <= 0) { L.phase = 'stop'; L.t = 0; S.returned = true; radio.say('landed', 3, true); mlog(`REARM ― MISSILE ×${MISSILE.salvos}`, 'g'); audio.beep(1200, 0.12); }   // [2026-12-10] 補給（実際の補充は次の setupLaunch の weapons.reset）
     } else if (L.phase === 'stop') {
       L.t += dt; player.vel.set(0, 0, 0);
       if (L.t > 2.5) fade(true);
@@ -1099,8 +1132,8 @@ async function boot() {
       if (dist > FIELD_R + 1500) player.vel.addScaledVector(_v.copy(player.pos).normalize(), -160 * dt);
       // zone callouts
       const cl = field.clusterAt(player.pos);
-      if (cl && !cl.announced) { cl.announced = true; radio.say('dense', 2); setTimeout(() => (cl.announced = false), 180000); }
-      field.hulks.forEach((h, i) => { if (!S.hulkSaid.has(i) && h.group.position.distanceTo(player.pos) < 700) { S.hulkSaid.add(i); if (i === 0 || S.hulkSaid.size === 1) radio.say('hulk', 2); } });
+      if (cl && !cl.announced) { cl.announced = true; S.denseT = S.time; radio.say('dense', 2); setTimeout(() => (cl.announced = false), 180000); }
+      field.hulks.forEach((h, i) => { if (!S.hulkSaid.has(i) && h.group.position.distanceTo(player.pos) < 700) { S.hulkSaid.add(i); S.hulkT = S.time; if (i === 0 || S.hulkSaid.size === 1) radio.say('hulk', 2); } });
       // chatter
       if (!radio.busy()) { S.chatT -= dt; if (S.chatT <= 0) { S.chatT = 45 + Math.random() * 40; radio.say('chatter', 1); } }
       if (player.hull <= 0) {
@@ -1133,6 +1166,7 @@ async function boot() {
     }
     S.impactT -= dt;
     audio.warning(S.mode === 'flight' && player.hull < 35);
+    radioEpUpdate(dt, warn);
 
     // wingmen（レーザーのチャージ中・照射中は射線から退避）
     const ll = S.mode === 'flight' ? weapons.laserLine() : null;
@@ -1480,7 +1514,7 @@ async function boot() {
   requestAnimationFrame(frame);
   loadMsg.textContent = '準備完了';
   startBtn.disabled = false;
-  window.__game = { world, audio, collapse, drones, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
+  window.__game = { world, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
 boot().catch((e) => { console.error(e); loadMsg.textContent = 'エラー: ' + e.message; });

@@ -114,6 +114,7 @@ export class Radio {
   /** say(key, priority) — priority 3 = warnings, 2 = normal, 1 = chatter */
   say(key, pri = 2, force = false) {
     const now = performance.now() / 1000;
+    if (pri >= 2 && LINES[key]) this.cutEpisode();   // [2026-12-11] 必須の無線が来たら、追加無線（雑談）は打ち切る
     if (!force && this.cool[key] && now < this.cool[key]) return false;
     const vars = LINES[key]; if (!vars) return false;
     if (this.queue.length >= 6) {
@@ -139,14 +140,28 @@ export class Radio {
     if (done && this.voiceOn) { cur.dur = 30; done.then(() => { cur.ended = true; }); } else cur.speaking = false;
     return true;
   }
-  clear() { this.queue.length = 0; if (this.cur && this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } if (this.synth) this.synth.cancel(); this.cur = null; this.el.classList.remove('on'); this.audio.static(false); }
+  /** [2026-12-11] 追加無線（4発言ひとまとまり）を流す。字幕のみ。無線が空いていなければ流さない */
+  episode(ep) {
+    if (this.busy()) return false;
+    for (const l of ep.lines) this.queue.push({ s: l.s, ja: l.ja, en: '', ep: ep.id, pri: 0 });
+    this.epId = ep.id; return true;
+  }
+  /** 追加無線の残りを捨てる（話している途中なら字幕もすぐ消す） */
+  cutEpisode() {
+    if (!this.epId) return;
+    this.queue = this.queue.filter(l => !l.ep);
+    if (this.cur && this.cur.ep) { this.cur = null; this.el.classList.remove('on'); this.audio.static(false); this.gap = 0.2; }
+    this.epId = null;
+  }
+  episodeActive() { return !!this.epId && (!!(this.cur && this.cur.ep) || this.queue.some(l => l.ep)); }
+  clear() { this.epId = null; this.queue.length = 0; if (this.cur && this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } if (this.synth) this.synth.cancel(); this.cur = null; this.el.classList.remove('on'); this.audio.static(false); }
   busy() { return !!this.cur || this.queue.length > 0; }
 
   update(dt) {
     if (this.cur) {
       this.cur.t += dt;
       const done = this.cur.ended || (!this.cur.speaking && this.cur.t > this.cur.dur) || this.cur.t > this.cur.dur + 6;
-      if (done) { if (this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } this.audio.squelch(true); this.audio.static(false); this.cur = null; this.gap = 0.35; this.hideT = 1.4; }
+      if (done) { if (this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } this.audio.squelch(true); this.audio.static(false); if (this.cur.ep && !this.queue.some(l => l.ep)) this.epId = null; this.cur = null; this.gap = 0.35; this.hideT = 1.4; }
       return;
     }
     if (this.hideT > 0) { this.hideT -= dt; if (this.hideT <= 0 && !this.queue.length) this.el.classList.remove('on'); }
@@ -163,7 +178,11 @@ export class Radio {
     this.el.classList.add('on');
     }
     this.audio.squelch(false); this.audio.static(true);
-    const cur = this.cur = { t: 0, dur: line.dur ? line.dur + 0.3 : Math.max(1.6, line.en.length * 0.068), speaking: false, ended: false, spk: line.s };
+    const cur = this.cur = { t: 0, dur: line.dur ? line.dur + 0.3 : Math.max(1.6, line.en.length * 0.068), speaking: false, ended: false, spk: line.s, ep: line.ep };
+    if (line.ep) {   // 追加無線：音声未収録なので字幕だけ（合成音声も鳴らさない）。読める長さだけ出す
+      cur.dur = Math.max(2.4, line.ja.length * 0.17 + 0.9);
+      return;
+    }
     const synth = () => {
       if (!(this.synth && this.voiceOn && this.voices.m)) return;
       const u = new SpeechSynthesisUtterance(line.en);
