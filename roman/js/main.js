@@ -494,6 +494,35 @@ async function boot() {
     director.update(s, dt);
   }
 
+  // ---------------------------------------------------------------- 敵ドローンの接近を知らせる [2026-12-11]
+  // ドローンは弾を撃たず、体当たりして自爆する。向かってきている機を：画面の赤い印（画面外は端の矢印）、接近音（近いほど速く）、
+  // 機体AIの「敵、◯時、◯メートル」「後方！」（director の contact / rear。台詞と声は既存のもの）、警告欄の表示で知らせる
+  const dThr = [], _dl = V(0, 0, 0), _dq = new THREE.Quaternion();
+  let dBeepT = 0, dWasN = 0;
+  function droneAlert(dt, fl) {
+    dThr.length = 0;
+    if (fl && drones.active) {
+      _dq.copy(player.quat).invert();
+      for (const d of drones.list) {
+        if (!d.alive || !d.chase) continue;
+        _dl.copy(d.pos).sub(player.pos); const dist = _dl.length(); _dl.applyQuaternion(_dq);
+        const bearing = (Math.atan2(_dl.x, -_dl.z) * 180 / Math.PI + 360) % 360;   // 0＝正面（12時）、90＝右（3時）、180＝後ろ（6時）
+        const closing = -_v.copy(d.vel).sub(player.vel).dot(_v2.copy(d.pos).sub(player.pos).normalize());
+        dThr.push({ d, id: 'drone' + drones.list.indexOf(d), type: 'enemy', dist, bearing, closing, pos: d.pos });
+      }
+      dThr.sort((a, b) => a.dist - b.dist);
+    }
+    dState.threats = dThr;
+    // 接近音：向かってきている間、近いほど速く高く鳴る（1600m で1秒おき → 150m で0.12秒おき）。気づかれた瞬間は二音
+    if (dThr.length > dWasN) { audio.beep(660, 0.12, 0.08); setTimeout(() => audio.beep(990, 0.16, 0.08), 140); dBeepT = 0.5; }
+    dWasN = dThr.length;
+    if (dThr.length) {
+      const k = clamp((dThr[0].dist - 150) / 1450, 0, 1);
+      dBeepT -= dt; if (dBeepT <= 0) { dBeepT = 0.12 + 0.88 * k; audio.beep(1250 - 450 * k, 0.05, 0.06); }
+    }
+  }
+  const clockJa = (b) => (Math.round(b / 30) % 12 || 12) + '時';
+
   // ---------------------------------------------------------------- レーザーで壊す・誤射でゲームオーバー（[Claude追記] 2026-12-09）
   const BEAM_NEAR = LASER.taperLen, BEAM_NEAR_R = 6; // 銃口から taperLen(m) まではビームが細いので、当たり幅も細くする
   const DEB_COL = new THREE.Color(1.6, 1.1, 0.7);
@@ -1099,6 +1128,7 @@ async function boot() {
       if (player.hull < 35) warn = 'HULL CRITICAL';
       else if (player.shield < 25 && player.sinceHit < 6) warn = 'SHIELD LOW';
       else if (player.boostLock) warn = warn || 'BOOST OVERHEAT';
+      if (dThr.length && dThr[0].dist < 1200) warn = warn || `DRONE ${clockJa(dThr[0].bearing)} ${Math.round(dThr[0].dist)}m`;   // [2026-12-11] 向かってくる敵ドローン
       if (S.impactT > 0) warn = warn || 'IMPACT';
     }
     S.impactT -= dt;
@@ -1273,6 +1303,7 @@ async function boot() {
       drones.update(dt, player, PLAYER_R, fl, (d) => {   // [2026-12-10] 体当たり
         explosions.spawn(d.pos.clone(), 12); drones.kill(d); audio.explosion(0.6); mlog('DRONE RAM', 'w'); hitPlayer(22, d.pos.clone(), 'drone');
       });
+      droneAlert(dt, fl);
     }
     else if (S.title) { carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }
     field.update(dt);
@@ -1349,7 +1380,7 @@ async function boot() {
         form: player.form, xf: player.xf ? { to: player.xf.to, k: player.xf.t / FLIGHT.transformTime } : null,
         shield: player.shield, hull: player.hull, closeCalls: S.score.cc, chain: S.time - S.score.lastT < 4 ? S.score.chain : 0, pts: S.score.pts,
         homePos: !S.range && (S.mode === 'flight' || S.mode === 'landing') ? V(0, 40, 0) : null, homeDist: player.pos.length(),
-        wing, warn: S.warn || '', prompt: S.prompt || '',
+        wing, warn: S.warn || '', prompt: S.prompt || '', threats: dThr,
       }, camera);
     }
   }

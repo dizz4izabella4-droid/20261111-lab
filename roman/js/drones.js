@@ -22,6 +22,11 @@ export const NESTS = [
 const bodyGeo = new THREE.BoxGeometry(9, 4, 12), finGeo = new THREE.BoxGeometry(18, 1.2, 4), eyeGeo = new THREE.BoxGeometry(3, 1.6, 1);
 const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.6, metalness: 0.5 });
 const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 0.5, 0.3) });
+// [2026-12-11] 見つけやすくする赤い光（見た目だけ。当たり判定 DRONE_R は変えない）。遠くても画面上で一定の大きさに見える
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,220,200,1)'); gr.addColorStop(0.25, 'rgba(255,70,40,0.9)'); gr.addColorStop(1, 'rgba(255,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const glowMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false });
 
 export class Drones {
   constructor(scene) {
@@ -31,6 +36,7 @@ export class Drones {
       const obj = new THREE.Group();
       const body = new THREE.Mesh(bodyGeo, bodyMat), fin = new THREE.Mesh(finGeo, bodyMat), eye = new THREE.Mesh(eyeGeo, eyeMat);
       eye.position.set(0, 0.4, -6.2); obj.add(body, fin, eye); this.group.add(obj);
+      const glow = new THREE.Sprite(glowMat); glow.scale.setScalar(0.022); glow.renderOrder = 5; obj.add(glow);
       const home = new THREE.Vector3(...nest.c).add(new THREE.Vector3((r() - 0.5) * 500, (r() - 0.5) * 300, (r() - 0.5) * 500));
       this.list.push({ drone: true, obj, pos: obj.position, r: DRONE_R, alive: true, t: 0, home, vel: new THREE.Vector3(), chase: false, ph: r() * 6.28 });
     }

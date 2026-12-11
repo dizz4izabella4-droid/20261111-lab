@@ -14,6 +14,18 @@ export class HUD {
       warn: $('warn'), prompt: $('prompt'),
     };
     this.warnText = ''; this.promptText = '';
+    this.thrEl = [];   // [2026-12-11] 向かってくる敵ドローンの印（画面外は端の赤い矢印）
+  }
+  threatMarks(list, cam) {
+    while (this.thrEl.length < list.length) {
+      const el = document.createElement('div'); el.className = 'mk threat'; el.innerHTML = '<div class="d"></div><span>DRONE</span><em></em>';
+      this.root.appendChild(el); this.thrEl.push(el);
+    }
+    this.thrEl.forEach((el, i) => {
+      const t = list[i]; if (!t) { el.style.display = 'none'; return; }
+      this.marker(el, t.pos, cam, `${Math.round(t.dist)}m`);
+      el.classList.toggle('close', t.dist < 600);
+    });
   }
   show(on) { this.root.classList.toggle('hidden', !on); }
 
@@ -62,6 +74,7 @@ export class HUD {
     for (const [el, w] of [[e.w2, d.wing[0]], [e.w3, d.wing[1]]]) {
       if (w && w.state !== 'docked') this.marker(el, w.pos, cam, undefined, false); else el.style.display = 'none';
     }
+    this.threatMarks(d.threats || [], cam);
     if (d.warn !== this.warnText) { this.warnText = d.warn; e.warn.textContent = d.warn; e.warn.classList.toggle('blink', !!d.warn); }
     if (d.prompt !== this.promptText) { this.promptText = d.prompt; e.prompt.textContent = d.prompt; }
   }

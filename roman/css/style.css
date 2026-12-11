@@ -56,6 +56,13 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font-f
   border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:14px solid var(--hud)}
 .mk.wing .d{width:18px;height:12px;transform:none;margin:-6px 0 0 -9px;border-color:#9fd6ff;border-radius:2px}
 .mk.wing span{color:#9fd6ff;left:12px;top:-16px}
+/* [2026-12-11] 向かってくる敵ドローン：赤い大きめの四角（画面外は端の赤い矢印）。600m 以内は点滅 */
+.mk.threat{color:#ff4a3a;font-size:13px;font-weight:bold}
+.mk.threat .d{width:30px;height:30px;margin:-15px 0 0 -15px;border:2.5px solid #ff4a3a;transform:none;box-shadow:0 0 8px #ff2a1a}
+.mk.threat.edge .d{width:0;height:0;margin:-14px 0 0 -14px;border:none;box-shadow:none;border-left:14px solid transparent;border-right:14px solid transparent;border-bottom:26px solid #ff4a3a;transform:rotate(var(--a))}
+.mk.threat span{left:20px;top:-22px}.mk.threat em{left:20px;top:-6px;color:#ff8a7a}
+.mk.threat.close{animation:thrblink .35s steps(2) infinite}
+@keyframes thrblink{50%{opacity:.25}}
 #warn{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:20px;letter-spacing:.3em;color:var(--alert);
   text-shadow:0 0 10px rgba(255,80,80,.8)}
 #warn.blink{animation:blink .5s steps(2) infinite}
