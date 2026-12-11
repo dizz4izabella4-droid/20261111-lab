@@ -41,6 +41,10 @@
   - `shiji33_galaxies_nebulae.md`：指示書33 遠景の銀河4・星雲4（黒地・端は真っ黒・加算で重ねる、1024²）。次の組（32〜34）の2回目。Gemini に渡すのは指示書と `ref_nebula_now.jpg`。
   - `shiji33`（追記）：2026-12-11 受け取り・8枚を空に組み込み（`textures/neb_*.webp`、加算で重ねる。配置は `js/space.js`）。未公開。
   - `shiji34_small_bodies.md`：指示書34 遠景の小天体（岩・氷）12枚（黒地・1024²）。次の組（32〜34）の3回目。12枚まとめ（利用者許可済み）。Gemini に渡すのは指示書と `ref_discs_now.jpg`。
+  - `shiji34`（追記）：2026-12-11 受け取り・12枚を空に組み込み（`textures/sb_*.webp`）。#32〜34を `89c4d10` で公開。
+  - `shiji35_screen_backgrounds3.md`：指示書35 タイトル・ゲームオーバー・一時停止の背景12枚（3回目の追加、1024²）。次の組（35〜37）の1回目。Gemini に渡すのは指示書と `ref_bg_now21.jpg`・`ref_world_now.jpg`。
+  - `shiji35`（追記）：2026-12-11 受け取り・12枚を3画面の背景に追加（`textures/bg3_*.webp`、`js/main.js` のリスト）。未公開。
+  - `shiji37_far_structures.md`：指示書37 遠景の人工物12枚（黒地・1024²、指示書34と同じ貼り方）。次の組の3回目。Gemini に渡すのは指示書と `ref_discs_now.jpg`。2026-12-11 受け取り、11枚を空に組み込み（`textures/st_*.webp`）。
   - `shiji32`（追記）：2026-12-11 受け取り・8枚を空に組み込み（`textures/disc_*.webp`、配置は `js/space.js`）。未公開。
   - 06〜07 は原本がリポジトリに無い。
 - `animation_formats.md`：ゲーム向けアニメーション形式のまとめ（利用者提供、2026-12-09）。Gemini はテクスチャのほか、スプライトシート・シェーダー・パーティクル設定なども作れる。次の指示書の題材を選ぶときの参考。

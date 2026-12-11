@@ -41,12 +41,12 @@ const $ = (id) => document.getElementById(id);
 // ---- 画面の背景画像（指示書24）：タイトル／ゲームオーバー／一時停止。読めなければ従来の見た目のまま ----
 (function screenBackgrounds() {
   const SETS = {
-    title: ['bg_title_carrier', 'bg_title_ring', 'bg_title_belt', 'bg_title_planet', 'bg2_title_cylinder', 'bg2_title_comet', 'bg2_title_array', 'bg2_title_binary'],
-    over: ['bg_over_wreck', 'bg_over_debris', 'bg_over_planet_dark', 'bg2_over_hull', 'bg2_over_cargo', 'bg2_over_moon_dark'],
-    pause: ['bg_pause_nebula', 'bg_pause_stars', 'bg_pause_limb', 'bg2_pause_dust', 'bg2_pause_aurora', 'bg2_pause_cluster', 'bg2_pause_gas'],
+    title: ['bg_title_carrier', 'bg_title_ring', 'bg_title_belt', 'bg_title_planet', 'bg2_title_cylinder', 'bg2_title_comet', 'bg2_title_array', 'bg2_title_binary', 'bg3_title_dock', 'bg3_title_planetrise', 'bg3_title_relay', 'bg3_title_ringedge'],
+    over: ['bg_over_wreck', 'bg_over_debris', 'bg_over_planet_dark', 'bg2_over_hull', 'bg2_over_cargo', 'bg2_over_moon_dark', 'bg3_over_ice', 'bg3_over_tank', 'bg3_over_crater', 'bg3_over_sparse'],
+    pause: ['bg_pause_nebula', 'bg_pause_stars', 'bg_pause_limb', 'bg2_pause_dust', 'bg2_pause_aurora', 'bg2_pause_cluster', 'bg2_pause_gas', 'bg3_pause_veil', 'bg3_pause_belt', 'bg3_pause_arm', 'bg3_pause_limb'],
   };
   // 主役が画像の上端・下端にある画像は、16:9 に敷くと上下22%が切れて見えなくなるので、寄せる位置を指定する
-  const POS = { bg2_pause_aurora: 'center bottom', bg2_pause_gas: 'center bottom', bg2_pause_cluster: 'center top' };
+  const POS = { bg2_pause_aurora: 'center bottom', bg2_pause_gas: 'center bottom', bg2_pause_cluster: 'center top', bg3_pause_arm: 'center bottom', bg3_pause_limb: 'center bottom', bg3_title_planetrise: 'center 70%' };
   const ok = {};
   const apply = (id, name) => { const el = $(id); if (!el || !name) return; el.style.setProperty('--bg', 'url(' + new URL('textures/' + name + '.webp', document.baseURI).href + ')'); el.style.setProperty('--bgpos', POS[name] || 'center'); el.classList.add('hasbg'); };
   const pick = (id) => { const l = (ok[id] || []); return l.length ? l[Math.floor(Math.random() * l.length)] : null; };

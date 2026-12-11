@@ -352,6 +352,18 @@ export function createSpace(renderer, opts = {}) {
   addDisc('sb_ice_dirty', [-0.726, -0.053, 0.686], 0.6, 0.72);
   addDisc('sb_rock_pitted', [-0.518, 0.834, -0.188], 0.4, 0.72);
   addDisc('sb_rock_banded', [-0.979, 0.167, 0.114], 0.9, 0.72);
+  // 指示書37：遠景の架空の施設11点（黒地の画像。外側は透明になる。st_dish は条件外のため保留）
+  addDisc('st_array', [-0.085, 0.693, 0.716], 0.9, 0.72);
+  addDisc('st_asteroid_base', [0.474, 0.066, -0.878], 0.7, 0.72);
+  addDisc('st_beacon', [-0.589, 0.706, 0.394], 0.5, 0.72);
+  addDisc('st_cylinder', [0.383, 0.465, 0.798], 1.0, 0.72);
+  addDisc('st_derelict', [0.048, 0.966, 0.253], 0.6, 0.72);
+  addDisc('st_lattice', [-0.685, 0.334, 0.647], 0.5, 0.72);
+  addDisc('st_module_chain', [0.297, 0.526, -0.797], 0.8, 0.72);
+  addDisc('st_ring', [0.912, 0.375, -0.164], 1.1, 0.72);
+  addDisc('st_solar', [0.088, 0.853, -0.515], 0.9, 0.72);
+  addDisc('st_spindle', [-0.823, 0.556, -0.118], 0.7, 0.72);
+  addDisc('st_tank_farm', [0.586, 0.589, -0.557], 0.6, 0.72);
   addDisc('tex_comet', [0.78, 0.50, -0.37], 14, 1.0, { add: true, gain: 2.2 });
   // 月：太陽が背後にあるので満月に近い向き（画像の光は左上から）。画像が読めたら手続きの球は隠す
   addDisc('tex_planet_moon', moonDir.toArray(), 1.43, 0.713, { onPlace: () => { moon.visible = false; } });
