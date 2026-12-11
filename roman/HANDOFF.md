@@ -237,3 +237,15 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 対象区画：⑦人工惑星の上の街 `pl_city`（`js/structures_h.js` の `buildPlCity`、153箱）。
 - 試作：`js/proto_city.js`。URL に `?proto=city` を付けたときだけ、元の見た目を隠して用途別の見た目（居住塔・オフィス・設備・最高塔・渡り廊下・通りの灯り）を重ねる。**当たり判定（箱）は変えていない**。はみ出しは縁・フィン・配管の1.5m以内と、屋上の細いアンテナ・小さいタンクのみ。レーザーで壊したときの見た目の連動は未対応（試作のため）。
 - 指示書：44（ChatGPT：設計方針書）、45（Gemini：同じカメラの設定画）、46（Gemini：外壁テクスチャ）、47（Gemini：軽量3D装飾モジュール）。
+
+## 初回任務（ミッション1）の試作（2026-12-11、ブランチ orbital-m1-mission、未公開）
+- 設計は「ORBITAL_初回任務_実装設計書 v7.4」（ノラ作成）。入口はタイトルの「初回任務（試作）」。終わると結果画面→自由飛行（ふだんのスタート）に戻る。
+- `js/mission_m1.js`（新規）：段階 P0（甲板で艦長の語り、Enter で飛ばせる）→ P1（発艦〜砲から4km）→ P2（ハルが囮・リンが給電）→ P3（強化の一撃で砲の核）→ P4（二機を曳航して帰る）→ P5（1.5kmで自動着艦）→ 結果。数字は先頭の `M1`。
+  - 台詞：承認済みの29行を `conversation/m1_lines.json`（v10 のマニフェスト、`file` だけ置き場所に合わせた）から読み、無線の順番待ちに `mid`（行番号）付きで入れる。`radio.js` の `onStart/onEnd(mid)` で段階が進む。声は `conversation/audio/m1/*.mp3`（Kokoro、**聞こえ方は未確認**）。
+  - 決まっている所：コロニーへの誤射でゲームオーバー（極太のときだけ）、囮は必ず成功・240秒で間に合わなければゲームオーバー（砲口からコロニーへの光1.5秒）、曳航の速さは「母艦3kmまでの残り距離÷19〜25行目の残り秒数」で120〜300m/s、ブーストなし、離れていても線を伸ばして4秒で引き寄せる、帰り（P4〜）はBGM無音（`bgm.silent`。本人のON/OFFは触らない）。
+  - **仮の所（未決）**：給電＝20秒で自動に満ちる（かつ14行目が鳴り終わったら）。P1 の無音はそのまま。極太はふだん「1秒長押しでいつでも」のまま、任務の P3 だけ `weapons.lzThickOnly`（押したらすぐ溜め）。給電〜帰着は `weapons.lzLock` で撃てない。
+  - 任務中は：追加無線（雑談）・ふだんの僚機の無線・着艦の案内・敵ドローンを止める。砲と敵基地は壊れない（核に極太が当たったときだけ砲が連鎖崩壊）。
+- つなぎ目（main.js）：`setupLaunch` の最後に `mission.begin()`／発艦で `onLaunched()`／甲板で `prepUpdate`／飛行と着艦で `update(dt, mode)`／`laserDestroy` で砲・敵基地を除き `coreHit`／`updateLanding` の最後で `showResult`。`inM1()` が真のときだけ動く。
+- 構造物：`hakoniwa.js` の `MISSION_LAYOUT`（⑧、`setMission(on)` で出す／隠す）。`course.js` は structures_k を読み、`core` の印と `muzzle`・`emitters` を残す（他の構造物は変わらない）。
+- 素材（Gemini #40〜43、PNG→webp）：`tex_cannon_hull|radiator|truss`（砲の3色）、`fx_cannon_charge`（砲口の溜め）、`fx_cannon_breakup`（崩壊）、`fx_enemy_bolt`（防衛射撃）、`fx_leak_smoke`・`fx_short_spark`（被弾したハル）、`ui_timer_frame`・`ui_warn_overlay`・`ui_result_bg`（画面）。**未使用**：`tex_cannon_bore`（砲口の内側。貼る面がまだ無い）、`tex_burn_mark_a|b`（機体に焦げを貼る仕組みがまだ無い）。バイザーの明滅も未実装。
+- 僚機の状態に `decoy / supply / disabled / towed` を足した（位置は任務の側が動かす）。`ms.js` の `poseMS` に `limp`（手足を下げ、噴射を止める）。

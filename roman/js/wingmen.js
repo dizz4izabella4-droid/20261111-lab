@@ -66,6 +66,7 @@ export class Wingman {
       this.quat.slerp(_q, 1 - Math.exp(-5 * dt));
       this.thr = damp(this.thr, clamp(0.35 + _a.dot(fwd) / 300, 0.2, 1.3), 4, dt);
     }
+    // [2026-12-11] 初回任務（mission_m1.js）：state が 'decoy'（囮）・'disabled'（止まった）・'towed'（曳航中）のときは、位置と向きを任務の側が動かす
     this.model.position.copy(this.pos); this.model.quaternion.copy(this.quat);
     // angular velocity estimate (for AMBAC posing)
     if (dt > 0) {
@@ -75,10 +76,10 @@ export class Wingman {
       this.prevQ.copy(this.quat);
     }
     this.accel = this.state === 'formation' ? _a.length() : 0;
-    const mode = this.state === 'docked' ? 'crouch' : this.state === 'launching' ? 'launch' : 'fly';
+    const mode = this.state === 'docked' ? 'crouch' : this.state === 'launching' ? 'launch' : (this.state === 'disabled' || this.state === 'towed') ? 'limp' : 'fly';
     poseMS(this.model, dt || 0.016, { mode, angVel: this.av, boost: this.thr > 1.05, brake: this.thr < 0.25, throttle: clamp(this.thr, 0, 1), speed: this.vel.length() });
     this.model.updateMatrixWorld();
-    const on = this.state !== 'docked' && this.state !== 'lost';
+    const on = this.state !== 'docked' && this.state !== 'lost' && this.state !== 'disabled' && this.state !== 'towed';
     this.trails.forEach((tr, i) => { tr.intensity = on ? 0.16 : 0; tr.update(dt, this.model.userData.nozzles.main[i].getWorldPosition(_v), camPos); });
   }
 }

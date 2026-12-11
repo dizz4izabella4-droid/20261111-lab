@@ -188,6 +188,8 @@ export function poseMS(ms, dt, st) {
     Object.assign(T, { lean: st.mode === 'launch' ? -0.35 : -0.15, hip: 0.6, knee: -1.2, ank: 0.6, hipZ: 0.05, sLx: 0.25, sLz: -0.15, eL: 0.8 });
   } else if (st.mode === 'stand') {
     Object.assign(T, { lean: 0, hip: 0.05, knee: -0.15, ank: 0.1, hipZ: 0.06, sLx: 0.15, sLz: -0.12, eL: 0.6 });
+  } else if (st.mode === 'limp') {   // [2026-12-11] 止まった機体（初回任務の曳航）：手足をだらんと下げる。形・部品は変えない
+    Object.assign(T, { lean: 0.12, hip: 0.25, knee: -0.55, ank: 0.25, hipZ: 0.04, sLx: 0.05, sLz: -0.06, eL: 0.25 });
   } else { // fly
     const base = st.boost ? -1.15 : st.brake ? 0.28 : -0.5 - clamp(st.speed / 600, 0, 0.3);
     T.lean = base + clamp(av.x * 0.12, -0.25, 0.25);
@@ -199,8 +201,8 @@ export function poseMS(ms, dt, st) {
     T.sLz = -(0.25 + Math.max(0, av.y) * 0.45 + Math.max(0, av.z) * 0.12);
     T.eL = st.boost ? 0.25 : 0.7;
   }
-  T.eR = 0.65;
-  T.sRx = 1.55 - T.lean - T.eR;        // keep the rifle aimed along the flight path
+  T.eR = st.mode === 'limp' ? 0.2 : 0.65;
+  T.sRx = st.mode === 'limp' ? 0.1 : 1.55 - T.lean - T.eR;        // keep the rifle aimed along the flight path
   T.sRz = 0.12 + Math.max(0, -av.y) * 0.3;
   T.bodyZ = -av.z * 0.06; T.bodyY = av.y * 0.1;
   T.head = clamp(-T.lean * 0.55, -0.2, 0.75);
@@ -219,7 +221,7 @@ export function poseMS(ms, dt, st) {
   }
   J.binderL.rotation.x = p.binder; J.binderR.rotation.x = p.binder;
   // thrusters
-  const f = st.mode === 'fly' || st.mode === 'launch' ? (st.boost ? 1.6 : 0.35 + (st.throttle || 0) * 0.7) : 0.12;
+  const f = st.mode === 'fly' || st.mode === 'launch' ? (st.boost ? 1.6 : 0.35 + (st.throttle || 0) * 0.7) : st.mode === 'limp' ? 0 : 0.12;   // limp：噴射を止める
   for (const n of nozzles.main) setPlume(n, f, 1);
   for (const n of nozzles.binder) setPlume(n, st.boost ? 1.2 : f * 0.5, 1);
   for (const n of nozzles.calf) setPlume(n, st.boost ? 1.3 : f * 0.6, 1);

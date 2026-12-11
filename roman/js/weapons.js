@@ -187,6 +187,7 @@ export class Weapons {
     this.sqAbort = 0;
     if (this.audio && this.audio.charge) this.audio.charge(0);
     this.mslCool = 0; this.pending.length = 0;
+    this.lzLock = false; this.lzThickOnly = false;   // [2026-12-11] 初回任務の制限を外す
     this.lzAmmo = LASER.shots; this.mslAmmo = MISSILE.salvos;   // [2026-12-10] 補給（出撃のたび・母艦に戻ったとき）
     for (const m of this.ms) { m.on = false; m.fade = 0; m.spr.visible = false; m.trail.intensity = 0; m.trail.reset(); }
     this._hideLaser();
@@ -236,11 +237,12 @@ export class Weapons {
 
   _laser(dt, player, ctl) {
     const L = this.lz, P = _v, D = _v2;
-    const held = !!(ctl && ctl.laser);
+    // [2026-12-11] 初回任務：lzLock＝レーザーを撃てない（給電中・強化の一撃のあと）。lzThickOnly＝押したらすぐ極太の溜めに入る（強化の一撃）
+    const held = !!(ctl && ctl.laser) && !this.lzLock;
     if (L.cool > 0) L.cool -= dt;
     // [2026-12-11] 押し続けて1秒で極太の準備（溜め）に入る。1秒未満で離せば細いレーザーだけ。極太を撃ったあとは、一度離すまで再び入らない
     if (held) { if (this.lzHold >= 0) this.lzHold += dt; } else this.lzHold = 0;
-    this._thickNow = held && this.lzHold >= LASER_NORMAL.holdThick && (L.state === 'ready' || (L.state === 'fire' && L.thin)) && (this.unlimited || this.lzAmmo > 0);
+    this._thickNow = held && this.lzHold >= (this.lzThickOnly ? 0 : LASER_NORMAL.holdThick) && (L.state === 'ready' || (L.state === 'fire' && L.thin)) && (this.unlimited || this.lzAmmo > 0);
     if (this._thickNow) { L.state = 'ready'; L.cool = 0; this.lzHold = -1; }
     if (L.state === 'ready' && held && L.cool <= 0 && !this.unlimited && this.lzAmmo <= 0) {   // [2026-12-10] 弾切れ
       if (!this._lzEmptyT || this._lzEmptyT < performance.now()) { this._lzEmptyT = performance.now() + 2500; this.log && this.log('LASER EMPTY ― 母艦で補給', 'w'); if (this.audio) this.audio.beep(300, 0.15); }

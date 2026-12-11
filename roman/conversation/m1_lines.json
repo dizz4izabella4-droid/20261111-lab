@@ -1,0 +1,263 @@
+[
+ {
+  "n": 1,
+  "phase": "B",
+  "speaker": "タカモリ",
+  "file": "conversation/audio/m1/m1_01_b_takamori.mp3",
+  "en": "The orbital cannon is aimed at the colony.",
+  "ja": "軌道照射砲が、居住コロニーに照準を向けた。",
+  "sec": 3.19
+ },
+ {
+  "n": 2,
+  "phase": "B",
+  "speaker": "タカモリ",
+  "file": "conversation/audio/m1/m1_02_b_takamori.mp3",
+  "en": "It is preparing to fire. All three of you, get out there.",
+  "ja": "発射準備に入っている。三機で急行する。",
+  "sec": 3.81
+ },
+ {
+  "n": 3,
+  "phase": "B",
+  "speaker": "タカモリ",
+  "file": "conversation/audio/m1/m1_03_b_takamori.mp3",
+  "en": "Haru will draw their attention. Rin will send power to Lead.",
+  "ja": "ハルが囮を務める。その間にリンがリードへエネルギーを送る。",
+  "sec": 4.28
+ },
+ {
+  "n": 4,
+  "phase": "B",
+  "speaker": "タカモリ",
+  "file": "conversation/audio/m1/m1_04_b_takamori.mp3",
+  "en": "Lead, disable the cannon with the boosted laser. The cannon is your only target.",
+  "ja": "リード、強化レーザーで照射砲を止めろ。目標は砲だけだ。",
+  "sec": 5.75
+ },
+ {
+  "n": 5,
+  "phase": "P1",
+  "speaker": "ハル",
+  "file": "conversation/audio/m1/m1_05_p1_haru.mp3",
+  "en": "Hear me, Lead? Rin's going to be a little short today.",
+  "ja": "リード、聞こえる？　リンの返事、今日は短いぞ。",
+  "sec": 2.98
+ },
+ {
+  "n": 6,
+  "phase": "P1",
+  "speaker": "リン",
+  "file": "conversation/audio/m1/m1_06_p1_rin.mp3",
+  "en": "I always am.",
+  "ja": "いつもです。",
+  "sec": 0.84
+ },
+ {
+  "n": 7,
+  "phase": "P1",
+  "speaker": "ハル",
+  "file": "conversation/audio/m1/m1_07_p1_haru.mp3",
+  "en": "See? That's why I like flying with you.",
+  "ja": "ほらね。頼りにしてる。",
+  "sec": 2.01
+ },
+ {
+  "n": 8,
+  "phase": "P2",
+  "speaker": "ハル",
+  "file": "conversation/audio/m1/m1_08_p2_haru.mp3",
+  "en": "Looking for me? Over here!",
+  "ja": "さあ、私ならこっちだ！",
+  "sec": 1.57
+ },
+ {
+  "n": 9,
+  "phase": "P2",
+  "speaker": "リン",
+  "file": "conversation/audio/m1/m1_09_p2_rin.mp3",
+  "en": "Now. Lead, I'm sending you my power.",
+  "ja": "今です。リード、こちらのエネルギーを送ります。",
+  "sec": 2.32
+ },
+ {
+  "n": 10,
+  "phase": "P2",
+  "speaker": "ミオ",
+  "file": "conversation/audio/m1/m1_10_p2_mio.mp3",
+  "en": "Receiving power.",
+  "ja": "エネルギー受領中。",
+  "sec": 1.1
+ },
+ {
+  "n": 11,
+  "phase": "P2",
+  "speaker": "ハル",
+  "file": "conversation/audio/m1/m1_11_p2_haru.mp3",
+  "en": "Ow. Keep going, Rin.",
+  "ja": "痛っ。……リン、続けて。",
+  "sec": 1.46
+ },
+ {
+  "n": 12,
+  "phase": "P2",
+  "speaker": "リン",
+  "file": "conversation/audio/m1/m1_12_p2_rin.mp3",
+  "en": "You took a hit, Haru.",
+  "ja": "被弾しましたね、ハル。",
+  "sec": 1.18
+ },
+ {
+  "n": 13,
+  "phase": "P2",
+  "speaker": "ハル",
+  "file": "conversation/audio/m1/m1_13_p2_haru.mp3",
+  "en": "You could've let that one slip.",
+  "ja": "聞き逃してくれてもいいのにさ。",
+  "sec": 1.57
+ },
+ {
+  "n": 14,
+  "phase": "P2",
+  "speaker": "リン",
+  "file": "conversation/audio/m1/m1_14_p2_rin.mp3",
+  "en": "I can hear you. Even when you're quiet.",
+  "ja": "聞こえますよ。小さい声も。",
+  "sec": 1.99
+ },
+ {
+  "n": 15,
+  "phase": "P3",
+  "speaker": "リン",
+  "file": "conversation/audio/m1/m1_15_p3_rin.mp3",
+  "en": "That's everything. I've got no power left to move.",
+  "ja": "全部渡しました。私の機体はもう動きません。",
+  "sec": 2.64
+ },
+ {
+  "n": 16,
+  "phase": "P3",
+  "speaker": "ミオ",
+  "file": "conversation/audio/m1/m1_16_p3_mio.mp3",
+  "en": "Boosted laser ready.",
+  "ja": "強化レーザー、使用可能。",
+  "sec": 1.33
+ },
+ {
+  "n": 17,
+  "phase": "P3k",
+  "speaker": "ミオ",
+  "file": "conversation/audio/m1/m1_17_p3k_mio.mp3",
+  "en": "Hit confirmed. Orbital cannon disabled.",
+  "ja": "命中。軌道照射砲、機能停止。",
+  "sec": 2.82
+ },
+ {
+  "n": 18,
+  "phase": "P3k",
+  "speaker": "タカモリ",
+  "file": "conversation/audio/m1/m1_18_p3k_takamori.mp3",
+  "en": "The colony is safe. All craft, come home.",
+  "ja": "コロニーは無事だ。全機、帰投しろ。",
+  "sec": 3.19
+ },
+ {
+  "n": 19,
+  "phase": "P4",
+  "speaker": "ハル",
+  "file": "conversation/audio/m1/m1_19_p4_haru.mp3",
+  "en": "Well, somebody's got to tow Rin home. Leave it to me.",
+  "ja": "さて、リンを引きずって帰らないと。任せとけって。",
+  "sec": 2.98
+ },
+ {
+  "n": 20,
+  "phase": "P4",
+  "speaker": "リン",
+  "file": "conversation/audio/m1/m1_20_p4_rin.mp3",
+  "en": "Haru. You haven't moved.",
+  "ja": "ハル。さっきから、ずっとそこですよ。",
+  "sec": 1.54
+ },
+ {
+  "n": 21,
+  "phase": "P4",
+  "speaker": "ハル",
+  "file": "conversation/audio/m1/m1_21_p4_haru.mp3",
+  "en": "Oh. I can't move either.",
+  "ja": "……あれ。私も動けない。",
+  "sec": 1.49
+ },
+ {
+  "n": 22,
+  "phase": "P4",
+  "speaker": "リン",
+  "file": "conversation/audio/m1/m1_22_p4_rin.mp3",
+  "en": "Lead, could you tow Haru beside me?",
+  "ja": "ではリード、私の隣にハルもお願いします。",
+  "sec": 2.04
+ },
+ {
+  "n": 23,
+  "phase": "P4",
+  "speaker": "ハル",
+  "file": "conversation/audio/m1/m1_23_p4_haru.mp3",
+  "en": "Rin, how do you look so composed dangling like that?",
+  "ja": "リン、よくその格好で澄ましてられるな。",
+  "sec": 2.82
+ },
+ {
+  "n": 24,
+  "phase": "P4",
+  "speaker": "リン",
+  "file": "conversation/audio/m1/m1_24_p4_rin.mp3",
+  "en": "You're dangling too, Haru. I've got quite a view.",
+  "ja": "ハルも同じ格好ですよ。こちらから、よく見えます。",
+  "sec": 2.61
+ },
+ {
+  "n": 25,
+  "phase": "P4",
+  "speaker": "ハル",
+  "file": "conversation/audio/m1/m1_25_p4_haru.mp3",
+  "en": "Lead's towing us both. All the way home like this?",
+  "ja": "リードに二機とも引かれて、これで母艦までか。",
+  "sec": 2.87
+ },
+ {
+  "n": 26,
+  "phase": "P4",
+  "speaker": "リン",
+  "file": "conversation/audio/m1/m1_26_p4_rin.mp3",
+  "en": "Yes. I can see Albatross now.",
+  "ja": "ええ。母艦が見えてきました。",
+  "sec": 1.91
+ },
+ {
+  "n": 27,
+  "phase": "P4",
+  "speaker": "ハル",
+  "file": "conversation/audio/m1/m1_27_p4_haru.mp3",
+  "en": "I won't take another hit.",
+  "ja": "……もう当たらない。",
+  "sec": 1.46
+ },
+ {
+  "n": 28,
+  "phase": "P4",
+  "speaker": "リン",
+  "file": "conversation/audio/m1/m1_28_p4_rin.mp3",
+  "en": "I heard you.",
+  "ja": "聞こえましたよ。",
+  "sec": 0.73
+ },
+ {
+  "n": 29,
+  "phase": "P4",
+  "speaker": "ハル",
+  "file": "conversation/audio/m1/m1_29_p4_haru.mp3",
+  "en": "Good. That one was for you.",
+  "ja": "今のは、聞いといて。",
+  "sec": 1.52
+ }
+]
