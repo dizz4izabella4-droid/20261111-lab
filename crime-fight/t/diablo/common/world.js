@@ -19,8 +19,8 @@ DIA.world = (function () {
       frame: 0, seed: o.seed >>> 0, rng: (o.seed >>> 0) || 1, hitstop: 0, np: o.players.length, team: 0, together: false, M: o.method, depth: 1, nextId: 1,
       pl: [], en: [], items: [], props: [], dg: null,
       st: { over: false, clear: false, endT: 0, boss: null, bossKO: false, descendT: 0, room: -1, msgRoom: -1, choose: null, clue: false, solved: false, bossKind: 'boss' },
-      score: { kills: 0, maxCombo: 0, pts: 0, frames: 0, floors: 0, best: null, clues: 0 },
-      combo: { ent: -1 }, ev: [], quiet: !!o.quiet, hashes: [], log: [], pend: [],
+      score: { kills: 0, maxCombo: 0, pts: 0, frames: 0, floors: 0, best: null, clues: 0, maxStreak: 0, perfects: 0, blasts: 0, mimics: 0, altars: 0 }, // 後ろの5つは結果画面の記録・称号用（DESIGN 23章）
+      combo: { ent: -1 }, streak: 0, streakT: 0, fm: 0, proj: [], ev: [], quiet: !!o.quiet, hashes: [], log: [], pend: [],
     };
     o.players.forEach((f, i) => {
       resetFighter(f);
@@ -38,9 +38,10 @@ DIA.world = (function () {
   }
   // 階を作る（最初の階・階段を下りたとき）。敵の入れ物は空に戻す
   function newFloor(w, depth) {
-    w.depth = depth; const dg = DIA.dungeon.generate(w, depth); w.dg = dg;
+    w.depth = depth; w.proj = []; const dg = DIA.dungeon.generate(w, depth); w.dg = dg;
+    { const h = (Math.imul(w.seed >>> 0, 2654435761) + Math.imul(depth, 40503)) >>> 0; w.fm = depth >= 2 && h % 100 < T().fmodRate ? 1 + ((h >>> 8) % 4) : 0; } // 階の特色（乱数を使わない＝種と階で決まる）
     w.items = dg.items.map(it => Object.assign({ id: w.nextId++ }, it));
-    w.props = dg.props.map(p => Object.assign({ id: w.nextId++, hp: p.kind === 'glass' ? 1 : 2, broken: false }, p));
+    w.props = dg.props.map(p => Object.assign({ id: w.nextId++, hp: p.kind === 'glass' || p.kind === 'barrel' || p.kind === 'altar' ? 1 : p.kind === 'spike' || p.kind === 'poison' ? 9999 : 2, broken: false }, p));
     for (const e of w.en) { e.alive = false; e.gone = true; e.f.atk = null; e.px = e.pz = -99; }
     for (const p of w.pl) { p.secUsed = false; if (p.down) { resetFighter(p.f); p.f.hp = Math.min(p.hpMax, T().reviveHp); p.down = false; } p.rv = 0; p.room = -1; p.uw = 0; p.heatT = 0; p.hurtBy = -1; p.px = dg.start.px + (w.np > 1 ? (p.pi ? .6 : -.6) : 0); p.pz = dg.start.pz; p.ang = -Math.PI / 2; p.lock = -1; const f = p.f; f.state = 'idle'; f.atk = null; f.vx = 0; f.vy = 0; f.y = 0; f.x = 0; f.stun = 0; f.endCombo(); }
     w.st.boss = null; w.st.bossKO = false; w.st.room = -1; w.st.descendT = 0; w.st.clue = false;
@@ -107,7 +108,7 @@ DIA.world = (function () {
     }
     for (const it of w.items) H.n(it.id).n(it.px).n(it.pz);
     for (const p of w.props) H.n(p.hp).n(p.broken ? 1 : 0);
-    H.n(w.team).n(w.score.clues).n(w.score.kills).n(w.score.pts).n(w.score.maxCombo);
+    H.n(w.streak).n(w.streakT).n(w.fm).n(w.proj.length).n(w.proj.reduce((s, q) => s + q.x + q.z * 3, 0)).n(w.team).n(w.score.clues).n(w.score.kills).n(w.score.pts).n(w.score.maxCombo);
     return H.hex;
   }
   return { create, newFloor, resetFighter, knuckles, gear, stats, recalc, xpNeed, hash };

@@ -157,11 +157,16 @@
     const s = w.score, nw = !b || s.pts > b.pts; if (nw && !w.verified) try { localStorage.setItem(K, JSON.stringify({ pts: s.pts, depth: w.depth })); } catch (e) { }
     return '<tr><td>自己ベスト</td><td>' + (nw ? '新記録！' : b.pts + '（地下' + b.depth + '階）') + '</td></tr>';
   }
+  // 新しい要素の記録と称号（0のものは出さない）
+  function recordRows(s) {
+    const L = [['最大連続撃破', s.maxStreak], ['パーフェクト', s.perfects], ['樽の爆発', s.blasts], ['ミミックを暴いた', s.mimics], ['祭壇に捧げた', s.altars]].filter(([, v]) => v > 0).map(([k, v]) => k + ' ' + v).join('　'), tt = DIA.titleOf(s);
+    return (L ? '<tr><td>記録</td><td>' + L + '</td></tr>' : '') + (tt ? '<tr><td>称号</td><td style="color:#ffd400">' + tt + '</td></tr>' : '');
+  }
   function result(note) {
     const s = w.score, lost = syncSave(true);
     showMenu('<h3>ゲームオーバー</h3><table><tr><td>たどり着いた階</td><td>地下 ' + w.depth + ' 階</td></tr><tr><td>倒した敵</td><td>' + s.kills + '</td></tr><tr><td>最大コンボ</td><td>' + s.maxCombo + '</td></tr>' +
       '<tr><td>証拠</td><td>' + s.clues + ' / ' + w.depth + (w.st.solved ? '（事件解決）' : '') + '</td></tr>' + best() +
-      w.pl.map((p, i) => '<tr><td>レベル' + (w.np > 1 ? ' ' + (i + 1) + 'P' : '') + '</td><td>Lv' + p.lv + '</td></tr>').join('') + '<tr><td>持ち物は倉庫へ</td><td>' + save.stash.length + ' / ' + T().stashMax + (lost ? '（' + lost + '個入りきらず）' : '') + '</td></tr>' + '<tr><td>時間</td><td>' + fmtT(s.frames) + '</td></tr><tr><td>得点</td><td>' + s.pts + '</td></tr></table>' + (note ? '<small>' + note + '</small>' : '') +
+      recordRows(s) + w.pl.map((p, i) => '<tr><td>レベル' + (w.np > 1 ? ' ' + (i + 1) + 'P' : '') + '</td><td>Lv' + p.lv + '</td></tr>').join('') + '<tr><td>持ち物は倉庫へ</td><td>' + save.stash.length + ' / ' + T().stashMax + (lost ? '（' + lost + '個入りきらず）' : '') + '</td></tr>' + '<tr><td>時間</td><td>' + fmtT(s.frames) + '</td></tr><tr><td>得点</td><td>' + s.pts + '</td></tr></table>' + (note ? '<small>' + note + '</small>' : '') +
       '<div class="row"><button data-a="re">もう一度</button><button data-a="st">倉庫・装備</button><button data-a="vf">同じ入力で再生して確かめる</button><button data-a="ti">タイトルへ</button></div>',
       { re: preRun, st: () => stashMenu(0), ti: quit, vf: () => { const r = verify(); result(r.ok ? '再生の結果が一致しました（' + r.n + ' 回の比べ合わせ）' : '一致しませんでした：' + r.at + ' 回目（' + r.frame + 'F）'); } });
   }

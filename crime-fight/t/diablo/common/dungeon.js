@@ -38,8 +38,12 @@ DIA.dungeon = (function () {
         const ch = m[j][i], k = (y0 + j) * W + x0 + i; tiles[k] = ch === '#' ? 1 : 0; roomAt[k] = ri;
         const px = (x0 + i + .5) * t.tile, pz = (y0 + j + .5) * t.tile;
         if (ch === 'e') spawns.push({ room: ri, px, pz });
-        if (ch === 'c') props.push({ room: ri, kind: 'crate', px, pz });
+        if (ch === 'c') props.push({ room: ri, kind: 'crate', px, pz, mimic: depth >= t.mimicMinDepth && ((x0 + i) * 31 + (y0 + j) * 17 + depth * 5) % 100 < t.mimicRate }); // 2階から、一部の箱はミミック（乱数は使わない）
         if (ch === 'g') props.push({ room: ri, kind: 'glass', px, pz });
+        if (ch === 'b') props.push({ room: ri, kind: 'barrel', px, pz }); // 爆発樽（ソフィア 2026-12-05）
+        if (ch === 'p' && depth >= t.poisonMinDepth) props.push({ room: ri, kind: 'poison', px, pz }); // 毒の沼（3階から）
+        if (ch === 'a') props.push({ room: ri, kind: 'altar', px, pz }); // 血の祭壇
+        if (ch === 't' && depth >= t.trapMinDepth) props.push({ room: ri, kind: 'spike', px, pz, ph: ((x0 + i) * 7 + (y0 + j) * 13) % t.trapCycle }); // トゲ床（乱数は使わない。位相はマスの位置から）
         if (ch === 'h') items.push({ room: ri, kind: 'heal', heal: 'donut', px, pz });
         if (ch === 's') stairs = { room: ri, px, pz, open: false };
       }

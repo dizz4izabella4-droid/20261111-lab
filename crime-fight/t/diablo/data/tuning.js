@@ -61,6 +61,17 @@ DIA.TUNING = {
   slamDmg: 8, slamPts: 200,  // 壁に叩きつける
   bowlDmg: 6, bowlPts: 150,  // 飛んだ敵がほかの敵を巻き込む
   glassDmg: 10,              // 飛んだ敵がガラスケースを割る
+  trapCycle: 180, trapSafe: 110, trapWarn: 30, trapR: .5, trapDmgE: 10, trapDmgP: 6, trapCd: 50, trapMinDepth: 2, // トゲ床（DESIGN 17章）：周期・安全・予告のフレーム・当たる半径・敵／自分へのダメージ・同じ相手に当たる間隔・出る階
+  altarHp: 20, altarBonus: 1.2, altarMin: 2, // 血の祭壇：捧げる体力（1は残る）・装備のレア度の上乗せ・最低レア度（2＝レア）
+  streakF: 150, streakMin: 3, streakPts: 100, streakHeat: 4, // 連続撃破：つながる間のフレーム・始まる数・得点（超えた数×）・ヒートゲージ
+  mimicRate: 18, mimicMinDepth: 2, // ミミック（DESIGN 18章）：箱が化けた強敵になる割合（％。位置から決める）・出る階
+  poisonF: 30, poisonDmgP: 2, poisonDmgE: 3, poisonR: .62, poisonMinDepth: 3, // 毒の沼（DESIGN 19章）：ダメージの間隔・自分／敵へのダメージ・当たる半径・出る階（自分は沼では倒れない＝体力1は残る）
+  rageAt: .5, rageDmg: 1.3, rageSpd: 1.2, // ボスの怒り：体力がこの割合を切ると攻撃力と速さが上がる
+  fmodRate: 60, fmRushSpd: 1.15, fmFrailHp: .75, fmFrailDmg: 1.25, fmHordeAdd: 1, fmHordePts: 1.3, fmRichRe: .6, // 階の特色（DESIGN 22章）：2階から約6割の階に付く。疾風＝敵が速い／宝＝外れを引き直す／もろい＝敵の体力×、攻撃×／大群＝1部屋の先頭の敵が＋1、得点×
+  perfectMin: 3, perfectPts: 200, // パーフェクト：敵が3体以上の部屋を無傷で片付けると得点
+  bombFuse: 36, bombR: 1.9, bombDmg: 14, bombDmgE: 20, // 爆弾魔（DESIGN 26章）：倒してから爆発までのフレーム（接地してから数える）・爆発の半径・自分／敵へのダメージ
+  throwerMin: 2.2, throwerMax: 6.5, throwerCd: 110, throwerWind: 26, projSpd: 5.2, projDmg: 7, projR: .38, projLife: 150, // 瓶投げ（DESIGN 27章）：逃げ始める近さ・投げる最大の距離・投げる間隔・振りかぶり(F)・瓶の速さ(m/秒)・ダメージ・当たる半径・飛ぶ長さ(F)
+  barrelR: 2.3, barrelDmg: 28, barrelPts: 300, barrelStun: 26, // 爆発樽（DESIGN 16章）：爆発の半径・敵へのダメージ・得点・ボスのひるみ
   koBlow: 4.4,               // とどめの1発は吹き飛ばす
   kickBlow: 3.2,             // 上段回し蹴りも吹き飛ばす
 

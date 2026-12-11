@@ -318,6 +318,9 @@ body.touch #inLog{top:200px;font-size:11px}
 #charBtn em{flex:none;font-style:normal;font-weight:800;color:var(--gold)}#charBtn em::after{content:"変更 ▸"}#charBtn[aria-expanded="true"] em::after{content:"閉じる ▾"}
 #charSum span{display:block}
 #charBtn[aria-expanded="false"]~.slots2{display:none}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+.pk button[data-s]::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;background:var(--sc,#888)}
+.pk button[data-s="red"]{--sc:#ff2418}.pk button[data-s="blue"]{--sc:#1f55ff}.pk button[data-s="green"]{--sc:#20b838}
 #charBtn[aria-expanded="true"]{margin-bottom:8px}
 .tcard .go2 .big{width:100%}
 .tcard[data-step="top"] :is(#tHead,.sec,.go,.opts,.help,#tMoves),

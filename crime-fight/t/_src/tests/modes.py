@@ -8,7 +8,7 @@ JS = re.search(r'JS = r"""(.*?)"""', open(os.path.join(os.path.dirname(__file__)
 async def open_mode(b, mode, errs, legacy_t=False):
     pg = await (await b.new_context(viewport={'width': 960, 'height': 540})).new_page()
     pg.on('pageerror', lambda e: errs.append('PE ' + str(e)))
-    await pg.add_init_script("try{localStorage.setItem('crimeFight.hideHello','1')}catch(e){}")
+    await pg.add_init_script("try{localStorage.setItem('crimeFight.hideHello','1');localStorage.setItem('crimeFight.pick.p1','{\"kind\":\"male\",\"style\":\"red\"}');localStorage.setItem('crimeFight.pick.p2','{\"kind\":\"nohead\",\"style\":\"red\"}')}catch(e){}") # 対戦の確認は標準（赤）の系統で行う（初期値は 1P＝青）
     await pg.route('**/three.min.js', lambda r: r.fulfill(body=THREE, content_type='application/javascript'))
     await pg.route('**/GLTFLoader.js', lambda r: r.fulfill(body=GL, content_type='application/javascript'))
     await pg.goto('http://localhost:8765/crime-fight/t/'); await pg.wait_for_function("document.getElementById('c2card').textContent.indexOf('読み込み中')<0", timeout=180000)

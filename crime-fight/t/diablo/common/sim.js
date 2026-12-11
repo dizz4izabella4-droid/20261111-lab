@@ -81,11 +81,12 @@ DIA.sim = (function () {
     if (w.st.choose) { chooseStep(w, bits); return tick(w); } // 階ごとの強化を選んでいる間は止まる
     if (w.hitstop > 0) { w.hitstop--; for (const p of w.pl) p.f.recordDir({ l: 0, r: 0, u: 0, d: (bits[p.pi] || 0) & DIA.BIT.CR ? 1 : 0 }); return tick(w); }
     if (w.st.over || w.st.clear) { w.st.endT++; for (const e of w.pl.concat(w.en)) if (e.alive) local(e, null, () => e.f.update(DIA.ai.blank(), null, false)); return tick(w); }
-    w.score.frames++;
+    w.score.frames++; if (w.streakT > 0 && --w.streakT === 0) w.streak = 0;
     roomStep(w);
     if (w.np > 1) teamStep(w, bits);
     for (const p of w.pl) playerStep(w, p, bits[p.pi] || 0);
     for (const e of w.en) if (e.alive) enemyStep(w, e);
+    trapStep(w); poisonStep(w); projStep(w);
     resolveHits(w); jfWindow(w);
     pushStep(w);
     deaths(w);
@@ -109,16 +110,20 @@ DIA.sim = (function () {
         else if (sp === 'rest') { for (const q of w.pl) if (up(q)) q.f.hp = Math.min(q.hpMax, q.f.hp + t.restHeal); ev({ t: 'rest' }); }
         else if (sp === 'vault') ev({ t: 'vault' });
         else if (sp === 'nest') ev({ t: 'nest' });
+        else if (sp === 'shrine') ev({ t: 'shrine' });
+        r.total = r.queue.length; r.hurt = false; r.hpLast = w.pl.map(q => q.f.hp); // パーフェクト判定（DESIGN 22章）
         if (r.queue.length) { if (!sp) ev({ t: r.boss ? 'boss' : 'room' }); } else r.cleared = true;
       } } }
     for (const r of w.dg.rooms) {
       if (!r.active || r.cleared) continue;
+      if (!r.hurt && r.hpLast) w.pl.forEach((q, i) => { if (q.f.hp < r.hpLast[i] || q.down) r.hurt = true; r.hpLast[i] = q.f.hp; });
       if (r.timer > 0 && !r.failed && --r.timer === 0) { r.failed = true; ev({ t: 'challengeFail' }); }
       if (r.queue.length && (w.frame % 10 === 0)) { const k = r.queue[0], pt = r.spawnPts[r.spawnI % Math.max(1, r.spawnPts.length)] || { px: (r.cx + .5) * T().tile, pz: (r.cy + .5) * T().tile };
         if (spawn(w, k, pt.px + (BELT.rnd(w) - .5) * .6, pt.pz + (BELT.rnd(w) - .5) * .6, r.id)) { r.queue.shift(); r.spawnI++; } }
       if (!r.queue.length && !w.en.some(e => e.alive && e.room === r.id && e.f.state !== 'ko')) {
         if (r.special === 'arena' && r.wave < T().arenaWaves) { r.wave++; fill(w, r, r.wave - 1); ev({ t: 'wave', n: r.wave, of: T().arenaWaves }); continue; }
         r.cleared = true; r.active = false; const cx = (r.cx + .5) * T().tile, cz = (r.cy + .5) * T().tile;
+        if (!r.hurt && !r.boss && r.total >= T().perfectMin) { w.score.pts += T().perfectPts; w.score.perfects++; ev({ t: 'perfect' }); drop(w, 'perfect', cx + .5, cz); } // 無傷で片付けた
         if (r.special === 'challenge' && !r.failed) { r.timer = 0; drop(w, 'reward', cx, cz); ev({ t: 'challengeOK' }); }
         else if (r.special === 'arena') { drop(w, 'reward', cx, cz); ev({ t: 'arenaOK' }); }
         else if (!r.boss) ev({ t: 'cleared' });
@@ -127,7 +132,7 @@ DIA.sim = (function () {
   }
   // 部屋の敵の並び。深い階では数が増え、新しい敵（from）が混ざる。ボスは階ごとに決まった種類
   function fill(w, r, more) {
-    const t = T(), D = DIA.ROOMS[r.kind], extra = Math.floor((w.depth - 1) / 2) + (more || 0) + (w.depth > 1 ? t.packAdd : 0); // 1階はやさしく
+    const t = T(), D = DIA.ROOMS[r.kind], extra = Math.floor((w.depth - 1) / 2) + (more || 0) + (w.depth > 1 ? t.packAdd : 0) + (w.fm === 4 ? t.fmHordeAdd : 0); // 1階はやさしく
     const mix = Object.keys(DIA.ENEMIES).filter(k => DIA.ENEMIES[k].from && DIA.ENEMIES[k].from <= w.depth);
     D.enemies.forEach(([kind, n], k) => { const m = kind === 'boss' ? 1 : Math.round((n + (k === 0 ? extra : 0)) * (w.np > 1 ? t.coopCount : 1));
       for (let i = 0; i < m; i++) r.queue.push(kind === 'boss' ? w.st.bossKind : mix.length && R(w) < t.mixRate ? mix[BELT.rndInt(w, mix.length)] : kind); });
@@ -137,19 +142,20 @@ DIA.sim = (function () {
     if (!e) return false;
     DIA.world.resetFighter(e.f);
     const p = w.pl.find(q => !q.down) || w.pl[0];
-    Object.assign(e, { kind, alive: true, gone: false, px, pz, ang: Math.atan2(p.pz - pz, p.px - px), koT: 0, room, scale: D.scale || 1, dropped: false, lastBy: -1, tossN: 0, elite: false, mod: null, mon: -1, hitBy: -1, bleed: 0, slam: 0, screwed: 0, screwT: 0, title: D.boss ? DIA.floorInfo(w.depth).bossName : null });
+    Object.assign(e, { kind, alive: true, gone: false, px, pz, ang: Math.atan2(p.pz - pz, p.px - px), koT: 0, room, scale: D.scale || 1, dropped: false, lastBy: -1, tossN: 0, elite: false, mimic: false, rage: false, boomed: false, thrCd: 60, thrWind: 0, mod: null, mon: -1, hitBy: -1, bleed: 0, slam: 0, screwed: 0, screwT: 0, title: D.boss ? DIA.floorInfo(w.depth).bossName : null });
     e.hpMax = Math.round(D.hp * (1 + T().floorHp * (w.depth - 1)) * (w.np > 1 ? T().coopHp : 1)); e.dmgMul = 1 + T().floorDmg * (w.depth - 1);
     if (D.monster) { e.mon = BELT.rndInt(w, DIA.MONSTERS.length); e.title = DIA.MONSTERS[e.mon].name; } // モンスターの巣の個体
     if (!D.boss && w.depth >= 2 && R(w) < T().eliteRate) { e.elite = true; e.hpMax = Math.round(e.hpMax * T().eliteHp); e.dmgMul *= T().eliteDmg; e.scale *= T().eliteScale; // 強敵。性質を1つ
       e.mod = DIA.ELITE_KEYS[BELT.rndInt(w, DIA.ELITE_KEYS.length)]; const m = T().eliteMod; if (e.mod === 'tough') e.hpMax = Math.round(e.hpMax * m.toughHp); if (e.mod === 'strong') e.dmgMul *= m.strongDmg; }
     if (D.boss && w.st.clue) { e.hpMax = Math.round(e.hpMax * T().clueBoss); ev({ t: 'clueBoss' }); } // 証拠を突きつけた
+    if (w.fm === 3 && !D.boss) { e.hpMax = Math.round(e.hpMax * T().fmFrailHp); e.dmgMul *= T().fmFrailDmg; } // もろい階
     e.f.hp = e.hpMax;
-    e.f.ST = Object.assign({}, C().STYLES[D.style] || C().STYLES.red);
+    e.f.ST = Object.assign({}, C().STYLES[D.style] || C().STYLES.red); if (w.fm === 1 && !D.boss) e.f.ST.spd *= T().fmRushSpd; // 疾風の階
     if (e.mod === 'fast') e.f.ST.spd *= T().eliteMod.fastSpd;
     e.ai = { st: 'idle', t: 0, cool: 20 + BELT.rndInt(w, 40), k: 0, c: 0, guard: false, seen: false };
     if (D.boss) w.st.boss = e;
     ev({ t: 'spawn', id: e.id, kind, elite: e.elite, mod: e.mod });
-    return true;
+    return e;
   }
 
   /* ---------- 助け合い（2人協力）：背中合わせ・合体技・装備を渡す ---------- */
@@ -242,6 +248,26 @@ DIA.sim = (function () {
       o.ang = angTo(o, e); g.atk = null; if (g.state !== 'ko') g.state = 'down'; g.sf = 0; g.stun = 30; g.air = true; g.vx = -2.6; g.vy = 2.4; g.y = Math.max(g.y, .02); o.slam = 0;
     }
     for (const pr of w.props) if (!pr.broken && pr.kind === 'glass' && Math.hypot(pr.px - e.px, pr.pz - e.pz) < .6) { breakProp(w, pr); hurtEnv(w, e, t.glassDmg); }
+    for (const pr of w.props) if (!pr.broken && pr.kind === 'barrel' && Math.hypot(pr.px - e.px, pr.pz - e.pz) < .6) breakProp(w, pr, e.hitBy); // 飛んだ敵が樽にぶつかって爆発
+  }
+
+  /* ---------- トゲ床（DESIGN 17章）：周期で飛び出す。安全→予告（短いトゲ）→飛び出し。敵も自分も傷つく（同じ相手には trapCd の間隔） ---------- */
+  function trapStep(w) {
+    const t = T(); if (!w.props.some(pr => pr.kind === 'spike')) return;
+    for (const pr of w.props) { if (pr.kind !== 'spike' || (w.frame + pr.ph) % t.trapCycle < t.trapSafe + t.trapWarn) continue;
+      for (const e of w.pl.concat(w.en)) { if (!e.alive || e.down || e.gone || e.f.state === 'ko' || e.f.y > .35 || (e.trapCd || 0) > w.frame) continue;
+        if (e.team === 0 && e.f.inv > 0) continue; if (Math.hypot(pr.px - e.px, pr.pz - e.pz) > t.trapR) continue;
+        e.trapCd = w.frame + t.trapCd; hurtEnv(w, e, e.team === 0 ? t.trapDmgP : t.trapDmgE); ev({ t: 'trap', x: e.px, z: e.pz, team: e.team });
+        if (e.team === 0) e.f.inv = Math.max(e.f.inv, 30); } }
+  }
+
+  /* ---------- 毒の沼（DESIGN 19章）：乗っている間 poisonF フレームごとに少しずつ傷つく。自分は沼では倒れない（体力1は残る）。敵は倒れる。空中は当たらない ---------- */
+  function poisonStep(w) {
+    const t = T(); if (!w.props.some(pr => pr.kind === 'poison')) return;
+    for (const pr of w.props) { if (pr.kind !== 'poison') continue;
+      for (const e of w.pl.concat(w.en)) { if (!e.alive || e.down || e.gone || e.f.state === 'ko' || e.f.y > .35 || (e.poiNext || 0) > w.frame) continue;
+        if (Math.hypot(pr.px - e.px, pr.pz - e.pz) > t.poisonR) continue; e.poiNext = w.frame + t.poisonF; ev({ t: 'poison', x: e.px, z: e.pz });
+        if (e.team === 0) e.f.hp = Math.max(1, e.f.hp - t.poisonDmgP); else if (e.f.hp - t.poisonDmgE <= 0) hurtEnv(w, e, t.poisonDmgE); else e.f.hp -= t.poisonDmgE; } }
   }
 
   /* ---------- 鉄拳らしさ（DESIGN 15章）：ヒート・10連・雷神拳・パワークラッシュ ---------- */
@@ -361,10 +387,38 @@ DIA.sim = (function () {
   }
 
   /* ---------- 敵 ---------- */
+  /* ---------- 瓶投げ（DESIGN 27章）：離れて瓶を投げる。近づかれると逃げる。遠いときは普通に近づく（true を返したら、このフレームは終わり） ---------- */
+  function clearLine(w, a, b) { const n = Math.ceil(dist(a, b) / .4); for (let i = 1; i < n; i++) { const k = i / n; if (M().solid(w, a.px + (b.px - a.px) * k, a.pz + (b.pz - a.pz) * k)) return false; } return true; }
+  function throwerStep(w, e) {
+    const f = e.f, t = T(); if (!f.free() || !f.grounded) return false;
+    let tg = null, bd = 1e9; for (const q of w.pl) { if (!q.alive || q.down || q.f.state === 'ko') continue; const d = dist(e, q); if (d < bd) { bd = d; tg = q; } }
+    if (!tg) return false; const hold = () => local(e, tg, () => f.update(DIA.ai.blank(), tg.f, true));
+    e.ang = angTo(e, tg); if (e.thrCd > 0) e.thrCd--;
+    if (e.thrWind > 0) { if (--e.thrWind === 0) { const a = angTo(e, tg), sp = t.projSpd * C().DT; w.proj.push({ id: w.nextId++, x: e.px + Math.cos(a) * .5, z: e.pz + Math.sin(a) * .5, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, life: t.projLife, dmg: t.projDmg * e.dmgMul }); e.thrCd = t.throwerCd; ev({ t: 'throw', x: e.px, z: e.pz }); } hold(); flight(w, e); return true; }
+    if (bd < t.throwerMin) { const a = e.ang + Math.PI, s = 1.2 * C().DT; M().moveTo(w, e, e.px + Math.cos(a) * s, e.pz + Math.sin(a) * s); hold(); f.state = 'walk'; flight(w, e); return true; } // 近づかれたら逃げる
+    if (bd <= t.throwerMax && clearLine(w, e, tg)) {
+      if (e.thrCd === 0) { e.thrWind = t.throwerWind; ev({ t: 'wind', id: e.id, x: e.px, z: e.pz }); }
+      const a = e.ang + Math.PI / 2, s = .5 * C().DT; M().moveTo(w, e, e.px + Math.cos(a) * s, e.pz + Math.sin(a) * s); hold(); flight(w, e); return true; } // 狙える間は横にゆっくり動く
+    return false;
+  }
+  // 瓶：まっすぐ飛ぶ。壁・時間切れで消える。自分に当たると projDmg（空中・無敵中は当たらない）
+  function projStep(w) {
+    const t = T(); for (let i = w.proj.length - 1; i >= 0; i--) { const q = w.proj[i]; q.x += q.vx; q.z += q.vz; q.life--;
+      let hit = 0; for (const p of w.pl) { if (!p.alive || p.down || p.f.state === 'ko' || p.f.y > .5 || p.f.inv > 0 || Math.hypot(p.px - q.x, p.pz - q.z) > t.projR) continue; const f = p.f;
+        // ガード：飛んでくる向きに構えていて（後ろ向きは不可）、立ちガード（瓶は中段）なら防げる。防ぐと無傷で、わずかに押される
+        const faced = Math.abs(wrap(p.ang - Math.atan2(-q.vz, -q.vx))) < Math.PI * .45, guarding = (f.back || f.ng) && (f.free() || f.state === 'block') && f.grounded && faced && !f.crouch;
+        if (guarding) { f.vx -= .5; w.hitstop = Math.max(w.hitstop, 3); hit = 2; }
+        else { hurtEnv(w, p, Math.round(q.dmg)); p.f.inv = Math.max(p.f.inv, 24); if (f.state !== 'ko' && f.free()) { f.state = 'hit'; f.stun = Math.max(f.stun, 12); f.atk = null; } hit = 1; }
+        break; }
+      if (hit || q.life <= 0 || M().solid(w, q.x, q.z)) { ev({ t: 'projHit', x: q.x, z: q.z, hit }); w.proj.splice(i, 1); } }
+  }
   function enemyStep(w, e) {
     const f = e.f; e.wallHit = 0;
     if (e.bleed > 0) { e.bleed--; if (f.state !== 'ko') f.hp = Math.max(1, f.hp - T().bleedDps / 60); } // 出血
     if (f.state === 'ko') { local(e, null, () => f.update(DIA.ai.blank(), null, false)); flight(w, e); return; }
+    if (!e.rage && DIA.ENEMIES[e.kind].boss && f.hp <= e.hpMax * T().rageAt) { // ボスの怒り（DESIGN 19章）：体力が半分を切ると、攻撃力と速さが上がる
+      e.rage = true; e.dmgMul *= T().rageDmg; f.ST.spd *= T().rageSpd; w.hitstop = Math.max(w.hitstop, 24); ev({ t: 'rage', id: e.id, x: e.px, z: e.pz }); ev({ t: 'shake', v: .2 }); }
+    if (DIA.ENEMIES[e.kind].thrower && throwerStep(w, e)) return;
     const r = DIA.ai.think(w, e, MV), tg = f.thr && f.thr.tgt ? entOf(f.thr.tgt) : r.tgt;
     if (r.turn != null && f.free() && f.grounded) turn(e, r.turn, .3);
     if (r.move && tg && ((f.free() && f.grounded) || (f.state === 'attack' && f.atk && f.atk.contact))) { e.ang = angTo(e, tg); local(e, null, () => { f.startAtk(r.move); }); }
@@ -396,8 +450,8 @@ DIA.sim = (function () {
           at.bh.push(key); hitOne(w, a, d, h, def);
         }
         if (a.team === 0) for (const pr of w.props) { // 壊せる箱
-          if (pr.broken) continue; const key = 1e6 + pr.id * 8 + k; if (at.bh.includes(key) || !M().canHitProp(a, h, pr)) continue;
-          at.bh.push(key); if (--pr.hp <= 0) breakProp(w, pr); else ev({ t: 'crack', x: pr.px, z: pr.pz });
+          if (pr.broken || pr.kind === 'spike' || pr.kind === 'poison') continue; const key = 1e6 + pr.id * 8 + k; if (at.bh.includes(key) || !M().canHitProp(a, h, pr)) continue;
+          at.bh.push(key); if (--pr.hp <= 0) breakProp(w, pr, a.pi); else ev({ t: 'crack', x: pr.px, z: pr.pz });
         }
       });
     }
@@ -472,15 +526,42 @@ DIA.sim = (function () {
     }
     return r;
   }
-  function breakProp(w, pr) {
-    pr.broken = true; ev({ t: 'break', x: pr.px, z: pr.pz, kind: pr.kind }); w.score.pts += 100;
+  // 爆発樽（DESIGN 16章・ソフィア 2026-12-05）：半径 barrelR の敵にダメージ＋吹き飛ばし（ボスはひるむだけ）。近くの樽・箱・ガラスケースも連鎖で壊す。味方には当たらない
+  function blast(w, pr, by) {
+    const t = T(), src = { px: pr.px, pz: pr.pz }; let n = 0;
+    ev({ t: 'blast', x: pr.px, z: pr.pz }); w.score.blasts++; w.score.pts += t.barrelPts; w.hitstop = Math.max(w.hitstop, 9); ev({ t: 'shake', v: .18 });
+    for (const e of w.en) { if (!liveEnemy(e) || dist(e, src) > t.barrelR + (e.scale - 1)) continue; const g = e.f;
+      if (by >= 0) e.hitBy = by; hurtEnv(w, e, t.barrelDmg); n++; if (g.state === 'ko') continue;
+      e.ang = angTo(e, src); g.atk = null; g.thr = null;
+      if (DIA.ENEMIES[e.kind].boss) { g.state = 'hit'; g.air = false; g.stun = Math.max(g.stun, t.barrelStun); g.vx = -1.6; continue; }
+      g.state = 'down'; g.sf = 0; g.stun = 34; g.air = true; g.vx = -3.4; g.vy = 3.0; g.y = Math.max(g.y, .02); e.slam = 0; }
+    if (n >= 2) w.score.pts += 150 * n; // 巻き込みボーナス
+    for (const o of w.props) if (!o.broken && o !== pr && o.kind !== 'spike' && o.kind !== 'poison' && o.kind !== 'altar' && dist(o, src) <= t.barrelR * .85) breakProp(w, o, by); // 連鎖
+  }
+  function breakProp(w, pr, by) {
+    pr.broken = true;
+    if (pr.kind === 'altar') { // 血の祭壇（DESIGN 17章）：殴った人の体力を捧げる（1は残る）。レア以上の装備が出る
+      const q = by != null && by >= 0 ? w.pl[by] : null, pay = q && q.alive && !q.down ? Math.min(T().altarHp, Math.max(0, q.f.hp - 1)) : 0; if (pay) q.f.hp -= pay;
+      w.score.pts += 100; w.score.altars++; ev({ t: 'altar', x: pr.px, z: pr.pz, pay, pi: pay ? by : -1 }); ev({ t: 'shake', v: .12 });
+      w.items.push(DIA.world.gear(w, w.depth, T().altarBonus, pr.px, pr.pz + .5, T().altarMin)); return; }
+    if (pr.kind === 'barrel') { w.score.pts += 100; blast(w, pr, by == null ? -1 : by); return; }
+    if (pr.mimic && !pr.clue && mimicWake(w, pr)) return; // ミミック（DESIGN 18章）：箱が強敵に化けていた
+    ev({ t: 'break', x: pr.px, z: pr.pz, kind: pr.kind }); w.score.pts += 100;
     if (pr.clue) w.items.push({ id: w.nextId++, kind: 'clue', px: pr.px, pz: pr.pz }); // 証拠
     else drop(w, pr.kind === 'glass' ? 'glass' : 'chest', pr.px, pr.pz);
+  }
+  // ミミック：箱を壊すと、中から強敵（金色・「強い」の性質）の「力持ち」が飛び出す。倒すと「ごほうび」と同じ中身。敵の入れ物が空いていなければ、ふつうの箱として開ける
+  function mimicWake(w, pr) {
+    const t = T(), e = spawn(w, 'brute', pr.px, pr.pz, pr.room); if (!e) return false;
+    if (!e.elite) { e.elite = true; e.hpMax = Math.round(e.hpMax * t.eliteHp); e.dmgMul *= t.eliteDmg * t.eliteMod.strongDmg; e.scale *= t.eliteScale; e.mod = 'strong'; e.f.hp = e.hpMax; }
+    e.mimic = true; w.score.mimics++; e.ai.seen = true; e.ai.cool = 12; w.score.pts += 100; w.hitstop = Math.max(w.hitstop, 8);
+    ev({ t: 'mimic', x: pr.px, z: pr.pz }); ev({ t: 'shake', v: .14 }); return true;
   }
   function drop(w, table, px, pz, bonus) {
     const L = DIA.DROPS[table]; if (!L) return; let s = 0; for (const o of L) s += o.w; let o = L[0];
     const roll = () => { let r = R(w) * s; for (const q of L) { r -= q.w; if (r < 0) return q; } return L[0]; };
     o = roll(); const luck = Math.max(0, ...w.pl.map(p => p.pk.luck || 0)); if (o.none && luck && R(w) < .35 * luck) o = roll(); // 鼻が利く：外れたらもう一度
+    if (o.none && w.fm === 2 && R(w) < T().fmRichRe) o = roll(); // 宝の階：外れを引き直しやすい
     if (o.heal) w.items.push({ id: w.nextId++, kind: 'heal', heal: o.heal, px, pz });
     const b = bonus || 0, boss = /^boss/.test(table);
     if (o.gear != null) w.items.push(DIA.world.gear(w, w.depth, o.gear + b, px + .4, pz, boss ? 2 : 0));
@@ -498,12 +579,25 @@ DIA.sim = (function () {
   }
 
   /* ---------- 倒れた・ゲームオーバー ---------- */
+  // 爆弾魔の自爆：半径 bombR の自分（空中・無敵中は除く）と敵にダメージ、近くの箱・樽・ガラスケースを壊す。ほかの爆弾魔が巻き込まれて倒れれば、そちらも少しあとで爆発する
+  function bombBlast(w, e) {
+    const t = T(), src = { px: e.px, pz: e.pz }; ev({ t: 'bomb', x: e.px, z: e.pz }); w.hitstop = Math.max(w.hitstop, 6); ev({ t: 'shake', v: .16 });
+    for (const q of w.pl) { if (!q.alive || q.down || q.f.state === 'ko' || q.f.y > .6 || q.f.inv > 0 || dist(q, src) > t.bombR) continue; hurtEnv(w, q, Math.round(t.bombDmg * e.dmgMul)); q.f.inv = Math.max(q.f.inv, 30); }
+    for (const o of w.en) { if (o === e || !liveEnemy(o) || dist(o, src) > t.bombR) continue; o.hitBy = e.hitBy; hurtEnv(w, o, t.bombDmgE);
+      if (!DIA.ENEMIES[o.kind].boss && o.f.state !== 'ko') { const g = o.f; o.ang = angTo(o, src); g.atk = null; g.state = 'down'; g.sf = 0; g.stun = 30; g.air = true; g.vx = -3; g.vy = 2.6; g.y = Math.max(g.y, .02); } }
+    for (const pr of w.props) if (!pr.broken && pr.kind !== 'spike' && pr.kind !== 'poison' && pr.kind !== 'altar' && dist(pr, src) <= t.bombR * .85) breakProp(w, pr, e.hitBy);
+  }
   function deaths(w) {
     const t = T();
     for (const e of w.en) {
       if (!e.alive || e.f.state !== 'ko') continue;
       if (e.f.grounded) e.koT++;
-      if (e.koT === 1) { w.score.kills++; w.score.pts += DIA.ENEMIES[e.kind].score * (e.elite ? 2 : 1); drop(w, e.kind, e.px, e.pz, e.elite ? .25 : 0); if (e.elite) drop(w, e.kind, e.px + .3, e.pz + .3, .25);
+      if (DIA.ENEMIES[e.kind].bomb && !e.boomed && e.koT >= 1 && !w.st.bossKO) { // 爆弾魔：倒れてから少しあとで自爆（導火線の合図を出す）
+        if (e.koT === 1 || e.koT % 10 === 0) ev({ t: 'fuse', x: e.px, z: e.pz, n: Math.floor(e.koT / 10) });
+        if (e.koT >= t.bombFuse) { e.boomed = true; bombBlast(w, e); } }
+      if (e.koT === 1) { w.score.kills++;
+        w.streak = w.streakT > 0 ? w.streak + 1 : 1; w.streakT = t.streakF; w.score.maxStreak = Math.max(w.score.maxStreak, w.streak); // 連続撃破（DESIGN 17章）
+        if (w.streak >= t.streakMin) { w.score.pts += t.streakPts * (w.streak - t.streakMin + 1); ev({ t: 'streak', n: w.streak }); heatGain(w, w.pl[e.hitBy], t.streakHeat); } w.score.pts += Math.round(DIA.ENEMIES[e.kind].score * (e.elite ? 2 : 1) * (w.fm === 4 ? t.fmHordePts : 1)); if (e.mimic) drop(w, 'reward', e.px - .3, e.pz - .3); drop(w, e.kind, e.px, e.pz, e.elite ? .25 : 0); if (e.elite) drop(w, e.kind, e.px + .3, e.pz + .3, .25);
         const xp0 = DIA.ENEMIES[e.kind].score / 10 * (1 + t.xpDepth * (w.depth - 1)) * (e.elite ? t.xpElite : 1); for (const q of w.pl) if (q.alive) gainXp(w, q, Math.round(xp0 * (1 + (q.S.xp || 0) / 100)));
         const kh = w.pl[e.hitBy]; if (kh && kh.alive && !kh.down) { if (kh.heatT > 0) kh.heatT = Math.min(t.heatCapF, kh.heatT + t.heatKillF); else heatGain(w, kh, t.heatKill); } // ヒート中に倒すと延びる
         const k = w.pl[e.hitBy]; if (k && k.S.sp.boom) { ev({ t: 'boom', x: e.px, z: e.pz }); for (const o of w.en) { if (o === e || !liveEnemy(o) || dist(e, o) > t.boomR) continue; o.hitBy = e.hitBy; hurtEnv(w, o, t.boomDmg); if (!DIA.ENEMIES[o.kind].boss) { const g = o.f; o.ang = angTo(o, e); g.atk = null; if (g.state !== 'ko') g.state = 'down'; g.sf = 0; g.stun = 30; g.air = true; g.vx = -3; g.vy = 2.6; g.y = Math.max(g.y, .02); } } } // 連鎖爆発

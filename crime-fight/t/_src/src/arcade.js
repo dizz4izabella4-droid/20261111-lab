@@ -34,7 +34,7 @@ function endArcade() { if (ARCADE) { VS2 = ARCADE.prevVS2; ARCADE = null; } docu
 /* ---------- 相手キャラ（見本に色を付けて別人に） ---------- */
 function tint(e, col) {
   const c = new THREE.Color(col);
-  e.scene.traverse(o => { if (!o.isMesh) return; const one = m => { const n = m.clone(); if (n.color) n.color.copy(c).multiplyScalar(.6); return n; }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); });
+  e.scene.traverse(o => { if (!o.isMesh || o.userData.facePlate) return; const one = m => { const n = m.clone(); if (n.color) n.color.copy(c).multiplyScalar(.6); return n; }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); });
   return e;
 }
 async function stageEntry(st) {

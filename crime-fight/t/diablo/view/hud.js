@@ -20,10 +20,13 @@ DIA.hud = (function () {
   const rc = it => it && it.rar != null ? DIA.RARITY[it.rar].col : '#ffd400';
   let nums = []; // ダメージの数字（床の位置に出して上へ流す）
   // 階に着いたとき：階の名前と、事件の一言
-  function floorIntro(d) { say(DIA.floorName(d), { size: 1.05, col: '#fff', life: 2.4, y: .3 }); say(DIA.floorInfo(d).intro, { size: .55, col: '#ccc', life: 3, y: .42 }); }
+  function floorIntro(d) { say(DIA.floorName(d), { size: 1.05, col: '#fff', life: 2.4, y: .3 }); say(DIA.floorInfo(d).intro, { size: .55, col: '#ccc', life: 3, y: .42 }); const m = w && DIA.FLOOR_MODS[w.fm]; if (m) say(m.name + '：' + m.desc, { size: .7, col: '#ffd400', life: 3, y: .52 }); }
+  const fmTag = () => w && w.fm ? '・' + DIA.FLOOR_MODS[w.fm].tag : '';
   function onEvent(e) {
     switch (e.t) {
       case 'room': say('敵だ！', { col: '#ffd400', life: .9 }); break;
+      case 'fuse': if (e.n === 0) say('離れろ！ 爆発する', { col: '#ff6040', size: .7, life: .9, y: .42 }); break;
+      case 'perfect': say('パーフェクト！ 無傷で片付けた', { col: '#ff6ad5', size: .85, life: 1.5, y: .3 }); break;
       case 'cleared': say('部屋を片付けた', { col: '#9f9', size: .7, life: 1.1 }); break;
       case 'boss': say('BOSS：' + DIA.floorInfo(w.depth).bossName, { size: 1.3, col: '#ff4040', life: 2 }); break;
       case 'bossKO': say(e.name + 'を倒した', { size: 1.1, col: '#ffd400', life: 2.4 }); break;
@@ -40,6 +43,12 @@ DIA.hud = (function () {
       case 'arenaOK': say('闘技場を制した！ ごほうび', { col: '#ffd400', size: .9, life: 2 }); break;
       case 'rest': say('休憩室：体力が戻った', { col: '#7f7', size: .7, life: 1.8 }); break;
       case 'nest': say('モンスターの巣だ！', { col: '#9f6', size: .8, life: 1.8 }); break;
+      case 'shrine': say('血の祭壇：殴ると体力を捧げて装備が出る', { col: '#e66', size: .7, life: 2.4 }); break;
+      case 'altar': say(e.pay ? '体力 -' + e.pay + ' を捧げた…レア以上の装備が出た！' : '祭壇が崩れた…装備が出た', { col: '#ff6a6a', size: .75, life: 2.2, y: .4 }); break;
+      case 'rage': say('ボスが怒った！ 攻撃が激しくなる', { col: '#ff4040', size: 1, life: 1.8, y: .4 }); break;
+      case 'mimic': say('ミミックだ！ 箱が襲ってきた', { col: '#ffc040', size: .85, life: 1.6, y: .4 }); break;
+      case 'trap': if (e.team === 0) say('トゲ！', { col: '#f66', size: .7, life: .6, y: .5 }); break;
+      case 'streak': say(e.n + '連続撃破！', { col: e.n >= 8 ? '#ff6ad5' : e.n >= 5 ? '#ffd400' : '#9f9', size: .7 + Math.min(.5, e.n * .04), life: .9, y: .36 }); break;
       case 'vault': say('証拠保管庫：ガラスケースを割れ', { col: '#5ad8ff', size: .7, life: 1.8 }); break;
       case 'spawn': if (e.elite) say('強敵（' + DIA.ELITE_MODS[e.mod] + '）！', { col: '#ffd060', size: .7, life: .9, y: .2 }); break;
       case 'dmg': nums.push({ x: e.x, z: e.z, v: e.v, crit: e.crit, team: e.team, t: 0, dx: (Math.random() - .5) * .4 }); if (nums.length > 40) nums.shift(); break;
@@ -129,7 +138,7 @@ DIA.hud = (function () {
     bar(x, y, bw * Math.min(1.5, p.hpMax / T().hpMax), 3 * u, p.f.hp / p.hpMax, hpCol(p));
     bar(x, y + 3.6 * u, bw, 1 * u, p.xp / DIA.world.xpNeed(p.lv), '#6aa8ff'); bar(x + bw * .62, y + 5.2 * u, bw * .38, 1.4 * u, p.rage / DIA.sim.allCost(p), p.rage >= DIA.sim.allCost(p) ? '#5ad8ff' : '#2a7a96');
     bar(x + bw * .62, y + 7 * u, bw * .38, 1.4 * u, p.heatT > 0 ? p.heatT / T().heatF : p.heat / T().heatMax, p.heatT > 0 ? ((w.frame >> 2) & 1 ? '#fff' : '#ff7a20') : p.heat >= T().heatMax ? '#ff9a3c' : '#7a4a20'); // ヒート
-    font(7, true); text('Lv' + p.lv + '　地下' + w.depth + '階' + (w.score.clues ? '　証拠' + w.score.clues : ''), x, y + 5 * u, '#ddd');
+    font(7, true); text('Lv' + p.lv + '　地下' + w.depth + '階' + fmTag() + (w.score.clues ? '　証拠' + w.score.clues : ''), x, y + 5 * u, '#ddd');
     drawEnemy(p, x, 25 * u, bw); drawCombo(p, W, H);
     font(7, true); text(String(w.score.pts).padStart(7, '0'), W / 2, 4 * u, '#fff', 'center');
     mapMark(); const s = mapScale(54 * u); minimap(g, W - w.dg.W * s - 5 * u, 14 * u, s, 0);
@@ -162,7 +171,7 @@ DIA.hud = (function () {
       text(p.equip ? DIA.gearName(p.equip).slice(0, 8) : '素手', 4, y, rc(p.equip)); y += 13; text('持ち物 ' + p.bag.length + '/' + T().bagMax, 4, y, p.bag.length >= T().bagMax ? '#f99' : '#999'); y += 15;
       text('合体' + (w.team >= 100 ? ' OK!' : ''), 4, y, w.team >= 100 ? '#ffd400' : '#ccc'); bar(4, y + 12, sw, 5, w.team / 100, w.team >= 100 && (w.frame >> 3 & 1) ? '#fff' : '#ff9a3c'); y += 21;
       if (w.together) { text('背中合わせ', 4, y, '#9f9'); } y += 12;
-      text('地下' + w.depth + '階' + (w.score.clues ? ' 証拠' + w.score.clues : ''), 4, y, '#ccc'); y += 13; text(String(w.score.pts).padStart(7, '0'), 4, y, '#fff'); y += 17;
+      text('地下' + w.depth + '階' + fmTag() + (w.score.clues ? ' 証拠' + w.score.clues : ''), 4, y, '#ccc'); y += 13; text(String(w.score.pts).padStart(7, '0'), 4, y, '#fff'); y += 17;
       const s = mapScale(Math.max(36, Math.min(sw, sd.h - y - 28))); minimap(g, 4, y, s, i); y += w.dg.H * s + 6;
       const q = w.pl[1 - i]; font(9, true); text(q.down ? '相方ダウン ' + Math.round(q.rv / T().reviveF * 100) + '%' : '相方', 4, y, q.down ? '#f66' : '#999'); bar(4, y + 12, sw, 4, q.f.hp / q.hpMax, i ? '#ffd400' : '#5ad8ff');
       g.restore();

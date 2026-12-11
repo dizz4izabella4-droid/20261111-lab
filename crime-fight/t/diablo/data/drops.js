@@ -27,6 +27,7 @@ DIA.DROPS = { // gear：装備（値はレア度の上乗せ。0＝普通の運�
   chest:  [{ w: 60, gear: .05 }, { w: 40, heal: 'medkit' }],
   glass:  [{ w: 20, none: true }, { w: 25, heal: 'donut' }, { w: 10, heal: 'medkit' }, { w: 45, gear: .1 }],
   reward: [{ w: 100, gear: .6, gear2: .2, heal2: 'medkit' }], // 挑戦部屋・闘技場のごほうび
+  perfect: [{ w: 55, heal: 'donut' }, { w: 30, heal: 'medkit' }, { w: 15, gear: .1 }], // パーフェクト（無傷で部屋を片付けた）
 };
 /* メリケンサックの特殊効果（拳の技が当たったとき）。出る割合は tuning.fxRate（段ごと） */
 DIA.KNUCKLE_FX = {

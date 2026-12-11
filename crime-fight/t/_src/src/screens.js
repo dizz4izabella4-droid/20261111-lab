@@ -2,7 +2,10 @@
 const LIMIT_KG = 15, MB = 1e6, kg = b => (b / MB).toFixed(1);
 const SAMPLE_GLB = '../assets/spare-body-sample.glb', MALE_GLB = '../assets/male-body-sample.glb'; // 見本：首なしの体／男性素体（スペアボディの「男性」を肌つきで書き出したもの。四角い頭に顔写真を貼れる）
 /* キャラ選び（1P・2P）：kind＝'file'（取り込んだキャラ）／'nohead'（首なしの見本）／'male'（男性素体）、style＝動きの系統（赤青緑）。顔写真は男性素体だけ */
-const PICK = { p1: { kind: 'nohead', style: 'red', face: null }, p2: { kind: 'nohead', style: 'red', face: null } };
+// 初めて開いたときの選び方（2026-12-06 利用者の指示）：1P＝男性素体・青（速い）、2P＝スペアボディ（首なし）・赤（標準）。保存済みの選び方があればそちらが優先
+const PICK = { p1: { kind: 'male', style: 'blue', face: null }, p2: { kind: 'nohead', style: 'red', face: null } };
+// 見本の体の色＝動きの系統の色（DESIGN.md「キャラの色＝系統」）。取り込んだキャラには付けない。対戦・ダンジョンで自分・相手・敵を見分けられる（ソフィア）
+const STYLE_TINT = { red: 0xff2418, blue: 0x1f55ff, green: 0x20b838 };
 try { for (const k of ['p1', 'p2']) { const j = JSON.parse(localStorage.getItem('crimeFight.pick.' + k) || 'null'); if (j) Object.assign(PICK[k], { kind: j.kind, style: STYLES[j.style] ? j.style : 'red' }); PICK[k].face = localStorage.getItem('crimeFight.face.' + k) || null; } } catch (e) { }
 const savePick = k => { try { localStorage.setItem('crimeFight.pick.' + k, JSON.stringify({ kind: PICK[k].kind, style: PICK[k].style })); } catch (e) { } };
 const SAMPLE_MOVES = [['seiken', '正拳突き'], ['mawashi', '回し蹴り'], ['shoryu', '突き上げアッパー'], ['kugutsu-thrust', '傀儡・蟷螂突き']];
@@ -33,7 +36,7 @@ async function sampleEntry(name, kind, face) {
   return e;
 }
 async function freshEntry(e) { // 同じキャラを別の場面でも使えるよう、表示用の scene を作り直す
-  if (e.sample) { const n = await sampleEntry(e.name, e.kind, e.face); n.moves = e.moves; n.specials = e.specials; n.style = e.style; return n; }
+  if (e.sample) { const n = await sampleEntry(e.name, e.kind, e.face); n.moves = e.moves; n.specials = e.specials; n.style = e.style; if (e.tintCol != null) { n.tintCol = e.tintCol; tint(n, e.tintCol); } return n; }
   const n = await entryFromAB(e.ab, e.name); n.moves = e.moves; n.specials = e.specials; n.name = e.name; n.fighter = e.fighter; n.style = e.style; return n;
 }
 /* 顔の板：男性素体の四角い頭の正面に、顔写真を貼る板を付ける（頭の骨の子。layer 2＝高解像度の重ね描きだけに出る）。
@@ -146,7 +149,8 @@ function drawStep() {
   let n = 0; ['secModes', 'secVs', 'secChar'].forEach(id => { const s = $(id); if (getComputedStyle(s).display !== 'none') s.querySelector('.sh i').textContent = ++n; });
   $('p2lbl').textContent = tStep === 'free' ? (VS2 ? '2P（人）' : '2P（CPU）') : tStep === 'arcade' ? '相手（読み込むと途中で登場）' : tStep === 'train' ? '相手' : '2P（2人協力のとき）';
   $('how2').style.display = VS2 ? '' : 'none';
-  const line = (label, e) => '<span><b>' + label + '</b>　' + (e ? esc(e.name) + '・' + STYLES[e.style || 'red'].label : '読み込み中…') + '</span>';
+  const sw = e => e && e.sample ? '<i class="sw" style="background:#' + STYLE_TINT[e.style || 'red'].toString(16).padStart(6, '0') + '"></i>' : ''; // 見本の体の色の印（系統の色）
+  const line = (label, e) => '<span><b>' + label + '</b>　' + sw(e) + (e ? esc(e.name) + '・' + STYLES[e.style || 'red'].label : '読み込み中…') + '</span>';
   $('charSum').innerHTML = line('1P', ENT.p1) + line(tStep === 'belt' || tStep === 'diablo' ? '2P' : '相手', ENT.p2);
 }
 function setStep(s) { tStep = s; $('charBtn').setAttribute('aria-expanded', 'false'); drawTitle(); $('ov-title').scrollTop = 0; }
@@ -160,12 +164,12 @@ $('start').onclick = async () => { audio(); if (!ENT.p1 || !ENT.p2) return; scre
 $('train').onclick = async () => { audio(); if (!ENT.p1) return; SCREENS.training(); };
 /* キャラ選び：作ったキャラを読み込む／見本（首なし・男性素体）／動きの系統（赤青緑）／男性素体の顔写真 */
 const SAMPLE_NAME = { p1: { nohead: 'スペアボディ（見本）', male: '男性素体' }, p2: { nohead: 'スペアボディ', male: '男性素体' } };
-async function pickSample(k) { const pk = PICK[k]; ENT[k] = await sampleEntry(SAMPLE_NAME[k][pk.kind === 'male' ? 'male' : 'nohead'], pk.kind, pk.face); ENT[k].style = pk.style; }
+async function pickSample(k) { const pk = PICK[k]; ENT[k] = await sampleEntry(SAMPLE_NAME[k][pk.kind === 'male' ? 'male' : 'nohead'], pk.kind, pk.face); ENT[k].style = pk.style; ENT[k].tintCol = STYLE_TINT[pk.style]; tint(ENT[k], ENT[k].tintCol); }
 document.querySelectorAll('.pk button').forEach(b => b.onclick = async () => {
   audio(); const k = b.closest('.pk').dataset.p, pk = PICK[k];
   if (b.dataset.k === 'file') { $(k === 'p1' ? 'f1' : 'f2').click(); return; }
   if (b.dataset.k) { pk.kind = b.dataset.k; savePick(k); await pickSample(k); }
-  else if (b.dataset.s) { pk.style = b.dataset.s; savePick(k); }
+  else if (b.dataset.s) { pk.style = b.dataset.s; savePick(k); if (ENT[k] && ENT[k].sample) await pickSample(k); } // 見本の体は、系統の色に作り直す
   else if (b.dataset.f === 'pick') { $(k === 'p1' ? 'ff1' : 'ff2').click(); return; }
   else if (b.dataset.f === 'del') { pk.face = null; try { localStorage.removeItem('crimeFight.face.' + k); } catch (e) { } await pickSample(k); }
   drawTitle();

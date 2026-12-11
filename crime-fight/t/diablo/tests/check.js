@@ -219,6 +219,164 @@ const TEST = async () => {
     for (let i = 0; i < 12; i++) { DIA.sim.step(W, [0]); if (!(p.f.atk && p.f.atk.def.name === 'パワークラッシュ')) kept = false; if (p.f.hp < 100) hurt = true; }
     ok('パワークラッシュは殴られても止まらない', pc === 'パワークラッシュ' && kept && hurt, pc + ' hp' + p.f.hp); clear();
   }
+  // 爆発樽（DESIGN 16章）
+  { let n = 0; for (const sd of [1, 7, 11]) { CF_DIABLO.restart(sd); if (CF_DIABLO.world.props.some(q => q.kind === 'barrel')) n++; }
+    ok('爆発樽が各階に置かれる', n === 3, n + '/3 の種で樽あり'); }
+  CF_DIABLO.restart(7); await w(100);
+  { const W = CF_DIABLO.world, p = W.pl[0], B = DIA.BIT, T = DIA.TUNING; W.quiet = true;
+    const barrel = (x, z) => { const q = { id: W.nextId++, hp: 1, broken: false, kind: 'barrel', px: x, pz: z, room: 99 }; W.props.push(q); return q; };
+    const mob = (x, z) => { DIA.sim.spawn(W, 'thug', x, z, 99); const e = W.en.filter(q => q.alive && q.room === 99).pop(); e.ai.seen = true; e.ai.cool = 9999; e.ai.st = 'idle'; return e; };
+    const clear = () => { for (const e of W.en) { e.alive = false; e.gone = true; e.f.atk = null; e.room = -1; } p.f.state = 'idle'; p.f.atk = null; p.f.stun = 0; p.f.hp = p.hpMax; };
+    p.ang = 0; p.lock = -1; const hp0 = p.f.hp;
+    const q1 = barrel(p.px + .7, p.pz), near = mob(q1.px + 1.6, p.pz), far = mob(q1.px + 4.2, p.pz), n0 = near.f.hp, f0 = far.f.hp;
+    for (let i = 0; i < 40; i++) DIA.sim.step(W, [i === 1 ? B.LP : 0]);
+    ok('樽を殴ると爆発して近くの敵にダメージ', q1.broken && near.f.hp < n0 && p.f.hp >= hp0, '近 ' + n0 + '→' + near.f.hp + ' 自分 ' + p.f.hp);
+    ok('爆発の外の敵は無傷・樽は味方に当たらない', far.f.hp === f0 && p.f.hp === hp0, '遠 ' + f0 + '→' + far.f.hp); clear();
+    // 連鎖：2つ目の樽とガラスケースも壊れる
+    p.ang = 0; const a = barrel(p.px + .7, p.pz), b = barrel(a.px + 1.4, p.pz), g = { id: W.nextId++, hp: 1, broken: false, kind: 'glass', px: a.px, pz: p.pz + 1.4, room: 99 }; W.props.push(g);
+    for (let i = 0; i < 40; i++) DIA.sim.step(W, [i === 1 ? B.LP : 0]);
+    ok('記録：樽の爆発が数えられる', W.score.blasts >= 3, '爆発 ' + W.score.blasts);
+    ok('爆発が近くの樽・ガラスケースに連鎖する', a.broken && b.broken && g.broken, [a, b, g].map(q => q.broken ? '壊' : '無').join('・')); clear();
+    // 飛んだ敵がぶつかっても爆発（吹き飛ばしの経路）
+    const c = barrel(p.px + 3, p.pz), t2 = mob(c.px - .3, p.pz); t2.f.state = 'down'; t2.f.air = true; t2.f.vx = 3; t2.f.vy = 2; t2.hitBy = 0; t2.ang = Math.PI;
+    for (let i = 0; i < 30 && !c.broken; i++) DIA.sim.step(W, [0]);
+    ok('飛んだ敵が樽にぶつかると爆発する', c.broken, c.broken ? '' : '壊れなかった'); clear(); }
+  // トゲ床・血の祭壇・連続撃破（DESIGN 17章）
+  CF_DIABLO.restart(7); await w(100);
+  { const W = CF_DIABLO.world, T = DIA.TUNING; let sp1 = 0, sp2 = 0, shr = 0, shrOk = true;
+    for (let sd = 1; sd <= 40; sd++) { W.rng = sd; const g1 = DIA.dungeon.generate(W, 1); sp1 += g1.props.filter(q => q.kind === 'spike').length;
+      for (const r of g1.rooms) if (r.special === 'shrine') { shr++; if (!g1.props.some(q => q.room === r.id && q.kind === 'altar')) shrOk = false; }
+      W.rng = sd; sp2 += DIA.dungeon.generate(W, 2).props.filter(q => q.kind === 'spike').length; }
+    ok('トゲ床は1階に無く、2階から出る', sp1 === 0 && sp2 > 0, '1階 ' + sp1 + '個・2階 ' + sp2 + '個（40の種）');
+    ok('血の祭壇の間が出て、中に祭壇がある', shr > 0 && shrOk, shr + '部屋'); }
+  CF_DIABLO.restart(7); await w(100);
+  { const W = CF_DIABLO.world, p = W.pl[0], B = DIA.BIT, T = DIA.TUNING; W.quiet = true;
+    const mob = (x, z) => { DIA.sim.spawn(W, 'thug', x, z, 99); const e = W.en.filter(q => q.alive && q.room === 99).pop(); e.ai.seen = true; e.ai.cool = 9999; e.ai.st = 'idle'; return e; };
+    const clear = () => { for (const e of W.en) { e.alive = false; e.gone = true; e.f.atk = null; e.room = -1; } p.f.state = 'idle'; p.f.atk = null; p.f.stun = 0; p.f.inv = 0; p.f.hp = p.hpMax; };
+    const spike = (x, z, tgt) => { const q = { id: W.nextId++, hp: 9999, broken: false, kind: 'spike', px: x, pz: z, room: 99, ph: ((tgt - (W.frame + 1)) % T.trapCycle + T.trapCycle) % T.trapCycle }; W.props.push(q); return q; };
+    // 血の祭壇：殴ると体力を捧げて、レア以上の装備が出る
+    p.ang = 0; p.lock = -1; p.f.hp = p.hpMax; const hp0 = p.f.hp, n0 = W.items.length, al = { id: W.nextId++, hp: 1, broken: false, kind: 'altar', px: p.px + .7, pz: p.pz, room: 99 }; W.props.push(al);
+    for (let i = 0; i < 40; i++) DIA.sim.step(W, [i === 1 ? B.LP : 0]);
+    const got = W.items.slice(n0).find(q => q.kind === 'gear');
+    ok('祭壇を殴ると体力を捧げてレア以上の装備', al.broken && p.f.hp === hp0 - T.altarHp && got && got.rar >= 2, '体力 ' + hp0 + '→' + p.f.hp + '・レア度 ' + (got ? got.rar : '無し')); clear();
+    // 体力1の人は死なない（1は残る）
+    p.f.hp = 1; p.ang = 0; const al2 = { id: W.nextId++, hp: 1, broken: false, kind: 'altar', px: p.px + .7, pz: p.pz, room: 99 }; W.props.push(al2);
+    for (let i = 0; i < 40; i++) DIA.sim.step(W, [i === 1 ? B.LP : 0]);
+    ok('体力が1のときは捧げても倒れない', al2.broken && p.f.hp === 1 && p.f.state !== 'ko', 'hp ' + p.f.hp); clear();
+    // トゲ床：飛び出している間に乗ると敵も自分も傷つく。安全の間は無傷
+    const act = T.trapSafe + T.trapWarn + 1;
+    const e1 = mob(p.px + 3, p.pz); spike(e1.px, e1.pz, act); const e0 = e1.f.hp; for (let i = 0; i < 6; i++) DIA.sim.step(W, [0]);
+    ok('トゲ床は敵を傷つける', e1.f.hp < e0, '敵 ' + e0 + '→' + e1.f.hp); clear();
+    const hpA = p.f.hp; spike(p.px, p.pz, act); for (let i = 0; i < 6; i++) DIA.sim.step(W, [0]);
+    ok('トゲ床は自分も傷つける（少しだけ・1回だけ）', p.f.hp === hpA - T.trapDmgP, '体力 ' + hpA + '→' + p.f.hp); clear();
+    const e3 = mob(p.px + 3, p.pz); spike(e3.px, e3.pz, 10); const e30 = e3.f.hp; for (let i = 0; i < 20; i++) DIA.sim.step(W, [0]);
+    ok('トゲ床は安全の間は傷つけない', e3.f.hp === e30, '敵 ' + e30 + '→' + e3.f.hp); clear();
+    // 連続撃破：3体目から始まり、時間が空くと途切れる
+    W.streak = 0; W.streakT = 0; const pts0 = W.score.pts, ms = [0, 1, 2, 3].map(i => mob(p.px + 1 + i * .8, p.pz + 1.5));
+    for (const e of ms.slice(0, 3)) { e.f.hp = 0; e.f.state = 'ko'; } for (let i = 0; i < 6; i++) DIA.sim.step(W, [0]);
+    ok('3体続けて倒すと連続撃破', W.streak === 3 && W.score.pts >= pts0 + T.streakPts, '連続 ' + W.streak + '・' + (W.score.pts - pts0) + '点');
+    ok('記録：最大連続撃破が残る', W.score.maxStreak === 3, '最大 ' + W.score.maxStreak);
+    for (let i = 0; i < T.streakF + 10; i++) DIA.sim.step(W, [0]);
+    ok('時間が空くと連続撃破は途切れる', W.streak === 0, '連続 ' + W.streak); clear();
+    // 描画：トゲ床（周期で3段階）と祭壇・樽を画面に出して、数百ms描かせる（エラーはあとの「ページのエラー」で見る）
+    W.quiet = false; for (const [k, dx] of [['spike', 1], ['altar', 2], ['barrel', 3]]) W.props.push({ id: W.nextId++, hp: k === 'spike' ? 9999 : 1, broken: false, kind: k, px: p.px + dx * .8, pz: p.pz - 1.2, room: 99, ph: 0 });
+    for (let i = 0; i < 200; i++) DIA.sim.step(W, [0]); await w(700); ok('トゲ床・祭壇・樽を描いても止まらない', true, 'props ' + W.props.filter(q => !q.broken).length); }
+  // ミミック（DESIGN 18章）
+  CF_DIABLO.restart(7); await w(100);
+  { const W = CF_DIABLO.world, p = W.pl[0], B = DIA.BIT; let m1 = 0, m2 = 0, n2 = 0;
+    for (let sd = 1; sd <= 40; sd++) { W.rng = sd; m1 += DIA.dungeon.generate(W, 1).props.filter(q => q.kind === 'crate' && q.mimic).length;
+      W.rng = sd; const c = DIA.dungeon.generate(W, 2).props.filter(q => q.kind === 'crate'); n2 += c.length; m2 += c.filter(q => q.mimic).length; }
+    ok('ミミックは1階に無く、2階から一部の箱だけ', m1 === 0 && m2 > 0 && m2 < n2, '1階 ' + m1 + '・2階 ' + m2 + '/' + n2 + ' 箱');
+    W.quiet = true; p.ang = 0; p.lock = -1; p.f.hp = p.hpMax;
+    const live = () => W.en.filter(q => q.alive && q.f.state !== 'ko').length, e0 = live(), it0 = W.items.length;
+    const cr = { id: W.nextId++, hp: 2, broken: false, kind: 'crate', mimic: true, px: p.px + .7, pz: p.pz, room: 99 }; W.props.push(cr);
+    for (let i = 0; i < 90 && !cr.broken; i++) DIA.sim.step(W, [i % 20 === 1 ? B.LP : 0]); // 箱は体力2なので何度か殴る
+    const mm = W.en.find(q => q.alive && q.mimic);
+    ok('ミミックの箱を壊すと強敵（力持ち）が飛び出す', cr.broken && mm && mm.kind === 'brute' && mm.elite && live() === e0 + 1 && W.items.length === it0, mm ? mm.kind + (mm.elite ? '・強敵' : '') : '出なかった');
+    if (mm) { mm.f.hp = 0; mm.f.state = 'ko'; for (let i = 0; i < 30; i++) DIA.sim.step(W, [0]); }
+    ok('ミミックを倒すと「ごほうび」が落ちる', mm && W.items.length > it0, '落ち物 +' + (W.items.length - it0));
+    for (const e of W.en) { e.alive = false; e.gone = true; e.f.atk = null; e.room = -1; } p.f.state = 'idle'; p.f.atk = null; p.f.stun = 0; p.f.hp = p.hpMax; }
+  // 毒の沼・ボスの怒り（DESIGN 19章）
+  CF_DIABLO.restart(7); await w(100);
+  { const W = CF_DIABLO.world, p = W.pl[0], T = DIA.TUNING; let c1 = 0, c2 = 0, c3 = 0;
+    for (let sd = 1; sd <= 40; sd++) for (const d of [1, 2, 3]) { W.rng = sd; const n = DIA.dungeon.generate(W, d).props.filter(q => q.kind === 'poison').length; if (d === 1) c1 += n; else if (d === 2) c2 += n; else c3 += n; }
+    ok('毒の沼は3階から出る', c1 === 0 && c2 === 0 && c3 > 0, '1階 ' + c1 + '・2階 ' + c2 + '・3階 ' + c3 + '個');
+    W.quiet = true; p.f.hp = p.hpMax; p.f.inv = 0; const mob = (x, z) => { DIA.sim.spawn(W, 'thug', x, z, 99); const e = W.en.filter(q => q.alive && q.room === 99).pop(); e.ai.seen = true; e.ai.cool = 9999; e.ai.st = 'idle'; return e; };
+    const pool = (x, z) => { const q = { id: W.nextId++, hp: 9999, broken: false, kind: 'poison', px: x, pz: z, room: 99 }; W.props.push(q); return q; };
+    const hp0 = p.f.hp; pool(p.px, p.pz); for (let i = 0; i < 70; i++) DIA.sim.step(W, [0]);
+    const lost = hp0 - p.f.hp; ok('毒の沼に乗ると少しずつ傷つく', lost >= T.poisonDmgP * 2 && lost <= T.poisonDmgP * 4, '体力 ' + hp0 + '→' + p.f.hp);
+    p.f.hp = 1; for (let i = 0; i < 70; i++) DIA.sim.step(W, [0]); ok('毒の沼では倒れない（体力1は残る）', p.f.hp === 1 && p.f.state !== 'ko', 'hp ' + p.f.hp);
+    const e1 = mob(p.px + 3, p.pz); pool(e1.px, e1.pz); e1.f.hp = 2; for (let i = 0; i < 10; i++) DIA.sim.step(W, [0]); ok('毒の沼で敵は倒れる', e1.f.state === 'ko' || !e1.alive, '敵 hp ' + e1.f.hp);
+    for (const e of W.en) { e.alive = false; e.gone = true; e.f.atk = null; e.room = -1; } p.f.state = 'idle'; p.f.hp = p.hpMax;
+    // ボスの怒り：体力が半分を切ると攻撃力と速さが上がる（1回だけ）
+    DIA.sim.spawn(W, 'boss', p.px + 4, p.pz, 99); const b = W.en.find(q => q.alive && q.kind === 'boss'), dm = b.dmgMul, sp = b.f.ST.spd; b.f.hp = Math.floor(b.hpMax * T.rageAt) - 1;
+    for (let i = 0; i < 4; i++) DIA.sim.step(W, [0]); const dm1 = b.dmgMul; for (let i = 0; i < 20; i++) DIA.sim.step(W, [0]);
+    ok('ボスは体力が半分を切ると怒る（1回だけ）', b.rage && Math.abs(dm1 - dm * T.rageDmg) < 1e-6 && Math.abs(b.dmgMul - dm1) < 1e-6 && Math.abs(b.f.ST.spd - sp * T.rageSpd) < 1e-6, '攻撃×' + (b.dmgMul / dm).toFixed(2) + '・速さ×' + (b.f.ST.spd / sp).toFixed(2));
+    for (const e of W.en) { e.alive = false; e.gone = true; e.f.atk = null; e.room = -1; } W.st.boss = null; p.f.state = 'idle'; p.f.hp = p.hpMax; }
+  // 称号（DESIGN 23章）
+  { const z = { maxStreak: 0, perfects: 0, blasts: 0, mimics: 0, altars: 0 };
+    ok('称号：何も無ければ出ない／しきい値で出る／いちばん目立つもの', DIA.titleOf(z) === '' && DIA.titleOf(Object.assign({}, z, { blasts: 5 })) === '爆破魔' && DIA.titleOf(Object.assign({}, z, { blasts: 4 })) === '' && DIA.titleOf(Object.assign({}, z, { blasts: 5, perfects: 9 })) === '完璧主義者', DIA.titleOf(Object.assign({}, z, { blasts: 5, perfects: 9 }))); }
+  // 階の特色・パーフェクト（DESIGN 22章）
+  CF_DIABLO.restart(7); await w(100);
+  { const W = CF_DIABLO.world, p = W.pl[0], T = DIA.TUNING; const seen = {}; let f1 = 0, none = 0, tot = 0;
+    for (let sd = 1; sd <= 40; sd++) { W.seed = sd; DIA.world.newFloor(W, 1); f1 += W.fm; for (let d = 2; d <= 6; d++) { DIA.world.newFloor(W, d); tot++; if (W.fm) seen[W.fm] = 1; else none++; } }
+    ok('階の特色：1階は無し、2階から付き、4種類とも出る', f1 === 0 && Object.keys(seen).length === 4 && none > 0 && none < tot, '1階 ' + f1 + '・特色なし ' + none + '/' + tot + '・種類 ' + Object.keys(seen).length);
+    W.seed = 7; W.fm = 0; DIA.world.newFloor(W, 1); W.quiet = true; p.f.hp = p.hpMax; p.f.inv = 0;
+    const er = T.eliteRate; T.eliteRate = 0; const mk = fm => { W.fm = fm; DIA.sim.spawn(W, 'thug', p.px + 3, p.pz, 99); const e = W.en.filter(q => q.alive && q.room === 99).pop(); e.ai.cool = 9999; e.elite = false; const o = { hp: e.hpMax, dm: e.dmgMul, sp: e.f.ST.spd }; e.alive = false; e.gone = true; e.room = -1; return o; };
+    const base = mk(0), rush = mk(1), frail = mk(3);
+    ok('疾風の階：敵が速い', Math.abs(rush.sp / base.sp - T.fmRushSpd) < 1e-6, '速さ ×' + (rush.sp / base.sp).toFixed(2));
+    ok('もろい階：敵は体力×0.75・攻撃×1.25（精鋭を除く）', frail.hp === Math.round(base.hp * T.fmFrailHp) && Math.abs(frail.dm / base.dm - T.fmFrailDmg) < 1e-6, '体力 ' + base.hp + '→' + frail.hp + '・攻撃 ×' + (frail.dm / base.dm).toFixed(2));
+    T.eliteRate = er; W.fm = 0; }
+  CF_DIABLO.restart(7); await w(100);
+  { const W = CF_DIABLO.world, p = W.pl[0], T = DIA.TUNING; W.quiet = false; W.fm = 0;
+    const tryRoom = async (hurt) => { // 敵が3体以上の部屋に入り、出てきた敵を出るそばから倒す。hurt が真なら、途中で体力を減らす
+      for (const r of W.dg.rooms) { if (r.cleared || r.active || r.boss || r.special) continue; p.px = (r.cx + .5) * T.tile; p.pz = (r.cy + .5) * T.tile; p.f.hp = p.hpMax; W.ev.length = 0; const pts0 = W.score.pts; let done = false, i = 0;
+        for (; i < 900 && !r.cleared; i++) { DIA.sim.step(W, [0]); if (r.active && r.total < T.perfectMin) break; for (const e of W.en) if (e.alive && e.room === r.id && e.f.state !== 'ko') { e.f.hp = 0; e.f.state = 'ko'; } if (hurt && r.active && i === 5) p.f.hp -= 4; }
+        if (r.cleared && r.total >= T.perfectMin) return { perfect: W.ev.some(q => q.t === 'perfect'), pts: W.score.pts - pts0, total: r.total }; }
+      return null; };
+    const a = await tryRoom(false), b = await tryRoom(true);
+    ok('無傷で部屋を片付けるとパーフェクト', a && a.perfect && a.pts >= T.perfectPts, a ? '敵 ' + a.total + '体・+' + a.pts + '点' : '部屋なし');
+    ok('途中で傷つくとパーフェクトにならない', b && !b.perfect, b ? '敵 ' + b.total + '体' : '部屋なし');
+    W.quiet = true; for (const e of W.en) { e.alive = false; e.gone = true; e.room = -1; } p.f.state = 'idle'; p.f.hp = p.hpMax; }
+  // 手応えの演出（DESIGN 25章）：被弾フラッシュが終わったら体の色が元に戻る（色が残らない）
+  CF_DIABLO.restart(7); await w(100);
+  { const W = CF_DIABLO.world, p = W.pl[0]; W.quiet = false; DIA.sim.spawn(W, 'thug', p.px + 3, p.pz, 99); const e = W.en.filter(q => q.alive && q.room === 99).pop(); e.ai.cool = 9999; e.ai.seen = true; await w(400);
+    const mats = []; e.f.entry.scene.traverse(o => { if (!o.isMesh || o.userData.facePlate) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m && m.color && mats.push([m, m.color.getHex()])); });
+    for (let k = 0; k < 4; k++) { W.ev.push({ t: 'dmg', x: e.px, z: e.pz, v: 5, crit: k === 3, team: 1 }); await w(50); } W.ev.push({ t: 'dmg', x: p.px, z: p.pz, v: 3, team: 0 }); await w(1200);
+    const bad = mats.filter(([m, c]) => m.color.getHex() !== c).length;
+    ok('被弾フラッシュのあと、体の色が元に戻る', mats.length > 0 && bad === 0, mats.length + '個の材質・ずれ ' + bad);
+    for (const ev of [{ t: 'perfect' }, { t: 'perk', pi: 0, k: Object.keys(DIA.PERKS)[0] }, { t: 'rest' }, { t: 'rescue', pi: 0 }, { t: 'pcrush', pi: 0 }, { t: 'ko', id: p.id, x: p.px, z: p.pz }]) W.ev.push(ev); await w(500); // 完璧・強化・休憩・救出・パワークラッシュ・自分のKO：描いても止まらない（エラーはあとの「ページのエラー」で見る）
+    ok('新しい演出（完璧・強化・休憩・救出・パワークラッシュ）を出しても止まらない', true, '6イベント');
+    W.quiet = true; for (const q of W.en) { q.alive = false; q.gone = true; q.room = -1; } p.f.state = 'idle'; p.f.hp = p.hpMax; }
+  // 爆弾魔（DESIGN 26章）：倒すと少しあとで自爆。範囲の中の自分と敵に当たり、外には当たらない
+  CF_DIABLO.restart(7); await w(100);
+  { const W = CF_DIABLO.world, p = W.pl[0], T = DIA.TUNING; W.quiet = true; p.f.hp = p.hpMax; p.f.inv = 0; p.f.state = 'idle';
+    const mob = (kind, x, z) => { DIA.sim.spawn(W, kind, x, z, 99); const e = W.en.filter(q => q.alive && q.room === 99 && q.kind === kind).pop(); e.ai.seen = true; e.ai.cool = 9999; e.ai.st = 'idle'; e.elite = false; return e; };
+    const b = mob('bomber', p.px + 1.2, p.pz), near = mob('thug', b.px + 1.2, p.pz), far = mob('thug', b.px + 5, p.pz), n0 = near.f.hp, f0 = far.f.hp, hp0 = p.f.hp;
+    b.f.hp = 0; b.f.state = 'ko'; for (let i = 0; i < 26; i++) DIA.sim.step(W, [0]);
+    const early = p.f.hp === hp0 && !b.boomed;
+    for (let i = 0; i < 60; i++) DIA.sim.step(W, [0]);
+    ok('爆弾魔は倒してすぐは爆発せず、少しあとで爆発する', early && b.boomed, 'すぐ：' + (early ? '無事' : '被害') + '・あと：' + (b.boomed ? '爆発' : '爆発せず'));
+    ok('爆発は範囲の中の自分と敵に当たり、外には当たらない', p.f.hp < hp0 && near.f.hp < n0 && far.f.hp === f0, '自分 ' + hp0 + '→' + p.f.hp + '・近い敵 ' + n0 + '→' + near.f.hp + '・遠い敵 ' + f0 + '→' + far.f.hp);
+    for (const e of W.en) { e.alive = false; e.gone = true; e.room = -1; } p.f.state = 'idle'; p.f.hp = p.hpMax; p.f.inv = 0; }
+  // 瓶投げ（DESIGN 27章）：離れて瓶を投げる・近づかれると逃げる・瓶は当たると自分が傷つく
+  CF_DIABLO.restart(7); await w(100);
+  { const W = CF_DIABLO.world, p = W.pl[0], T = DIA.TUNING; W.quiet = true; p.f.hp = p.hpMax; p.f.inv = 0; p.f.state = 'idle'; p.ang = 0;
+    const mob = (x, z) => { DIA.sim.spawn(W, 'thrower', x, z, 99); const e = W.en.filter(q => q.alive && q.room === 99 && q.kind === 'thrower').pop(); e.ai.seen = true; e.elite = false; e.thrCd = 0; return e; };
+    p.ang = Math.PI / 2; // 横向き（飛んでくる向きに構えていない＝防げない）
+    const e = mob(p.px + 4, p.pz), hp0 = p.f.hp; let shot = 0, maxProj = 0;
+    for (let i = 0; i < 220; i++) { DIA.sim.step(W, [0]); p.ang = Math.PI / 2; maxProj = Math.max(maxProj, W.proj.length); if (p.f.hp < hp0 && !shot) shot = i; }
+    ok('瓶投げは離れた所から瓶を投げ、当たると自分が傷つく', maxProj > 0 && p.f.hp < hp0, '瓶 ' + maxProj + '本・体力 ' + hp0 + '→' + p.f.hp);
+    for (const q of W.en) { q.alive = false; q.gone = true; q.room = -1; } W.proj.length = 0; p.f.hp = p.hpMax; p.f.inv = 0; p.f.state = 'idle'; p.ang = 0; // 正面を向いて立っている＝ガード
+    const e3 = mob(p.px + 4, p.pz); let blk = 0; const hp3 = p.f.hp; W.quiet = false;
+    for (let i = 0; i < 200; i++) { DIA.sim.step(W, [0]); p.ang = 0; if (W.ev.some(q => q.t === 'projHit' && q.hit === 2)) blk++; W.ev.length = 0; }
+    ok('飛んでくる向きに立って構えていると、瓶を防げる（無傷）', blk > 0 && p.f.hp === hp3, '防いだ ' + blk + '回・体力 ' + hp3 + '→' + p.f.hp); W.quiet = true;
+    for (const q of W.en) { q.alive = false; q.gone = true; q.room = -1; } W.proj.length = 0; p.f.hp = p.hpMax; p.f.inv = 0; p.f.state = 'idle';
+    const e2 = mob(p.px + 1.0, p.pz); e2.thrCd = 9999; const d0 = Math.hypot(e2.px - p.px, e2.pz - p.pz); for (let i = 0; i < 40; i++) DIA.sim.step(W, [0]); const d1 = Math.hypot(e2.px - p.px, e2.pz - p.pz);
+    ok('瓶投げは近づかれると逃げる', d1 > d0 + .3, '距離 ' + d0.toFixed(2) + '→' + d1.toFixed(2));
+    for (const q of W.en) { q.alive = false; q.gone = true; q.room = -1; } W.proj.length = 0; p.f.hp = p.hpMax; p.f.inv = 0; p.f.state = 'idle';
+    W.proj.push({ id: W.nextId++, x: p.px - 1, z: p.pz, vx: .08, vz: 0, life: 100, dmg: 5 }); p.f.y = .9; p.f.inv = 0; const hp1 = p.f.hp; for (let i = 0; i < 25; i++) { p.f.y = .9; DIA.sim.step(W, [0]); }
+    ok('空中にいると瓶に当たらない', p.f.hp === hp1, '体力 ' + hp1 + '→' + p.f.hp); p.f.y = 0; W.proj.length = 0; }
   CF_DIABLO.restart(5); CF_DIABLO.bot(true); await w(20000); CF_DIABLO.bot(false);
   const W = CF_DIABLO.world, v = CF_DIABLO.verify(); ok('同じ入力で再生して一致', v.ok && v.n >= 5, v.n + '回の比べ合わせ（' + W.frame + 'F・倒した敵 ' + W.score.kills + '）');
   return R;

@@ -2,11 +2,13 @@
    状態（world）は読むだけ。姿勢は格闘の Fighter.render をそのまま使い、位置と向きだけ床の2次元に置き直す */
 window.DIA = window.DIA || {};
 DIA.view = (function () {
-  let C, THREE, S, bg0 = null, w = null, root = null, floorDepth = -1, view = { cx: null }, shake = 0, views = [], lockMs = [], feet = [], warns = [], heats = [];
+  let C, THREE, S, bg0 = null, w = null, root = null, floorDepth = -1, view = { cx: null }, shake = 0, views = [], lockMs = [], feet = [], warns = [], heats = [], shadows = [];
   const itemM = new Map(), propM = new Map(), fistM = new Map();
   let stairsM = null, wallM = null, wallList = [], cutRow = -1;
   const T = () => DIA.TUNING, PCOL = [0xffd400, 0x5ad8ff];
-  let jx = 0, jy = 0;
+  let jx = 0, jy = 0, punch = 0; // punch：打撃・撃破でカメラが一瞬寄る量（0〜.1。見た目だけ）
+  const projM = new Map(); // 瓶（投げ屋の飛び道具）の見た目：id → mesh
+  const flashes = new Map(); // 殴られた人の白（自分は赤）フラッシュ：fighter → { t, col, mats }
   const LMB = c => new THREE.MeshLambertMaterial({ color: c }), BSC = (c, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c }, o || {}));
   const MAT = {};
   const mat = (k, make) => MAT[k] || (MAT[k] = make());
@@ -20,7 +22,7 @@ DIA.view = (function () {
     for (const e of w.pl.concat(w.en)) e.f.R.root.visible = false;
   }
   function stop() { C && C.fxClear(); for (const [, m] of monM) m.obj && S.remove(m.obj); monM.clear(); clearFloor(); BELT.shards.dispose(); for (const [, m] of fistM) m.forEach(o => o.parent && o.parent.remove(o)); fistM.clear(); if (C) { C.ROOM.visible = true; if (bg0 !== null) S.background = bg0; bg0 = null; } w = null; }
-  function clearFloor() { wallM = null; wallList = []; if (root) { S.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } root = null; itemM.clear(); propM.clear(); stairsM = null; warns = []; lockMs = []; feet = []; heats = []; }
+  function clearFloor() { wallM = null; wallList = []; if (root) { S.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } root = null; itemM.clear(); propM.clear(); stairsM = null; warns = []; projM.clear(); lockMs = []; feet = []; shadows = []; SHADOW_G = null; heats = []; }
 
   /* ---------- 階の床と壁（InstancedMesh：床・壁とも、部屋の見た目の種類ごとに1回の描画） ---------- */
   function buildFloor() {
@@ -116,6 +118,26 @@ DIA.view = (function () {
       const in1 = new THREE.Mesh(new THREE.BoxGeometry(.22, .04, .28), LMB(p.clue ? 0xc03040 : 0xd8b040)); in1.position.y = .33; g.add(in1);
       if (p.clue) { const r = new THREE.Mesh(new THREE.RingGeometry(.5, .58, 20), BSC(0xff6ad5, { transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.position.y = .02; g.add(r); }
       return g; }
+    if (p.kind === 'spike') { // トゲ床：暗い板＋トゲ5本。周期は spikeAnim（安全→予告で赤く短く→飛び出し）
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(.86, .04, .86), BSC(0x333338)); plate.position.y = .02; g.add(plate);
+      const sp = [[0, 0], [.25, .25], [-.25, .25], [.25, -.25], [-.25, -.25]].map(([x, z]) => { const c = new THREE.Mesh(new THREE.ConeGeometry(.07, .4, 6), BSC(0xcfd2d8)); c.position.set(x, .02, z); c.scale.y = .001; g.add(c); return c; });
+      g.userData.plate = plate; g.userData.spikes = sp; return g; }
+    if (p.kind === 'poison') { // 毒の沼：緑の円（ゆらゆら脈打つ）
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(.58, 18), BSC(0x3f9a2c, { transparent: true, opacity: .75, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.y = .015; g.add(pool); g.userData.pool = pool; return g; }
+    if (p.kind === 'altar') { // 血の祭壇：石の台＋赤く光る器＋床の赤い輪
+      const base = new THREE.Mesh(new THREE.BoxGeometry(.62, .5, .62), BSC(0x57535a)); base.position.y = .25; g.add(base);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(.26, .18, .14, 12), BSC(0xc02030)); bowl.position.y = .57; g.add(bowl);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(.55, .65, 24), BSC(0xc02030, { transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; g.add(ring);
+      return g; }
+    if (p.kind === 'barrel') { // 爆発樽（赤い樽＋黒い帯＋黄色い印。ソフィア 2026-12-05）
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .8, 14), BSC(0xa8281e)); body.position.y = .4; g.add(body);
+      for (const y of [.18, .62]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(.315, .315, .06, 14), BSC(0x222222)); band.position.y = y; g.add(band); }
+      const mark = new THREE.Mesh(new THREE.BoxGeometry(.22, .22, .02), BSC(0xffd400)); mark.position.set(0, .4, .3); g.add(mark);
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .03, 14), BSC(0x555555)); lid.position.y = .81; g.add(lid);
+      const fb = g.children.slice(); // 読み込みが済んだら、飾りの樽と同じ3Dモデルを赤く塗って入れ替える（茶色＝飾り、赤＋黄色の印＝爆発樽）。読めなければ上の形のまま
+      model('barrel').then(src => { if (!src) return; const m = fitModel(src, .66); m.traverse(o => { if (!o.isMesh) return; const one = x => { const n = x.clone(); n.color.setHex(0x3c0a06); n.map = null; return n; }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); });
+        fb.forEach(c => g.remove(c)); g.add(m); const mk = new THREE.Mesh(new THREE.BoxGeometry(.22, .22, .02), BSC(0xffd400)); mk.position.set(0, .42, .34); g.add(mk); });
+      return g; }
     // 宝箱：木の胴＋かまぼこ型のふた＋鉄の帯＋金の錠前（正面が +z＝見下ろしのカメラ側）。大きさは今までの箱と同じくらい（幅.7・高さ約.57）
     const wood = tex('wood', 0x6a3c1c), woodLid = tex('wood', 0x93602f), iron = LMB(0x2c2c34), gold = LMB(0xe0b030), add = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); g.add(o); return o; };
     add(new THREE.BoxGeometry(.7, .34, .46), wood, 0, .17, 0); // 胴
@@ -130,6 +152,13 @@ DIA.view = (function () {
     g.rotation.y = (((p.id | 0) * 37) % 7 - 3) * .05; // 少しずつ向きをずらす
     if ((p.id | 0) % 3 === 1) { const chest = g.children.slice(); model('barrel').then(src => { if (!src) return; chest.forEach(c => g.remove(c)); g.add(fitModel(src, .62)); }); } // 3つに1つは樽（同じ「壊せる箱」。見た目だけ）
     return g; }
+  // トゲ床の周期：t = フレーム＋位相。tuning の trapSafe（安全）→ trapWarn（予告）→ 残りが飛び出し
+  function spikeAnim(o, t) {
+    const T = DIA.TUNING, ph = t % T.trapCycle, warn = ph >= T.trapSafe && ph < T.trapSafe + T.trapWarn, up = ph >= T.trapSafe + T.trapWarn, d = o.userData;
+    const k = up ? 1 : warn ? .22 + (ph % 6 < 3 ? .1 : 0) : 0, y = ph >= T.trapCycle - 8 ? (T.trapCycle - ph) / 8 : k; // 引っ込むときは少しなめらかに
+    for (const c of d.spikes) { const s = Math.max(.001, up ? y : k); c.scale.y = s; c.position.y = .02 + .2 * s; }
+    d.plate.material.color.setHex(up ? 0x703030 : warn ? 0x7a2a2a : 0x333338);
+  }
   // 両手のメリケンサック（手首の子）
   function fists(e) {
     const eq = e.equip, have = fistM.get(e.id);
@@ -183,12 +212,19 @@ DIA.view = (function () {
   }
 
   /* ---------- 1フレームの描画 ---------- */
+  let SHADOW_G = null; // 影の形（THREE が決まってから作る。階が変わったら作り直す）
   function frame(dt) {
     if (!w) return; const t = T();
     if (floorDepth !== w.depth) buildFloor();
     C.hitstop = w.hitstop;
-    for (const e of w.pl.concat(w.en)) {
+    const actors = w.pl.concat(w.en);
+    actors.forEach((e, i) => { // 足元の影（DESIGN 20章）：高く跳ぶほど小さく薄くなる。見下ろしでジャンプ・空中コンボの高さが分かる。見た目だけ
+      let s = shadows[i]; if (!s) { s = shadows[i] = new THREE.Mesh(SHADOW_G || (SHADOW_G = new THREE.CircleGeometry(.42, 18)), BSC(0x000000, { transparent: true, opacity: .4, depthWrite: false })); s.rotation.x = -Math.PI / 2; s.position.y = .012; root.add(s); }
+      const vis = e.alive && !e.gone; s.visible = vis; if (!vis) return; const h = Math.min(2.4, Math.max(0, e.f.y || 0));
+      s.position.x = e.px; s.position.z = e.pz; s.scale.setScalar((e.scale || 1) * (1 - h * .22)); s.material.opacity = .42 * (1 - h * .28); });
+    for (const e of actors) {
       const f = e.f, vis = e.alive && !e.gone; f.R.root.visible = vis; if (!vis) continue;
+      if (e.kind && DIA.ENEMIES[e.kind].bomb && f.state !== 'ko' && w.frame % 45 === 0) flashOn(f, 0xff3020);
       if (e.team === 1 && f.state === 'ko' && e.koT > t.koRemoveF - 30) f.R.root.visible = (e.koT >> 2) & 1; // 消える前に点滅
       f.R.root.scale.setScalar(e.scale || 1);
       const x0 = f.x, fc = f.facing; f.x = e.px; f.zView = e.pz; f.facing = 1;
@@ -213,7 +249,9 @@ DIA.view = (function () {
     for (const it of w.items) { seen.add(it.id); let o = itemM.get(it.id); if (!o) { o = itemMesh(it); root.add(o); itemM.set(it.id, o); }
       o.position.set(it.px, .22 + Math.abs(Math.sin(now * 2 + it.id)) * .06, it.pz); if (it.kind === 'knuckles' || it.kind === 'gear') o.rotation.y = now * 1.5; }
     for (const [id, o] of itemM) if (!seen.has(id)) { root.remove(o); itemM.delete(id); }
-    for (const p of w.props) { let o = propM.get(p.id); if (!o && !p.broken) { o = propMesh(p); o.position.set(p.px, 0, p.pz); root.add(o); propM.set(p.id, o); } if (o && p.broken) { root.remove(o); propM.delete(p.id); } }
+    { const seenP = new Set(); for (const q of w.proj) { seenP.add(q.id); let o = projM.get(q.id); if (!o) { o = new THREE.Mesh(new THREE.CylinderGeometry(.1, .13, .5, 6), BSC(0xb4ffa0)); root.add(o); projM.set(q.id, o); } o.position.set(q.x, .95, q.z); o.rotation.z += .55; o.rotation.x += .35; } // 瓶：回りながら飛ぶ
+      for (const [id, o] of projM) if (!seenP.has(id)) { root.remove(o); projM.delete(id); } }
+    for (const p of w.props) { let o = propM.get(p.id); if (!o && !p.broken) { o = propMesh(p); o.position.set(p.px, 0, p.pz); root.add(o); propM.set(p.id, o); } if (o && p.broken) { root.remove(o); propM.delete(p.id); } if (o && p.kind === 'spike') spikeAnim(o, w.frame + p.ph); if (o && p.kind === 'poison') o.userData.pool.material.opacity = .62 + Math.sin(performance.now() / 330 + p.id) * .14; if (o && p.mimic) o.scale.y = 1 + Math.sin(performance.now() / 280 + p.id) * .03; }
     cutaway(dt);
     if (stairsM) stairsM.userData.glow.visible = !!(w.dg.stairs && w.dg.stairs.open);
     for (const e of w.ev) onEvent(e); w.ev.length = 0;
@@ -223,11 +261,12 @@ DIA.view = (function () {
     C.fxTick(dt); // 絵のエフェクト（格闘の芯の fx。assets/ui/fx_*.png）
     w.pl.forEach((p, i) => { w.M.camera(C.cam, w, views[i], i); }); // 追う位置を1フレームぶん進める
     jx = jy = 0; if (shake > .002) { jx = (Math.random() - .5) * shake; jy = (Math.random() - .5) * shake; shake *= .85; } else shake = 0;
+    punch = punch > .002 ? punch * .86 : 0; flashTick(dt);
     aim(0);
   }
   // カメラをその人の位置に合わせる（進めない。2人のときは描く前に呼ぶ）
   function aim(i) { const v = views[i], c = { cx: v.cx, cz: v.cz }; w.M.camera(C.cam, w, c, i); const t = T(), pt = t.camPitch * Math.PI / 180;
-    C.cam.position.set(v.cx + jx, .9 + Math.sin(pt) * t.camDist + jy, v.cz + Math.cos(pt) * t.camDist); C.cam.lookAt(v.cx + jx, .9 + jy, v.cz); C.cam.updateMatrixWorld(); }
+    const cd = t.camDist * (1 - punch); C.cam.position.set(v.cx + jx, .9 + Math.sin(pt) * cd + jy, v.cz + Math.cos(pt) * cd); C.cam.lookAt(v.cx + jx, .9 + jy, v.cz); C.cam.updateMatrixWorld(); }
   /* ---------- 2人：画面を上下に分ける（対戦台方式）。下＝1P、上＝2P（180度回して写す）
      1人ぶんずつ低解像度に描いて、画面の決まった枠へ貼る。L＝{ W, H, k, view:{x,y,w,h}（1P の枠。CSS の座標） } ---------- */
   function renderSplit(L) {
@@ -240,6 +279,8 @@ DIA.view = (function () {
       const x = i ? L.W - v.x - v.w : v.x, y = i ? L.H - v.y - v.h : v.y;
       R.autoClear = false; R.setViewport(x * L.k, (L.H - y - v.h) * L.k, v.w * L.k, v.h * L.k);
       P.mat.uniforms.flip.value = i ? 2 : 0; R.render(P.scene, P.cam);
+      if (P.faces && P.faces.length) { const rot0 = P.rot; P.rot = true; // 顔写真の板（男性素体）：この人のカメラのまま、枠の中に高解像度で重ねる。上の2Pは180度回す
+        P.hiFaces([[Math.round((L.H - y - v.h) * L.k), !!i, Math.round(x * L.k), Math.round(v.w * L.k), Math.round(v.h * L.k)]], cw, ch); P.rot = rot0; R.setViewport(0, 0, cw, ch); R.autoClear = false; }
     });
     P.mat.uniforms.flip.value = 0; R.autoClear = true; R.setViewport(0, 0, cw, ch); P.calls = R.info.render.calls; P.tris = R.info.render.triangles; aim(0);
   }
@@ -283,22 +324,46 @@ DIA.view = (function () {
       case 'heatReady': if (at) { C.fx(C.fxPick('heat_flame_1', 'heat_flame_2'), at[0], .8, at[1], { s: 1.4, life: .6 }); ring(at[0], at[1], 0xffb060, 1.8); } break;
       case 'revive': if (at) { ring(at[0], at[1], 0x9cff9c, 2.4); C.fx('ink_green', at[0], 1, at[1], { s: 1.6 }); } break;
       case 'down': if (at) { C.fx(C.fxPick('dust_1', 'dust_2'), at[0], .35, at[1], { s: 1.4 }); } break;
+      case 'wind': { const en = w.en.find(x => x.id === e.id); if (en) flashOn(en.f, 0xffe060); ring(e.x, e.z, 0xffe060, 1.2); break; } // 瓶投げの振りかぶり：黄色く光って輪が出る（投げる合図）
+      case 'throw': C.sfx('block'); break;
+      case 'projHit': BELT.shards.burst(e.x, .9, e.z, e.hit ? 12 : 6, { color: 0x9af09a, size: e.hit ? 1 : .7, power: e.hit ? .9 : .5 }); if (e.hit === 2) BELT.shards.spark(e.x, .9, e.z, false, 0xffffff, true); C.sfx(e.hit === 1 ? 'hitC' : 'block'); if (e.hit === 1) punch = Math.max(punch, .02); break; // hit：0＝壁・時間切れ、1＝当たった、2＝ガードで防いだ
+      case 'fuse': ring(e.x, e.z, 0xff3020, 1.1 + e.n * .35); if (e.n === 0) C.sfx('rc'); break; // 爆弾魔の導火線：赤い輪が少しずつ大きくなる
+      case 'bomb': punch = Math.max(punch, .08); C.fx('heat_burst', e.x, .04, e.z, { s: 2.2 }); ring(e.x, e.z, 0xff9040, 3); C.fx('heat_flame_1', e.x, .8, e.z, { s: 1.8, life: .5 }); C.sfx('heavy'); BELT.shards.burst(e.x, .7, e.z, 22, { color: 0xffb040, size: 1.2, power: 1.1 }); shake = Math.max(shake, .16); break;
+      case 'perfect': { const m = mid(); if (m) { ring(m[0], m[1], 0xff6ad5, 3.4); C.fx('ko_star', m[0], 1.5, m[1], { s: 2.2, col: 0xff9ae5 }); BELT.shards.burst(m[0], 1.4, m[1], 20, { color: 0xff6ad5, size: 1, power: 1 }); punch = Math.max(punch, .035); } break; }
+      case 'perk': if (at) { ring(at[0], at[1], 0xffd400, 2.4); C.fx('ko_star', at[0], 1.5, at[1], { s: 1.5, col: 0xffe08a }); BELT.shards.burst(at[0], 1.2, at[1], 12, { color: 0xffd400, size: .9, power: .8 }); } break;
+      case 'rest': for (const q of w.pl) if (q.alive && !q.down) { ring(q.px, q.pz, 0x9cff9c, 2); C.fx('ink_green', q.px, 1, q.pz, { s: 1.2 }); BELT.shards.burst(q.px, .8, q.pz, 8, { color: 0x9cff9c, size: .8, power: .5 }); } break;
+      case 'rescue': for (const q of w.pl) if (q.alive) { ring(q.px, q.pz, 0x9cff9c, 2.6); C.fx('ink_green', q.px, 1, q.pz, { s: 1.4 }); } break;
+      case 'pcrush': if (at) { ring(at[0], at[1], 0xffb060, 2.4); BELT.shards.burst(at[0], .5, at[1], 8, { color: 0xffb060, size: .9, power: .8 }); shake = Math.max(shake, .05); punch = Math.max(punch, .03); } break;
       case 'second': if (at) { C.fx('ko_star', at[0], 1.3, at[1], { s: 1.6, col: 0xffe08a }); ring(at[0], at[1], 0xffffff, 2); } break;
     }
   }
   function onEvent(e) {
     switch (e.t) {
       case 'sfx': C.sfx(e.k); break;
-      case 'spark': BELT.shards.spark(e.x, e.y, e.z, e.big, e.col, e.blocked); C.fx(e.blocked ? 'guard' : 'hit', e.x, e.y, e.z, { s: e.big ? 1 : .7, col: e.blocked || !e.col ? 0xffffff : e.col }); break;
+      case 'spark': if (e.big && !e.blocked) punch = Math.max(punch, .03); BELT.shards.spark(e.x, e.y, e.z, e.big, e.col, e.blocked); C.fx(e.blocked ? 'guard' : 'hit', e.x, e.y, e.z, { s: e.big ? 1 : .7, col: e.blocked || !e.col ? 0xffffff : e.col }); break;
       case 'fxs': C.fx(e.k, e.x, e.y, e.z, e.o); break; // 格闘の芯から（カウンター・振りの軌跡・KO・雷神拳・土煙 など）
       case 'shake': shake = Math.max(shake, e.v); break;
       case 'crack': BELT.sound.thud('wood', .6, pan(e.x)); BELT.shards.burst(e.x, .5, e.z, 4, { color: 0xa07848, size: .6 }); break;
       case 'break': if (e.kind === 'glass') { BELT.sound.glass(.9, pan(e.x)); BELT.shards.burst(e.x, .6, e.z, 16, { color: 0xbfe8ff, size: 1.1, power: .8 }); } else { BELT.sound.thud('wood', 1.1, pan(e.x)); BELT.shards.burst(e.x, .4, e.z, 12, { color: 0xa07848, size: 1.3, power: .7 }); } break;
-      case 'wall': C.fx('wall_crack', e.x, 1, e.z, { s: 1.5 }); C.sfx('heavy'); BELT.shards.burst(e.x, .7, e.z, 8, { color: 0x888070, size: .8, power: .6 }); break;
+      case 'wall': punch = Math.max(punch, .04); C.fx('wall_crack', e.x, 1, e.z, { s: 1.5 }); C.sfx('heavy'); BELT.shards.burst(e.x, .7, e.z, 8, { color: 0x888070, size: .8, power: .6 }); break;
+      case 'blast': punch = Math.max(punch, .08); C.fx('heat_burst', e.x, .04, e.z, { s: 2.8 }); C.fx('shock_ring', e.x, .03, e.z, { floor: 1, s: 3.4, col: 0xff9040 }); C.fx('heat_flame_1', e.x, .8, e.z, { s: 2, life: .5 }); C.sfx('heavy'); C.sfx('rc'); BELT.shards.burst(e.x, .6, e.z, 26, { color: 0xff6a20, size: 1.4, power: 1.1 }); BELT.shards.burst(e.x, .5, e.z, 10, { color: 0x555555, size: 1, power: .8 }); shake = Math.max(shake, .16); break;
+      case 'trap': BELT.shards.spark(e.x, .3, e.z, e.team === 0, 0xff4040); BELT.shards.burst(e.x, .2, e.z, 6, { color: 0xcfd2d8, size: .6, power: .6 }); C.sfx(e.team === 0 ? 'heavy' : 'block'); break;
+      case 'altar': C.fx('shock_ring', e.x, .03, e.z, { floor: 1, s: 2.6, col: 0xc02030 }); C.fx('ink_cyan', e.x, 1, e.z, { s: 1.4 }); C.sfx('rc'); BELT.shards.burst(e.x, .6, e.z, 18, { color: 0xc02030, size: 1, power: .9 }); break;
+      case 'poison': BELT.shards.burst(e.x, .25, e.z, 4, { color: 0x66cc44, size: .7, power: .3 }); break;
+      case 'rage': { punch = Math.max(punch, .08); const en = w.en.find(x => x.id === e.id); if (en) recolor(en.f, 0xc01818); C.fx('shock_ring', e.x, .03, e.z, { floor: 1, s: 3.2, col: 0xff3020 }); C.fx('heat_burst', e.x, 1, e.z, { s: 2.2 }); C.sfx('heavy'); BELT.shards.burst(e.x, .9, e.z, 18, { color: 0xff3020, size: 1.2, power: 1 }); break; }
+      case 'mimic': C.fx('shock_ring', e.x, .03, e.z, { floor: 1, s: 2.4, col: 0xffc040 }); C.sfx('heavy'); BELT.shards.burst(e.x, .5, e.z, 16, { color: 0xa07848, size: 1.1, power: 1 }); break;
+      case 'streak': if (e.n >= 5) { C.sfx('rc'); const p0 = w.pl.find(q => q.alive && !q.down) || w.pl[0]; C.fx('shock_ring', p0.px, .03, p0.pz, { floor: 1, s: 2 + Math.min(e.n, 12) * .15, col: e.n >= 8 ? 0xff6ad5 : 0xffd400 }); BELT.shards.burst(p0.px, 1.2, p0.pz, 10 + Math.min(e.n, 12), { color: e.n >= 8 ? 0xff6ad5 : 0xffd400, size: 1, power: .9 }); if (e.n >= 8) C.fx('ko_star', p0.px, 1.4, p0.pz, { s: 2.2, col: 0xff6ad5 }); punch = Math.max(punch, e.n >= 8 ? .07 : .045); } break;
       case 'bowl': C.fx(C.fxPick('dust_1', 'dust_2'), e.x, .35, e.z, { s: 1.3 }); C.sfx('heavy'); break;
       case 'clue': case 'challengeOK': case 'arenaOK': case 'solved': C.sfx('rc'); break;
       case 'allRange': C.fx('shock_ring', e.x, .03, e.z, { floor: 1, s: 2.2, col: 0x5ad8ff }); C.fx('ink_cyan', e.x, 1, e.z, { s: 1.8 }); BELT.shards.spark(e.x, 1, e.z, true, 0x5ad8ff); C.sfx('rc'); shake = Math.max(shake, .08); break;
-      case 'ko': C.sfx('heavy'); break;
+      case 'ko': { // 撃破の決め：星・破片・衝撃。強敵とボスはひと回り大きく
+        const en = w.en.find(x => x.id === e.id), boss = en && DIA.ENEMIES[en.kind].boss, big = boss ? 3 : en && en.elite ? 2 : 1;
+        C.sfx('heavy'); C.fx('ko_star', e.x, 1.1, e.z, { s: .9 + big * .5, col: 0xffe08a }); BELT.shards.burst(e.x, .9, e.z, 8 + big * 7, { color: 0xfff0b0, size: .9 + big * .2, power: .8 + big * .25 });
+        if (big > 1) C.fx('shock_ring', e.x, .03, e.z, { floor: 1, s: 1.8 + big * .6, col: boss ? 0xff5030 : 0xffd400 });
+        shake = Math.max(shake, .04 + big * .03); punch = Math.max(punch, .03 + big * .02); break; }
+      case 'dmg': { // 当たった瞬間のフラッシュ。自分が殴られたときは赤く光って、画面も少し寄る
+        const list = e.team === 0 ? w.pl : w.en; let best = null, bd = .9; for (const q of list) { if (!q.alive || q.gone) continue; const d = Math.hypot(q.px - e.x, q.pz - e.z); if (d < bd) { bd = d; best = q; } }
+        if (best && best.f.entry) flashOn(best.f, e.team === 0 ? 0xff4040 : 0xffffff); if (e.team === 0) punch = Math.max(punch, .025); else if (e.crit) punch = Math.max(punch, .03); break; }
       case 'unite': C.fx('shock_ring', e.x, .03, e.z, { floor: 1, s: 4, col: 0xffd400 }); C.fx('ko_star', e.x, 1.2, e.z, { s: 3.2, col: 0xffe08a }); break;
       case 'boom': C.fx('heat_burst', e.x, .04, e.z, { s: 1.6 }); break;
       case 'bossKO': { const b = w.st.boss; if (b) { C.fx('ko_star', b.px, 1.2, b.pz, { s: 4 }); C.fx('floor_crack', b.px, .02, b.pz, { s: 2.6 }); C.fx('shock_ring', b.px, .03, b.pz, { floor: 1, s: 3.4 }); } break; }
@@ -319,7 +384,16 @@ DIA.view = (function () {
     DIA.hud.onEvent(e);
   }
   // 敵の色（入れ物を使い回すので、出てくるたびに塗り直す。tint と同じ 0.6 倍）
-  function recolor(f, col) { const c = new THREE.Color(col).multiplyScalar(.6); f.entry.scene.traverse(o => { if (!o.isMesh || o.userData.facePlate) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.color && m.color.copy(c)); }); }
+  // 殴られた瞬間に体が白く光る（自分は赤）。見た目だけ。色を覚えておいて、約0.1秒で元に戻す
+  function flashOn(f, col) {
+    let s = flashes.get(f);
+    if (!s) { const mats = []; f.entry.scene.traverse(o => { if (!o.isMesh || o.userData.facePlate) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m && m.color && mats.push([m, m.color.clone()])); }); s = { t: 1, col: new THREE.Color(col), mats }; flashes.set(f, s); }
+    s.t = 1; s.col.set(col);
+  }
+  function flashTick(dt) {
+    for (const [f, s] of flashes) { s.t -= dt * 9; const k = Math.max(0, s.t) * .85; for (const [m, c0] of s.mats) m.color.copy(c0).lerp(s.col, k); if (s.t <= 0) flashes.delete(f); }
+  }
+  function recolor(f, col) { flashes.delete(f); const c = new THREE.Color(col).multiplyScalar(.6); f.entry.scene.traverse(o => { if (!o.isMesh || o.userData.facePlate) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.color && m.color.copy(c)); }); }
   let v1 = null;
   function project(x, y, z) { v1 = v1 || new THREE.Vector3(); v1.set(x, y, z).project(C.cam); return [(v1.x + 1) / 2, (1 - v1.y) / 2, v1.z]; }
   const monLoaded = () => [...monM.values()].filter(m => m.obj && m.obj.visible).length; // 確かめ用

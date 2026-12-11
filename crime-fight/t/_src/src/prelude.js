@@ -66,8 +66,9 @@ PIX.hiFaces = (views, W3, H3) => {
     c.addScaledVector(d, u.r); f.position.copy(p.worldToLocal(PIX._v3.copy(c)));
     PIX._q.setFromAxisAngle(PIX._up, Math.atan2(d.x, d.z)); p.getWorldQuaternion(PIX._q2); f.quaternion.copy(PIX._q2.invert().multiply(PIX._q)); f.updateMatrixWorld(); }
   const bg = S.background, pm = cam.projectionMatrix, keep = pm.clone(); S.background = null; R.autoClear = false; R.setScissorTest(true);
-  for (const [y, flip] of views) {
-    R.setViewport(0, y, W3, H3); R.setScissor(0, y, W3, H3); R.clearDepth(); PIX.faceU.vp.value.set(0, y, W3, H3); PIX.faceU.flip.value = flip ? (PIX.rot ? 2 : 1) : 0;
+  for (const [y, flip, x0, w0, h0] of views) { // x0・w0・h0：画面の一部（ダンジョンの2人協力の分割画面）に描くときだけ指定。省略は全幅
+    const x = x0 || 0, vw = w0 || W3, vh = h0 || H3;
+    R.setViewport(x, y, vw, vh); R.setScissor(x, y, vw, vh); R.clearDepth(); PIX.faceU.vp.value.set(x, y, vw, vh); PIX.faceU.flip.value = flip ? (PIX.rot ? 2 : 1) : 0;
     if (flip) { const e = pm.elements; e[1] *= -1; e[5] *= -1; e[9] *= -1; e[13] *= -1; if (PIX.rot) { e[0] *= -1; e[4] *= -1; e[8] *= -1; e[12] *= -1; } }
     cam.layers.set(2); R.render(S, cam);
     pm.copy(keep);
