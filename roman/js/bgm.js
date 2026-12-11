@@ -10,7 +10,7 @@ export const SCENE_TRACK = { default: 'distant_sun', title: 'calling', 'course:h
 // [2026-12-10] 曲順：true なら、最初の曲だけ全曲からランダムに選び、あとは登録順に次の曲へ（最後の次は最初）。場面が変わっても曲は切り替えない。false なら従来どおり場面ごとの曲。
 export const PLAYLIST = true;
 const XF = 4;          // ループ／切替のクロスフェード秒
-const DUCK = 0.3;      // 無線の台詞中の音量倍率
+const DUCK = 0.55;     // 無線の声が鳴っている間の音量倍率。[2026-12-11 試遊] 0.3 は下がりすぎ、と本人。字幕だけの行では下げない（main.js が radio.speaking() を渡す）
 
 export class Bgm {
   constructor(audio) {
@@ -48,11 +48,13 @@ export class Bgm {
     const t = TRACKS[key]; s.key = key; s.el.src = t.src; s.el.currentTime = 0; s.target = 1;
     const p = s.el.play(); if (p && p.catch) p.catch(() => { this.started = false; });
   }
+  /** [2026-12-11 試遊] 出撃に入ったら曲をいったん消す（タイトルの曲を止める）。発艦したら main.js が set() で次の曲を始める */
+  stop() { for (const s of this.slots) if (s) s.target = 0; this.started = false; }
   setVolume(v) { this.vol = Math.min(1, Math.max(0, v)); this.save(); }
   toggle(on) { this.on = on === undefined ? !this.on : on; this.save(); }
   update(dt, ducking) {
     if (!this.audio.ctx) return;
-    this.duck += ((ducking ? DUCK : 1) - this.duck) * Math.min(1, dt * (ducking ? 6 : 1.5));
+    this.duck += ((ducking ? DUCK : 1) - this.duck) * Math.min(1, dt * (ducking ? 3 : 1.2));
     this.sil = (this.sil || 0) + Math.max(-dt / 2, Math.min(dt / 2, (this.silent ? 1 : 0) - (this.sil || 0)));   // [2026-12-11] 初回任務の帰り道は無音（2秒で消す）。本人のON/OFF設定は触らない
     const master = (this.on ? this.vol * this.vol : 0) * (1 - this.sil);   // 音量は2乗カーブで滑らかに
     for (let i = 0; i < this.slots.length; i++) {

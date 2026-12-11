@@ -92,6 +92,7 @@ export class MissionM1 {
   _push(n) {
     const L = this.line(n), r = this.d.radio;
     if (!L) { this.started.add(n); this.ended.add(n); this._onStart(n); this._onEnd(n); return; }   // 台本が読めないときは飛ばして進む
+    if (r.episodeActive && r.episodeActive()) r.cutEpisode();   // 任務の台詞が来たら、往路の雑談（追加無線）は打ち切る
     r.queue.push({ s: SPK[L.speaker] || 'AI', ja: L.ja, en: L.en, id: 'm1_' + n, voiced: true, file: L.file, dur: L.sec, mid: n, pri: 3 });
   }
   said(n) { return this.ended.has(n); }

@@ -5,9 +5,10 @@
 
 /** 調整できる値（任務中の抽選間隔・再生間隔・1任務の上限・待機中の待ち時間） */
 export const RADIO_EP = {
-  rollMin: 30, rollMax: 60,   // 任務中、抽選する間隔（秒）
-  gap: 60,                    // 前の話が終わってから次を始めるまでの最短（秒）
-  perMission: 2,              // 1任務（出撃準備〜次の出撃準備）に流す話の上限
+  // [2026-12-11 試遊] 「ほとんど流れてこない」と本人。30〜60・60・2 → 10〜25・25・8（1話が終わってから次まで、無線が空いていればおおよそ35〜50秒）
+  rollMin: 10, rollMax: 25,   // 任務中、抽選する間隔（秒）
+  gap: 25,                    // 前の話が終わってから次を始めるまでの最短（秒）
+  perMission: 8,              // 1任務（出撃準備〜次の出撃準備）に流す話の上限
   prepWait: 5,                // 出撃準備・帰着後の待機で、発進の案内が終わってから抽選するまで（秒）
   on: true,
 };
@@ -30,11 +31,13 @@ export class RadioEpisodes {
   update(dt, ctx) {
     const R = this.radio;
     if (R.episodeActive()) { if (!ctx.calm) R.cutEpisode(); return; }   // 危険が始まったら打ち切る
+    if (this.since < -1e8) this.since = 0;   // 話が終わった（打ち切られた）ところ
     this.since += dt;
+    if (!ctx.prep && this.since >= RADIO_EP.gap) this.rollT -= dt;   // [2026-12-11 試遊] 抽選の待ち時間は、ほかの無線や警報の間も進める（空くのを待つ時間が積み重なって、ほとんど流れなかった）
     if (!this.ok || !RADIO_EP.on || !ctx.calm || !ctx.scenes.length) return;
     if (this.count >= RADIO_EP.perMission || this.since < RADIO_EP.gap || R.busy()) return;
     if (ctx.prep) { this.prepT += dt; if (this.prepT < RADIO_EP.prepWait) return; }
-    else { this.rollT -= dt; if (this.rollT > 0) return; this.rollT = RADIO_EP.rollMin + Math.random() * (RADIO_EP.rollMax - RADIO_EP.rollMin); }
+    else { if (this.rollT > 0) return; this.rollT = RADIO_EP.rollMin + Math.random() * (RADIO_EP.rollMax - RADIO_EP.rollMin); }
     const fits = (e) => ctx.scenes.includes(e.scene) && !this.mission.has(e.id) && e.lines.every(l => (l.s === 'L2' || l.s === 'L3') ? ctx.wing : l.s === 'CTRL' ? ctx.captain : l.s === 'AI' ? ctx.mio : true);
     let cand = this.eps.filter(e => fits(e) && !this.played.has(e.id));
     if (!cand.length) {   // その場面を全部流し終えていたら、その場面の記録だけ消してもう一巡
@@ -43,7 +46,7 @@ export class RadioEpisodes {
     }
     const ep = cand[Math.random() * cand.length | 0];
     if (!R.episode(ep)) return;
-    this.played.add(ep.id); this.mission.add(ep.id); this.count++; this.since = -ep.lines.length * 4;   // 再生中は間隔を数えない（おおよそ）
+    this.played.add(ep.id); this.mission.add(ep.id); this.count++; this.since = -1e9;   // 再生中は間隔を数えない（話が終わった所から gap を数える）
     if (ctx.prep) this.prepT = -1e9;   // 待機中は1回だけ
     this.last = ep.id;
   }

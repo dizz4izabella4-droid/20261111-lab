@@ -157,6 +157,8 @@ export class Radio {
   clear() { if (this.cur && this.cur.mid && this.onEnd) this.onEnd(this.cur.mid);   // [2026-12-11] 初回任務の台詞（mid）が途中で消えても、終わった扱いにして進行を止めない
     this.epId = null; this.queue.length = 0; if (this.cur && this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } if (this.synth) this.synth.cancel(); this.cur = null; this.el.classList.remove('on'); this.audio.static(false); }
   busy() { return !!this.cur || this.queue.length > 0; }
+  /** [2026-12-11] 声が実際に鳴っているか（字幕だけの行は false）。BGM を下げるのはこのときだけ */
+  speaking() { return !!(this.cur && this.cur.speaking && !this.cur.ended); }
 
   update(dt) {
     if (this.cur) {

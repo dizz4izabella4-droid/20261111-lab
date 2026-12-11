@@ -612,7 +612,9 @@ async function boot() {
   // ---------------------------------------------------------------- 追加無線の場面判定 [2026-12-11]（台本の「｜」の後ろの条件を、ゲームで分かる状態に当てた）
   const _colony = V(...LAYOUT.colony_wings), _toHome = V(0, 0, 0);
   function radioEpUpdate(dt, warn) {
-    if (inM1()) return;   // [2026-12-11] 初回任務中は追加無線（雑談）を流さない
+    // [2026-12-11] 初回任務中は追加無線（雑談）を流さない。[試遊] ただし往路（5〜7行目のあと、砲に着くまで）は流す
+    const m1Cruise = inM1() && mission.phase === 'P1' && mission.said(7);
+    if (inM1() && !m1Cruise) { if (radioEp.radio.episodeActive()) radioEp.radio.cutEpisode(); return; }
     const sc = [], ago = (t) => (t === undefined ? 1e9 : S.time - t);
     let ctx = { scenes: sc, prep: false, wing: false, captain: !S.range, mio: true, calm: true };
     if (S.range || (tut && tut.active)) { ctx.calm = false; }
@@ -620,7 +622,7 @@ async function boot() {
       ctx.prep = true; ctx.wing = true;
       if (S.said2 && S.t > 3) sc.push(S.returned ? 'landed' : 'prep');   // 帰着後の待機は「着艦済み」の話だけ、最初の待機は「発艦前」の話だけ
     } else if (S.mode === 'flight') {
-      ctx.wing = wing.every(w => w.state === 'formation');
+      ctx.wing = wing.every(w => w.state === 'formation' || (m1Cruise && (w.state === 'weave' || w.state === 'escort')));
       ctx.calm = !warn && !dThr.length && weapons.lz.state !== 'charge' && !(weapons.lz.state === 'fire' && !weapons.lz.thin) && ago(S.hitT) > 6;
       const dHome = player.pos.length(), ft = S.flightT;
       if (ft > 20 && ft < 60) sc.push('post_launch');
@@ -1189,6 +1191,7 @@ async function boot() {
       player.vibration = 1.4;
       if (player.pos.z < CARRIER.bowZ) {
         S.mode = 'flight'; S.t = 0; player.throttle = 0.8; shake.add(0.25);
+        if (!bgm.started) bgm.set('flight');   // [2026-12-11 試遊] 曲は発艦したところから（流れていれば続ける）
         S.wingSched = [[1.4, () => wing[0].launch()], [2.9, () => wing[1].launch()], [3.6, () => radio.say('wing_launch', 2, true)], [10, () => radio.say('formation', 2, true)], [16, () => radio.say('brief', 2, true)]];
         if (inM1()) { S.wingSched = [[1.4, () => wing[0].launch()], [2.9, () => wing[1].launch()]]; mission.onLaunched(); }   // [2026-12-11] 初回任務：僚機の無線は台本29行だけ
       }
@@ -1400,7 +1403,7 @@ async function boot() {
   function frame(now) {
     requestAnimationFrame(frame);
     const raw = (now - last) / 1000; let dt = Math.min(0.05, raw); last = now;
-    bgm.update(Math.min(0.1, raw), radio.busy() && !S.title && !S.paused);
+    bgm.update(Math.min(0.1, raw), radio.speaking() && !S.title && !S.paused);   // [2026-12-11 試遊] 声が鳴っているときだけ下げる
     if (touch) { touch.show(!S.title && !S.paused); touch.setForm(player.form, S.mode); }
     if (raw > 0 && raw < 1) { const P = S.perf; P.fps += (1 / raw - P.fps) * 0.1; P.ms += (raw * 1000 - P.ms) * 0.1; }
     renderer.info.reset();
@@ -1562,7 +1565,7 @@ async function boot() {
   let entered = false; const enterOnce = () => { if (entered) return false; entered = true; return true; };
   startBtn.addEventListener('click', () => {
     if (!enterOnce()) return;
-    audio.init(); bgm.set('launch');
+    audio.init(); bgm.stop();   // [2026-12-11 試遊] 曲は発艦してから（出撃準備の間は流さない）
     input.requestLock();
     fade(true);
     setTimeout(() => {
@@ -1625,7 +1628,7 @@ async function boot() {
     gameOver: (kind, at) => gameOver(kind, at), startLanding: () => startLanding('auto') });
   { const mb = $('m1Start'); if (mb) mb.addEventListener('click', () => {
     if (!enterOnce()) return;
-    audio.init(); bgm.set('launch'); input.requestLock(); fade(true);
+    audio.init(); bgm.stop(); input.requestLock(); fade(true);   // [2026-12-11 試遊] 曲は発艦してから
     setTimeout(() => { $('title').classList.add('hidden'); S.title = false; mission.enter(); setupLaunch(); hud.show(true); fade(false); }, 650);
   }); }
   const goLaunch = () => {
@@ -1633,7 +1636,7 @@ async function boot() {
     if (tune) tune.show(false);
     S.paused = false; $('pause').classList.add('hidden'); input.requestLock(); fade(true);
     setTimeout(() => { if (range && range.group) range.group.visible = false; S.range = false; carrier.group.visible = true; field.meshes.forEach(m => (m.visible = true));
-      bgm.set('launch'); setupLaunch(); fade(false); }, 650);
+      bgm.stop(); setupLaunch(); fade(false); }, 650);   // [2026-12-11 試遊] 曲は発艦してから
   };
   { const lb = $('launchGo'); if (lb) lb.addEventListener('click', (e) => { e.stopPropagation(); goLaunch(); }); }
   { const db = $('destBack'); if (db) db.addEventListener('click', (e) => { e.stopPropagation(); S.paused = false; $('pause').classList.add('hidden'); input.requestLock(); leaveDest(); }); }   // [2026-12-11]
