@@ -205,10 +205,14 @@ export class DebrisField {
         if (it.spin !== 0) it.quat.premultiply(_q.setFromAxisAngle(it.axis, it.spin * dt));
       }
       if (it.axisW) it.axisW.copy(it.capAxisL).applyQuaternion(it.quat);
-      _m.compose(it.pos, it.quat, _s.setScalar(it.scale));
-      it.mesh.setMatrixAt(it.idx, _m);
+      // 非表示（テスト場・ワープ先）でも移動と当たり判定は更新する。
+      // 表示用の行列だけ省き、再表示したフレームで現在位置を反映する。
+      if (it.mesh.visible) {
+        _m.compose(it.pos, it.quat, _s.setScalar(it.scale));
+        it.mesh.setMatrixAt(it.idx, _m);
+      }
     }
-    for (const m of this.meshes) m.instanceMatrix.needsUpdate = true;
+    for (const m of this.meshes) if (m.visible) m.instanceMatrix.needsUpdate = true;
     // grid
     this.head.fill(-1);
     for (let i = 0; i < this.items.length; i++) {

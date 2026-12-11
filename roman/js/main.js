@@ -328,7 +328,7 @@ async function boot() {
   const fade = (on) => { fadeEl.style.opacity = on ? 1 : 0; };
 
   function setupLaunch() {
-    if (S.dest) { world.setDest(null); S.dest = null; showDestUi(); }   // [2026-12-11] 行き先から出撃し直すときは、本編へ戻す
+    if (S.dest) { world.setDest(null); S.dest = null; field.meshes.forEach(m => (m.visible = true)); showDestUi(); }   // [2026-12-11] 行き先から出撃し直すときは、本編へ戻す
     radioEp.newMission();   // [2026-12-11] 追加無線：ここから次の出撃準備までを1任務と数える
     player.reset();
     player.pos.set(CARRIER.catX[0], DECK_POS_Y, CARRIER.catStartZ); player.quat.identity();
@@ -380,6 +380,8 @@ async function boot() {
     for (const w of wing) if (w.state === 'formation' || w.state === 'launching') { w.state = 'hold'; w.vel.set(0, 0, 0); }
     world.setDest(gate.d.id);
     S.dest = Object.assign(info, { gate, dir: dir || -1 });
+    // 本編は120km先でカメラの遠景40kmより外。常時描画のデブリも送らない。
+    field.meshes.forEach(m => (m.visible = false));
     placePlayer(info.spawn, info.yaw, 160);
     world.update(player.pos, true);
     showDestUi(); S.warping = false; fade(false);
@@ -390,6 +392,7 @@ async function boot() {
     fade(true); audio.whoosh(0, 1); mlog('WARP > 自由飛行', 'i');
     setTimeout(() => {
       weapons.clearFlying(); world.setDest(null); S.dest = null;
+      field.meshes.forEach(m => (m.visible = true));
       // くぐった輪の向こう側に、くぐった向きのまま出る
       placePlayer(_v.copy(g.c).add(V(0, 0, 300 * dir)), dir < 0 ? 0 : Math.PI, 160);
       for (const w of wing) if (w.state === 'hold') w.state = 'formation';
