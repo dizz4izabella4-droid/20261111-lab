@@ -89,8 +89,8 @@ const STEPS = [
     demo(t, o) { o.msl = t > 0.8 && t < 0.9; return t > 3.5; },
     check(T) { return T.g.weapons.mslCool > 0; } },
   { key: 'tut_laser', title: '攻撃：レーザー', at: OPEN, form: 'cruise', weapons: true,
-    rows: [['mod', '切替'], ['attack', '＋攻撃を長押し（チャージ）'], ['release', '「撃てます」で離すと発射']],
-    tip: '切替を押しながら攻撃を押し続ける。途中で離すと中止',
+    rows: [['mod', '切替'], ['attack', '＋攻撃を押している間、連射']],
+    tip: '切替を押しながら攻撃を押し続けると、細いレーザーを撃ち続ける（回数無制限）',
     demo(t, o, T) {
       const L = T.g.weapons.lz;
       if (t > 0.6 && L.state !== 'fire' && !T.m.fired) { o.mod = true; o.laser = !L.full; if (L.full) T.m.fired = true; }

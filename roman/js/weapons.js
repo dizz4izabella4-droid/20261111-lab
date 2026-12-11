@@ -6,6 +6,9 @@ import * as THREE from 'three';
 import { Trail } from './fx.js';
 import { clamp } from './util.js';
 
+// [2026-12-11] 通常のレーザー：溜めなし・照射0.5秒・冷却0.5秒・見た目は細い（極太の1/4）・当たり幅は同じ・機体は止めない。
+// 極太（今までのレーザー：溜め→読み上げ→照射）は lzThick=true のときだけ。初回任務の強化の一撃に使う。
+export const LASER_NORMAL = { fire: 0.5, cool: 0.5, vis: 0.25 };
 export const LASER = {
   // [2026-12-09 夜] 発射シークエンス：押し続けると機体AIが段階を読み上げ、言い終わるごとに次へ進む（ため時間は台詞の長さで決まる）。
   // 最後の「撃てます」で撃てる状態になり、離すと発射。それより前に離したら中止（最初からやり直し）。
@@ -17,7 +20,7 @@ export const LASER = {
   range: 3000,      // 届く距離(m)
   radius: 30,       // 的への当たり幅(m) [5倍に: 6→30]
   width: 45,        // 見た目の太さ（外側の半径, 満タン時, 先端側）(m) [5倍に: 9→45]
-  shots: 3,         // [2026-12-10] 撃てる回数。母艦に戻ると補給（reset）。テスト場は無制限（unlimited）
+  shots: Infinity,  // [2026-12-11] 通常のレーザーは回数無限（旧 3）。極太（lzThick）は初回任務専用の1発         // [2026-12-10] 撃てる回数。母艦に戻ると補給（reset）。テスト場は無制限（unlimited）
   visScale: 2,      // [2026-12-10] 見た目の太さの倍率（利用者の希望：倍）。当たり幅(radius)・僚機の退避・AIの回避距離は width のまま変えない
   tipRatio: 0.036,  // 銃口での太さ ＝ width×この比（約1.6m。以前の根元の太さのまま）
   taperLen: 100,    // 銃口から、この距離(m)かけて全幅へ広がる
@@ -150,7 +153,7 @@ export class Weapons {
     swapMap(this.chgRings[0].material, 'wpn_charge_ring_soft', 0.88); swapMap(this.chgRings[1].material, 'wpn_charge_ring_sharp', 0.79); swapMap(this.chgRings[2].material, 'wpn_charge_ring_soft', 0.88);
     // ---- ミサイル
     this.ms = []; this.mslCool = 0; this.pending = []; this.locks = [];
-    this.lzAmmo = LASER.shots; this.mslAmmo = MISSILE.salvos; this.unlimited = false;
+    this.lzAmmo = LASER.shots; this.mslAmmo = MISSILE.salvos; this.unlimited = false; this.lzThick = false;
     const head = glowTex([[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,220,160,0.7)'], [1, 'rgba(255,140,60,0)']]);
     for (let i = 0; i < MISSILE.count * 2; i++) {
       const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: head, color: new THREE.Color(4, 3.2, 2.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -205,7 +208,7 @@ export class Weapons {
   /** 発射シークエンスの画面に、機体AIの今の台詞を出す */
   seqSay(text) { const e = this.sq.querySelector('.say'); e.textContent = text ? 'MIO ▸ ' + text : ''; e.classList.remove('pop'); void e.offsetWidth; if (text) e.classList.add('pop'); }
   /** 照射体制（チャージ中・照射中）か。機体を止めるのに使う */
-  locked() { return this.lz.state === 'charge' || this.lz.state === 'fire'; }
+  locked() { return this.lz.state === 'charge' || (this.lz.state === 'fire' && !this.lz.thin); }
   /** 射線（チャージ中・照射中）。僚機の退避に使う。無ければ null */
   laserLine() { const s = this.lz.state; return s === 'charge' || s === 'fire' ? { P: this.lzP, D: this.lzD, R: LASER.width, firing: s === 'fire' } : null; }
 
@@ -237,7 +240,15 @@ export class Weapons {
     if (L.cool > 0) L.cool -= dt;
     if (L.state === 'ready' && held && L.cool <= 0 && !this.unlimited && this.lzAmmo <= 0) {   // [2026-12-10] 弾切れ
       if (!this._lzEmptyT || this._lzEmptyT < performance.now()) { this._lzEmptyT = performance.now() + 2500; this.log && this.log('LASER EMPTY ― 母艦で補給', 'w'); if (this.audio) this.audio.beep(300, 0.15); }
+    } else if (L.state === 'ready' && held && L.cool <= 0 && !this.lzThick) {
+      // 通常：押している間、溜めなしで撃ち続ける（照射0.5秒＋冷却0.5秒）。機体は止めない・反動なし
+      L.state = 'fire'; L.thin = true; L.power = 1; L.t = LASER_NORMAL.fire; L.dur = L.t; L.coolMax = LASER_NORMAL.cool;
+      if (!this.unlimited && isFinite(this.lzAmmo)) this.lzAmmo = Math.max(0, this.lzAmmo - 1);
+      this.shake.add(0.12); this.input.rumble(0.3, 0.3, 120); this.onLaser && this.onLaser(0.3);
+      if (this.audio) { this.audio.beep(1500, 0.1, 0.05); this.audio.whoosh(0, 0.35); }
+      this.log && this.log('LASER', 'w');
     } else if (L.state === 'ready' && held && L.cool <= 0) {
+      L.thin = false; L.coolMax = LASER.cool;
       L.state = 'charge'; L.charge = 0; L.full = false; L.ph = 0; L.energy = 0; L.eFrom = 0; L.eTo = 0; L.eT = 0; L.eDur = 0; this.sqLines.length = 0; this.sqAbort = 0;
       this.onChargeStart && this.onChargeStart(); this.log && this.log('FIRING SEQUENCE', 'w');
     }
@@ -275,8 +286,8 @@ export class Weapons {
     }
     if (L.state === 'fire') {
       L.t -= dt;
-      if (L.t <= 0) { L.state = 'ready'; L.cool = LASER.cool; this.onFireEnd && this.onFireEnd(); }
-      else { this.shake.add(dt * 1.2); if (Math.random() < dt * 8) this.input.rumble(0.35, 0.5, 120); }
+      if (L.t <= 0) { L.state = 'ready'; L.cool = L.thin ? LASER_NORMAL.cool : LASER.cool; if (!L.thin) this.onFireEnd && this.onFireEnd(); }
+      else if (!L.thin) { this.shake.add(dt * 1.2); if (Math.random() < dt * 8) this.input.rumble(0.35, 0.5, 120); }
     }
     const aiming = L.state === 'charge' || L.state === 'fire';
     if (!aiming) { this._hideLaser(); return; }
@@ -336,7 +347,7 @@ export class Weapons {
     this.beamOuter.visible = this.beamCore.visible = on;
     if (on) {
       const fade = clamp(L.t / 0.25, 0, 1) * clamp((L.dur - L.t) / 0.06, 0, 1);
-      const w = LASER.width * LASER.visScale * L.power;
+      const w = LASER.width * LASER.visScale * L.power * (L.thin ? LASER_NORMAL.vis : 1);
       for (const [m, r] of [[this.beamOuter, w], [this.beamCore, w * 0.38]]) {
         m.position.copy(P); m.quaternion.copy(player.quat); m.scale.set(r, r, hitD);
         m.material.uniforms.len.value = hitD; m.material.uniforms.k.value = fade; m.material.uniforms.time.value += dt;
@@ -465,9 +476,9 @@ export class Weapons {
     }
     const L = this.lz;
     this._seqHud(show);
-    const lzK = L.state === 'charge' ? L.energy / 100 : L.state === 'fire' ? L.t / L.dur : L.cool > 0 ? 1 - L.cool / LASER.cool : 1;
-    const lzN = this.unlimited ? '' : ` ×${this.lzAmmo}`;
-    const lzTxt = L.state === 'charge' ? (L.full ? 'RELEASE' : 'SEQUENCE') : L.state === 'fire' ? 'FIRE' : (!this.unlimited && this.lzAmmo <= 0) ? 'EMPTY' : L.cool > 0 ? L.cool.toFixed(1) + 's' + lzN : 'READY' + lzN;
+    const lzK = L.state === 'charge' ? L.energy / 100 : L.state === 'fire' ? L.t / L.dur : L.cool > 0 ? 1 - L.cool / (L.coolMax || LASER.cool) : 1;
+    const lzN = (this.unlimited || !isFinite(this.lzAmmo)) ? '' : ` ×${this.lzAmmo}`;
+    const lzTxt = L.state === 'charge' ? (L.full ? 'RELEASE' : 'SEQUENCE') : L.state === 'fire' ? 'FIRE' : (!this.unlimited && isFinite(this.lzAmmo) && this.lzAmmo <= 0) ? 'EMPTY' : L.cool > 0 ? L.cool.toFixed(1) + 's' + lzN : 'READY' + lzN;
     this._bar(this.wLz, lzK, lzTxt, L.state === 'fire' ? 'fire' : L.cool > 0 ? 'cool' : L.state === 'charge' ? 'chg' : '');
     const mK = this.mslCool > 0 ? 1 - this.mslCool / MISSILE.reload : 1;
     const msN = this.unlimited ? '' : ` ×${this.mslAmmo}`;

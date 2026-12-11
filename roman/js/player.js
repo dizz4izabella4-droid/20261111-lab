@@ -13,7 +13,8 @@ export const FLIGHT = {
   accelUp: 150, accelDown: 100, boostAccel: 520, brakeAccel: 300, boostKick: 70,
   driftBoostAccel: 480, driftThrust: 90, driftMax: 1000,
   // MS形態（人型）: 向きと移動を分けて操る
-  msPitchRate: 2.3, msYawRate: 2.3, msRollRate: 2.6,
+  msPitchRate: 2.3, msYawRate: 2.3,
+  msDashSpeed: 460, msDashAccel: 1100,   // [2026-12-11] MS形態：ロールを廃止。Q/E（パッドは LB/RB）＝左右のスラスターで高速に横移動
   msFwdMax: 260, msRevMax: 110, msSlideMax: 170, msAccel: 240,
   msBoostSpeed: 650, msBoostAccel: 650,
   qbSpeed: 260, qbTime: 0.12, qbCost: 0.08, qbCooldown: 0.15,
@@ -92,7 +93,7 @@ export class Player {
 
     // ---- rotation
     let tp, ty, tr, resp;
-    if (ms) { tp = inp.pitch * F.msPitchRate; ty = inp.yaw * F.msYawRate; tr = inp.roll * F.msRollRate; resp = 12; }
+    if (ms) { tp = inp.pitch * F.msPitchRate; ty = inp.yaw * F.msYawRate; tr = 0; resp = 12; }   // MS形態はロールなし
     else {
       tp = inp.pitch * F.pitchRate; ty = inp.yaw * F.yawRate; tr = inp.roll * F.rollRate; resp = 7;
       if (this.boosting) { tp *= 0.72; ty *= 0.72; }
@@ -128,14 +129,18 @@ export class Player {
       if (!this.xf) {
         let acc;
         if (this.boosting) { _u.copy(this.boostDir).multiplyScalar(F.msBoostSpeed); acc = F.msBoostAccel; }
-        else { _u.set(inp.slideX * F.msSlideMax, inp.slideY * F.msSlideMax, -inp.fwd * F.msFwdMax + inp.rev * F.msRevMax).applyQuaternion(this.quat); acc = F.msAccel; }
+        else {
+          const dash = -inp.roll;   // Q/LB＝左、E/RB＝右（入力の roll は左が＋）
+          _u.set(dash ? dash * F.msDashSpeed : inp.slideX * F.msSlideMax, inp.slideY * F.msSlideMax, -inp.fwd * F.msFwdMax + inp.rev * F.msRevMax).applyQuaternion(this.quat);
+          acc = dash ? F.msDashAccel : F.msAccel;
+        }
         if (!this.drift) {
           // FA ON: 姿勢制御が目標速度へ寄せる（手を離せば止まる）。クイックブースト中は寄せない
           if (!this.qb) { _r.copy(_u).sub(this.vel); const l = _r.length(), st = acc * dt; if (l > 1e-6) this.vel.addScaledVector(_r, Math.min(1, st / l)); }
         } else {
           // FA OFF: 入力はそのまま推力。止める力は働かない
           if (this.boosting) this.vel.addScaledVector(this.boostDir, F.msBoostAccel * dt);
-          else { _r.set(inp.slideX, inp.slideY, -inp.fwd + inp.rev); if (_r.lengthSq() > 1) _r.normalize(); this.vel.addScaledVector(_r.applyQuaternion(this.quat), F.msAccel * dt); }
+          else { _r.set(inp.slideX - inp.roll * 3, inp.slideY, -inp.fwd + inp.rev); if (_r.lengthSq() > 1) _r.normalize(); this.vel.addScaledVector(_r.applyQuaternion(this.quat), (inp.roll ? F.msDashAccel : F.msAccel) * dt); }
           const s = this.vel.length(); if (s > F.driftMax) this.vel.multiplyScalar(F.driftMax / s);
         }
       }

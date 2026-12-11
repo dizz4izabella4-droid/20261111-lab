@@ -398,7 +398,7 @@ async function boot() {
     } });
   radio.blocked = () => !!(AIV && AIV.isBusy());
   // [2026-12-10] レーザーのため・照射中と、撃ち終わって2.5秒は、艦長の台詞も声だけ（字幕は機体AIのシークエンスに使う）
-  radio.quiet = () => weapons.locked() || weapons.lz.cool > LASER.cool - 2.5;
+  radio.quiet = () => weapons.locked() || (!weapons.lz.thin && weapons.lz.cool > LASER.cool - 2.5);
   // [2026-12-09] 機体AIの声も Web Audio で鳴らす（スマホで黙らないように）。部品は最初の操作のあと先に読んでおく
   if (AIV) AIV.makeAudio = (url, vol) => audio.voice(url, vol);
 
@@ -513,6 +513,7 @@ async function boot() {
   function laserDestroy(P, D, L) {
     if (S.mode !== 'flight') return;
     const R = LASER.radius; fxBudget = 3; let n = 0;
+    const thin = !!weapons.lz.thin;   // 通常（細い）レーザーは、母艦・コロニー・僚機に当たっても壊さず、ゲームオーバーにもならない [2026-12-11]
     const hitsBox = (b) => Math.min(beamHitsBox(P, D, 0, BEAM_NEAR, BEAM_NEAR_R, b), beamHitsBox(P, D, BEAM_NEAR, L, R, b));
     if (S.range) {
       const mother = courseName === 'carrier' || courseName === 'hangar'; // 母艦アルバトロス（外と格納庫）は味方
@@ -521,7 +522,7 @@ async function boot() {
       for (const [bx, t] of hits) {
         const b = bx.b;
         _v2.copy(P).addScaledVector(D, t); _cp.set(clamp(_v2.x, b[0], b[3]), clamp(_v2.y, b[1], b[4]), clamp(_v2.z, b[2], b[5]));
-        if (mother || (range.isMother && range.isMother(bx))) { gameOver('mother', _cp.clone()); return; }
+        if (mother || (range.isMother && range.isMother(bx))) { if (thin) continue; gameOver('mother', _cp.clone()); return; }   // 通常のレーザーは味方を壊さない
         collapse.from.copy(_cp); collapse.dir = D;
         const gone = range.destroyBox ? range.destroyBox(bx) : destroyBox(range, bx); if (!gone.length) continue;
         for (const x of gone) S.near.delete(x);
@@ -529,15 +530,15 @@ async function boot() {
         boomAt(_cp, clamp(Math.cbrt((b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2])) / 4, 3, 28));
       }
     } else {
-      for (const w of wing) {
+      if (!thin) for (const w of wing) {
         if (w.state === 'docked' || w.state === 'lost') continue;
         _v2.copy(w.pos).sub(P); const s = _v2.dot(D); if (s < 0 || s > L) continue;
         if (_v2.addScaledVector(D, -s).length() < (s < BEAM_NEAR ? BEAM_NEAR_R : R) + 8) { gameOver('wing', w.pos.clone(), w); return; }
       }
-      if (carrier.group.visible) for (const b of CARRIER.boxes) { const t = hitsBox(b); if (t < Infinity) { gameOver('mother', P.clone().addScaledVector(D, t)); return; } }
+      if (!thin && carrier.group.visible) for (const b of CARRIER.boxes) { const t = hitsBox(b); if (t < Infinity) { gameOver('mother', P.clone().addScaledVector(D, t)); return; } }
       // 箱庭の構造物
       const hits = [];
-      for (const bx of world.boxes) { const t = hitsBox(bx.b); if (t < Infinity) hits.push([bx, t]); }
+      for (const bx of world.boxes) { if (thin) { const pn = world.partOf.get(bx); if (world.isMother(bx) || (pn && pn.name === 'colony_wings')) continue; } const t = hitsBox(bx.b); if (t < Infinity) hits.push([bx, t]); }
       for (const [bx, t] of hits) {
         const b = bx.b; _v2.copy(P).addScaledVector(D, t); _cp.set(clamp(_v2.x, b[0], b[3]), clamp(_v2.y, b[1], b[4]), clamp(_v2.z, b[2], b[5]));
         collapse.from.copy(_cp); collapse.dir = D;
@@ -976,7 +977,7 @@ async function boot() {
       player.pos.x = damp(player.pos.x, 0, 3, dt); player.pos.y = damp(player.pos.y, CARRIER.deckY + MS_STAND_H, 6, dt);
       player.quat.slerp(_q.identity(), 1 - Math.exp(-4 * dt));
       player.vel.set(0, 0, -L.v); player.pos.addScaledVector(player.vel, dt);
-      if (L.v <= 0) { L.phase = 'stop'; L.t = 0; radio.say('landed', 3, true); mlog(`REARM ― LASER ×${LASER.shots} / MISSILE ×${MISSILE.salvos}`, 'g'); audio.beep(1200, 0.12); }   // [2026-12-10] 補給（実際の補充は次の setupLaunch の weapons.reset）
+      if (L.v <= 0) { L.phase = 'stop'; L.t = 0; radio.say('landed', 3, true); mlog(`REARM ― MISSILE ×${MISSILE.salvos}`, 'g'); audio.beep(1200, 0.12); }   // [2026-12-10] 補給（実際の補充は次の setupLaunch の weapons.reset）
     } else if (L.phase === 'stop') {
       L.t += dt; player.vel.set(0, 0, 0);
       if (L.t > 2.5) fade(true);
