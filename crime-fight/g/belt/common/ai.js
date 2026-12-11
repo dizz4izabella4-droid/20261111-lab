@@ -23,7 +23,10 @@ BELT.ai = (function () {
     else ai.laneT = 0;
     const same = tg.lane === e.lane;
     // 相手の攻撃が近いときはガード（攻撃を見るたびに一度だけ決める）
-    if (tf.state === 'attack' && tf.atk && tf.atk.f === 1) ai.guard = R(w) < (D.guardRate != null ? D.guardRate : D.ai === 'boss' ? .25 : .35); // guardRate：盾持ちなどガードが固い敵
+    const sp = tf.state === 'attack' && tf.atk && tf.atk.def && tf.atk.def.sp, A = T().ai; // 必殺には身構えが固くなる
+    if (tf.state === 'attack' && tf.atk && tf.atk.f === 1) ai.guard = R(w) < (D.guardRate != null ? D.guardRate : D.ai === 'boss' ? .25 : .35) * (sp ? A.spGuardMul : 1); // guardRate：盾持ちなどガードが固い敵
+    // 必殺を外して硬直しているところへは反撃する（硬直に入った瞬間に一度だけ決める）
+    if (sp && !tf.atk.contact && same && adx < 1.7 && ai.st !== 'attack' && !(!f.free() || !f.grounded) && ai.cool <= A.punishCool && tf.atk.f === Math.max(...tf.atk.def.hits.map(h => h.st + h.act)) + 2 && R(w) < A.punishP && attackers(w) < tokN(w)) { ai.guard = false; ai.st = 'attack'; ai.k = 0; ai.t = 0; ai.plan = null; }
     if (tf.state !== 'attack') ai.guard = false;
     if (ai.guard && adx < 1.4 && same && ai.st !== 'attack') { inp[bk] = 1; return inp; }
     switch (ai.st) {

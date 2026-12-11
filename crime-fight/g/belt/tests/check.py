@@ -467,6 +467,7 @@ SPECIALS = r"""() => {
   const nm = s => s.p.f.atk ? s.p.f.atk.def.name : '';
   const run = (s, n, fn) => { const seen = []; for (let i = 0; i < n; i++) { step(s, fn ? fn(i) : 0); const x = nm(s); if (x && !seen.includes(x)) seen.push(x); } return seen; };
   ok('設定：通常技は2つ（normals = two）', BELT.TUNING.normals === 'two');
+  const AIT = BELT.TUNING.ai, aiWas = Object.assign({}, AIT); AIT.spGuardMul = 0; AIT.punishP = 0; // 技の確かめは、敵のガード・反撃の乱数に左右されないようにする
   { const s = setup(.7); const a = run(s, 24, i => i === 0 ? B.K : i === 8 ? B.HS : i === 16 ? B.DU : 0); ok('2つ：K・HS・D を押しても技が出ない', a.length === 0 && s.e.f.hp === 999, a); }
   { const s = setup(.6); const a = run(s, 20, i => i === 0 ? B.P : 0); ok('2つ：P（弱）は出る', a.length > 0 && a[0].includes('5P'), a); }
   { const s = setup(.7); const a = run(s, 24, i => i === 0 ? B.S : 0); ok('2つ：S（強）は出る', a.length > 0 && a[0].includes('5S'), a); }
@@ -484,12 +485,58 @@ SPECIALS = r"""() => {
   { const s = setup(3, true); ok('剣を持って始まる', !!s.p.hold && s.p.hold.kind === 'sword'); run(s, 2, i => i === 0 ? (B.P | B.S) : 0); run(s, 30); ok('2つ：剣を持って P＋S で剣を投げる（素手になる）', !s.p.hold, s.p.hold); }
   { const s = setup(3); s.p.f.tension = 50; step(s, B.P | B.S | B.L); ok('2つ：後ろ＋P＋S でフォルトレスディフェンス', s.p.fd === true && nm(s) === '', { fd: s.p.fd, n: nm(s) }); }
   { const s = setup(.7); const hp0 = s.p.f.hp; run(s, 20, i => i === 0 ? B.K : 0); ok('2つ：K を押している間もやられ方は同じ（入力が無視されるだけ）', s.p.f.hp === hp0); }
+  { const s = setup(1.1); step(s, B.U); for (let i = 0; i < 14; i++) step(s); const y0 = s.p.f.y; step(s, B.SP); const n0 = nm(s), vy = s.p.f.vy; let hit = false; for (let i = 0; i < 40; i++) { step(s); if (s.e.f.hp < 999) hit = true; } for (let i = 0; i < 60; i++) step(s);
+    ok('空中で必殺：バンディットブリンガー（急降下して当たり、着地して戻る）', y0 > .5 && n0 === 'バンディットブリンガー' && vy < 0 && hit && s.p.f.grounded && s.p.f.state !== 'attack', { y0, n0, vy, hit, st: s.p.f.state }); }
+  { const s = setup(1.1); step(s, B.U); for (let i = 0; i < 14; i++) step(s); step(s, B.SP); for (let i = 0; i < 6; i++) step(s); const a = nm(s); step(s, B.SP);
+    ok('空中の必殺は1回のジャンプで1回だけ', a === 'バンディットブリンガー' && nm(s) === a && !s.p.fd); }
+  { const s = setup(1.4); step(s, B.S | B.SP); const n0 = nm(s); for (let i = 0; i < 60; i++) step(s);
+    ok('S＋必殺：ファフニール（長く届き、大きく当たる）', n0 === 'ファフニール' && 999 - s.e.f.hp >= 14, { n0, dmg: 999 - s.e.f.hp }); }
+  { const s = setup(.9); s.p.f.tension = 60; step(s, B.P | B.S | B.SP); const n0 = nm(s), t0 = s.p.f.tension, inv = s.p.f.inv; for (let i = 0; i < 200; i++) step(s); // ヒットストップで長引くので多めに待つ
+    ok('P＋S＋必殺：タイランレイブ（テンション50を使い、連続で当たって吹き飛ばす）', n0 === 'タイランレイブ' && t0 <= 10 + 1e-6 && inv > 0 && 999 - s.e.f.hp >= 25, { n0, t0, inv, dmg: 999 - s.e.f.hp }); }
+  { const s = setup(.9); s.p.f.tension = 40; step(s, B.P | B.S | B.SP); ok('テンションが足りないとタイランレイブは出ない', nm(s) !== 'タイランレイブ', nm(s)); }
+  { const A = BELT.TUNING.ai, was = A.punishP; const trial = P => { A.punishP = P; let n = 0;
+      for (let sd = 1; sd <= 12; sd++) { CF_BELT.restart(sd); const w = CF_BELT.world; w.quiet = true; BELT.sim.spawn(w, 'thug', 1); const p = w.pl[0], e = w.en.find(x => x.alive); w.st.trig = 99; e.entered = true; e.lane = p.lane; p.f.facing = 1; e.f.x = p.f.x + 2.3; e.f.facing = -1; e.f.hp = e.hpMax = 999; e.ai.st = 'approach'; e.ai.cool = 0;
+        let hit = false; for (let i = 0; i < 90; i++) { BELT.sim.step(w, [i === 0 ? (B.D | B.SP) : 0]); if (i > 12 && e.ai.st === 'attack' && p.f.state === 'attack') hit = true; } if (hit) n++; } return n; };
+    const off = trial(0), on = trial(1); A.punishP = was;
+    ok('敵：必殺を外した硬直に反撃してくる（反撃あり > 反撃なし）', on > off && on >= 3, { off, on }); A.punishP = 0; }
+  { const evs = (bits, dx, tension) => { const s = setup(dx); s.w.quiet = false; s.p.f.tension = tension || 0; s.w.ev.length = 0; step(s, bits); const got = []; for (let i = 0; i < 200; i++) { step(s); s.w.ev.forEach(e => { if (e.t === 'spHit') got.push(e); }); s.w.ev.length = 0; } return got; };
+    const vv = evs(B.D | B.SP, .7), fa = evs(B.S | B.SP, 1.4), tr = evs(B.P | B.S | B.SP, .9, 60);
+    ok('必殺の当たり演出：ヴァイパー・ファフニール・タイランレイブの合図が出る', vv.length >= 1 && vv.every(e => e.k === 'vv') && fa.length === 1 && fa[0].k === 'fa' && fa[0].fin && tr.length >= 5 && tr.filter(e => e.fin).length === 1 && tr[tr.length - 1].fin, { vv: vv.length, fa: fa.length, tr: tr.length }); }
+  { const s = setup(1.4); s.w.quiet = false; step(s, B.S | B.SP); let stop = 0; for (let i = 0; i < 120; i++) { step(s); stop = Math.max(stop, s.w.hitstop); }
+    ok('締めの一撃は少し長くヒットストップする', stop >= BELT.TUNING.spFx.stopFin, { stop }); }
+  { const s = setup(.7); BELT.sim.spawn(s.w, 'thug', 1); const e2 = s.w.en.filter(x => x.alive && x !== s.e)[0]; e2.entered = true; e2.lane = s.p.lane; e2.f.x = s.p.f.x - .7; e2.f.facing = 1; e2.f.hp = e2.hpMax = 999;
+    const calm2 = () => { [s.e, e2].forEach(e => { e.ai.st = 'retreat'; e.ai.t = -9999; }); }; calm2(); BELT.sim.step(s.w, [B.S | B.D | B.SP]); const n0 = nm(s); for (let i = 0; i < 160; i++) { calm2(); BELT.sim.step(s.w, [0]); }
+    ok('S＋↓＋必殺：ナイトレイドヴォルテックス（前も後ろも当たる）', n0 === 'ナイトレイドヴォルテックス' && 999 - s.e.f.hp >= 8 && 999 - e2.f.hp >= 8, { n0, front: 999 - s.e.f.hp, back: 999 - e2.f.hp }); }
+  { const s = setup(.8); s.w.quiet = false; s.w.ev.length = 0; step(s, B.S | B.R | B.SP); const st0 = s.p.f.state; let ev = false; for (let i = 0; i < 160; i++) { step(s); if (s.w.ev.some(e => e.t === 'spHit' && e.k === 'ct')) ev = true; s.w.ev.length = 0; }
+    ok('S＋前＋必殺：ぶっきらぼうに投げる（掴んで大ダメージ・演出の合図）', st0 === 'throw' && 999 - s.e.f.hp >= 24 && ev, { st0, dmg: 999 - s.e.f.hp, ev }); }
+  { const s = setup(3.2); step(s, B.S | B.R | B.SP); let t = 0; while (s.p.f.state === 'throw' && t < 80) { step(s); t++; }
+    ok('ぶっきらぼうに投げる：外すと隙だらけ（ダメージなし・20F以上）', s.e.f.hp === 999 && t >= 20 && s.p.f.state !== 'throw', { t }); }
+  { CF_BELT.restart(1); CF_BELT.pause(); const m = document.getElementById('beltMenu'), b0 = m.querySelector('button[data-a="moves"]'); b0 && b0.click(); const txt = m.innerText;
+    const names = ['ヴォルカニックヴァイパー', 'バンディットリヴォルヴァー', 'ファフニール', 'ナイトレイドヴォルテックス', 'ぶっきらぼうに投げる', 'バンディットブリンガー', 'タイランレイブ', 'トス'];
+    ok('ポーズに技表（全部の必殺の名前が載る）', !!b0 && names.every(n => txt.includes(n)), { len: txt.length });
+    const bk = m.querySelector('button[data-a="back"]'); bk && bk.click(); ok('技表から戻るとポーズ画面', !!bk && !!m.querySelector('button[data-a="go"]')); CF_BELT.pause(); }
+  { CF_BELT.restart(1); const ss = document.querySelector('.bctl button[data-b="SS"]'), tr = document.querySelector('.bctl button[data-b="TR"]'), hs = document.querySelector('.bctl button[data-b="HS"]');
+    const press = (b, id) => b.dispatchEvent(new PointerEvent('pointerdown', { pointerId: id, bubbles: true })), rel = (b, id) => b.dispatchEvent(new PointerEvent('pointerup', { pointerId: id, bubbles: true }));
+    let a = null, c = null; if (ss && tr) { press(ss, 41); a = BELT.controls.sample(CF_BELT.world)[0]; rel(ss, 41); BELT.controls.sample(CF_BELT.world); press(tr, 42); c = BELT.controls.sample(CF_BELT.world)[0]; rel(tr, 42); BELT.controls.sample(CF_BELT.world); }
+    ok('タッチ：S+必殺・PS+必殺の近道ボタンがあり、K・HS・D のボタンは無い', !!ss && !!tr && !hs, { ss: !!ss, tr: !!tr, hs: !!hs });
+    ok('タッチ：近道ボタンは1回の押しで S＋必殺 / P＋S＋必殺 の入力になる', a !== null && (a & (B.S | B.SP)) === (B.S | B.SP) && !(a & B.P) && (c & (B.P | B.S | B.SP)) === (B.P | B.S | B.SP), { a, c }); }
+  { const s = setup(3.2); step(s, B.SP); let d = 0; for (let i = 0; i < 40; i++) { step(s); const q = s.w.proj.find(x => x.kind === 'flame'); if (q && !d) d = q.hit.dmg; }
+    ok('地走り炎は強め（威力に flameMul が掛かる）', d >= 7 * BELT.TUNING.flameMul - .01 && d > 7, { d }); }
+  Object.assign(AIT, aiWas); CF_BELT.restart(1); return out; }"""
+TEAMSYNC = r"""() => {
+  const out = [], ok = (n, c, i) => out.push((c ? 'PASS ' : 'FAIL ') + n + (i === undefined ? '' : '  ' + JSON.stringify(i)));
+  const B = BELT.BIT;
+  const trial = b0 => { CF_BELT.restart(1); const w = CF_BELT.world; w.quiet = true; BELT.sim.spawn(w, 'thug', 1); const e = w.en.find(x => x.alive); w.st.trig = 99; e.entered = true; e.lane = w.pl[0].lane; e.f.x = w.pl[0].f.x + 3; e.f.hp = e.hpMax = 999;
+    BELT.sim.step(w, [b0, 0]); return w.pl.map(p => p.sync > 0); };
+  const plain = trial(B.SP), fwd = trial(B.R | B.SP), sMod = trial(B.S | B.SP), down = trial(B.D | B.SP);
+  ok('2人：必殺ボタンだけなら合体技の待ちに入る', plain[0] === true && plain.length === 2, plain);
+  ok('2人：前＋必殺・S＋必殺・↓＋必殺では合体技の待ちに入らない（相棒が割り込まない）', !fwd[0] && !sMod[0] && !down[0], { fwd, sMod, down });
   CF_BELT.restart(1); return out; }"""
 REPLAY = """() => { CF_BELT.restart(2); const w = CF_BELT.world; CF_BELT.bot(true);
   for (let i = 0; i < 3600 && !w.st.clear && !w.st.over; i++) BELT.sim.step(w, BELT.controls.sample(w));
   CF_BELT.bot(false); return [(CF_BELT.verify().ok ? 'PASS ' : 'FAIL ') + '同じ入力で再生して一致']; }"""
 
-TWO_JS = (SPECIALS, LANEVIEW, REPLAY, CPU, STAGE2) # 本番の設定（通常技は P・S の2つ）で確かめるもの
+TWO_JS = (SPECIALS, LANEVIEW, TEAMSYNC, REPLAY, CPU, STAGE2) # 本番の設定（通常技は P・S の2つ）で確かめるもの
 
 def serve(route):
     path = route.request.url.split('?')[0].replace('http://localhost:8765', '')
@@ -502,7 +549,7 @@ def serve(route):
 results, errors = [], []
 with sync_playwright() as p:
     browser = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'])
-    for players, scripts in (('p=1', [JS, JS3, EXTRA1, EXTRA3, HEAVY, GG, GG2, SWORD, SPECIALS, LANEVIEW, REPLAY, JS5, JS6]), ('p=2', [JS2, JS4, EXTRA2, REPLAY, MUSIC]), ('cpu=1', [CPU, REPLAY]), ('p=1', [STAGE2, STAGE3, HAZ, FOE, BONUS])):
+    for players, scripts in (('p=1', [JS, JS3, EXTRA1, EXTRA3, HEAVY, GG, GG2, SWORD, SPECIALS, LANEVIEW, REPLAY, JS5, JS6]), ('p=2', [JS2, JS4, EXTRA2, TEAMSYNC, REPLAY, MUSIC]), ('cpu=1', [CPU, REPLAY]), ('p=1', [STAGE2, STAGE3, HAZ, FOE, BONUS])):
         ctx = browser.new_context(viewport={'width': 390, 'height': 780})
         for pattern in ('**/three.min.js', '**/GLTFLoader.js', 'http://localhost:8765/**'): ctx.route(pattern, serve)
         page = ctx.new_page(); page.on('pageerror', lambda e: errors.append(str(e)))

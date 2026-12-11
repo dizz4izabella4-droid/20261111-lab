@@ -35,12 +35,13 @@ BELT.controls = (function () {
       padBits[i] = b; }
   }
   /* ---------- タッチの欄 ---------- */
-  const BTNS = [['P', 'P'], ['K', 'K'], ['S', 'S'], ['HS', 'HS'], ['DU', 'D'], ['SP', '必殺'], ['RC', 'RC'], ['ALL', '全方位']];
+  // SS・TR は通常技が2つのときだけの近道ボタン（1回の押しで2つ・3つのボタンを同時に押したことになる＝S＋必殺・P＋S＋必殺。スティックの向きと合わせて ↓＝渦、前＝投げ）
+  const BTNS = [['P', 'P'], ['K', 'K'], ['S', 'S'], ['HS', 'HS'], ['DU', 'D'], ['SP', '必殺'], ['SS', 'S<br>必殺'], ['RC', 'RC'], ['ALL', '全方位'], ['TR', 'PS<br>必殺']];
+  const TWO_ONLY = ['SS', 'TR'], FIVE_ONLY = ['K', 'HS', 'DU'];
   function makePanel(pi, top) {
     const el = document.createElement('div'); el.className = 'bctl' + (top ? ' top' : ''); el.dataset.p = pi;
     el.innerHTML = '<div class="bpad"><i></i></div><div class="blane"><button data-b="LB">奥へ</button><button data-b="LF">手前へ</button></div><div class="bbtn">' +
-      BTNS.filter(([k]) => BELT.TUNING.normals !== 'two' || !['K', 'HS', 'DU'].includes(k)).map(([k, n]) => '<button data-b="' + k + '" class="b' + k + '">' + n + '</button>').join('') + '</div>';
-    if (BELT.TUNING.normals === 'two') el.querySelector('.bbtn').classList.add('two');
+      BTNS.filter(([k]) => BELT.TUNING.normals === 'two' ? !FIVE_ONLY.includes(k) : !TWO_ONLY.includes(k)).map(([k, n]) => '<button data-b="' + k + '" class="b' + k + '">' + n + '</button>').join('') + '</div>';
     document.body.appendChild(el);
     const st = { el, pi, pad: el.querySelector('.bpad'), knob: el.querySelector('.bpad i'), padId: null, dir: 0, btn: new Map() };
     // レバー：触った位置から中心までの向き（8方向）
@@ -52,7 +53,7 @@ BELT.controls = (function () {
     const padUp = e => { if (e.pointerId !== st.padId) return; st.padId = null; st.dir = 0; st.knob.style.transform = ''; };
     st.pad.addEventListener('pointerup', padUp); st.pad.addEventListener('pointercancel', padUp);
     el.querySelectorAll('button[data-b]').forEach(b => {
-      const bit = B[b.dataset.b];
+      const bit = b.dataset.b === 'SS' ? (B.S | B.SP) : b.dataset.b === 'TR' ? (B.P | B.S | B.SP) : B[b.dataset.b];
       b.addEventListener('pointerdown', e => { e.preventDefault(); window.CF_CORE.audio(); st.btn.set(e.pointerId + ':' + bit, bit); latch[pi] |= bit; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (x) { } });
       const up = e => { st.btn.delete(e.pointerId + ':' + bit); b.classList.remove('on'); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
     });
@@ -69,7 +70,7 @@ body.belt #fps{bottom:auto!important;top:calc(var(--bTop) + var(--bH) + 4px)!imp
 .blane button{width:min(15vw,64px);height:calc((var(--bctl) - 40px) / 2);max-height:58px;font-size:12px}
 .bbtn{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;align-content:center}
 .bbtn button{height:min(calc((var(--bctl) - 40px) / 2),58px);font-size:13px}
-.bbtn.two{grid-template-columns:repeat(3,1fr)}.bbtn.two button{font-size:15px}
+.bbtn button.bSS,.bbtn button.bTR{line-height:1.15;font-size:12px}
 .bctl button{border-radius:12px;border:1px solid #444;background:#1c1c22;color:#ddd;font-weight:bold;touch-action:none;padding:0}
 .bctl button.on{background:#ffd400;color:#000}
 .bctl .bSP{color:#ff8a8a}.bctl .bRC{color:#ff6ad5}.bctl .bALL{color:#5ad8ff}.blane button{color:#bde}
