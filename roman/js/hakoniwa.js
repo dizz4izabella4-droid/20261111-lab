@@ -61,6 +61,7 @@ export class Hakoniwa {
     this.group = new THREE.Group(); scene.add(this.group);
     this.parts = []; this.partOf = new Map(); this.boxes = []; this.gates = []; this.passed = 0;
     this.missionOn = false;
+    this.viewDist = opts.viewDist || 0;   // [2026-12-11] 画質「最軽量」：これより遠い構造物は見た目だけ隠す（0＝隠さない。当たり判定は ACTIVE_R のまま）
     for (const [name, c, mission] of [...Object.entries(LAYOUT), ...Object.entries(MISSION_LAYOUT).map(([n, c]) => [n, c, true])]) {
       if (ex.has(name)) continue;
       const sc = new StructureCourse(this.group, name);
@@ -96,6 +97,7 @@ export class Hakoniwa {
       const dx = Math.max(b[0] - p.x, 0, p.x - b[3]), dy = Math.max(b[1] - p.y, 0, p.y - b[4]), dz = Math.max(b[2] - p.z, 0, p.z - b[5]);
       const on = (!part.mission || this.missionOn) && dx * dx + dy * dy + dz * dz < ACTIVE_R * ACTIVE_R;
       if (on !== part.active) { part.active = on; changed = true; }
+      if (this.viewDist && !part.mission) part.own.group.visible = dx * dx + dy * dy + dz * dz < this.viewDist * this.viewDist;
     }
     if (changed) { this.boxes.length = 0; for (const part of this.parts) if (part.active) for (const bx of part.own.boxes) this.boxes.push(bx); }
     return changed;

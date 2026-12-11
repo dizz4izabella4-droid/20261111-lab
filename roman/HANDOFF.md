@@ -249,3 +249,11 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 構造物：`hakoniwa.js` の `MISSION_LAYOUT`（⑧、`setMission(on)` で出す／隠す）。`course.js` は structures_k を読み、`core` の印と `muzzle`・`emitters` を残す（他の構造物は変わらない）。
 - 素材（Gemini #40〜43、PNG→webp）：`tex_cannon_hull|radiator|truss`（砲の3色）、`fx_cannon_charge`（砲口の溜め）、`fx_cannon_breakup`（崩壊）、`fx_enemy_bolt`（防衛射撃）、`fx_leak_smoke`・`fx_short_spark`（被弾したハル）、`ui_timer_frame`・`ui_warn_overlay`・`ui_result_bg`（画面）。**未使用**：`tex_cannon_bore`（砲口の内側。貼る面がまだ無い）、`tex_burn_mark_a|b`（機体に焦げを貼る仕組みがまだ無い）。バイザーの明滅も未実装。
 - 僚機の状態に `decoy / supply / disabled / towed` を足した（位置は任務の側が動かす）。`ms.js` の `poseMS` に `limp`（手足を下げ、噴射を止める）。
+
+## 負荷の選択・最軽量・MS の操作の組み替え（2026-12-11、ブランチ orbital-quality-select、未公開。orbital-m1-mission から分岐）
+- **起動の一番最初に負荷（画質）を選ぶ画面**（`quality.js` の `chooseQuality`、CSS は `#qsel`）。選ぶまで重い読み込みを始めないので、どの段階も再読み込みなしで効く。前回の選択（`roman.quality`）に印を付けて出し、Enter／Ⓐ／タップで決定、↑↓・十字キー・左スティックで移動。`?q=…` を付けたときは出さない（テスト用）。あとからタイトル・一時停止画面・P キーでも変えられる。
+- **最軽量（`min`）を新設**：ピクセル比 0.5、影・ブルーム・MSAA なし、地球 1024、模様 1/4、異方性 1、星 35%、デブリ 40%（`DebrisField` の `density`。乱数は全部引くので、残る物の位置は通常と同じ）、粒子・流れる線 40%、6km より遠い構造物は見た目だけ隠す（`Hakoniwa` の `viewDist`。任務の構造物は対象外。当たり判定は今まで通り 3.5km）。高・中・低の中身は変えていない。
+- **タイトルのワープ一覧（名所の選択）を出さない**：構造物がまだ仮のため。`?course` か `?warp` を付けたときだけ出す。コース・構造物のファイルは消していない。
+- **MS 形態の操作の組み替え**（本人案）：パッド LB/RB＝ロール（`FLIGHT.msRollRate` 2.4）、LT/RT＝左右スラスター（押し込み量がそのまま強さ。`input.out.dash`、右が＋）、左スティック＝前後（上で前進）・左右スライド。パッドの上下スライドは無くなった（キーボードの Space/C だけ）。キーボードは Q/E＝ロール、1/3＝左右スラスター（キー設定の `thl`・`thr`）。スマホは左上＝ロール、右下の大ボタン＝右噴射、その左＝左噴射、左スティックの上下＝前後。巡航形態は変えていない。
+- 表記を揃えた所：`keys.js`、`padmap.js`、`touch.js`、`tutorial.js`（MS 移動の項目に左右スラスターの行）、`tune.js`、`index.html`（操作表・スマホの説明・パッドの説明）。
+- 確認：ヘッドレス（Playwright＋Chrome、SwiftShader）で、選択画面の表示（PC 1280×720・スマホ 844×390）と、キー・タップでの決定と保存、最軽量で解像度0.5・影とブルームなし・デブリ 2526→1041・描画命令 896→314（低と比べて）、ワープ一覧が隠れて `?course` で出ること、MS で RT 全押し＝右へ 460m/s・半押し＝230m/s・LT＝左・LB/RB＝ロール・左スティック上下＝前後、キーボード 1/3・Q/E、巡航の RT＝ブースト、初回任務の入口がエラーなく動くことを確認。**実機の手触り・FPS は未確認。**

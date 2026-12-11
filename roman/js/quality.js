@@ -1,23 +1,86 @@
-// 画質切替（高・中・低）[2026-12-09 追加]
+// 画質切替（高・中・低・最軽量）[2026-12-09 追加、2026-12-11 最軽量と起動時の負荷選択を追加]
 // 低スペック端末でも動くように、描画の重い所を段階で落とす。保存名 roman.quality（'high' | 'mid' | 'low'）。
 //  すぐ変わるもの：解像度（ピクセル比）・影・ブルーム（光のにじみ）・アンチエイリアス（MSAA）
 //  次に開いたときから変わるもの：地球の焼き込み解像度・機体などのテクスチャの細かさ（起動時に作るため）
 
+// 起動時に決まる項目（変えると次に開いたときから）：earth・tex・stars（星の数の倍率）・debris（デブリの数の倍率）・fx（粒子・流れる線の数の倍率）・aniso（斜めから見た模様の細かさ）・view（構造物を描く距離 m。無し＝全部）
+// [2026-12-11] 最軽量（min）：低スペック端末向け。解像度を半分にし、星・デブリ・粒子を減らす。構造物・母艦の当たり判定と航路は変えない
 export const LEVELS = {
   //        ピクセル比の上限        影の解像度  ブルーム  MSAA  地球      テクスチャ倍率
-  high: { label: '高', pr: 1.5, shadow: 2048, bloom: true, msaa: 4, earth: 4096, tex: 1 },
-  mid:  { label: '中', pr: 1,   shadow: 1024, bloom: true, msaa: 0, earth: 4096, tex: 1 },
-  low:  { label: '低', pr: 0.7, shadow: 0,    bloom: false, msaa: 0, earth: 2048, tex: 0.5 },
+  high: { label: '高', pr: 1.5, shadow: 2048, bloom: true, msaa: 4, earth: 4096, tex: 1, stars: 1, debris: 1, fx: 1, aniso: 8,
+    note: '影・光のにじみ・なめらかな縁。新しめのPC向け' },
+  mid:  { label: '中', pr: 1,   shadow: 1024, bloom: true, msaa: 0, earth: 4096, tex: 1, stars: 1, debris: 1, fx: 1, aniso: 8,
+    note: '標準。スマホやノートPCの既定' },
+  low:  { label: '低', pr: 0.7, shadow: 0,    bloom: false, msaa: 0, earth: 2048, tex: 0.5, stars: 1, debris: 1, fx: 1, aniso: 4,
+    note: '影と光のにじみを切り、解像度と模様を落とす' },
+  min:  { label: '最軽量', pr: 0.5, shadow: 0, bloom: false, msaa: 0, earth: 1024, tex: 0.25, stars: 0.35, debris: 0.4, fx: 0.4, aniso: 1, view: 6000,
+    note: '古い端末向け。解像度は半分、星・デブリ・爆発の粒を減らし、6km より遠い構造物は描かない（当たり判定はそのまま）' },
 };
-const ORDER = ['high', 'mid', 'low'];
+const ORDER = ['high', 'mid', 'low', 'min'];
+const BOOT_KEYS = ['earth', 'tex', 'stars', 'debris', 'fx', 'aniso', 'view'];
 const KEY = 'roman.quality';
 
 /** 起動時に一度だけ呼ぶ：保存値（無ければ スマホ=中／PC=高）。?q=low などで一時的に上書きできる */
 export function loadQuality() {
   const q = new URLSearchParams(location.search).get('q');
   if (q && LEVELS[q]) return q;
-  try { const v = localStorage.getItem(KEY); if (LEVELS[v]) return v; } catch (e) { /* */ }
-  return matchMedia('(pointer: coarse)').matches ? 'mid' : 'high';
+  return savedQuality() || defaultQuality();
+}
+function savedQuality() { try { const v = localStorage.getItem(KEY); if (LEVELS[v]) return v; } catch (e) { /* */ } return null; }
+function defaultQuality() { return matchMedia('(pointer: coarse)').matches ? 'mid' : 'high'; }
+
+/**
+ * [2026-12-11] 起動の一番最初に出す「負荷（画質）を選ぶ」画面。選ぶまで重い読み込みを始めないので、どの段階も再読み込みなしで効く。
+ * 前回の選択（roman.quality）に印を付けて出す：Enter／Ⓐ／タップで決定、↑↓／十字キー／左スティックで移動。
+ * URL に ?q=… があれば出さずにそれを使う（テスト用）。
+ */
+export function chooseQuality(parent = document.body) {
+  const q = new URLSearchParams(location.search).get('q');
+  if (q && LEVELS[q]) return Promise.resolve(q);
+  const prev = savedQuality();
+  let cur = ORDER.indexOf(prev || defaultQuality());
+  const root = document.createElement('div'); root.id = 'qsel';
+  root.innerHTML = '<div class="qbox"><div class="qh">負荷（画質）を選んでください</div>'
+    + '<div class="qs">重いと感じたら一つ下へ。あとからタイトル・一時停止画面・P キーでも変えられます</div>'
+    + ORDER.map((l, i) => `<button type="button" data-i="${i}"><b>${LEVELS[l].label}</b><span>${LEVELS[l].note}</span>${l === prev ? '<em>前回</em>' : ''}</button>`).join('')
+    + '<div class="qk">↑↓・十字キーで選ぶ／Enter・Ⓐ・タップで決定</div></div>';
+  parent.appendChild(root);
+  const btns = [...root.querySelectorAll('button')];
+  const mark = () => btns.forEach((b, i) => b.classList.toggle('sel', i === cur));
+  mark();
+  return new Promise((resolve) => {
+    let done = false, raf = 0, padPrev = {}, padReady = false;
+    const finish = (i) => {
+      if (done) return; done = true; cur = i; mark();
+      const level = ORDER[i];
+      try { localStorage.setItem(KEY, level); } catch (e) { /* */ }
+      removeEventListener('keydown', onKey, true); cancelAnimationFrame(raf);
+      setTimeout(() => { root.remove(); resolve(level); }, 120);
+    };
+    const move = (d) => { cur = (cur + d + ORDER.length) % ORDER.length; mark(); };
+    const onKey = (e) => {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); move(-1); }
+      else if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); move(1); }
+      else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); finish(cur); }
+    };
+    addEventListener('keydown', onKey, true);
+    btns.forEach((b, i) => b.addEventListener('click', (e) => { e.stopPropagation(); finish(i); }));
+    // パッド：最初に全部のボタンが離れているのを見てから受け付ける（前の画面の押しっぱなしで決まらないように）
+    const poll = () => {
+      raf = requestAnimationFrame(poll);
+      const gp = navigator.getGamepads ? Array.from(navigator.getGamepads()).find(p => p && p.connected) : null;
+      if (!gp) return;
+      const bt = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
+      const ly = gp.axes[1] || 0;
+      const now = { a: bt(0), up: bt(12) || ly < -0.6, down: bt(13) || ly > 0.6 };
+      if (!padReady) { if (!now.a && !now.up && !now.down) padReady = true; padPrev = now; return; }
+      if (now.up && !padPrev.up) move(-1);
+      if (now.down && !padPrev.down) move(1);
+      if (now.a && !padPrev.a) finish(cur);
+      padPrev = now;
+    };
+    raf = requestAnimationFrame(poll);
+  });
 }
 
 export class Quality {
@@ -53,10 +116,10 @@ export class Quality {
     try { localStorage.setItem(KEY, level); } catch (e) { /* */ }
     this.apply();
   }
-  /** 高→中→低→高… */
+  /** 高→中→低→最軽量→高… */
   cycle() { this.set(ORDER[(ORDER.indexOf(this.level) + 1) % ORDER.length]); return this.level; }
   /** 地球・テクスチャのように起動時に決まるものが、今の段階と違うか */
-  needsReload() { const a = this.boot, b = this.cfg; return a.earth !== b.earth || a.tex !== b.tex; }
+  needsReload() { const a = this.boot, b = this.cfg; return BOOT_KEYS.some(k => a[k] !== b[k]); }
   onChange(f) { this.listeners.push(f); }
 }
 
@@ -67,7 +130,7 @@ export function qualityButtons(el, quality) {
   el.addEventListener('click', (e) => e.stopPropagation());   // 一時停止画面：触っても再開しない
   const sync = () => {
     el.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.q === quality.level));
-    em.textContent = quality.needsReload() ? '（地球・機体の模様の細かさは、次に開いたときから）' : '';
+    em.textContent = quality.needsReload() ? '（地球・模様の細かさ・星やデブリの数は、次に開いたときから）' : '';
   };
   el.querySelectorAll('button').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); quality.set(b.dataset.q); }));
   quality.onChange(sync); sync();

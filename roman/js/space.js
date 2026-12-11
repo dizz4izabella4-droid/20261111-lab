@@ -241,7 +241,7 @@ export function createSpace(renderer, opts = {}) {
   }));
   sky.renderOrder = -10; scene.add(sky);
 
-  const NS = 14000, r = rng(77);
+  const NS = Math.round(14000 * (opts.stars || 1)), r = rng(77);   // [2026-12-11] 画質「最軽量」は星を減らす
   const sp = new Float32Array(NS * 3), ss = new Float32Array(NS), sc = new Float32Array(NS * 3);
   const bn = new THREE.Vector3(0.3, 0.85, 0.42).normalize();
   for (let i = 0; i < NS; i++) {

@@ -78,10 +78,10 @@
     <div id="loadmsg">読み込み中…</div>
     <button id="start" disabled>スタート</button>
     <button id="m1Start">初回任務（試作）</button>
-    <div id="warps"><span>ワープ：</span></div>
+    <div id="warps" class="hidden"><span>ワープ：</span></div>
     <div id="courses" class="hidden"><span>テスト用コース：</span></div>
     <div id="qTitle" class="qrow"></div>
-    <div class="touchnote">スマホ操作：左側を触る＝移動スティック／右側の空いた所を触る＝向きスティック（触った所に出ます）。右下の大きいボタン＝ブースト（MSは前進）、そのまわりにブレーキ・回避・反転、上に攻撃（ミサイル）と切替（切替を押してから攻撃を長押し→離す＝レーザー）。上の帯：着艦・Ⅱ一時停止・ドリフト・変形。巡航は右スティックの上下＝スロットル、左右＝旋回。横向きでプレイしてください。一時停止中にボタンの大きさと画質を変えられます。</div>
+    <div class="touchnote">スマホ操作：左側を触る＝移動スティック／右側の空いた所を触る＝向きスティック（触った所に出ます）。右下の大きいボタン＝ブースト（MSは右スラスター）、そのまわりにブレーキ（MSは左スラスター）・回避・反転、左上の2つ＝ヨー（MSはロール）、上に攻撃（ミサイル）と切替（切替を押してから攻撃を長押し→離す＝レーザー）。上の帯：着艦・Ⅱ一時停止・ドリフト・変形。巡航は右スティックの上下＝スロットル、左右＝旋回。MSは左スティックの上下＝前進・後退。横向きでプレイしてください。一時停止中にボタンの大きさと画質を変えられます。</div>
     <div class="keys">
       <div class="kc">
         <div class="kh">共通</div>
@@ -107,7 +107,8 @@
         <div><b><span data-a="up">W</span> / <span data-a="down">S</span></b>前進／逆噴射</div>
         <div><b><span data-a="left">A</span> / <span data-a="right">D</span></b>左右スライド</div>
         <div><b><span data-a="space">Space</span> / <span data-a="sink">C</span></b>上昇／下降</div>
-        <div><b><span data-a="q">Q</span> / <span data-a="e">E</span></b>左右スラスター（高速横移動）</div>
+        <div><b><span data-a="q">Q</span> / <span data-a="e">E</span></b>ロール</div>
+        <div><b><span data-a="thl">1</span> / <span data-a="thr">3</span></b>左右スラスター（高速横移動）</div>
         <div><b data-a="boost">Shift</b>タップ＝クイックブースト<br>（壁際なら壁蹴り）<br>長押し＝ブースト</div>
         <div><b data-a="flip">Z</b>AMBAC反転</div>
       </div>
@@ -115,7 +116,7 @@
     <div class="kcfgrow"><button id="kcfgBtn" type="button">キー設定</button> <button id="tutBtn" type="button">チュートリアル</button></div>
     <div class="note">Xboxコントローラー：Aで出撃・Xでテスト場。Y＝変形、左スティック押込＝ドリフト、十字上＝着艦、X＝攻撃（ミサイル）、十字下を押しながら X＝レーザー、メニュー＝停止<br>
       巡航：左スティック＝上下・ロール、LB/RB＝左右、右スティック上下＝スロットル、RT＝ブースト、LT＝ブレーキ、A＝バレルロール<br>
-      MS：右スティック＝向き、左スティック＝スライド、RT＝前進、LT＝逆噴射、A＝クイックブースト（長押しでブースト）、B＝AMBAC反転、LB/RB＝左右スラスター（高速横移動）</div>
+      MS：右スティック＝向き、左スティック＝前後・左右、LT/RT＝左右スラスター（押し込むほど強い）、LB/RB＝ロール、A＝クイックブースト（長押しでブースト）、B＝AMBAC反転</div>
 
   </div>
 </div>

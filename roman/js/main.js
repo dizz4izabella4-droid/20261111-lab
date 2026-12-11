@@ -22,7 +22,7 @@ import { Drones } from './drones.js';
 import { Targets } from './targets.js';
 import { Bgm } from './bgm.js';
 import { TouchControls } from './touch.js';
-import { Quality, LEVELS, loadQuality, qualityButtons } from './quality.js';
+import { Quality, LEVELS, chooseQuality, qualityButtons } from './quality.js';
 import { Input } from './input.js';
 import { Player, FLIGHT, FLIGHT_DEFAULT } from './player.js';
 import { Range, RANGE_Z0 } from './range.js';
@@ -138,19 +138,21 @@ const FinalShader = {
 
 // ---------------------------------------------------------------- boot
 async function boot() {
+  // [2026-12-11] 一番最初に負荷（画質）を選ぶ。選んでから重い読み込みを始めるので、起動時に決まる項目（地球・模様・星・デブリ・粒子）もすぐ効く
+  loadMsg.textContent = '負荷（画質）を選んでください';
+  const qLevel = await chooseQuality(), Q0 = LEVELS[qLevel];
   await tick('レンダラ初期化…');
   const canvas = $('c');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   // [2026-12-09] 画質（高・中・低）は js/quality.js。解像度・影・ブルーム・MSAA は下の quality.apply() で決める
-  const qLevel = loadQuality(), Q0 = LEVELS[qLevel];
   renderer.setPixelRatio(Math.min(devicePixelRatio, Q0.pr));
   renderer.setSize(innerWidth, innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+  setAniso(Math.min(Q0.aniso, renderer.capabilities.getMaxAnisotropy()));
 
   await tick('地球を生成中…');
-  const space = createSpace(renderer, { earth: Q0.earth });
+  const space = createSpace(renderer, { earth: Q0.earth, stars: Q0.stars });
 
   await tick('テクスチャ生成中…');
   const T = {
@@ -180,10 +182,10 @@ async function boot() {
   scene.add(new THREE.HemisphereLight(0x060912, 0x1b3254, 0.4));
 
   const carrier = buildCarrier(T); scene.add(carrier.group);
-  const field = new DebrisField(scene, T, { seed: 42, radius: 8500, clear: 1300 });
+  const field = new DebrisField(scene, T, { seed: 42, radius: 8500, clear: 1300, density: Q0.debris });
   // [Claude追記 2026-12-09] 本編＝箱庭：本物の母艦を原点に、箱庭の構造物（見た目だけの母艦は除く）を並べる
   await tick('箱庭の名所を配置中…');
-  const world = new Hakoniwa(scene, { exclude: ['carrier'] });
+  const world = new Hakoniwa(scene, { exclude: ['carrier'], viewDist: Q0.view || 0 });
   // [2026-12-11] 試作：?proto=city のときだけ、上の街（pl_city）の見た目を作り直した版に差し替える（当たり判定は同じ）
   let protoCityG = null;
   if (new URLSearchParams(location.search).get('proto') === 'city') import('./proto_city.js').then(m => { protoCityG = m.protoCity(scene, world); }).catch(e => console.error('proto_city', e));
@@ -226,8 +228,8 @@ async function boot() {
 
   await tick('コックピット組み立て中…');
   const cockpit = new Cockpit(T); cockpit.setEnvironment(envRT.texture);
-  const streaks = new SpeedStreaks(scene);
-  const particles = new Particles(scene);
+  const streaks = new SpeedStreaks(scene, Math.round(700 * Q0.fx));
+  const particles = new Particles(scene, Math.round(1500 * Q0.fx));
   const explosions = new Explosions(scene, particles);
   const shake = new Shake();
   const audio = new AudioSys();
@@ -1265,7 +1267,7 @@ async function boot() {
     const fwd = _v.set(0, 0, -1).applyQuaternion(player.quat), rgt = _v2.set(1, 0, 0).applyQuaternion(player.quat), upv = _m3.set(0, 1, 0).applyQuaternion(player.quat);
     const R2D = 180 / Math.PI, lv = _m4.copy(player.vel).applyQuaternion(iq), sp = player.speed;
     const ii = lastInp, ms = player.form === 'ms', bst = player.boosting ? 1 : 0, tg = S.thr;
-    const tt = ms ? [Math.max(ii.fwd, bst), ii.rev, Math.max(ii.slideY, 0), Math.max(-ii.slideY, 0), Math.max(-ii.slideX, 0), Math.max(ii.slideX, 0), Math.max(ii.roll, 0), Math.max(-ii.roll, 0)]
+    const tt = ms ? [Math.max(ii.fwd, bst), ii.rev, Math.max(ii.slideY, 0), Math.max(-ii.slideY, 0), Math.max(-ii.slideX, -ii.dash, 0), Math.max(ii.slideX, ii.dash, 0), Math.max(ii.roll, 0), Math.max(-ii.roll, 0)]
       : [Math.max(player.throttle * 0.7, bst), player.brake ? 1 : 0, Math.max(ii.pitch, 0), Math.max(-ii.pitch, 0), Math.max(ii.yaw, 0), Math.max(-ii.yaw, 0), Math.max(ii.roll, 0), Math.max(-ii.roll, 0)];
     for (let k = 0; k < 8; k++) tg[k] += (tt[k] - tg[k]) * 0.35;
     return {
@@ -1463,7 +1465,7 @@ async function boot() {
   canvas.addEventListener('click', () => { if (!S.title && !input.locked) input.requestLock(); });
   $('pause').addEventListener('click', () => { S.paused = false; $('pause').classList.add('hidden'); input.requestLock(); });
 
-  $('help').innerHTML = document.querySelector('.keys').innerHTML + '<div><b>P</b>画質切替（高・中・低）</div>';
+  $('help').innerHTML = document.querySelector('.keys').innerHTML + '<div><b>P</b>画質切替（高・中・低・最軽量）</div>';
 
   // [2026-12-10] 開始の入口（スタート・ワープ・テスト場・チュートリアル）は最初の1回だけ受け付ける（650ms の暗転中の連打で二重に初期化していた）
   let entered = false; const enterOnce = () => { if (entered) return false; entered = true; return true; };
@@ -1489,7 +1491,10 @@ async function boot() {
     audio.init(); bgm.set('flight'); input.requestLock(); fade(true);
     setTimeout(() => { $('title').classList.add('hidden'); S.title = false; warpTo(name); hud.show(true); fade(false); }, 650);
   };
-  for (const part of world.parts) { if (part.nowarp) continue; const b = document.createElement('button'); b.className = 'wbtn'; b.textContent = part.label; b.dataset.warp = part.name; b.onclick = () => startWarp(part.name); $('warps').appendChild(b); }
+  // [2026-12-11] 構造物がまだ仮なので、タイトルの選択（ワープ＝名所の一覧）は出さない。テスト用に ?course か ?warp を付けた時だけ出す（中身・コースのファイルは残してある）
+  const showPicks = new URLSearchParams(location.search).has('course') || new URLSearchParams(location.search).has('warp');
+  if (showPicks) $('warps').classList.remove('hidden');
+  if (showPicks) for (const part of world.parts) { if (part.nowarp) continue; const b = document.createElement('button'); b.className = 'wbtn'; b.textContent = part.label; b.dataset.warp = part.name; b.onclick = () => startWarp(part.name); $('warps').appendChild(b); }
   if (new URLSearchParams(location.search).has('course')) {
     const box = $('courses'); box.classList.remove('hidden');
     const rb = document.createElement('button'); rb.className = 'cbtn'; rb.textContent = '飛行テスト場'; rb.onclick = () => startCourse(null); box.appendChild(rb);

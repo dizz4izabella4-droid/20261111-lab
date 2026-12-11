@@ -6,8 +6,8 @@ import { loadKeys } from './keys.js';
 //
 // Xbox  巡航形態: 左スティック=ピッチ・ロール / LB・RB=ヨー / 右スティック上下=スロットル
 //                 RT=ブースト / LT=エアブレーキ / A=バレルロール
-//       MS形態  : 右スティック=向き / 左スティック=上下左右スライド / RT=前進 / LT=逆噴射
-//                 A=タップでクイックブースト・長押しでブースト / B=AMBAC反転 / LB・RB=ロール
+//       MS形態  : 右スティック=向き / 左スティック=前後（上で前進）・左右スライド / LT・RT=左右スラスター（押し込み量で強さ）
+//                 A=タップでクイックブースト・長押しでブースト / B=AMBAC反転 / LB・RB=ロール   [2026-12-11 組み替え]
 //       共通    : Y=変形 / 左スティック押し込み=慣性ドリフト / 十字上=着艦 / 十字下=（視点は廃止）
 //                 メニュー=一時停止 / ビュー=調整パネル（テスト場）
 const BTN = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, view: 8, menu: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 };
@@ -21,7 +21,7 @@ export class Input {
     this.mouseL = false; this.mouseR = false; this.atkPrev = false;
     this.km = loadKeys();   // キーコンフィグ（keys.js）[2026-12-09]
     this.out = { laser: false, msl: false, pitch: 0, yaw: 0, roll: 0, throttleDelta: 0, boost: false, brake: false, thrust: false,
-      slideX: 0, slideY: 0, fwd: 0, rev: 0, qb: false, flip: false, barrel: 0, xform: false, drift: false, view: false, land: false };
+      slideX: 0, slideY: 0, fwd: 0, rev: 0, dash: 0, qb: false, flip: false, barrel: 0, xform: false, drift: false, view: false, land: false };
     this.gpPrev = {}; this.gpHit = {}; this.pad = null; this.padActive = false;
     addEventListener('keydown', (e) => {
       if (['Space', 'ShiftLeft', 'ShiftRight', 'Tab'].includes(e.code)) e.preventDefault();
@@ -99,9 +99,10 @@ export class Input {
     if (k('ArrowUp')) pitch = -1; if (k('ArrowDown')) pitch = 1;
     if (k('ArrowLeft')) yaw = 1; if (k('ArrowRight')) yaw = -1;
     const shift = ka('boost');
-    let roll, thr = 0, boost = shift, brake = false, slideX = 0, slideY = 0, fwd = 0, rev = 0, qb = false, flip = false, barrel = 0;
+    let roll, thr = 0, boost = shift, brake = false, slideX = 0, slideY = 0, fwd = 0, rev = 0, dash = 0, qb = false, flip = false, barrel = 0;
     if (ms) {
-      roll = (ka('q') ? 1 : 0) - (ka('e') ? 1 : 0);
+      roll = (ka('q') ? 1 : 0) - (ka('e') ? 1 : 0);   // [2026-12-11] MS も Q/E＝ロール（パッドの LB/RB と同じ）
+      dash = (ka('thr') ? 1 : 0) - (ka('thl') ? 1 : 0);   // 左右スラスター（パッドの LT/RT と同じ）。右が＋
       slideX = (ka('right') ? 1 : 0) - (ka('left') ? 1 : 0);
       slideY = (ka('space') ? 1 : 0) - (ka('sink') ? 1 : 0);
       fwd = ka('up') ? 1 : 0; rev = ka('down') ? 1 : 0;
@@ -122,9 +123,11 @@ export class Input {
       const g = this.gpHit;
       if (ms) {
         if (P.rx || P.ry) { pitch = -curve(P.ry); yaw = -curve(P.rx); }
+        // [2026-12-11] 左スティック＝前後・左右（上下のスライドはキーボードの Space/C だけ）。トリガー＝左右スラスター（押し込み量がそのまま強さ）
         if (P.lx) slideX = curve(P.lx);
-        if (P.ly) slideY = -curve(P.ly);
-        fwd = Math.max(fwd, P.val(BTN.rt)); rev = Math.max(rev, P.val(BTN.lt));
+        if (P.ly < 0) fwd = Math.max(fwd, curve(-P.ly)); else if (P.ly > 0) rev = Math.max(rev, curve(P.ly));
+        const tr = P.val(BTN.rt), tl = P.val(BTN.lt);
+        if (tr > 0.05 || tl > 0.05) dash = tr - tl;
         if (P.bt(BTN.lb)) roll = 1; if (P.bt(BTN.rb)) roll = -1;
         if (P.bt(BTN.a)) boost = true;
         if (g.a) qb = true; if (g.b) flip = true;
@@ -140,7 +143,7 @@ export class Input {
     }
     o.pitch = clamp(pitch, -1, 1); o.yaw = clamp(yaw, -1, 1); o.roll = clamp(roll, -1, 1);
     o.throttleDelta = thr; o.boost = boost; o.brake = brake; o.thrust = !ms && (ka('up') || (P && P.val(BTN.rt) > 0.3));
-    o.slideX = clamp(slideX, -1, 1); o.slideY = clamp(slideY, -1, 1); o.fwd = clamp(fwd, 0, 1); o.rev = clamp(rev, 0, 1);
+    o.slideX = clamp(slideX, -1, 1); o.slideY = clamp(slideY, -1, 1); o.fwd = clamp(fwd, 0, 1); o.rev = clamp(rev, 0, 1); o.dash = clamp(dash, -1, 1);
     const atkHit = atk && !this.atkPrev; this.atkPrev = atk;
     o.laser = atk && mod; o.msl = atkHit && !mod; o.mod = mod;
     o.qb = qb; o.flip = flip; o.barrel = barrel; o.xform = xform; o.drift = drift; o.view = view; o.land = land;

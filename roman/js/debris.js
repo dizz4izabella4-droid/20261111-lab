@@ -85,7 +85,7 @@ function rockMaterial(tex) {
 }
 
 export class DebrisField {
-  constructor(scene, t, { seed = 42, radius = 8500, clear = 1300 } = {}) {
+  constructor(scene, t, { seed = 42, radius = 8500, clear = 1300, density = 1 } = {}) {
     this.scene = scene; this.radius = radius;
     this.items = []; this.meshes = []; this.hulks = []; this.clusters = [];
     const r = rng(seed);
@@ -149,8 +149,11 @@ export class DebrisField {
     ];
     const contColors = [0xd2691e, 0x2f6db5, 0xb22a2a, 0x3c8a4a, 0x9a9a9a, 0xd8b23a].map(c => new THREE.Color(c));
 
+    // [2026-12-11] density（画質「最軽量」で 0.4）：数を間引く。乱数は全部ぶん引くので、残ったデブリの位置・大きさは通常と同じ
+    const keepI = (i) => density >= 1 || Math.floor((i + 1) * density) > Math.floor(i * density);
     for (const ty of types) {
-      const mesh = new THREE.InstancedMesh(ty.geo, ty.mat, ty.n);
+      let nk = 0; for (let i = 0; i < ty.n; i++) if (keepI(i)) nk++;
+      const mesh = new THREE.InstancedMesh(ty.geo, ty.mat, nk); let j = 0;
       mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       const br = ty.geo.boundingSphere ? ty.geo.boundingSphere.radius : (ty.geo.computeBoundingSphere(), ty.geo.boundingSphere.radius);
@@ -172,13 +175,15 @@ export class DebrisField {
           pos, vel: new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(big ? 1 : 7),
           quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 6, r() * 6, r() * 6)),
           axis: new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize(),
-          spin: (r() - 0.5) * (big ? 0.06 : 0.9), scale: s, kind: ty.kind, mesh, idx: i, static: false,
+          spin: (r() - 0.5) * (big ? 0.06 : 0.9), scale: s, kind: ty.kind, mesh, idx: j, static: false,
           mass: s * s * s * (ty.kind === 'rock' ? 2.5 : 0.6), near: 0,
         };
         if (ty.cap) { item.capAxisL = ty.cap.axis; item.h = Math.max(0, ty.cap.half * s - ty.cap.rad * s); item.r = ty.cap.rad * s + (ty.kind === 'solar' ? 0 : 0.2); item.axisW = new THREE.Vector3(); }
         else { item.h = 0; item.r = br * s * ty.rf; }
-        if (ty.kind === 'container') mesh.setColorAt(i, contColors[r() * contColors.length | 0]);
-        this.items.push(item);
+        const cc = ty.kind === 'container' ? contColors[r() * contColors.length | 0] : null;
+        if (!keepI(i)) continue;
+        if (cc) mesh.setColorAt(j, cc);
+        this.items.push(item); j++;
       }
       scene.add(mesh); this.meshes.push(mesh);
     }
