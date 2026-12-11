@@ -14,12 +14,12 @@ const TOP = { pos: V(-50, 330, -10), yaw: 0 };         // 上の着陸面の 80m
 // 操作の表示名（機器ごと）。mouse は「向き」
 const PAD = {
   cruise: { up: '右スティック上', down: '右スティック下', left: '左スティック左', right: '左スティック右', mouse: '左スティック（機首）', boost: 'RT', space: 'LT' },
-  ms: { up: 'RT', down: 'LT', left: '左スティック左', right: '左スティック右', space: '左スティック上', sink: '左スティック下', mouse: '右スティック（向き）', boost: 'A（短く）', boostHold: 'A（長押し）' },
+  ms: { up: '左スティック上', down: '左スティック下', left: '左スティック左', right: '左スティック右', space: '—（キーボードのみ）', sink: '—（キーボードのみ）', dash: 'LT / RT', mouse: '右スティック（向き）', boost: 'A（短く）', boostHold: 'A（長押し）' },
   any: { xform: 'Y', attack: 'X', mod: '十字キー下（押しながら）' },
 };
 const TOUCH = {
   cruise: { up: '右側を上へ', down: '右側を下へ', left: '左スティック左', right: '左スティック右', mouse: '左スティック（機首）', boost: 'ブースト', space: 'ブレーキ' },
-  ms: { up: '前進', down: '逆噴射', left: '左スティック左', right: '左スティック右', space: '左スティック上', sink: '左スティック下', mouse: '右側（向き）', boost: 'QB', boostHold: 'QB（長押し）' },
+  ms: { up: '左スティック上', down: '左スティック下', left: '左スティック左', right: '左スティック右', space: '—', sink: '—', dash: '左右スラスター', mouse: '右側（向き）', boost: 'QB', boostHold: 'QB（長押し）' },
   any: { xform: '変形', attack: '攻撃', mod: '切替（先に押す）' },
 };
 const PCX = { mouse: 'マウス', boostHold: null };   // PC：boostHold はブーストのキーを長押し
@@ -51,7 +51,7 @@ const STEPS = [
     demo(t, o) { o.xform = t > 0.6 && t < 0.7; return t > 2.4; },
     check(T) { return T.g.player.form === 'ms' && !T.g.player.xf; } },
   { key: 'tut_ms', title: 'MS：移動', at: OPEN, form: 'ms',
-    rows: [['up', '前進'], ['down', '後退'], ['left', '左へ'], ['right', '右へ'], ['space', '上昇'], ['sink', '下降'], ['mouse', '向き']],
+    rows: [['up', '前進'], ['down', '後退'], ['left', '左へ'], ['right', '右へ'], ['dash', '左右スラスター（速い横移動）'], ['space', '上昇'], ['sink', '下降'], ['mouse', '向き']],
     tip: '向きと移動は別々。向きを変えずに横や上へ動けます',
     demo(t, o) {
       if (t < 1.4) o.fwd = 1; else if (t < 2.6) o.slideX = 1; else if (t < 3.6) o.slideY = 1; else if (t < 4.8) o.slideX = -1; else if (t < 5.6) o.yaw = 0.6;
@@ -172,7 +172,7 @@ export class Tutorial {
     return {
       up: o.throttleDelta > 0 || o.fwd > 0, down: o.throttleDelta < 0 || o.rev > 0,
       left: ms ? o.slideX < 0 : o.roll > 0, right: ms ? o.slideX > 0 : o.roll < 0,
-      space: o.brake || o.slideY > 0, sink: o.slideY < 0, mouse: !!(o.pitch || o.yaw),
+      space: o.brake || o.slideY > 0, sink: o.slideY < 0, dash: !!o.dash, mouse: !!(o.pitch || o.yaw),
       boost: !!(o.boost || o.qb), boostHold: ms && this.g.player.boosting, xform: !!o.xform,
       attack: !!(o.msl || o.laser), mod: !!o.mod, release: false,
     };
@@ -215,6 +215,7 @@ export class Tutorial {
       if (a === 'boostHold') return keysLabel(this.g.input.km, 'boost') + '（長押し）';
       if (a === 'attack') return keysLabel(this.g.input.km, 'attack') + ' / マウス左';
       if (a === 'mod') return keysLabel(this.g.input.km, 'mod') + ' / マウス右';
+      if (a === 'dash') return keysLabel(this.g.input.km, 'thl') + ' / ' + keysLabel(this.g.input.km, 'thr');
       return PCX[a] || keysLabel(this.g.input.km, a);
     }
     const T = d === 'touch' ? TOUCH : PAD;

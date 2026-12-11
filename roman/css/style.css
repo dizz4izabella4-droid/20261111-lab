@@ -374,3 +374,15 @@ body.touchmode.inrange #pause .kcfgP.rangeOnly{display:inline-block}
 #bgmbox button:hover,#pause .kcfgP:hover,.kcfgrow button:hover,#tut .tn button:hover{
   border-image:url(../ui/ui_btn_hover.png) 34 fill/12px stretch;color:#fff}
 #kcfg .kbox,#help{border:0;border-image:url(../ui/ui_panel_frame.png) 40/14px stretch}
+/* [2026-12-11] 起動の一番最初の「負荷（画質）を選ぶ」画面（quality.js の chooseQuality） */
+#qsel{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,4,10,.9);font-family:'Hiragino Sans',system-ui,sans-serif;color:#cde;overflow-y:auto;padding:3vh 4vw}
+#qsel .qbox{width:min(560px,100%);display:flex;flex-direction:column;gap:8px}
+#qsel .qh{font-size:22px;letter-spacing:.08em;color:#fff;text-align:center}
+#qsel .qs,#qsel .qk{font-size:12px;opacity:.75;text-align:center;margin-bottom:6px}
+#qsel .qk{margin:6px 0 0}
+#qsel button{display:flex;align-items:center;gap:14px;text-align:left;padding:10px 16px;border:1px solid rgba(140,220,255,.25);background:rgba(20,40,60,.55);color:#cde;cursor:pointer;font:inherit;position:relative}
+#qsel button b{font-size:18px;min-width:4.2em;color:#fff;font-weight:600}
+#qsel button span{font-size:12px;line-height:1.5;opacity:.85}
+#qsel button em{position:absolute;right:10px;top:6px;font-style:normal;font-size:10px;opacity:.7}
+#qsel button.sel{border-color:var(--hud,#7fd);background:rgba(40,110,100,.55);box-shadow:0 0 14px rgba(120,255,210,.35)}
+@media (max-height:480px){ #qsel .qh{font-size:17px} #qsel button{padding:6px 12px} #qsel button b{font-size:15px} }

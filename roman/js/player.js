@@ -14,7 +14,8 @@ export const FLIGHT = {
   driftBoostAccel: 480, driftThrust: 90, driftMax: 1000,
   // MS形態（人型）: 向きと移動を分けて操る
   msPitchRate: 2.3, msYawRate: 2.3,
-  msDashSpeed: 460, msDashAccel: 1100,   // [2026-12-11] MS形態：ロールを廃止。Q/E（パッドは LB/RB）＝左右のスラスターで高速に横移動
+  msDashSpeed: 460, msDashAccel: 1100,   // [2026-12-11] MS形態：左右スラスターで高速に横移動。組み替え後はパッドの LT/RT（押し込み量で強さ）・キーボードの 1/3
+  msRollRate: 2.4,                        // [2026-12-11] MS形態のロール（パッドの LB/RB・キーボードの Q/E）を戻した
   msFwdMax: 260, msRevMax: 110, msSlideMax: 170, msAccel: 240,
   msBoostSpeed: 650, msBoostAccel: 650,
   qbSpeed: 260, qbTime: 0.12, qbCost: 0.08, qbCooldown: 0.15,
@@ -46,7 +47,7 @@ export class Player {
 
   /** 入力から MS 形態の移動方向（ワールド）を out に入れる。入力がなければ機首方向 */
   inputDir(inp, out) {
-    out.set(inp.slideX, inp.slideY, -inp.fwd + inp.rev);
+    out.set(inp.slideX + (inp.dash || 0), inp.slideY, -inp.fwd + inp.rev);
     if (out.lengthSq() < 0.04) out.set(0, 0, -1);
     return out.normalize().applyQuaternion(this.quat);
   }
@@ -93,7 +94,7 @@ export class Player {
 
     // ---- rotation
     let tp, ty, tr, resp;
-    if (ms) { tp = inp.pitch * F.msPitchRate; ty = inp.yaw * F.msYawRate; tr = 0; resp = 12; }   // MS形態はロールなし
+    if (ms) { tp = inp.pitch * F.msPitchRate; ty = inp.yaw * F.msYawRate; tr = inp.roll * F.msRollRate; resp = 12; }   // [2026-12-11] MS形態もロールあり（LB/RB・Q/E）
     else {
       tp = inp.pitch * F.pitchRate; ty = inp.yaw * F.yawRate; tr = inp.roll * F.rollRate; resp = 7;
       if (this.boosting) { tp *= 0.72; ty *= 0.72; }
@@ -130,7 +131,7 @@ export class Player {
         let acc;
         if (this.boosting) { _u.copy(this.boostDir).multiplyScalar(F.msBoostSpeed); acc = F.msBoostAccel; }
         else {
-          const dash = -inp.roll;   // Q/LB＝左、E/RB＝右（入力の roll は左が＋）
+          const dash = inp.dash || 0;   // [2026-12-11] 左右スラスター（LT/RT・1/3）。右が＋、パッドは押し込み量で強さが変わる
           _u.set(dash ? dash * F.msDashSpeed : inp.slideX * F.msSlideMax, inp.slideY * F.msSlideMax, -inp.fwd * F.msFwdMax + inp.rev * F.msRevMax).applyQuaternion(this.quat);
           acc = dash ? F.msDashAccel : F.msAccel;
         }
@@ -140,7 +141,7 @@ export class Player {
         } else {
           // FA OFF: 入力はそのまま推力。止める力は働かない
           if (this.boosting) this.vel.addScaledVector(this.boostDir, F.msBoostAccel * dt);
-          else { _r.set(inp.slideX - inp.roll * 3, inp.slideY, -inp.fwd + inp.rev); if (_r.lengthSq() > 1) _r.normalize(); this.vel.addScaledVector(_r.applyQuaternion(this.quat), (inp.roll ? F.msDashAccel : F.msAccel) * dt); }
+          else { _r.set(inp.slideX + (inp.dash || 0) * 3, inp.slideY, -inp.fwd + inp.rev); if (_r.lengthSq() > 1) _r.normalize(); this.vel.addScaledVector(_r.applyQuaternion(this.quat), (inp.dash ? F.msDashAccel : F.msAccel) * dt); }
           const s = this.vel.length(); if (s > F.driftMax) this.vel.multiplyScalar(F.driftMax / s);
         }
       }
