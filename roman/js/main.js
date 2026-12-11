@@ -183,6 +183,9 @@ async function boot() {
   // [Claude追記 2026-12-09] 本編＝箱庭：本物の母艦を原点に、箱庭の構造物（見た目だけの母艦は除く）を並べる
   await tick('箱庭の名所を配置中…');
   const world = new Hakoniwa(scene, { exclude: ['carrier'] });
+  // [2026-12-11] 試作：?proto=city のときだけ、上の街（pl_city）の見た目を作り直した版に差し替える（当たり判定は同じ）
+  let protoCityG = null;
+  if (new URLSearchParams(location.search).get('proto') === 'city') import('./proto_city.js').then(m => { protoCityG = m.protoCity(scene, world); }).catch(e => console.error('proto_city', e));
   const inWorld = (p, m) => world.parts.some(pt => { const b = pt.bb; return p.x > b[0] - m && p.y > b[1] - m && p.z > b[2] - m && p.x < b[3] + m && p.y < b[4] + m && p.z < b[5] + m; });
   {
     // 大きな残骸（hulk）が構造物と重なるなら、空いている場所へ動かす
@@ -1300,6 +1303,7 @@ async function boot() {
     $('hud').classList.toggle('hint', hintT > 0);
     padMenus();
     if (S.paused || window.__hold) dt = 0;
+    if (protoCityG) protoCityG.userData.tick(S.time);
     simulate(dt);
     input.endFrame();
     if (!window.__noRender) composer.render();
