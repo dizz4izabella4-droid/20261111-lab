@@ -129,13 +129,13 @@ export class Radio {
     return true;
   }
   /** [Claude 2026-12-09] 機体AI（ディレクター）の発言を字幕に出す。done が解決するまで他の台詞は待つ。urgent なら今の無線を切る */
-  external(line, done, urgent) {
-    if (urgent) this.clear(); else if (this.cur) return false;
+  external(line, done, urgent, keepQueue) {
+    if (urgent) { const q = this.queue.slice(); this.clear(); if (keepQueue) this.queue = q; } else if (this.cur) return false;
     const sp = SPK[line.s] || SPK.AI;
     this.who.textContent = `${sp.tag}  ·  ${sp.ja}`; this.who.style.color = sp.color;
     this.ja.textContent = line.ja; this.en.textContent = line.en || '';
     this.el.classList.add('on'); this.audio.squelch(false);
-    const cur = this.cur = { t: 0, dur: Math.max(1.6, line.ja.length * 0.15), speaking: true, ended: false, ext: true };
+    const cur = this.cur = { t: 0, dur: line.dur ? line.dur + 0.4 : Math.max(1.6, line.ja.length * 0.15), speaking: true, ended: false, ext: true };
     if (done && this.voiceOn) { cur.dur = 30; done.then(() => { cur.ended = true; }); } else cur.speaking = false;
     return true;
   }

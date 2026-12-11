@@ -430,8 +430,9 @@ async function boot() {
     if (cut) seqStop(); else if (S.time < seqBusyUntil) return;
     seqBusyUntil = S.time + (line.dur || 1);
     if (radio.voiceOn) { const a = seqAudio = audio.voice(line.file); a.onended = () => { if (seqAudio === a) seqAudio = null; }; a.play().catch(() => {}); }
-    if (toSubs) radio.external({ s: 'AI', ja: line.ja, en: line.en }, null, true);
-    else weapons.seqSay(`${line.ja}　${line.en}`);
+    // [2026-12-11] セリフ最優先：声が出る台詞は、必ず字幕欄にも出す（待っている無線の台詞は消さない）。発射画面の表示は従来どおり
+    radio.external({ s: 'AI', ja: line.ja, en: line.en, dur: line.dur }, null, true, true);
+    if (!toSubs) weapons.seqSay(`${line.ja}　${line.en}`);
   }
   const withWing = () => !S.range && wing.some(w => w.state === 'formation');
   function seqStart() {
