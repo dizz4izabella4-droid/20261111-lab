@@ -415,6 +415,11 @@ SCREENS.result = (w) => {
   $('rTitle').textContent = VS2 ? (w === P1 ? '1P WIN' : w === P2 ? '2P WIN' : 'DRAW') : w === P1 ? 'YOU WIN' : w === P2 ? 'YOU LOSE' : 'DRAW';
   voice(VS2 ? (w === P1 ? 'p1_wins' : w === P2 ? 'p2_wins' : 'draw') : w === P1 ? 'you_win' : w === P2 ? 'you_lose' : 'draw');
   $('rSub').textContent = (w ? w.name + ' の勝利' : '引き分け') + '（' + game.wins[0] + ' - ' + game.wins[1] + '）';
+  if (MODE === 'S' && !VS2 && !game.demo) { // CPU 戦の連勝数（S のみ。負け・引き分けで0に戻る。最高記録も覚える）。localStorage crimeFightS.streak / crimeFightS.best
+    let st = 0, best = 0; try { st = +localStorage.getItem('crimeFightS.streak') || 0; best = +localStorage.getItem('crimeFightS.best') || 0; } catch (e) { }
+    st = w === P1 ? st + 1 : 0; best = Math.max(best, st); try { localStorage.setItem('crimeFightS.streak', String(st)); localStorage.setItem('crimeFightS.best', String(best)); } catch (e) { }
+    if (st > 0) $('rSub').textContent += '　' + st + '連勝中' + (st < best ? '（最高 ' + best + '連勝）' : st > 1 ? '（最高記録）' : '');
+  }
   const wq = winQuote(w); $('rQuote').textContent = wq ? '「' + wq + '」' : ''; $('rQuote').style.display = wq ? '' : 'none';
   $('rStats').innerHTML = statsHtml();
   $('ov-result').classList.add('on');
