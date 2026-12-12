@@ -107,6 +107,7 @@
 - **18回目：溜めの表示（game.js）**。`drawTraining` の `fmInfo` に、`kit.upCharge` かつクラシックのとき「溜め ←〇% ↓〇%」（`charged()` が真なら OK。40F＝100%）。harness の chgui.js で、後ろ20F＝50%・50F＝OK・離して10F の間は OK のまま・その後 0% を確認（harness の env.js の __X に drawTraining を足した）。
 - **19回目：勝ちゼリフ（screens.js・head.html）**。ユーザーから「バランスはあまり考えなくていい（コストがもったいない）」。以後は CPU 同士の勝率を何十試合も回す調整はやめ、機能・手触りを優先し、壊れていないかの短いテストだけにする。結果画面に `#rQuote`、`WIN_QUOTES[kit.id]`（any 4つ・vs 相手ごとに1つ、vs は半々で出る）。S のみ、引き分けは出さない。アーケードは結果画面を通らないので出ない。
 - **20回目：効果音の作り直し（game.js の sfx）**。ユーザーから「効果音ヘボすぎ、大改革を」。すべて Web Audio の合成音で、`SX`（まとめ→DynamicsCompressor→出力＋作った残響 Convolver への送り）に通す。`sfx(種類, 段)` の2つ目で強さを渡す（打撃・ガード＝hitTier、空振り＝技の全体F）。打撃は `sxHit`：高域のカチッ＋帯域ノイズの割れ＋低域ノイズ＋ピッチが落ちるサイン（段2以上は WaveShaper で歪み）、段3以上は地鳴り。録音素材（../assets/se）は読めていれば薄く重ねるだけ（素材は変えていない）。新しい種類：hitP・jguard・parry・pparry・whiff・jump・step・grab・tech・drush・di・armor・crush・fire・fireBig・round・fight・cursor・decide・cancel。旧名は全部そのまま動く。画面のボタンは document の pointerdown（捕捉）で decide／cancel。round・fight はデモでは鳴らさない。音は実際には聞いていない（ここでは再生できない）ので、耳での確認は利用者頼み。
+- **21回目：効果音の大きさ・残り10秒（game.js・screens.js・head.html）**。設定の `#seBtn`（大→中→小→OFF、`crimeFightS.se`＝0〜3、`SE_VOL` を SX.out の gain に掛ける。0 なら sfx は何もしない）。S の対戦中、残り10秒以下で `#timer.low`（赤く点滅）と毎秒 `sfx('tick')`（デモでは鳴らさない）。
 
 
 ## 組み立てと確認

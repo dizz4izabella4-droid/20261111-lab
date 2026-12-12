@@ -106,6 +106,9 @@ drawBgm();
 function drawVo() { const b = $('voBtn'); if (b) { b.innerHTML = optHtml('実況', VO.on); b.classList.toggle('sel', VO.on); } }
 $('voBtn').onclick = () => { VO.on = !VO.on; try { localStorage.setItem('crimeFight.voice', VO.on ? '1' : '0'); } catch (e) { } drawVo(); if (!VO.on) { VO.src.forEach(s => { try { s.stop(); } catch (e) { } }); VO.src = []; } };
 drawVo();
+function drawSe() { const b = $('seBtn'); if (b) { b.innerHTML = '効果音<b class="st ' + (seLv ? 'on' : 'off') + '">' + ['OFF', '小', '中', '大'][seLv] + '</b>'; b.classList.toggle('sel', seLv > 0); } }
+$('seBtn').onclick = () => { setSeLv((seLv + 3) % 4); drawSe(); audio(); setTimeout(() => sfx('hit2', 2), 60); }; // 大→中→小→OFF→大。押すたびに今の大きさで打撃音を鳴らす
+drawSe();
 let viewObj = null; // 計量・入場で表示する GLB
 function showView(scene) { if (viewObj) S.remove(viewObj); viewObj = scene; if (scene) { scene.position.set(0, .12, LANE_Z); scene.rotation.y = 0; scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); S.add(scene); } }
 const platform = new THREE.Group(); {

@@ -56,6 +56,7 @@ body.modeS.scr-play .sabar{display:block}body.modeS.scr-play.touch .sabar{bottom
 .wins{margin-top:5px;height:20px}.wins i{display:inline-block;min-width:16px;height:16px;padding:0 2px;border:2px solid #f5ecd8;margin:0 4px 0 0;background:rgba(0,0,0,.45);transform:skewX(-14deg);font-size:10px;font-weight:900;font-style:normal;line-height:16px;text-align:center;color:#1e1608;box-sizing:content-box}.p2 .wins i{margin:0 0 0 4px}.wins i.on{background:var(--gold)}
 #mid{width:84px;text-align:center}
 #timer{font-size:36px;font-weight:900;line-height:1;text-shadow:0 2px 4px #000;font-variant-numeric:tabular-nums;background:linear-gradient(#33281c,#0e0a06);border:2px solid var(--gold);clip-path:polygon(16% 0,84% 0,100% 50%,84% 100%,16% 100%,0 50%);padding:6px 0 4px}
+#timer.low{color:#ff5040;animation:tLow .5s steps(2) infinite}@keyframes tLow{50%{color:#ffd0c8}}
 #quit{pointer-events:auto;margin-top:6px;font-size:11px;padding:3px 8px;background:var(--panel)}
 #msg{position:fixed;left:0;right:0;top:34%;text-align:center;font-size:clamp(44px,11vw,104px);font-weight:900;font-style:italic;letter-spacing:.05em;color:#fff;-webkit-text-stroke:3px #2a1a08;text-shadow:0 6px 0 rgba(0,0,0,.35);opacity:0;transform:scale(1.4);transition:opacity .15s,transform .25s;pointer-events:none}
 #msg.on{opacity:1;transform:scale(1)}#msg{background:linear-gradient(#fff 28%,#ffe46b 62%,#e59a00);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 6px 0 rgba(0,0,0,.45))}
@@ -863,7 +864,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
  <div class="sub">
   <button id="tManual" onclick="location.href='manual.html'">説明書</button><button id="tMoves">技表</button><button id="tRank">ランキング</button><button data-go="set">設定・操作</button>
  </div>
- <div class="opts"><span class="ol">設定</span><button id="crtBtn">ブラウン管</button><button id="cabBtn">筐体</button><button id="boxBtn">判定</button><button id="bgmBtn">BGM</button><button id="voBtn">実況</button></div>
+ <div class="opts"><span class="ol">設定</span><button id="crtBtn">ブラウン管</button><button id="cabBtn">筐体</button><button id="boxBtn">判定</button><button id="bgmBtn">BGM</button><button id="voBtn">実況</button><button id="seBtn">効果音</button></div>
 
  <details class="help"><summary>遊び方・操作</summary>
  <p class="how"><b>くわしいしくみは「説明書」</b>（上のボタン）にまとめています。</p>
@@ -2966,18 +2967,21 @@ function voice(keys, minor) { // keys：名前1つ、または続けて読む名
    すべての音をまとめ用のつなぎ（SX.bus）→ 圧縮（音量を整えて迫力を出す）→ 出力、に通す。重い音は残響（SX.rv。作った響き）にも少し送る。
    打撃は「立ち上がりのカチッ」「割れる音」「胴の鈍い音」「低い沈み込み」を重ね、強いほど低く長く・歪みと残響を足す。録音素材が読めていれば、それも薄く重ねる。
    sfx(種類, 段)：段は打撃・ガードの強さ（0＝弱 … 4＝超必殺）や空振りの重さ。以前からの種類の名前（hit0〜hit4・hitC・hit・heavy・block・swing・ko・land・rc・super・beep・stamp）はそのまま使える */
-const SX = { bus: null, rv: null, nz: null, drv: null };
+const SX = { bus: null, rv: null, nz: null, out: null };
+// 効果音の大きさ（設定の「効果音」：0＝切・1＝小・2＝中・3＝大）。localStorage crimeFightS.se
+const SE_VOL = [0, .45, .8, 1.15]; let seLv = 3; try { const v = localStorage.getItem('crimeFightS.se'); if (v != null && SE_VOL[+v] != null) seLv = +v; } catch (e) { }
+function setSeLv(lv) { seLv = lv; try { localStorage.setItem('crimeFightS.se', String(lv)); } catch (e) { } if (SX.out) SX.out.gain.value = SE_VOL[lv]; }
 function sxInit(a) {
   if (SX.bus) return SX;
   const comp = a.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = .002; comp.release.value = .16;
-  const out = a.createGain(); out.gain.value = 1.15; comp.connect(out); out.connect(a.destination);
+  const out = a.createGain(); out.gain.value = SE_VOL[seLv]; comp.connect(out); out.connect(a.destination);
   const bus = a.createGain(); bus.connect(comp);
   const sr = a.sampleRate, len = sr * 1.4 | 0, ir = a.createBuffer(2, len, sr); // 響き：減っていく雑音を2ch（左右で別の乱数）
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.4) * Math.min(1, i / (sr * .008)); }
   const cv = a.createConvolver(); cv.buffer = ir; const rv = a.createGain(); rv.gain.value = .55; rv.connect(cv); cv.connect(comp);
   const nz = a.createBuffer(1, sr * 2, sr), nd = nz.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
   const curve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(x * 3.2) / Math.tanh(3.2); }
-  Object.assign(SX, { bus, rv, nz, curve }); return SX;
+  Object.assign(SX, { bus, rv, nz, curve, out }); return SX;
 }
 function sxOut(a, t, dur, vol, rev, attack, grit) { // 音量の形（すぐ立ち上がって指数で消える）＋行き先（つなぎ・残響・歪み）
   const g = a.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + (attack || .002)); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
@@ -3012,7 +3016,7 @@ function sxHit(a, t, tier, rnd) {
   if (k >= 3) { sxNoise(a, t + .012, .35 + k * .08, 'lowpass', 420, .6, .55, { rev: .5 }); sxTone(a, t, 62, 28, .55 + k * .1, .7, 'sine', { grit: 1.4 }); } // 地鳴り
 }
 function sfx(kind, v) {
-  const a = AC; if (!a || a.state !== 'running') return; sxInit(a);
+  const a = AC; if (!a || a.state !== 'running' || !seLv) return; sxInit(a);
   const t = a.currentTime + .004, n = (x, ...r) => sxNoise(a, t + x, ...r), o = (x, ...r) => sxTone(a, t + x, ...r);
   const lv = v == null ? null : Math.max(0, Math.min(4, v | 0));
   if (/^hit[0-4]$/.test(kind)) { const k = +kind[3]; sxSample(a, kind, .32 + k * .04); sxHit(a, t, k); return; }
@@ -3090,6 +3094,7 @@ function sfx(kind, v) {
     case 'cursor': o(0, 1760, 1760, .03, .1, 'triangle'); break; // 画面の操作音：カーソル・決定・戻る
     case 'decide': o(0, 988, 988, .06, .12, 'square'); o(.05, 1480, 1480, .12, .1, 'triangle', { rev: .2 }); n(0, .01, 'highpass', 4000, .7, .3); break;
     case 'cancel': o(0, 660, 440, .1, .12, 'triangle'); break;
+    case 'tick': o(0, 1568, 1568, .05, .1, 'square'); o(0, 784, 784, .08, .08, 'triangle'); break; // 残り10秒の秒読み
     case 'beep': o(0, 1046, 1046, .07, .14, 'square'); o(0, 2093, 2093, .05, .05, 'sine'); break;
     case 'stamp': o(0, 140, 60, .3, .9, 'sine', { grit: 1.3 }); n(0, .15, 'lowpass', 900, .8, .7, { rev: .3 }); n(0, .012, 'highpass', 3500, .7, .6); break;
   }
@@ -3804,7 +3809,7 @@ function step() {
   if (tr) { [P1, P2].forEach(p => { if (p.free() && p.combo === 0 && p.hp < 100) p.hp = Math.min(100, p.hp + 1.5); if (MODE === 'G' && p.free()) { p.tension = Math.min(100, p.tension + .5); p.burst = Math.min(100, p.burst + .5); } if (trGaugeMax) { p.tension = 100; p.burst = 100; p.drive = SF_DRIVE; p.burnout = false; p.sa = SF_SA; }
     if (MODE === 'S' && p.free() && p.combo === 0) { p.drive = Math.min(SF_DRIVE, p.drive + .05); if (p.drive >= SF_DRIVE) p.burnout = false; p.sa = Math.min(SF_SA, (p.sa || 0) + .01); } }); }
   else if (game.mode === 'intro') { if (game.t === 1 && !game.demo) sfx('round'); if (game.t === 1) voice(game.wins[0] === 1 && game.wins[1] === 1 ? 'final_round' : 'round_' + Math.min(5, game.round)); /* デモの印（game.demo）が付いてから鳴らす */ if (game.t === 70) { show('FIGHT!', '', 'fight'); voice('fight'); if (!game.demo) sfx('fight'); } if (game.t >= 110) { hideMsg(); game.mode = 'fight'; game.t = 0; } }
-  else if (game.mode === 'fight') { if (game.t % 60 === 0) { game.time--; if (game.time <= 0) endRound(P1.hp > P2.hp ? P1 : P2.hp > P1.hp ? P2 : null, 'time'); } }
+  else if (game.mode === 'fight') { if (game.t % 60 === 0) { game.time--; if (MODE === 'S' && game.time > 0 && game.time <= 10 && !game.demo) sfx('tick'); if (game.time <= 0) endRound(P1.hp > P2.hp ? P1 : P2.hp > P1.hp ? P2 : null, 'time'); } }
   else if (game.mode === 'ko') { if (game.t === 80) { const w = game.winner; if (w && w.state !== 'ko') { w.state = 'win'; w.sf = 0; w.atk = null; w.vx = 0; } } if (game.t >= 200) afterRound(); }
 }
 
@@ -3895,7 +3900,7 @@ function drawHud() {
     const other = p === P1 ? P2 : P1, ce = $h(c);
     if (other.combo >= 2) { htx(ce, '<b>' + other.combo + '</b><em>HITS</em><small>' + other.comboDmg + ' ダメージ' + (other.lastPr != null && other.lastPr < .999 ? '　補正 ' + Math.round(other.lastPr * 100) + '%' : '') + '</small>', true); ce.className = 'combo on'; } else if (ce.className === 'combo on' && other.combo === 0) ce.className = 'combo';
   });
-  htx($h('timer'), game.mode === 'training' ? '∞' : Math.max(0, game.time | 0));
+  htx($h('timer'), game.mode === 'training' ? '∞' : Math.max(0, game.time | 0)); $h('timer').classList.toggle('low', MODE === 'S' && game.mode === 'fight' && game.time <= 10); // 残り10秒は赤く点滅
   hc($h('bRC'), 'ready', P1.tension >= 50 || (P1.burst >= 100 && (P1.state === 'hit' || P1.state === 'block')) || (MODE === 'T' && P1.rage && !P1.rageUsed));
   hc(document.body, 'p1rage', MODE === 'T' && !!P1.rage && !P1.rageUsed);
   renderProj(performance.now() / 1000);
@@ -4524,6 +4529,9 @@ drawBgm();
 function drawVo() { const b = $('voBtn'); if (b) { b.innerHTML = optHtml('実況', VO.on); b.classList.toggle('sel', VO.on); } }
 $('voBtn').onclick = () => { VO.on = !VO.on; try { localStorage.setItem('crimeFight.voice', VO.on ? '1' : '0'); } catch (e) { } drawVo(); if (!VO.on) { VO.src.forEach(s => { try { s.stop(); } catch (e) { } }); VO.src = []; } };
 drawVo();
+function drawSe() { const b = $('seBtn'); if (b) { b.innerHTML = '効果音<b class="st ' + (seLv ? 'on' : 'off') + '">' + ['OFF', '小', '中', '大'][seLv] + '</b>'; b.classList.toggle('sel', seLv > 0); } }
+$('seBtn').onclick = () => { setSeLv((seLv + 3) % 4); drawSe(); audio(); setTimeout(() => sfx('hit2', 2), 60); }; // 大→中→小→OFF→大。押すたびに今の大きさで打撃音を鳴らす
+drawSe();
 let viewObj = null; // 計量・入場で表示する GLB
 function showView(scene) { if (viewObj) S.remove(viewObj); viewObj = scene; if (scene) { scene.position.set(0, .12, LANE_Z); scene.rotation.y = 0; scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); S.add(scene); } }
 const platform = new THREE.Group(); {
