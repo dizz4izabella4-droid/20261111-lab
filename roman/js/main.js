@@ -621,6 +621,10 @@ async function boot() {
   }
   // ---------------------------------------------------------------- 追加無線の場面判定 [2026-12-11]（台本の「｜」の後ろの条件を、ゲームで分かる状態に当てた）
   const _colony = V(...LAYOUT.colony_wings), _toHome = V(0, 0, 0);
+  // [2026-12-12] 映画回の場面判定に使う：光沢のある外壁の名所、構造物の外形との距離、速度の安定
+  const GLOSSY = new Set(['station', 'wheel', 'colony_wings']), NATURAL = /^(rock|asteroid|shards|wreck)/;   // 建物群に数えない岩・残骸
+  const gapBB = (b, q) => Math.hypot(Math.max(b[0] - q.x, q.x - b[3], 0), Math.max(b[1] - q.y, q.y - b[4], 0), Math.max(b[2] - q.z, q.z - b[5], 0));
+  let lmT = 0, lmOrange = false, spdAvg = 0, spdDev = 999;
   function radioEpUpdate(dt, warn) {
     // [2026-12-11] 初回任務中は追加無線（雑談）を流さない。[試遊] ただし往路（5〜7行目のあと、砲に着くまで）は流す
     const m1Cruise = inM1() && mission.phase === 'P1' && mission.said(7);
@@ -647,6 +651,21 @@ async function boot() {
       const closing = player.vel.dot(_toHome);
       if (ft > 90 && dHome > 1500 && dHome < 6000 && closing > 60) sc.push('rtb');
       if (ft > 60 && dHome > 1500 && dHome < 4000 && _v.set(0, 0, -1).applyQuaternion(player.quat).dot(_toHome) > 0.77) sc.push('mother_view');
+      // [2026-12-12] 映画回の場面：近くの名所・練習構造物を0.5秒ごとに調べる
+      if ((lmT -= dt) <= 0) {
+        lmT = 0.5; lmOrange = false;
+        for (const p of world.parts) {
+          if (p.mission || p.dest || p.name === 'carrier' || !p.bb) continue;
+          const g = gapBB(p.bb, player.pos);
+          if (p.free && (p.own.color === 0xff8a28 || p.own.color === 0xffa030) && g < 2500) lmOrange = true;   // 橙色に光る練習構造物（柱の林・橙のリング）が見える
+          if (g < 600) { if (!p.free && !NATURAL.test(p.name)) S.townT = S.time; if (GLOSSY.has(p.name)) S.glossT = S.time; }
+        }
+      }
+      spdAvg += (player.speed - spdAvg) * Math.min(1, dt / 4); spdDev += (Math.abs(player.speed - spdAvg) - spdDev) * Math.min(1, dt / 4);
+      if (ft > 60 && lmOrange) sc.push('orange_view');                                         // 57 橙色の照明が見える穏やかな巡航
+      if (ago(S.glossT) > 10 && ago(S.glossT) < 90) sc.push('after_gloss');                   // 58 光沢のある外壁を通過後（ステーション・車輪・コロニー）
+      if (ago(S.townT) > 15 && ago(S.townT) < 120 && dHome > 3500) sc.push('after_town');     // 63 建物群を離れ、余裕のある巡航
+      if (ft > 60 && dHome > 3500 && player.speed > 150 && spdDev < 15) sc.push('cruise_steady'); // 60 速度が安定した巡航
     } else { ctx.calm = false; }   // 発進・着艦誘導・大破・ゲームオーバーの間は流さない（流れていたら打ち切る）
     radioEp.update(dt, ctx);
   }
