@@ -898,6 +898,12 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <div id="crt"></div>
 <div id="ov-exit" class="ov"><div class="card"><h1 style="font-size:24px">トレーニング終了</h1><p id="xMsg" style="font-size:13px;color:var(--dim);line-height:1.7"></p><button class="big" id="xSave">ファイルに書き出す</button><div class="two"><button id="xFight">対戦へ</button><button id="xTitle">タイトルへ</button></div></div></div>
 
+<script>
+/* 起動に失敗したとき（3D表示が使えない・部品を読めない）に、止まったタイトルのままにせず理由を画面に出す（2026-12-12） */
+(function(){var shown=false;function box(t){if(shown)return;shown=true;var d=document.createElement('div');d.id='bootErr';d.style.cssText='position:fixed;left:50%;bottom:8%;transform:translateX(-50%);z-index:10000;max-width:92vw;background:#2a0f0f;border:2px solid #ff6b5a;color:#ffe0dc;padding:10px 14px;font:13px/1.6 sans-serif;text-align:center';d.textContent=t;(document.body||document.documentElement).appendChild(d);}
+window.addEventListener('error',function(e){var m=String(e.message||'');if(/WebGL|webgl|context/.test(m))box('この端末・ブラウザでは3D表示（WebGL）を始められませんでした。別のブラウザか、ハードウェアアクセラレーションをオンにして開いてください。');else if(typeof THREE==='undefined')box('ゲームの部品（three.js）を読み込めませんでした。通信を確かめて、ページを開き直してください。');else box('起動中にエラーが出ました：'+m);});
+window.addEventListener('load',function(){if(typeof THREE==='undefined')box('ゲームの部品（three.js）を読み込めませんでした。通信を確かめて、ページを開き直してください。');});})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
