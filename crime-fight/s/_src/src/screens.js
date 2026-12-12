@@ -415,10 +415,10 @@ function sMoveList(row, K) {
     return '発生' + (st + 1) + '・' + (last.down ? 'ダウン+' + last.kd : d.air ? 'ヒット時のけぞり' + last.hs + 'F' : 'ヒット' + adv(last.hs - rem0)) + (last.ub ? '・ガード不可' : '・ガード' + (d.air ? '硬直' + last.bs + 'F' : adv(last.bs - rem0))) + '・' + dmg + (LVJ[last.h] ? '・' + LVJ[last.h] : '') + (d.cancel ? '・キャンセル ' + d.cancel : ''); };
   const C = typeof CLS === 'function' && CLS(); // クラシックなら入力をクラシックの表記に
   const T = (title, list, src) => '<h3>' + title + '</h3><table>' + list.map(([k, key]) => { const d = src[k]; return d ? row(d.name, C ? (CMDC[k] || (/^(sb|fk|up)[MH]$|^(fk[MH][hp])$|^(ncOD|imOD)$/.test(k) ? '' : key)) : key, fr(d)) : ''; }).join('') + '</table>';
-  let h = T('通常技・特殊技（' + K.name + '・' + (C ? 'クラシック' : 'モダン') + '）', C ? LIST.normal.concat(LIST.normalC) : LIST.normal, NMk) + T('ターゲットコンボ（当たるかガードされたら続けて押す）', LIST.tc, NMk);
+  let h = T('通常技・特殊技（' + K.name + '・' + (C ? 'クラシック' : 'モダン') + '）', C ? LIST.normal.concat(LIST.normalC || []) : LIST.normal, NMk) + T('ターゲットコンボ（当たるかガードされたら続けて押す）', LIST.tc, NMk);
   h += '<table>' + row(LK_ ? '投げ（スウィーパー）' : '投げ', (C ? '弱P＋弱K' : '弱＋中') + ' ／ 投げボタン', '発生5・1200・ダウン+19') + row(LK_ ? '後ろ投げ（スクラッパー）' : '後ろ投げ', C ? '←＋弱P＋弱K' : '←＋弱＋中', '発生5・1200・ダウン+14・入れ替わる') + (C ? row('ドライブパリィ', '中P＋中K（押している間）', '') + row('ドライブインパクト', '強P＋強K', '') : '') + '</table>';
   h += T(C ? '必殺技（OD は同じ種類のボタン2つ）' : '必殺技（SP ボタンは威力0.8倍、コマンドは等倍）', LIST.sp, SPk) + T('スーパーアーツ', LIST.sa, NMk);
-  h += '<p class="how">キャンセル：C＝必殺技・スーパーアーツ・ドライブラッシュ、SA＝スーパーアーツだけ、SA3＝SA3だけ、SA2＝SA2・SA3。' + (LK_ ? '数値は公式の技表（2026-10-13 の調整まで）を元にしている。' : 'ボルドはこの作品のオリジナルのキャラ。') + '</p>';
+  h += '<p class="how">キャンセル：C＝必殺技・スーパーアーツ・ドライブラッシュ、SA＝スーパーアーツだけ、SA3＝SA3だけ、SA2＝SA2・SA3。' + (LK_ ? '数値は公式の技表（2026-10-13 の調整まで）を元にしている。' : K.name + 'はこの作品のオリジナルのキャラ。') + '</p>';
   return h;
 }
 function openMoves() {

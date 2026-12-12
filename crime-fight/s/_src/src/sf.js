@@ -261,8 +261,8 @@ Object.assign(Fighter.prototype, {
     if (inp.cls) { const b = inp.btn || 'L', k = inp.kind || 'P', nd = inp.nd || 5, NM = this.kit.N;
       if (air) return NM['j.' + b + k];
       if (nd <= 3) return NM['2' + b + k];
-      const cmd = { '6MP': '6MP', '6HP': '6HP', '4HP': '4HP', '4HK': '4HK' }[nd + b + k]; return NM[cmd || '5' + b + k]; }
-    const b = inp.btn || 'L', nd = inp.nd || 5, T = SF_PICK[(air ? 'j' : '') + b] || SF_PICK.L; const k = air ? T[nd <= 3 ? 2 : 5] : T[nd] || T[5]; return this.kit.N[k]; },
+      const cmd = { '6MP': '6MP', '6HP': '6HP', '6MK': '6MK', '4HP': '4HP', '4HK': '4HK' }[nd + b + k]; return (cmd && NM[cmd]) || NM['5' + b + k]; } // その技がないキャラは同じボタンの立ち技
+    const b = inp.btn || 'L', nd = inp.nd || 5, KP = this.kit.pick, T = (KP && KP[(air ? 'j' : '') + b]) || SF_PICK[(air ? 'j' : '') + b] || SF_PICK.L; const k = air ? T[nd <= 3 ? 2 : 5] : T[nd] || T[5]; return this.kit.N[k] || this.kit.N[T[5]]; }, // kit.pick：キャラごとの方向＋ボタン
   /* 必殺技を選ぶ：コマンド（弱・中・強）か SP ボタン（方向）。OD は SP＋中、またはコマンドの技を出した直後3F以内に中を重ねる */
   sfSpecial(inp) {
     const SP = this.kit.S, air = !this.grounded; let k = null, btnSP = false;
@@ -308,7 +308,7 @@ Object.assign(Fighter.prototype, {
     if (this.free() && this.grounded) {
       if (inp.PRe && !this.burnout && this.drive >= .5) { inp.PRe = 0; this.facing = Math.sign(opp.x - this.x) || f; this.spendDrive(.5); this.state = 'parry'; this.sf = 0; this.vx = 0; return true; }
       if (inp.RC && this.spendDrive(1)) { inp.RC = 0; this.st.di++; this.facing = Math.sign(opp.x - this.x) || f; this.startAtk(NM.di); FX && FX.di(this); return true; }
-      if (inp.AS && inp.btn && !inp.cls) { const r = AS_ROUTE[(inp.d ? 'd' : '') + inp.btn]; inp.P = inp.K = 0; this.facing = Math.sign(opp.x - this.x) || f; this.startAtk(NM[r[0]], { assist: true }); this.atk.asR = r; this.atk.asI = 0; return true; }
+      if (inp.AS && inp.btn && !inp.cls) { const r = (this.kit.assist || AS_ROUTE)[(inp.d ? 'd' : '') + inp.btn]; inp.P = inp.K = 0; this.facing = Math.sign(opp.x - this.x) || f; this.startAtk(NM[r[0]], { assist: true }); this.atk.asR = r; this.atk.asI = 0; return true; }
       const lv = inp.X || this.sfSaCmd(inp); if (lv) { inp.X = 0; this.facing = Math.sign(opp.x - this.x) || f; if (this.trySA(lv)) return true; }
     }
     return false;

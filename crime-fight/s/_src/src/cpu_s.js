@@ -93,6 +93,12 @@ function cpuS(me, op, ai, dv) {
   // ---- 5. 自分の技が当たった・ガードされた：コンボ／止める ----
   if (me.state === 'attack' && me.atk) {
     const at = me.atk;
+    // 走る技（ハヤテの影走り）：近づいたら上（中段）か下（下段）の派生。決めるのは走り出したとき
+    if (at.def.run && at.def.follow && at.def.follow.P && SK.S[at.def.follow.P]) {
+      const F = at.def.follow; if (a.runAt !== at) { a.runAt = at; a.runPick = rnd() < .5 ? F.P : F.D; }
+      if (at.f >= F.from && (dx < sReach(a.runPick) + .5 || at.f >= F.to - 1)) put(a.runPick === F.D ? { P: 1, d: 1 } : { P: 1 });
+      return inp;
+    }
     if (at.contact && a.lastRouted !== at) {
       if (a.route !== at) { a.route = at; a.routeT = 0; } a.routeT++;
       const wait = Math.min(3, Math.max(0, C.react - 10)); // 当たったのを見てから（止まっている間も見ている。止まり明けの数フレーム）
@@ -178,6 +184,7 @@ function cpuS(me, op, ai, dv) {
 /* 当たったあと・ガードされたあとの続き（ルークの実戦コンボ） */
 function sRoute(me, op, C, a, dv, dx) {
   if (SK.S.gbM) return sRouteBold(me, op, C, a, dv, dx);
+  if (SK.S.kgS) return sRouteHayate(me, op, C, a, dv, dx);
   const at = me.atk, id = at.def.id, hit = at.hitConfirm, n = op.combo, rnd = Math.random, sp = s => ({ SP: s });
   if (hit) {
     if (rnd() > C.confirm) return null; // 見逃し（やさしいほど多い）
@@ -209,6 +216,32 @@ function sRoute(me, op, C, a, dv, dx) {
   return null;
 }
 /* ボルドの実戦コンボ：2弱P×2→弱ショルダー、中P→強（ダブルハンマー）→強ショルダー、2中K→ラッシュ→強P→強ショルダー（OD）。とどめは SA1 */
+/* ハヤテ：弱の刻みから疾風脚、中→疾風脚、2中K→ラッシュ、強→（OD）疾風脚。疾風脚が当たったら倒せるとき SA3。
+   ガードされたら：2中K→ラッシュか影走り（上下の二択）、立ち中P→ときどき影走り */
+function sRouteHayate(me, op, C, a, dv, dx) {
+  const at = me.atk, id = at.def.id, n = op.combo, rnd = Math.random, sp = s => ({ SP: s }), dr = me.drive >= 4 && !me.burnout;
+  if (at.hitConfirm) {
+    if (rnd() > C.confirm) return null;
+    const lethal = op.hp <= 30, sa1 = me.sa >= 1 && op.hp <= 18 && rnd() < C.sa, sa3 = me.sa >= 3 && (lethal || rnd() < C.sa * .4) && rnd() < C.sa;
+    if (/^(sk|kg[OL])/.test(id) && sa3 && n <= 4) return { X: 3 };
+    switch (id) {
+      case '2LP': case '5LP': case '2LK': return n < 2 ? { P: 1, d: 1 } : sp('skL'); // 3発目は押されて届かない
+      case '2MP': if (dr && n <= 1 && rnd() < C.dr * .5) return { PRe: 1, drPlan: '5HP' }; return sp('skM');
+      case '2MK': if (dr && rnd() < C.dr) return { PRe: 1, drPlan: '5HP' }; return sp('skL');
+      case '5MP': if (sa1) return { X: 1 }; return sp('skM');
+      case '5MK': return { LK: 1 };
+      case '5MK~HK': return sp('skH');
+      case '5HP': case '6HP': if (sa1) return { X: 1 }; if (me.drive >= 3 && !me.burnout && n <= 3 && rnd() < C.od) return { SP: 'skH', OD: 1 }; return sp('skH');
+      case '2HP': return op.air ? null : sp('skL');
+    }
+    return null;
+  }
+  a.blocked++;
+  if (id === '2LP' && n === 0 && rnd() < .55) return { P: 1, d: 1 };
+  if (id === '2MK' && dr && rnd() < C.dr * .6) return { PRe: 1, drPlan: rnd() < .4 ? 'throw' : '2LP' };
+  if ((id === '2MK' || id === '5MP') && rnd() < .2 + .05 * dv) return sp('kgS');
+  return null;
+}
 function sRouteBold(me, op, C, a, dv, dx) {
   const at = me.atk, id = at.def.id, n = op.combo, rnd = Math.random, sp = s => ({ SP: s }), dr = me.drive >= 4 && !me.burnout;
   if (at.hitConfirm) {
@@ -299,15 +332,17 @@ function sNeutral(me, op, a, C, dv, dx) {
   const noProj = !(typeof PROJ !== 'undefined' && PROJ.some(q => q.owner === me));
   const r = rnd();
   // 遠い：近づく・弾・ラッシュ
+  const RUN = !!SK.S.kgS; // ハヤテ：弾がない。遠くからは走って（影走り）・ダッシュで詰める
   if (dx > 2.7) {
-    if (noProj && r < C.fb * .5) return once('fb', me.drive >= 4 && !me.burnout && rnd() < C.od * .25 ? { SP: 'sbM', OD: 1 } : { SP: rnd() < .6 ? 'sbM' : 'sbL' }, 8);
+    if (RUN) { if (dx < 4 && r < C.fb * .3) return once('run', { SP: 'kgS' }, 8); if (r < .35) return set('dash', { dashF: 1 }, 16); }
+    if (!RUN && noProj && r < C.fb * .5) return once('fb', me.drive >= 4 && !me.burnout && rnd() < C.od * .25 ? { SP: 'sbM', OD: 1 } : { SP: rnd() < .6 ? 'sbM' : 'sbL' }, 8);
     if (me.drive >= 4 && rnd() < C.drRaw * 25) { a.plan = { k: 'rawDR', until: a.T + 30, after: rnd() < .5 ? '2MK' : 'throw' }; return { PR: 1, PRe: 1 }; }
     if (r < .2) return set('dash', { dashF: 1 }, 16);
     return set('walkF', { [FW]: 1 }, 8 + (rnd() * 12 | 0));
   }
   // 外側：相手の技がぎりぎり届かない距離。前後に歩いて誘う・弾・跳び込み・ラッシュ
   if (dx > R5HP + .08) {
-    if (noProj && r < C.fb * .2) return once('fb', { SP: 'sbM' }, 8);
+    if (noProj && r < C.fb * .2) return once('fb', { SP: RUN && rnd() < .5 ? 'skH' : 'sbM' }, 8);
     if (r < C.fb * .2 + C.jump && dx < 2.55) return once('jump', { u: 1, [FW]: 1 }, 4);
     if (me.drive >= 4 && rnd() < C.drRaw * 15 && dx < 2.6) { a.plan = { k: 'rawDR', until: a.T + 30, after: rnd() < .4 ? 'throw' : rnd() < .5 ? '2MK' : '5HP' }; return { PR: 1, PRe: 1 }; }
     if (r < .62) return set('walkF', { [FW]: 1 }, 5 + (rnd() * 10 | 0));
