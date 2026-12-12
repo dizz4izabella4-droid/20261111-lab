@@ -47,7 +47,7 @@ const HAYATE = (() => {
   const RUN = 1.6 * BODY / (26 / 60);
   const S = {
     // 疾風脚（↓↘→＋K）：踏み込む距離は弱＜中＜強
-    skL: SKK('skL', '弱 疾風脚', 11, 3, 20, 24, -4, 900, 1.5, 2.0),
+    skL: SKK('skL', '弱 疾風脚', 11, 3, 19, 24, -3, 900, 1.5, 2.0),
     skM: SKK('skM', '中 疾風脚', 14, 3, 21, 28, -6, 1000, 1.6, 2.8),
     skH: SKK('skH', '強 疾風脚', 17, 4, 22, 32, -8, 1100, 1.7, 3.6),
     skOD: SKK('skOD', 'OD 疾風脚', 12, 4, 20, 38, -2, 1200, 1.7, 3.4, { ex: true, odKey: null, cancel: 'SA2' }),
@@ -59,8 +59,8 @@ const HAYATE = (() => {
     // 影走り（↓↙←＋K）：走る。攻撃＝飛燕落とし（中段）、↓＋攻撃＝滑り込み（下段）。OD は1発受け止める
     kgS: { name: '影走り', pose: 'run', sp: true, key: 'kgS', total: 42, hits: [], run: true, travel: RUN, travelFrom: 3, travelEnd: 29, follow: { from: 9, to: 28, P: 'kgO', D: 'kgL' }, odKey: 'kgOD' },
     kgOD: { name: 'OD 影走り', pose: 'run', sp: true, ex: true, key: 'kgOD', total: 42, hits: [], run: true, travel: RUN * 1.15, travelFrom: 3, travelEnd: 29, armor: 1, armorW: [3, 32], follow: { from: 8, to: 28, P: 'kgO', D: 'kgL' } },
-    kgO: LK('飛燕落とし（中段）', 'hkick', 15, 2, 18, { kd: 30 }, -4, 1000, 'over', 1.6, [.40, 1.10], [2000, 4000, 5000, 1000], { sp: true, key: 'kgO', cancel: 'SA3', lunge: 2.4, j: [1, 1, 10] }),
-    kgL: LK('滑り込み（下段）', 'sweep', 11, 6, 18, { kd: 30 }, -7, 900, 'low', 1.8, [0, .2], [2000, 4000, 5000, 1000], { sp: true, key: 'kgL', cancel: 'SA3', lunge: 3.0, j: [1, 1, 10] }),
+    kgO: LK('飛燕落とし（中段）', 'hkick', 15, 2, 17, { kd: 30 }, -3, 1000, 'over', 1.6, [.40, 1.10], [2000, 4000, 5000, 1000], { sp: true, key: 'kgO', cancel: 'SA3', lunge: 2.4, j: [1, 1, 10] }),
+    kgL: LK('滑り込み（下段）', 'sweep', 11, 6, 17, { kd: 30 }, -6, 900, 'low', 1.8, [0, .2], [2000, 4000, 5000, 1000], { sp: true, key: 'kgL', cancel: 'SA3', lunge: 3.0, j: [1, 1, 10] }),
   };
   for (const T of [N, S]) for (const k in T) { const d = T[k]; if (!d.id) d.id = k; }
   for (const k of ['skL', 'skM']) Object.assign(S[k], { vfx: 'flare' }); Object.assign(S.skH, { vfx: 'charge' }); Object.assign(S.skOD, { vfx: 'fire' });

@@ -343,7 +343,7 @@ function sNeutral(me, op, a, C, dv, dx) {
   // 外側：相手の技がぎりぎり届かない距離。前後に歩いて誘う・弾・跳び込み・ラッシュ
   if (dx > R5HP + .08) {
     if (noProj && r < C.fb * .2) return once('fb', { SP: RUN && rnd() < .5 ? 'skH' : 'sbM' }, 8);
-    if (r < C.fb * .2 + C.jump && dx < 2.55) return once('jump', { u: 1, [FW]: 1 }, 4);
+    if (r < C.fb * .2 + C.jump * (RUN ? .5 : 1) && dx < 2.55) return once('jump', { u: 1, [FW]: 1 }, 4); // ハヤテは跳ぶより走る
     if (me.drive >= 4 && rnd() < C.drRaw * 15 && dx < 2.6) { a.plan = { k: 'rawDR', until: a.T + 30, after: rnd() < .4 ? 'throw' : rnd() < .5 ? '2MK' : '5HP' }; return { PR: 1, PRe: 1 }; }
     if (r < .62) return set('walkF', { [FW]: 1 }, 5 + (rnd() * 10 | 0));
     if (r < .8) return set('walkB', { [BK]: 1 }, 6 + (rnd() * 10 | 0));
@@ -367,7 +367,7 @@ function sNeutral(me, op, a, C, dv, dx) {
   if (r < .3) return set('guard', { [BK]: 1, d: 1 }, T() >> 1);
   if (r < .5) return { P: 1, d: 1 };
   if (r < .62 && dx <= SFM.throwX[1] * .95) { me.readT = 30; return sThrow(dx); }
-  if (r < .35 && SK.S.gbL && dx <= sThrowX()) { me.readT = 30; return { SP: 'gbL' }; } // ボルド：投げの外からつかむ
+  if (r < .7 && SK.S.gbL && dx <= sThrowX()) { me.readT = 30; return { SP: 'gbL' }; } // ボルド：投げの外からつかむ
   if (r < .72) return { HP: 1, d: 1, [BK]: 1 }; // 2中P
   if (r < .82) return set('walkB', { [BK]: 1 }, 10);
   return set('guard', { [BK]: 1, d: 1 }, T());

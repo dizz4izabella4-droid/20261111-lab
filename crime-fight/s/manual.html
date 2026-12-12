@@ -219,10 +219,10 @@ footer{text-align:center;color:var(--sub);font-size:12px;margin-top:40px}
 <p>この作品のオリジナルのキャラ。足が速く（歩きはルークの1.15倍）、出の早い通常技と蹴りの必殺技で攻め続けます。弾はありません。そのぶん<b>影走り</b>で走り込み、上（中段）と下（下段）の二択を迫ります。</p>
 <div class="tbl"><table>
 <tr><th>技</th><th>入力</th><th class="n">発生</th><th class="n">ヒット</th><th class="n">ガード</th><th class="n">ダメージ</th><th>メモ</th></tr>
-<tr><td>疾風脚 弱／中／強</td><td>↓↘→＋K（SP＝中・↓＋SP＝弱）</td><td class="n">11／14／17</td><td class="n">ダウン</td><td class="n">−4／−6／−8</td><td class="n">900／1000／1100</td><td>踏み込む蹴り。コンボの締め。強ほど遠くまで</td></tr>
+<tr><td>疾風脚 弱／中／強</td><td>↓↘→＋K（SP＝中・↓＋SP＝弱）</td><td class="n">11／14／17</td><td class="n">ダウン</td><td class="n">−3／−6／−8</td><td class="n">900／1000／1100</td><td>踏み込む蹴り。コンボの締め。強ほど遠くまで</td></tr>
 <tr><td>OD 疾風脚</td><td>SP＋中</td><td class="n">12</td><td class="n">ダウン+38</td><td class="n">−2</td><td class="n">1200</td><td></td></tr>
 <tr><td>昇り蹴り 弱／中／強</td><td>→↓↘＋K（→＋SP＝弱）</td><td class="n">5／7／9</td><td class="n">ダウン</td><td class="n">−26〜−30</td><td class="n">900／1100／1300</td><td>対空。弱は出だしが空中の技に無敵。OD（→＋SP＋中）は1〜8F 完全無敵</td></tr>
-<tr><td>影走り</td><td>↓↙←＋K（←＋SP）</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>前へ走る。攻撃で<b>飛燕落とし</b>（中段・発生15・ダウン・−4・1000）、↓＋攻撃で<b>滑り込み</b>（下段・発生11・ダウン・−7・900）。OD は1発受け止める</td></tr>
+<tr><td>影走り</td><td>↓↙←＋K（←＋SP）</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>前へ走る。攻撃で<b>飛燕落とし</b>（中段・発生15・ダウン・−3・1000）、↓＋攻撃で<b>滑り込み</b>（下段・発生11・ダウン・−6・900）。OD は1発受け止める</td></tr>
 <tr><td>つむじ落とし</td><td>→＋中K（モダンは→＋中）</td><td class="n">17</td><td class="n">+1</td><td class="n">−3</td><td class="n">600</td><td>中段</td></tr>
 <tr><td>二段蹴り</td><td>立ち中K のあと強K</td><td class="n">10</td><td class="n">ダウン</td><td class="n">−10</td><td class="n">700</td><td>ターゲットコンボ</td></tr>
 <tr><td>SA1 疾風連脚</td><td>SP＋強（ゲージ1）</td><td class="n">8</td><td class="n">ダウン+20</td><td class="n">−24</td><td class="n">1900</td><td>前へ滑りながら。1〜7F 打撃・投げに無敵</td></tr>
@@ -407,6 +407,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;margin-top:40px}
 
 <h2 id="log">更新履歴</h2>
 <ul class="log">
+  <li><b>2026-12-12</b>　ハヤテ：弱 疾風脚をガードされて −3（ジャブで反撃されない）、飛燕落とし −3・滑り込み −6 に。CPU のハヤテは跳び込みを減らし、走って攻めるように。CPU のボルドは間合いの外からのつかみを少しだけ戻しました。</li>
   <li><b>2026-12-12</b>　強さの調整。ボルドの打撃とつかみのダメージを少し下げ、CPU のボルドがつかみを狙う回数を減らしました（つかみばかりで単調にならないように）。CPU はボルドの近くでは跳ぶより<b>バックステップ</b>で逃げるように。ハヤテの小技のダメージを少し上げ、CPU のハヤテが遠くから無理にダッシュしないようにしました。</li>
   <li><b>2026-12-12</b>　レッスンに<b>キャラの課題</b>を足しました。ボルドは「つかみ」「受け止めて押し返す」、ハヤテは「影走りの二択」「つないで締める」。9つの基本の課題のあとに続きます。</li>
   <li><b>2026-12-12</b>　3人目の技セット<b>ハヤテ</b>（この作品のオリジナル。足の速い蹴りのラッシュ型）を足しました。踏み込む蹴り「疾風脚」、対空の「昇り蹴り」、走って中段・下段を選ぶ「影走り」など。アーケードでは敏腕記者が使います。ボルドのモダン操作で←＋強が出なかったのを直し、アシスト（自動でつなぐ）もボルド用の順にしました。</li>
