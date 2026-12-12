@@ -31,7 +31,8 @@ export const FLIGHT = {
   dodgeTap: 0.22,   // 巡航のクイック回避：ブーストをこの秒数より短く押して離すと、左スティックの向きへ横滑り
   dodgeTilt: 0.45,  //   スティックをこれ以上倒しているときだけ
   dodgeDist: 70, dodgeTime: 0.28, dodgeCool: 0.35,   //   滑る距離(m)・かかる時間・次に出せるまで(秒)
-  turnTime: 0.45,   // クイックターン（右スティック押し込み）：180°振り向く時間。巡航・MS どちらでも
+  turnTime: 0.45,
+  slideTime: 1.4, slideLat: 0.25, slideDecel: 0.5,   // ブーストを離した後の慣性の滑り：秒数・横の減速の倍率・前の減速の倍率（小さいほど滑る）   // クイックターン（右スティック押し込み）：180°振り向く時間。巡航・MS どちらでも
 };
 export const FLIGHT_DEFAULT = { ...FLIGHT };
 /** トリガーを最大近くまで引いた度合い（0..1）。msDashFullFrom から 1 で 0→1 */
@@ -104,6 +105,8 @@ export class Player {
     // ---- boost gauge（MS形態は「押し続け」0.18秒以上でブースト）
     this.holdT = inp.boost ? this.holdT + dt : 0;
     const wantBoost = (ms ? this.holdT > 0.18 : inp.boost) && !this.boostLock && this.boost > 0 && !this.xf;
+    if (!wantBoost && this.boosting && !ms) this.slideT = F.slideTime;   // [2026-12-12] ブーストを離した直後はしばらく慣性で滑る
+    this.slideT = Math.max(0, (this.slideT || 0) - dt); const sk = this.slideT > 0 ? this.slideT / F.slideTime : 0;
     if (wantBoost && !this.boosting) { this.events.push('boostStart'); if (!ms) this.vel.addScaledVector(this.fwd, F.boostKick); }
     this.boosting = wantBoost;
     if (this.boosting) { if (!F.unlimited) this.boost -= dt * F.boostDrain; this.boostDelay = 0.5; if (this.boost <= 0) { this.boost = 0; this.boostLock = true; this.events.push('overheat'); } }
@@ -169,9 +172,9 @@ export class Player {
       const target = this.brake ? F.brakeSpeed : this.boosting ? F.boostSpeed : F.minSpeed + this.throttle * (F.cruiseSpeed - F.minSpeed);
       const vF = this.vel.dot(fwd);
       _t.copy(this.vel).addScaledVector(fwd, -vF); // lateral
-      const acc = this.xf ? 0 : this.boosting ? F.boostAccel : this.brake ? F.brakeAccel : vF < target ? F.accelUp : F.accelDown;
+      const acc = this.xf ? 0 : this.boosting ? F.boostAccel : this.brake ? F.brakeAccel : vF < target ? F.accelUp : F.accelDown * (1 - sk * (1 - F.slideDecel));
       const nvF = moveTowards(vF, target, acc * dt);
-      _t.multiplyScalar(Math.exp(-(this.brake ? F.latDamp * 1.4 : this.roll.on ? F.latDamp * 0.35 : F.latDamp) * dt));
+      _t.multiplyScalar(Math.exp(-(this.brake ? F.latDamp * 1.4 : this.roll.on ? F.latDamp * 0.35 : F.latDamp * (1 - sk * (1 - F.slideLat))) * dt));
       this.vel.copy(fwd).multiplyScalar(nvF).add(_t);
     } else if (!this.xf) {
       if (this.boosting) this.vel.addScaledVector(fwd, F.driftBoostAccel * dt);
