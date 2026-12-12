@@ -3813,6 +3813,15 @@ const S_PUN = [
   { id: '5LP', F: 7, inp: { P: 1 } },
   { id: '2LP', F: 4, inp: { P: 1, d: 1 } },
 ];
+/* ガードされた中・強の通常技からドライブラッシュで攻め続ける（ガードさせて有利＋4F）。ドライブ3本で出せ、相手のドライブが少ない・バーンアウト中ほど多い。
+   ラッシュのあとは 投げ／2弱P（暴れ潰し・投げ抜け待ちに）／5強P（固め）。自分のドライブが減るので、CPU もバーンアウトすることがある（2026-12-12） */
+const sLow = op => op.burnout || op.drive < 2; // 相手のドライブが少ない：攻めどき
+function sBlkDR(me, op, C, at) {
+  const d = at.def; if (me.burnout || me.drive < 3 || d.cancel !== 'C' || d.sp || !/^[256](MP|MK|HP|HK)$/.test(d.id)) return null;
+  const rnd = Math.random, k = (d.id === '2MK' ? .6 : .4) * (sLow(op) ? 1.8 : 1) * (me.drive < 4 ? .6 : 1);
+  if (rnd() >= C.dr * k) return null; const x = rnd();
+  return { PRe: 1, drPlan: x < .4 ? 'throw' : x < .7 ? '2LP' : '5HP' };
+}
 let SK = null; // いま考えている CPU のキット（cpuS の最初に決める）
 /* 投げの代わりにつかみ（ボルド）。つかみがないキャラは投げ */
 const sThrow = dx => !SK.S.gbM || Math.random() > .5 ? { T: 1 } : { SP: dx < sReach('gbH') - .05 ? 'gbH' : 'gbL' };
@@ -3979,7 +3988,7 @@ function sRoute(me, op, C, a, dv, dx) {
   // ガードされた：弱は2回まで刻む、2中K はラッシュで攻め続ける（ドライブ3本）か弱サンドブラスト、ほかは止める
   a.blocked++;
   if (id === '2LP' && n === 0 && (at.def === SK.N['2LP']) && rnd() < .55) return { P: 1, d: 1 };
-  if (id === '2MK' && me.drive >= 4 && !me.burnout && rnd() < C.dr * .6) return { PRe: 1, drPlan: rnd() < .5 ? 'throw' : '2LP' };
+  { const b = sBlkDR(me, op, C, at); if (b) return b; }
   if (id === '2MK' && rnd() < .25) return sp('sbL');
   return null;
 }
@@ -4006,7 +4015,7 @@ function sRouteHayate(me, op, C, a, dv, dx) {
   }
   a.blocked++;
   if (id === '2LP' && n === 0 && rnd() < .55) return { P: 1, d: 1 };
-  if (id === '2MK' && dr && rnd() < C.dr * .6) return { PRe: 1, drPlan: rnd() < .4 ? 'throw' : '2LP' };
+  { const b = sBlkDR(me, op, C, at); if (b) return b; }
   if ((id === '2MK' || id === '5MP') && rnd() < .2 + .05 * dv) return sp('kgS');
   return null;
 }
@@ -4028,7 +4037,7 @@ function sRouteBold(me, op, C, a, dv, dx) {
     return null;
   }
   a.blocked++;
-  if (id === '2MK' && dr && rnd() < C.dr * .6) return { PRe: 1, drPlan: rnd() < .6 ? 'throw' : '2LP' };
+  { const b = sBlkDR(me, op, C, at); if (b) return b; }
   if (id === '2LP' && n === 0 && rnd() < .5) return { P: 1, d: 1 };
   return null;
 }
@@ -4104,7 +4113,7 @@ function sNeutral(me, op, a, C, dv, dx) {
   if (dx > 2.7) {
     if (RUN) { if (dx < 3.6 && r < C.fb * .25) return once('run', { SP: 'kgS' }, 8); if (r < .1) return set('dash', { dashF: 1 }, 16); } // ダッシュしすぎると置き技・弾に当たる
     if (!RUN && noProj && r < C.fb * .5) return once('fb', me.drive >= 4 && !me.burnout && rnd() < C.od * .25 ? { SP: 'sbM', OD: 1 } : { SP: rnd() < .6 ? 'sbM' : 'sbL' }, 8);
-    if (me.drive >= 4 && rnd() < C.drRaw * 25) { a.plan = { k: 'rawDR', until: a.T + 30, after: rnd() < .5 ? '2MK' : 'throw' }; return { PR: 1, PRe: 1 }; }
+    if (me.drive >= (sLow(op) ? 3 : 4) && !me.burnout && rnd() < C.drRaw * 25 * (sLow(op) ? 2.5 : 1)) { a.plan = { k: 'rawDR', until: a.T + 30, after: rnd() < .5 ? '2MK' : 'throw' }; return { PR: 1, PRe: 1 }; }
     if (r < .2) return set('dash', { dashF: 1 }, 16);
     return set('walkF', { [FW]: 1 }, 8 + (rnd() * 12 | 0));
   }
@@ -4112,7 +4121,7 @@ function sNeutral(me, op, a, C, dv, dx) {
   if (dx > R5HP + .08) {
     if (noProj && r < C.fb * .2) return once('fb', { SP: RUN && rnd() < .5 ? 'skH' : 'sbM' }, 8);
     if (r < C.fb * .2 + C.jump * (RUN ? .5 : 1) && dx < 2.55) return once('jump', { u: 1, [FW]: 1 }, 4); // ハヤテは跳ぶより走る
-    if (me.drive >= 4 && rnd() < C.drRaw * 15 && dx < 2.6) { a.plan = { k: 'rawDR', until: a.T + 30, after: rnd() < .4 ? 'throw' : rnd() < .5 ? '2MK' : '5HP' }; return { PR: 1, PRe: 1 }; }
+    if (me.drive >= (sLow(op) ? 3 : 4) && !me.burnout && rnd() < C.drRaw * 15 * (sLow(op) ? 2.5 : 1) && dx < 2.6) { a.plan = { k: 'rawDR', until: a.T + 30, after: rnd() < .4 ? 'throw' : rnd() < .5 ? '2MK' : '5HP' }; return { PR: 1, PRe: 1 }; }
     if (r < .62) return set('walkF', { [FW]: 1 }, 5 + (rnd() * 10 | 0));
     if (r < .8) return set('walkB', { [BK]: 1 }, 6 + (rnd() * 10 | 0));
     return set('guard', { [BK]: 1, d: 1 }, T());
