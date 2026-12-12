@@ -1117,6 +1117,11 @@ async function boot() {
   const _lockV = V(0, 0, 0), _lockInp = {};
   function pilot(dt, inp, chatty) {
     if (weapons.locked()) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, qb: false }); }
+    input.rangeMode = !!S.range; input.dodgeTap = FLIGHT.dodgeTap; input.dodgeTilt = FLIGHT.dodgeTilt;
+    if (inp.dodge && player.form === 'cruise') {   // [2026-12-12] 巡航のクイック回避（機体から見た左右・上下へ横滑り）
+      _qd.set(inp.dodge.x, inp.dodge.y, 0).applyQuaternion(player.quat);
+      if (player.dodge(_qd)) { audio.whoosh(clamp(inp.dodge.x, -1, 1), 0.8); input.rumble(0.25, 0.5, 160); shake.add(0.15); }
+    }
     if (inp.drift) { player.drift = !player.drift; audio.beep(player.drift ? 700 : 1100, 0.09); }
     if (inp.barrel && player.startRoll(inp.barrel)) { audio.whoosh(-0.6 * inp.barrel, 0.5); input.rumble(0.1, 0.4, 200); if (chatty && Math.random() < 0.25) radio.say('roll', 1); }
     if (inp.qb && player.form === 'ms' && !player.xf) {

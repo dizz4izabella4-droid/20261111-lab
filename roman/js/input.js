@@ -161,6 +161,16 @@ export class Input {
     this.sel = B ? (atk2 ? 'lz' : 'msl') : (atk2 ? 'orb' : 'ndl');   // 互換（最後に触った側の目安）
     o.mod = mod; o.selHit = modHit; o.sel = this.sel; o.wset = this.wset;
     o.atk = atk; o.atkHit = atkHit; o.atk2 = atk2; o.atk2Hit = atk2Hit;
+    // [2026-12-12] 巡航のクイック回避：ブーストを短く押して離したとき、左スティック（キーは A D／↑↓）が倒れていれば横滑り
+    o.dodge = null;
+    if (!ms) {
+      const dx = P && (P.lx || P.ly) ? P.lx : (ka('right') ? 1 : 0) - (ka('left') ? 1 : 0);
+      const dy = P && (P.lx || P.ly) ? -P.ly : (k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0);
+      const now = performance.now();
+      if (boost) { if (!this.bOn) this.bOn = now; this.bDir = [dx, dy]; }
+      else if (this.bOn) { const [x, y] = this.bDir || [0, 0]; if ((now - this.bOn) / 1000 < (this.dodgeTap || 0.22) && Math.hypot(x, y) > (this.dodgeTilt || 0.45)) o.dodge = { x, y }; this.bOn = 0; }
+    } else this.bOn = 0;
+    flip = flip || ha('turn') || !!(P && this.gpHit.r3 && !this.rangeMode);   // [2026-12-12] クイックターン：右スティック押し込み／Y キー（テスト場の R3 はやり直しのまま）
     o.qb = qb; o.flip = flip; o.barrel = barrel; o.xform = xform; o.drift = drift; o.view = view; o.land = land;
     return o;
   }

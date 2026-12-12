@@ -27,6 +27,11 @@ export const FLIGHT = {
   // 特注機（僚機より一世代新しい推進系）: ゲージは長持ち・すぐ戻る
   boostDrain: 0.11, boostRecharge: 0.5, boostLockRecharge: 0.3, boostResume: 0.3, unlimited: 1,   // [2026-12-12 試遊] ブースト・クイックブーストはし放題（ゲージを減らさない）
   flipTime: 0.35, transformTime: 0.5,
+  // [2026-12-12] 自機の動き：ボタンは増やさない
+  dodgeTap: 0.22,   // 巡航のクイック回避：ブーストをこの秒数より短く押して離すと、左スティックの向きへ横滑り
+  dodgeTilt: 0.45,  //   スティックをこれ以上倒しているときだけ
+  dodgeDist: 70, dodgeTime: 0.28, dodgeCool: 0.35,   //   滑る距離(m)・かかる時間・次に出せるまで(秒)
+  turnTime: 0.45,   // クイックターン（右スティック押し込み）：180°振り向く時間。巡航・MS どちらでも
 };
 export const FLIGHT_DEFAULT = { ...FLIGHT };
 /** トリガーを最大近くまで引いた度合い（0..1）。msDashFullFrom から 1 で 0→1 */
@@ -59,6 +64,13 @@ export class Player {
   }
 
   /** クイックブースト。kick={n} を渡すと壁蹴り（ゲージ消費なし・強い）。成功で 'qb' / 'kick' */
+  /** [2026-12-12] 巡航のクイック回避：dir（世界の向き）へ横滑り。成功で true */
+  dodge(dir) {
+    const F = FLIGHT;
+    if (this.form !== 'cruise' || this.xf || this.cdodge || (this.dodgeCd || 0) > 0) return false;
+    this.cdodge = { dir: dir.clone().normalize(), left: F.dodgeTime }; this.dodgeCd = F.dodgeTime + F.dodgeCool;
+    this.events.push('dodge'); return true;
+  }
   quickBoost(dir, kick) {
     const F = FLIGHT;
     if (this.form !== 'ms' || this.xf || this.qbCd > 0) return null;
@@ -110,10 +122,10 @@ export class Player {
     }
     tp *= xfK; ty *= xfK; tr *= xfK;
     // AMBAC反転: 手足の反動でその場で180°向き直る（進む向きはそのまま）
-    if (ms && inp.flip && !this.flip && this.flipCd <= 0 && !this.xf) { this.flip = { t: 0 }; this.events.push('flip'); }
+    if (inp.flip && !this.flip && this.flipCd <= 0 && !this.xf && !this.roll.on) { this.flip = { t: 0 }; this.events.push('flip'); }   // [2026-12-12] クイックターン：巡航でも使える
     this.angVel.x = damp(this.angVel.x, tp, resp, dt);
     if (this.flip) {
-      this.flip.t += dt; const T = F.flipTime, u = clamp(this.flip.t / T, 0, 1);
+      this.flip.t += dt; const T = ms ? F.flipTime : F.turnTime, u = clamp(this.flip.t / T, 0, 1);
       this.angVel.y = (Math.PI * Math.PI / (2 * T)) * Math.sin(Math.PI * u);
       if (u >= 1) { this.flip = null; this.flipCd = 0.4; this.angVel.y = 0; }
     } else this.angVel.y = damp(this.angVel.y, ty, resp, dt);
@@ -168,6 +180,13 @@ export class Player {
       const s = this.vel.length(); if (s > F.driftMax) this.vel.multiplyScalar(F.driftMax / s);
     }
     this.pos.addScaledVector(this.vel, dt);
+    this.dodgeCd = Math.max(0, (this.dodgeCd || 0) - dt);
+    if (this.cdodge) {   // 横滑り：はじめ速く、終わりはゆっくり
+      const d = this.cdodge, T = F.dodgeTime, u0 = 1 - d.left / T, st = Math.min(dt, d.left); d.left -= st; const u1 = 1 - d.left / T;
+      const e = (u) => 1 - (1 - u) * (1 - u);
+      this.pos.addScaledVector(d.dir, F.dodgeDist * (e(u1) - e(u0)));
+      if (d.left <= 0) this.cdodge = null;
+    }
     this.postStep(dt);
   }
 
