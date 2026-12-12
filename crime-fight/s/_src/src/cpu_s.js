@@ -47,7 +47,7 @@ const S_PUN = [
 ];
 let SK = null; // いま考えている CPU のキット（cpuS の最初に決める）
 /* 投げの代わりにつかみ（ボルド）。つかみがないキャラは投げ */
-const sThrow = dx => !SK.S.gbM || Math.random() > .6 ? { T: 1 } : { SP: dx < sReach('gbH') - .05 ? 'gbH' : 'gbL' };
+const sThrow = dx => !SK.S.gbM || Math.random() > .5 ? { T: 1 } : { SP: dx < sReach('gbH') - .05 ? 'gbH' : 'gbL' };
 const sThrowX = () => SK.S.gbL ? sReach('gbL') - .1 : SFM.throwX[1];
 const sNew = () => ({ T: 0, mv: null, mvT: 0, seenAtk: null, atkRoll: null, seenJump: null, jumpRoll: null, seenProj: null, projRoll: null, route: null, routeT: 0, lastRouted: null, plan: null, blocked: 0, drPlan: null, tech: null, parryT: 0, backRise: null, okiPlan: null, aaPress: 0 });
 function cpuS(me, op, ai, dv) {
@@ -334,7 +334,7 @@ function sNeutral(me, op, a, C, dv, dx) {
   // 遠い：近づく・弾・ラッシュ
   const RUN = !!SK.S.kgS; // ハヤテ：弾がない。遠くからは走って（影走り）・ダッシュで詰める
   if (dx > 2.7) {
-    if (RUN) { if (dx < 4 && r < C.fb * .3) return once('run', { SP: 'kgS' }, 8); if (r < .35) return set('dash', { dashF: 1 }, 16); }
+    if (RUN) { if (dx < 3.6 && r < C.fb * .25) return once('run', { SP: 'kgS' }, 8); if (r < .1) return set('dash', { dashF: 1 }, 16); } // ダッシュしすぎると置き技・弾に当たる
     if (!RUN && noProj && r < C.fb * .5) return once('fb', me.drive >= 4 && !me.burnout && rnd() < C.od * .25 ? { SP: 'sbM', OD: 1 } : { SP: rnd() < .6 ? 'sbM' : 'sbL' }, 8);
     if (me.drive >= 4 && rnd() < C.drRaw * 25) { a.plan = { k: 'rawDR', until: a.T + 30, after: rnd() < .5 ? '2MK' : 'throw' }; return { PR: 1, PRe: 1 }; }
     if (r < .2) return set('dash', { dashF: 1 }, 16);
@@ -363,11 +363,11 @@ function sNeutral(me, op, a, C, dv, dx) {
     return set('guard', { [BK]: 1, d: 1 }, T());
   }
   // 近い：弱で刻む・投げ・ガード・下がる
-  if (op.kit && op.kit.S.gbM && dx < 1.2 * BODY && r < [.04, .1, .16][dv]) return once('jump', { u: 1, [rnd() < .5 ? BK : 'x']: 1 }, 4); // つかみの相手：近いときは跳んで逃げる（垂直・後ろ）
+  if (op.kit && op.kit.S.gbM && dx < 1.2 * BODY && r < [.04, .1, .16][dv]) return rnd() < .7 ? once('bdash', { dashB: 1 }, 14) : once('jump', { u: 1, [rnd() < .5 ? BK : 'x']: 1 }, 4); // つかみの相手：近いときはバックステップ（ときどき跳ぶ）で逃げる。跳びすぎると対空を食らう
   if (r < .3) return set('guard', { [BK]: 1, d: 1 }, T() >> 1);
   if (r < .5) return { P: 1, d: 1 };
   if (r < .62 && dx <= SFM.throwX[1] * .95) { me.readT = 30; return sThrow(dx); }
-  if (r < .62 && SK.S.gbL && dx <= sThrowX()) { me.readT = 30; return { SP: 'gbL' }; } // ボルド：投げの外からつかむ
+  if (r < .35 && SK.S.gbL && dx <= sThrowX()) { me.readT = 30; return { SP: 'gbL' }; } // ボルド：投げの外からつかむ
   if (r < .72) return { HP: 1, d: 1, [BK]: 1 }; // 2中P
   if (r < .82) return set('walkB', { [BK]: 1 }, 10);
   return set('guard', { [BK]: 1, d: 1 }, T());

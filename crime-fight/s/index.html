@@ -2480,19 +2480,19 @@ const BOLD = (() => {
     /* ---- 通常技 ---- */
     '5LP': LK('立ち弱P', 'jab', 5, 2, 11, 3, -1, 300, 'high', 1.25, [.55, .88], [250, 500, 2000, 300], { cancel: 'C', st: 20, rapid: true }),
     '5LK': LK('立ち弱K', 'fkick', 6, 3, 12, 2, -3, 300, 'high', 1.35, Y.k, [250, 500, 2000, 300], { cancel: 'C', st: 20 }),
-    '5MP': LK('立ち中P', 'cross', 8, 3, 17, 3, -2, 700, 'high', 1.55, Y.p, [1500, 3000, 4000, 500], { cancel: 'C', tc: { H: '5MP~HP', HP: '5MP~HP' } }),
+    '5MP': LK('立ち中P', 'cross', 8, 3, 17, 3, -2, 650, 'high', 1.55, Y.p, [1500, 3000, 4000, 500], { cancel: 'C', tc: { H: '5MP~HP', HP: '5MP~HP' } }),
     '5MK': LK('立ち中K（前蹴り）', 'fkick', 10, 3, 18, 1, -4, 800, 'high', 1.78, Y.k, [2000, 4000, 6000, 700], { whiffRec: 3 }),
-    '5HP': LK('立ち強P', 'cross', 12, 4, 22, 2, -5, 1000, 'high', 1.75, Y.p, [2000, 5000, 8000, 1000], { cancel: 'C' }),
+    '5HP': LK('立ち強P', 'cross', 12, 4, 22, 2, -5, 900, 'high', 1.75, Y.p, [2000, 5000, 8000, 1000], { cancel: 'C' }),
     '5HK': LK('立ち強K（回し蹴り）', 'hkick', 14, 4, 20, 3, -4, 1000, 'high', 1.82, [.5, 1.05], [3000, 6000, 10000, 1000], { airKD: 1, pcKD: { kd: 44 }, j: [1, 1, 0] }),
     '2LP': LK('しゃがみ弱P', 'cpunch', 5, 2, 10, 3, -1, 250, 'high', 1.05, Y.cp, [250, 500, 2000, 300], { cancel: 'C', st: 20, rapid: true, crouch: true }),
     '2LK': LK('しゃがみ弱K', 'ckick', 6, 2, 12, 1, -2, 250, 'low', 1.1, Y.lo, [250, 500, 2000, 300], { st: 20, crouch: true }),
     '2MP': LK('しゃがみ中P', 'cpunch', 8, 3, 14, 4, -1, 600, 'high', 1.25, Y.cp, [1500, 3000, 4000, 500], { cancel: 'C', st: 15, crouch: true }),
-    '2MK': LK('しゃがみ中K', 'ckick', 9, 3, 19, -1, -6, 600, 'low', 1.55, Y.lo, [1000, 2000, 4000, 600], { cancel: 'C', st: 20, crouch: true }),
+    '2MK': LK('しゃがみ中K', 'ckick', 9, 3, 19, -1, -6, 550, 'low', 1.55, Y.lo, [1000, 2000, 4000, 600], { cancel: 'C', st: 20, crouch: true }),
     '2HP': LK('しゃがみ強P（対空）', 'upper', 9, 5, 25, 1, -14, 900, 'high', 1.0, Y.aa, [2000, 5000, 8000, 1000], { cancel: 'C', cancelFirstOnly: true, cs: 15, crouch: true }),
     '2HK': LK('しゃがみ強K（足払い）', 'sweep', 12, 3, 26, { kd: 36, air: 12 }, -12, 1000, 'low', 1.75, [0, .16], [3000, 4000, 10000, 1000], { crouch: true, pcKD: { kd: 44, hkd: true, air: 12 }, j: [1, 1, 2] }),
     /* ---- 特殊技・ターゲットコンボ ---- */
     '6MP': LK('ハンマーフィスト（中段）', 'cross', 20, 3, 20, 1, -4, 700, 'over', 1.3, Y.oh, [1500, 2500, 5000, 500], { airKD: 1, j: [1, 1, 4] }),
-    '6HP': LK('ヘッドバット', 'cross', 14, 3, 18, 4, -2, 900, 'high', 1.2, [.7, 1.1], [3000, 6000, 10000, 1000], { cancel: 'C' }),
+    '6HP': LK('ヘッドバット', 'cross', 14, 3, 18, 4, -2, 800, 'high', 1.2, [.7, 1.1], [3000, 6000, 10000, 1000], { cancel: 'C' }),
     '5MP~HP': LK('ダブルハンマー（2段目）', 'upper', 12, 3, 26, { kd: 28 }, -12, 800, 'high', 1.5, [.5, 1.0], [1000, 2000, 6000, 600], { cancel: 'C', cs: 20, j: [1, 1, 0] }),
     /* ---- ジャンプ攻撃 ---- */
     'j.LP': LJ('ジャンプ弱P', 'jpunch', 5, 6, 12, 8, 300, 1.0, Y.jp, [500, 1500, 2000, 300]),
@@ -2527,9 +2527,9 @@ const BOLD = (() => {
     cuH: CU('cuH', '強 クレーンアッパー', 10, 7, 34, 28, -30, 1400, { airborne: [11, 38] }),
     cuOD: CU('cuOD', 'OD クレーンアッパー', 5, 7, 40, 30, -34, 1400, { ex: true, invuln: 8, airborne: [8, 42], odKey: null, cancel: 'SA2' }),
     // ベアクラッシュ（→↘↓↙←＋P）：つかみ。弱ほど遠くまで届き、強ほど痛い
-    gbL: G('gbL', '弱 ベアクラッシュ', 5, .80, 1700, 12, 44, { odKey: 'gbOD' }),
-    gbM: G('gbM', '中 ベアクラッシュ', 5, .72, 2000, 12, 44, { odKey: 'gbOD' }),
-    gbH: G('gbH', '強 ベアクラッシュ', 5, .65, 2300, 12, 44, { odKey: 'gbOD' }),
+    gbL: G('gbL', '弱 ベアクラッシュ', 5, .80, 1600, 12, 44, { odKey: 'gbOD' }),
+    gbM: G('gbM', '中 ベアクラッシュ', 5, .72, 1900, 12, 44, { odKey: 'gbOD' }),
+    gbH: G('gbH', '強 ベアクラッシュ', 5, .65, 2200, 12, 44, { odKey: 'gbOD' }),
     gbOD: G('gbOD', 'OD ベアクラッシュ', 3, .80, 2300, 16, 42, { ex: true, sInv: [1, 4], cancel: 'SA2' }),
   };
   for (const T of [N, S]) for (const k in T) { const d = T[k]; if (!d.id) d.id = k; }
@@ -2583,9 +2583,9 @@ const HAYATE = (() => {
     '5MK': LK('立ち中K', 'fkick', 8, 3, 17, 2, -3, 650, 'high', 1.85, Y.k, [2000, 4000, 6000, 600], { cancel: 'C', tc: { H: '5MK~HK', HK: '5MK~HK' } }),
     '5HP': LK('立ち強P', 'cross', 9, 3, 20, 3, -4, 900, 'high', 1.6, Y.p, [2000, 5000, 8000, 1000], { cancel: 'C' }),
     '5HK': LK('立ち強K（上段回し蹴り）', 'hkick', 11, 3, 19, 3, -4, 900, 'high', 1.95, [.5, 1.05], [3000, 6000, 10000, 1000], { airKD: 1, pcKD: { kd: 40 }, j: [1, 1, 0] }),
-    '2LP': LK('しゃがみ弱P', 'cpunch', 4, 2, 8, 3, -1, 200, 'high', 1.15, Y.cp, [250, 500, 2000, 300], { cancel: 'C', st: 20, rapid: true, crouch: true }),
-    '2LK': LK('しゃがみ弱K', 'ckick', 5, 2, 10, 1, -2, 200, 'low', 1.2, Y.lo, [250, 500, 2000, 300], { cancel: 'C', st: 20, crouch: true }),
-    '2MP': LK('しゃがみ中P', 'cpunch', 6, 3, 12, 4, -1, 500, 'high', 1.3, Y.cp, [1500, 3000, 4000, 500], { cancel: 'C', st: 15, crouch: true }),
+    '2LP': LK('しゃがみ弱P', 'cpunch', 4, 2, 8, 3, -1, 250, 'high', 1.15, Y.cp, [250, 500, 2000, 300], { cancel: 'C', st: 20, rapid: true, crouch: true }),
+    '2LK': LK('しゃがみ弱K', 'ckick', 5, 2, 10, 1, -2, 250, 'low', 1.2, Y.lo, [250, 500, 2000, 300], { cancel: 'C', st: 20, crouch: true }),
+    '2MP': LK('しゃがみ中P', 'cpunch', 6, 3, 12, 4, -1, 550, 'high', 1.3, Y.cp, [1500, 3000, 4000, 500], { cancel: 'C', st: 15, crouch: true }),
     '2MK': LK('しゃがみ中K', 'ckick', 7, 3, 17, -1, -5, 550, 'low', 1.62, Y.lo, [1000, 2000, 4000, 600], { cancel: 'C', st: 20, crouch: true }),
     '2HP': LK('しゃがみ強P（対空）', 'upper', 7, 5, 22, 1, -12, 800, 'high', 1.0, Y.aa, [2000, 5000, 8000, 1000], { cancel: 'C', cancelFirstOnly: true, cs: 15, crouch: true }),
     '2HK': LK('しゃがみ強K（足払い）', 'sweep', 9, 3, 23, { kd: 34, air: 12 }, -11, 900, 'low', 1.9, [0, .16], [3000, 4000, 10000, 1000], { crouch: true, pcKD: { kd: 42, hkd: true, air: 12 }, j: [1, 1, 2] }),
@@ -3814,7 +3814,7 @@ const S_PUN = [
 ];
 let SK = null; // いま考えている CPU のキット（cpuS の最初に決める）
 /* 投げの代わりにつかみ（ボルド）。つかみがないキャラは投げ */
-const sThrow = dx => !SK.S.gbM || Math.random() > .6 ? { T: 1 } : { SP: dx < sReach('gbH') - .05 ? 'gbH' : 'gbL' };
+const sThrow = dx => !SK.S.gbM || Math.random() > .5 ? { T: 1 } : { SP: dx < sReach('gbH') - .05 ? 'gbH' : 'gbL' };
 const sThrowX = () => SK.S.gbL ? sReach('gbL') - .1 : SFM.throwX[1];
 const sNew = () => ({ T: 0, mv: null, mvT: 0, seenAtk: null, atkRoll: null, seenJump: null, jumpRoll: null, seenProj: null, projRoll: null, route: null, routeT: 0, lastRouted: null, plan: null, blocked: 0, drPlan: null, tech: null, parryT: 0, backRise: null, okiPlan: null, aaPress: 0 });
 function cpuS(me, op, ai, dv) {
@@ -4101,7 +4101,7 @@ function sNeutral(me, op, a, C, dv, dx) {
   // 遠い：近づく・弾・ラッシュ
   const RUN = !!SK.S.kgS; // ハヤテ：弾がない。遠くからは走って（影走り）・ダッシュで詰める
   if (dx > 2.7) {
-    if (RUN) { if (dx < 4 && r < C.fb * .3) return once('run', { SP: 'kgS' }, 8); if (r < .35) return set('dash', { dashF: 1 }, 16); }
+    if (RUN) { if (dx < 3.6 && r < C.fb * .25) return once('run', { SP: 'kgS' }, 8); if (r < .1) return set('dash', { dashF: 1 }, 16); } // ダッシュしすぎると置き技・弾に当たる
     if (!RUN && noProj && r < C.fb * .5) return once('fb', me.drive >= 4 && !me.burnout && rnd() < C.od * .25 ? { SP: 'sbM', OD: 1 } : { SP: rnd() < .6 ? 'sbM' : 'sbL' }, 8);
     if (me.drive >= 4 && rnd() < C.drRaw * 25) { a.plan = { k: 'rawDR', until: a.T + 30, after: rnd() < .5 ? '2MK' : 'throw' }; return { PR: 1, PRe: 1 }; }
     if (r < .2) return set('dash', { dashF: 1 }, 16);
@@ -4130,11 +4130,11 @@ function sNeutral(me, op, a, C, dv, dx) {
     return set('guard', { [BK]: 1, d: 1 }, T());
   }
   // 近い：弱で刻む・投げ・ガード・下がる
-  if (op.kit && op.kit.S.gbM && dx < 1.2 * BODY && r < [.04, .1, .16][dv]) return once('jump', { u: 1, [rnd() < .5 ? BK : 'x']: 1 }, 4); // つかみの相手：近いときは跳んで逃げる（垂直・後ろ）
+  if (op.kit && op.kit.S.gbM && dx < 1.2 * BODY && r < [.04, .1, .16][dv]) return rnd() < .7 ? once('bdash', { dashB: 1 }, 14) : once('jump', { u: 1, [rnd() < .5 ? BK : 'x']: 1 }, 4); // つかみの相手：近いときはバックステップ（ときどき跳ぶ）で逃げる。跳びすぎると対空を食らう
   if (r < .3) return set('guard', { [BK]: 1, d: 1 }, T() >> 1);
   if (r < .5) return { P: 1, d: 1 };
   if (r < .62 && dx <= SFM.throwX[1] * .95) { me.readT = 30; return sThrow(dx); }
-  if (r < .62 && SK.S.gbL && dx <= sThrowX()) { me.readT = 30; return { SP: 'gbL' }; } // ボルド：投げの外からつかむ
+  if (r < .35 && SK.S.gbL && dx <= sThrowX()) { me.readT = 30; return { SP: 'gbL' }; } // ボルド：投げの外からつかむ
   if (r < .72) return { HP: 1, d: 1, [BK]: 1 }; // 2中P
   if (r < .82) return set('walkB', { [BK]: 1 }, 10);
   return set('guard', { [BK]: 1, d: 1 }, T());
