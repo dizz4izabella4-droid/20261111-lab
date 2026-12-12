@@ -7,8 +7,10 @@ let AC = null;
    ベルト・ダンジョンも CF_CORE.sfx でここを使う。読み込みが終わる前・読めなかったときは下の合成音で鳴らす */
 // 打撃音は assets/se の「段の名前_1・_2」（_src/make_se.py で作る）。2通りを交互に鳴らし、高さも少しずつ変えて連打が同じ音に聞こえないようにする
 const SE_HIT = ['hit0', 'hit1', 'hit', 'hit2', 'hit3', 'hit4', 'hitC', 'heavy'], SE_RATE = [1, .97, 1.03];
+// 打撃以外の効果音も録音素材（Kenney の Impact Sounds・Interface Sounds・RPG Audio、CC0）。種類ごとに2通り。読めなければ下の合成音
+const SE_KIT = ['swing0', 'swing1', 'swing2', 'block0', 'block1', 'grab', 'tech', 'land', 'fall', 'crush', 'gong', 'decide', 'cancel', 'cursor', 'tick', 'beep', 'stamp'];
 const SE_BUF = {}, SE_N = {};
-function loadSe(a) { for (const k of SE_HIT) for (const i of [0, 1]) fetch('../assets/se/' + k + '_' + (i + 1) + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(ab => a.decodeAudioData(ab, b => { (SE_BUF[k] = SE_BUF[k] || [])[i] = b; }, () => { })).catch(() => { }); }
+function loadSe(a) { for (const k of SE_HIT.concat(SE_KIT)) for (const i of [0, 1]) fetch('../assets/se/' + k + '_' + (i + 1) + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(ab => a.decodeAudioData(ab, b => { (SE_BUF[k] = SE_BUF[k] || [])[i] = b; }, () => { })).catch(() => { }); }
 function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); loadSe(AC); loadVo(AC); } catch (e) { } } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
 /* ---------- 英語アナウンサーの声（2026-12-05。Kokoro am_adam、../assets/voice/<名前>.mp3。作り方は crime-fight/_src/make_voice.py。3本で共用） ----------
    対戦の ROUND・FIGHT!・K.O.・結果と、試合中の COUNTER などの文字に合わせて鳴らす。デモ・アトラクトでは鳴らさない。
@@ -65,6 +67,7 @@ function sxSample(a, kind, vol) { // 録音素材（読めていれば）を薄�
   const se = SE_BUF[kind]; if (!se) return; const n = SE_N[kind] = (SE_N[kind] || 0) + 1, buf = se[n % 2] || se[(n + 1) % 2]; if (!buf) return;
   const src = a.createBufferSource(); src.buffer = buf; src.playbackRate.value = SE_RATE[n % 3]; const g = a.createGain(); g.gain.value = vol; src.connect(g); g.connect(SX.bus); src.start();
 }
+function smp(a, k, vol) { if (!SE_BUF[k]) return false; sxSample(a, k, vol); return true; } // 素材があれば鳴らして true
 const SX_HIT = { // 段ごとの値：割れる音の高さ・長さ、低音の始まり・終わり・長さ・音量、残響、歪み
   crack: [2600, 2000, 1500, 1150, 900], crackD: [.045, .07, .11, .15, .22],
   sub1: [190, 160, 130, 110, 95], sub2: [95, 70, 50, 40, 32], subD: [.07, .11, .2, .3, .5], subV: [.55, .75, 1, 1.15, 1.25],
@@ -93,10 +96,10 @@ function sfx(kind, v) {
       if (P) { o(.01, 1180, 1170, .5, .14, 'sine', { rev: .6 }); o(0, 75, 30, .7, .9, 'sine', { grit: 2.2 }); n(.02, .5, 'lowpass', 380, .6, .5, { rev: .6 }); }
       break; }
     case 'block': { // ガード：硬いものを叩く「ガッ」。強い技ほど低く重い
-      const k = lv == null ? 1 : lv; n(0, .012, 'highpass', 3800, .7, .7); n(0, .05 + k * .015, 'bandpass', 1700 - k * 180, 2.6, .9, { rev: .04 + k * .03 });
+      const k = lv == null ? 1 : lv; if (smp(a, k <= 1 ? 'block0' : 'block1', .45 + k * .07)) { o(0, 170 - k * 10, 95, .06 + k * .02, .3 + k * .06, 'sine'); break; } n(0, .012, 'highpass', 3800, .7, .7); n(0, .05 + k * .015, 'bandpass', 1700 - k * 180, 2.6, .9, { rev: .04 + k * .03 });
       o(0, 900 - k * 80, 480, .035, .1, 'square'); o(0, 170 - k * 10, 95, .06 + k * .02, .45 + k * .08, 'sine', { grit: k >= 3 ? 1.2 : 0 });
       break; }
-    case 'jguard': n(0, .012, 'highpass', 4200, .7, .7); n(0, .06, 'bandpass', 2600, 4, .8, { rev: .2 }); o(0, 1760, 1760, .16, .14, 'triangle', { rev: .3 }); o(0, 150, 90, .06, .4); break; // ジャストガード：ガードに澄んだ音
+    case 'jguard': smp(a, 'block0', .3); n(0, .012, 'highpass', 4200, .7, .7); n(0, .06, 'bandpass', 2600, 4, .8, { rev: .2 }); o(0, 1760, 1760, .16, .14, 'triangle', { rev: .3 }); o(0, 150, 90, .06, .4); break; // ジャストガード：ガードに澄んだ音
     case 'parry': // ドライブパリィ：水を弾くような光る音
       sxSample(a, 'hit0', .15); n(0, .02, 'highpass', 5000, .7, .6); n(0, .14, 'bandpass', 3400, 3, .6, { f2: 5200, rev: .3 });
       o(0, 1320, 1580, .22, .16, 'sine', { rev: .4 }); o(0, 1980, 2200, .18, .09, 'triangle', { rev: .4 }); o(0, 160, 100, .06, .35);
@@ -107,17 +110,18 @@ function sfx(kind, v) {
       o(.05, 700, 110, .6, .12, 'sine', { rev: .5 }); n(.02, .5, 'bandpass', 6000, 2, .25, { f2: 900, rev: .6 });
       break;
     case 'swing': case 'whiff': { // 空振りの風切り音：重い技ほど低く長い
-      const k = lv == null ? 1 : Math.min(2, lv), d = [.08, .13, .2][k], f = [1900, 1300, 800][k];
+      const k = lv == null ? 1 : Math.min(2, lv), d = [.08, .13, .2][k], f = [1900, 1300, 800][k]; if (smp(a, 'swing' + k, [.3, .4, .5][k])) break;
       n(0, d, 'bandpass', f * .55, 1.4, [.2, .28, .36][k], { f2: f * 1.5, attack: d * .35 }); if (k >= 1) n(0, d * 1.1, 'lowpass', 700, .8, .18, { attack: d * .4 });
       break; }
     case 'jump': n(0, .07, 'bandpass', 900, 1, .14, { f2: 1800, attack: .02 }); o(0, 120, 180, .06, .12); break;
-    case 'land': n(0, .06, 'lowpass', 500, .8, .3); o(0, 110, 55, .07, .3); break;
+    case 'land': if (!smp(a, 'land', .3)) { n(0, .06, 'lowpass', 500, .8, .3); o(0, 110, 55, .07, .3); } break;
+    case 'fall': if (!smp(a, 'fall', .5)) { n(0, .1, 'lowpass', 400, .8, .4); o(0, 90, 45, .15, .6); } break; // 倒れて床に落ちた
     case 'step': n(0, .04, 'lowpass', 700, .8, .12); break;
     case 'grab': // つかみ：服をつかむ「バサッ」＋鈍い音
-      n(0, .09, 'bandpass', 1300, 1.2, .7, { f2: 700 }); n(0, .012, 'highpass', 3000, .7, .4); o(0, 150, 80, .1, .6, 'sine', { grit: 1 });
+      if (smp(a, 'grab', .6)) { o(0, 150, 80, .1, .4, 'sine'); break; } n(0, .09, 'bandpass', 1300, 1.2, .7, { f2: 700 }); n(0, .012, 'highpass', 3000, .7, .4); o(0, 150, 80, .1, .6, 'sine', { grit: 1 });
       break;
     case 'tech': // 投げ抜け：はじき合う2回の「パシッ」
-      [0, .05].forEach((x, i) => { n(x, .012, 'highpass', 4000, .7, .7); n(x, .06, 'bandpass', 2200 - i * 400, 3, .7, { rev: .15 }); o(x, 1500 - i * 300, 900, .05, .12, 'square'); });
+      if (smp(a, 'tech', .55)) break; [0, .05].forEach((x, i) => { n(x, .012, 'highpass', 4000, .7, .7); n(x, .06, 'bandpass', 2200 - i * 400, 3, .7, { rev: .15 }); o(x, 1500 - i * 300, 900, .05, .12, 'square'); });
       o(.02, 2640, 2640, .2, .08, 'triangle', { rev: .3 });
       break;
     case 'drush': // ドライブラッシュ：緑の気がふくらむ「ゴォッ」
@@ -132,7 +136,7 @@ function sfx(kind, v) {
       n(0, .015, 'highpass', 3500, .7, .7); o(0, 310, 290, .3, .3, 'square', { rev: .25 }); o(0, 465, 450, .25, .16, 'square', { rev: .25 }); o(0, 120, 70, .15, .6, 'sine', { grit: 1.4 });
       break;
     case 'crush': // クラッシュ・壁やられ：重い打撃に崩れる音
-      sxSample(a, 'heavy', .4); sxHit(a, t, 4); n(.04, .5, 'bandpass', 900, .8, .45, { f2: 250, rev: .5 }); o(.02, 55, 25, .9, .9, 'sine', { grit: 2.4 });
+      smp(a, 'crush', .5); sxSample(a, 'heavy', .4); sxHit(a, t, 4); n(.04, .5, 'bandpass', 900, .8, .45, { f2: 250, rev: .5 }); o(.02, 55, 25, .9, .9, 'sine', { grit: 2.4 });
       break;
     case 'fire': // 飛び道具を撃つ：気の弾が飛び出す「シュバッ」
       n(0, .22, 'bandpass', 700, 1.3, .55, { f2: 2400, attack: .01, rev: .2 }); o(0, 420, 190, .25, .3, 'triangle', { rev: .2 }); o(0, 140, 70, .12, .45, 'sine'); n(0, .015, 'highpass', 4000, .7, .5);
@@ -146,21 +150,22 @@ function sfx(kind, v) {
       [880, 1320, 1760].forEach((f, i) => o(.45 + i * .015, f, f, .9, .14, 'triangle', { rev: .8, attack: .005 })); o(.45, 70, 35, .6, .9, 'sine', { grit: 1.8 });
       break;
     case 'ko': // K.O.：一番重い音。低い爆発と長い残響
-      sxSample(a, 'heavy', .45); sxHit(a, t, 4); o(.02, 70, 22, 1.6, 1.1, 'sine', { grit: 2.8 }); n(.02, 1.3, 'lowpass', 700, .7, .8, { f2: 120, rev: .9 });
+      smp(a, 'crush', .55); sxSample(a, 'heavy', .45); sxHit(a, t, 4); o(.02, 70, 22, 1.6, 1.1, 'sine', { grit: 2.8 }); n(.02, 1.3, 'lowpass', 700, .7, .8, { f2: 120, rev: .9 });
       n(0, .25, 'bandpass', 2200, .8, .6, { f2: 600, rev: .7 }); [220, 330].forEach(f => o(.05, f, f * .98, 1.6, .12, 'triangle', { rev: .9, attack: .01 }));
       break;
     case 'round': // ラウンド開始：低い鐘
+      smp(a, 'gong', .3);
       [110, 165, 220, 331].forEach((f, i) => o(i * .01, f, f * .995, 1.6 - i * .2, [.4, .25, .18, .1][i], i ? 'triangle' : 'sine', { rev: .8, attack: .006 })); n(0, .05, 'bandpass', 1800, 1.5, .4, { rev: .5 });
       break;
     case 'fight': // FIGHT!：短い金管風の和音で始まりを告げる
       [220, 277, 330, 440].forEach(f => o(0, f, f, .5, .13, 'sawtooth', { rev: .45, attack: .01 })); o(0, 110, 55, .35, .7, 'sine', { grit: 1.6 }); n(0, .3, 'bandpass', 1200, .8, .4, { f2: 3500, rev: .4 });
       break;
-    case 'cursor': o(0, 1760, 1760, .03, .1, 'triangle'); break; // 画面の操作音：カーソル・決定・戻る
-    case 'decide': o(0, 988, 988, .06, .12, 'square'); o(.05, 1480, 1480, .12, .1, 'triangle', { rev: .2 }); n(0, .01, 'highpass', 4000, .7, .3); break;
-    case 'cancel': o(0, 660, 440, .1, .12, 'triangle'); break;
-    case 'tick': o(0, 1568, 1568, .05, .1, 'square'); o(0, 784, 784, .08, .08, 'triangle'); break; // 残り10秒の秒読み
-    case 'beep': o(0, 1046, 1046, .07, .14, 'square'); o(0, 2093, 2093, .05, .05, 'sine'); break;
-    case 'stamp': o(0, 140, 60, .3, .9, 'sine', { grit: 1.3 }); n(0, .15, 'lowpass', 900, .8, .7, { rev: .3 }); n(0, .012, 'highpass', 3500, .7, .6); break;
+    case 'cursor': if (!smp(a, 'cursor', .35)) o(0, 1760, 1760, .03, .1, 'triangle'); break; // 画面の操作音：カーソル・決定・戻る
+    case 'decide': if (smp(a, 'decide', .4)) break; o(0, 988, 988, .06, .12, 'square'); o(.05, 1480, 1480, .12, .1, 'triangle', { rev: .2 }); n(0, .01, 'highpass', 4000, .7, .3); break;
+    case 'cancel': if (smp(a, 'cancel', .4)) break; o(0, 660, 440, .1, .12, 'triangle'); break;
+    case 'tick': if (smp(a, 'tick', .4)) break; o(0, 1568, 1568, .05, .1, 'square'); o(0, 784, 784, .08, .08, 'triangle'); break; // 残り10秒の秒読み
+    case 'beep': if (smp(a, 'beep', .4)) break; o(0, 1046, 1046, .07, .14, 'square'); o(0, 2093, 2093, .05, .05, 'sine'); break;
+    case 'stamp': if (smp(a, 'stamp', .5)) break; o(0, 140, 60, .3, .9, 'sine', { grit: 1.3 }); n(0, .15, 'lowpass', 900, .8, .7, { rev: .3 }); n(0, .012, 'highpass', 3500, .7, .6); break;
   }
 }
 
