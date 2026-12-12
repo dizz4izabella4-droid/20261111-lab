@@ -50,9 +50,9 @@ const BOLD = (() => {
   const CU = (key, name, F, act, rec, kd, blk, dmg, o) => LK(name, 'upper', F, act, rec, { kd }, blk, dmg, 'high', .95, [.40, 1.75], [2000, 4000, 5000, 800], Object.assign({ sp: true, key, cancel: 'SA3', boxAbs: true, odKey: 'cuOD', j: [1, 1, 12] }, o));
   const S = {
     // ショルダーチャージ（↓↘→＋P）：踏み込む距離は弱＜中＜強。強は 6〜17F に1発受け止める
-    shL: SH('shL', '弱 ショルダーチャージ', 12, 3, 22, 26, -6, 900, 1.6, 2.2),
-    shM: SH('shM', '中 ショルダーチャージ', 15, 3, 22, 30, -4, 1000, 1.7, 3.2),
-    shH: SH('shH', '強 ショルダーチャージ', 18, 4, 22, 34, -3, 1100, 1.8, 4.0, { armor: 1, armorW: [6, 17] }),
+    shL: SH('shL', '弱 ショルダーチャージ', 12, 3, 22, 26, -8, 900, 1.6, 2.2),
+    shM: SH('shM', '中 ショルダーチャージ', 15, 3, 22, 30, -6, 1000, 1.7, 3.2),
+    shH: SH('shH', '強 ショルダーチャージ', 18, 4, 22, 34, -5, 1100, 1.8, 4.0, { armor: 1, armorW: [6, 17] }),
     shOD: SH('shOD', 'OD ショルダーチャージ', 12, 4, 20, 40, 1, 1200, 1.8, 3.8, { ex: true, armor: 2, armorW: [3, 15], odKey: null, cancel: 'SA2' }),
     // クレーンアッパー（→↓↘＋P）：対空
     cuL: CU('cuL', '弱 クレーンアッパー', 6, 6, 30, 26, -26, 1000, { airInv: [1, 9], airborne: [9, 30] }),
@@ -60,10 +60,10 @@ const BOLD = (() => {
     cuH: CU('cuH', '強 クレーンアッパー', 10, 7, 34, 28, -30, 1400, { airborne: [11, 38] }),
     cuOD: CU('cuOD', 'OD クレーンアッパー', 5, 7, 40, 30, -34, 1400, { ex: true, invuln: 8, airborne: [8, 42], odKey: null, cancel: 'SA2' }),
     // ベアクラッシュ（→↘↓↙←＋P）：つかみ。弱ほど遠くまで届き、強ほど痛い
-    gbL: G('gbL', '弱 ベアクラッシュ', 5, .80, 1600, 12, 44, { odKey: 'gbOD' }),
-    gbM: G('gbM', '中 ベアクラッシュ', 5, .72, 1900, 12, 44, { odKey: 'gbOD' }),
-    gbH: G('gbH', '強 ベアクラッシュ', 5, .65, 2200, 12, 44, { odKey: 'gbOD' }),
-    gbOD: G('gbOD', 'OD ベアクラッシュ', 3, .80, 2300, 16, 42, { ex: true, sInv: [1, 4], cancel: 'SA2' }),
+    gbL: G('gbL', '弱 ベアクラッシュ', 5, .80, 1300, 12, 44, { odKey: 'gbOD' }),
+    gbM: G('gbM', '中 ベアクラッシュ', 5, .72, 1600, 12, 44, { odKey: 'gbOD' }),
+    gbH: G('gbH', '強 ベアクラッシュ', 5, .65, 1900, 12, 44, { odKey: 'gbOD' }),
+    gbOD: G('gbOD', 'OD ベアクラッシュ', 3, .80, 2000, 16, 42, { ex: true, sInv: [1, 4], cancel: 'SA2' }),
   };
   for (const T of [N, S]) for (const k in T) { const d = T[k]; if (!d.id) d.id = k; }
   Object.assign(S.shL, { vfx: 'flare' }); Object.assign(S.shM, { vfx: 'flare' }); Object.assign(S.shH, { vfx: 'charge' }); Object.assign(S.shOD, { vfx: 'fire' });
