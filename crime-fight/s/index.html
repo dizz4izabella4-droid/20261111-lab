@@ -3796,7 +3796,7 @@ function drawWins() { [$('w1'), $('w2')].forEach((w, i) => w.innerHTML = [...Arr
 function endRound(winner, why) {
   game.mode = 'ko'; game.t = 0; game.winner = winner; if (winner) { const k = winner === P1 ? 0 : 1; game.wins[k]++; if (game.winTypes) game.winTypes[k].push(why === 'time' ? 'T' : winner.hp >= 100 ? 'P' : game.finish || 'V'); drawWins(); }
   if (why !== 'time') { const r = $('flash'); r.className = ''; void r.offsetWidth; r.className = 'koflash'; }
-  show(why === 'time' ? 'TIME UP' : 'K.O.', winner ? winner.name + ' の勝ち' : '引き分け', why === 'time' ? '' : 'ko');
+  show(why === 'time' ? 'TIME UP' : !winner ? 'DOUBLE K.O.' : MODE === 'S' && winner.hp >= 100 ? 'PERFECT' : 'K.O.', winner ? winner.name + ' の勝ち' + (why !== 'time' && MODE === 'S' && winner.hp >= 100 ? '（ノーダメージ）' : '') : '引き分け', why === 'time' ? '' : 'ko'); // S：ダメージを受けずに勝てば PERFECT、相打ちは DOUBLE K.O.
   voice(why === 'time' ? 'time_up' : !winner ? 'double_ko' : winner.hp >= 100 ? ['ko', 'perfect'] : 'ko');
   if (why !== 'time') { slowT = 50; sfx('ko'); }
   if (typeof ARC !== 'undefined') ARC.roundEnd(winner, why);
