@@ -83,9 +83,10 @@ try { BGM.on = localStorage.getItem('crimeFight.bgm') !== '0'; } catch (e) { }
 function bgmTrack() {
   if (bgmDun()) return BGM_TR.T; // ダンジョン
   if (window.CF_BELT && CF_BELT.active) return null;
-  if (BGM_MENU.includes(BGM.scr)) return BGM_TR.menu;
-  if (game && ['intro', 'fight', 'ko'].includes(game.mode) && !game.demo && !document.body.classList.contains('attract')) return BGM_TR[MODE] || null; // 対戦中
-  return null;
+  // 2026-12-12（30回目）：どの画面でも曲を流す。遊んでいる画面（対戦・トレーニング・レッスン・コンボ練習、ポーズ中も）は戦いの曲1曲、それ以外（タイトル・選択・VS・結果・デモなど）はメニューの曲
+  const b = document.body, onRes = ['ov-result', 'ov-cont', 'ov-clear', 'ov-rank'].some(id => { const e = $(id); return e && e.classList.contains('on'); });
+  if (b.classList.contains('scr-play') && game && !game.demo && !b.classList.contains('attract') && !onRes) return BGM_TR[MODE] || BGM_TR.S;
+  return BGM_TR.menu;
 }
 function bgmWant() { return BGM.on && !!bgmTrack() && !document.hidden; }
 function bgmTick() { const t = bgmTrack(), k = (t ? t[0] : '') + (BGM.on ? 1 : 0); if (k !== BGM.k) { BGM.k = k; bgmUpdate(); } } // 毎フレーム：曲が変わる場面になったときだけ切り替える

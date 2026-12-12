@@ -115,6 +115,7 @@
 - **26回目：ラウンドの時間設定（game.js・screens.js・head.html）**。`#timeBtn`、`crimeFightS.time`＝0:99秒・1:60秒・2:無制限。`roundTime()` は S・デモ以外・アーケード以外だけ設定を使う。無制限は `game.noTime`（time は99のまま減らさず、表示は∞）。
 - **27回目：何本先取かの設定（game.js・screens.js・head.html）**。`#rwBtn`、`crimeFightS.rounds`＝0:2本・1:3本・2:1本。`needWins()`（S・デモ以外・アーケード以外だけ設定を使う）、`finRound()`。試合の終わりは勝ち数が needWins に届くか、round が needWins×2+1 に届いたとき。勝ち星の枠（drawWins）も needWins 個。
 - **28回目：キャラの「おまかせ」（screens.js・head.html）**。`PICK[k].kit` に 'random' を許す（保存もする）。`freshEntry` の最後で `rndKit(n)` が KITS の4人から選び、見本の体なら名前の「おまかせ」をそのキャラ名に置き換える。アーケードは自分でキャラを決めるので関係しない。
+- **30回目：メニューの文字の重なり調整と BGM**。head.html の2つ目の style の末尾に、設定ボタン（.opts）の折り返し・400px 以下で3列、タイトルの大ボタン・ボタン設定の行・結果の見出し（#rTitle は clamp）の折り返し、ポーズ・結果・ボタン設定のカードを縦スクロール可に。screens.js の bgmTrack：scr-play（対戦・トレーニング・レッスン等、デモと結果表示中は除く）は BGM_TR[MODE] の戦いの曲、それ以外の画面はすべて BGM_TR.menu（ダンジョンとベルトの分岐はそのまま）。見た目と音は未確認。
 - **29回目：PERFECT・DOUBLE K.O. の表示（game.js の endRound）**。S で勝った側の hp が100なら見出しを PERFECT・下に（ノーダメージ）。勝者なしの K.O. は全モードで DOUBLE K.O.（以前は K.O.）。声は以前から ko＋perfect／double_ko。
 
 

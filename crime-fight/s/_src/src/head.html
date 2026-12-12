@@ -571,6 +571,18 @@ input,textarea{-webkit-user-select:text;user-select:text}
 #secModes{display:none!important}
 .worktag{margin:2px auto 6px;text-align:center;font-weight:900;font-size:30px;letter-spacing:.12em;color:var(--gold)}
 .worktag small{margin-left:.5em;font-size:14px;letter-spacing:.2em;color:var(--ink)}
+/* 2026-12-12（30回目）：メニューの文字が重なる・はみ出すところを調整（狭い画面では折り返す・小さくする） */
+.card{overflow-wrap:anywhere}.card button{min-width:0}
+.opts button{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;padding:7px 3px;min-height:44px}
+.opts button .st{white-space:nowrap}
+#ov-title #tTop button{white-space:normal;flex-wrap:wrap;row-gap:2px}#ov-title #tTop button b{white-space:nowrap}#ov-title :is(#tTop,#goBelt,#goDia) small{text-align:right;line-height:1.35}
+#kyList .kr span{flex:1 1 auto;min-width:0;text-align:left}#kyList .kr button{flex:0 1 55%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#rTitle{font-size:clamp(28px,10vw,44px);line-height:1.1;overflow-wrap:normal;word-break:keep-all}
+#ov-pause .card{max-height:calc(100vh - 20px);overflow-y:auto}#ov-keys .card,#ov-result .card{max-height:calc(100vh - 20px);overflow-y:auto}
+@media (max-width:400px){.opts{grid-template-columns:repeat(3,minmax(0,1fr))}.opts button{font-size:11.5px}
+ .tcard #vs button,.tcard #vs button small,.tcard #diff button,.tcard .fc .pk button{white-space:normal}
+ #ov-title #tTop button{padding:11px 30px 11px 12px;font-size:15px}#ov-title #tTop button b{font-size:15px}
+ #rStats table{font-size:11.5px}#rStats th,#rStats td{padding:3px 3px}}
 </style>
 <div id="hello"><div class="box"><h2>はじめに</h2><p>スマホは<b>縦向き</b>で遊びます（上が試合、下がボタン）。PC・タブレットは横画面です。</p><p><b>iPhone</b>は、Safariの共有ボタン →「<b>ホーム画面に追加</b>」から開くと、アドレスバーのない<b>全画面</b>で遊べます（アプリのように起動します）。</p><p id="helloRot" style="display:none;color:#ff9a8a">いまは横向きです。縦向きにしてください。</p><div class="row"><label><input type="checkbox" id="helloOff"> 次から表示しない</label><button id="helloOk">OK</button></div></div></div>
 <div id="cabDeco"><div id="marq"><span>CRIME SCENE FIGHT</span></div><div id="bez"></div></div>
