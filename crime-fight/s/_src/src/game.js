@@ -661,6 +661,7 @@ function landHit(a, d, h, name, dir, hx, o) {
     if (tier >= 2 || counter || punish) camKick = Math.max(camKick, punish && tier >= 2 ? .16 : counter || punish ? .09 : tier >= 4 ? .14 : .06);
     if (punish && tier >= 2 && !slowMoT) slowMoT = 16; // 強攻撃のパニッシュカウンターは短いスロー
     HIT_OUT.sfx(punish ? 'hitP' : counter ? 'hitC' : 'hit' + tier, tier);
+    if (SF && a.atk && a.atk.rev && !a.atk.revShown) { a.atk.revShown = true; HIT_OUT.banner(a, 'REVERSAL', 'ct'); }
     HIT_OUT.spark(hx, hy, false, counter || tier >= 2, 0, dir < 0, SPARK_S[tier] * (counter || punish ? 1.2 : 1));
     if (tier >= 2) HIT_OUT.spark(hx, hy, false, true, 0xfff2c0, dir > 0, SPARK_S[tier] * 1.6); // 強い技は衝撃の輪を重ねる
     { // 絵のエフェクト：振りの軌跡（中以上）・カウンター・雷神拳

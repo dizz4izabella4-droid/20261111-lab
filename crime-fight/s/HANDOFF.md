@@ -110,6 +110,7 @@
 - **21回目：効果音の大きさ・残り10秒（game.js・screens.js・head.html）**。設定の `#seBtn`（大→中→小→OFF、`crimeFightS.se`＝0〜3、`SE_VOL` を SX.out の gain に掛ける。0 なら sfx は何もしない）。S の対戦中、残り10秒以下で `#timer.low`（赤く点滅）と毎秒 `sfx('tick')`（デモでは鳴らさない）。
 - **22回目：ボタン設定（game.js・screens.js・head.html）**。`KEYC[modern|classic] = { act：技→キー, code：キー→技 }`、保存は `crimeFightS.keys`。`keyOf` は MODE==='S' かつ 1人のとき先に KEYC を見る。変えた技の初期キーは効かなくなる。方向（lrud に当たる初期キー）・Tab・Esc・F キーは割り当て不可。別の技が使っていたキーを取ると、その技は初期のキーに戻る。画面は `#ov-keys`（設定の `#keyBtn`、ポーズの `#pzKeys`）。開いている間は捕捉の keydown で試合の操作に流さない。ゲームパッドは対象外。
 - **23回目：録音素材の効果音（game.js・fighter.js）**。利用者の依頼「機械生成の限界を超えるため、フリーの素材からライブラリを作る」。Kenney の Impact Sounds・Interface Sounds・RPG Audio（CC0、利用者がGoogleドライブに置いたzip）から `assets/se/` に17種類×2通りの wav（`SE_KIT`）。`smp(a, 種類, 音量)` は素材が読めていれば鳴らして true、読めなければ今までの合成音。空振り（swing0〜2）・ガード（block0〜1＋低音）・つかみ・投げ抜け・着地・ダウン（`fall`、fighter.js の倒れて床に落ちたとき）・画面の操作音・秒読み・コンティニュー・スタンプは素材に置き換え、クラッシュ・K.O. には `crush`、ラウンド開始には `gong` を重ねた。打撃音（hit0〜hitC・heavy）は以前の録音素材のまま。作り直しは `_src/tools/make_se_kit.py <展開したフォルダ> <出力フォルダ>`（numpy と ffmpeg）。確認は組み立てた index.html の構文チェックのみ（ブラウザ・Playwright が無く、音は未試聴）。
+- **24回目：REVERSAL の表示（fighter.js・game.js）**。`fromStun`（block・hit・getup・down の間は0、それ以外で毎F+1）を update の頭で数え、startAtk で 2F 以内なら `atk.rev`。当たったとき1回だけ `banner(a, 'REVERSAL')`。見た目だけで、強さ・判定は変えていない。
 
 
 ## 組み立てと確認

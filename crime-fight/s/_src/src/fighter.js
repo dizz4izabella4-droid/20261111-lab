@@ -175,6 +175,7 @@ class Fighter {
   startAtk(def, opts) {
     this._ub = true; // ボタンを使った（先行入力を消す。update の最後）
     this.atk = { def, f: 0, done: [], contact: false, hitConfirm: false, self: 0, super: !!(opts && opts.super), assist: !!(opts && opts.assist) };
+    if (MODE === 'S' && this.fromStun != null && this.fromStun <= 2) this.atk.rev = true; // 動けるようになった最初の数Fで出した技＝リバーサル
     this.state = 'attack'; this.lastFwd = 0; if (!def.air && this.grounded) this.vx = 0;
     if (this.drBonus) { this.atk.dr = this.drBonus; this.drBonus = 0; }
     if (MODE === 'S') { this.atk.holdKey = this._holdKey || 'K'; this.atk.byBtn = this._byBtn || ''; this.atk.byKind = this._byKind || ''; this._holdKey = this._byBtn = this._byKind = null; }
@@ -218,6 +219,7 @@ class Fighter {
   slotFor(inp) { const i = inp.d ? 2 : (this.facing > 0 ? inp.r : inp.l) ? 1 : 0; return this.moves[i] ? i : this.moves.findIndex(Boolean); }
   update(inp, opp, canAct) {
     const G = MODE === 'G', SF = MODE === 'S', TK = MODE === 'T', f = this.facing, fwd = f > 0 ? inp.r : inp.l, back = f > 0 ? inp.l : inp.r, NM = this.normals();
+    if (SF) { if (['block', 'hit', 'getup', 'down'].includes(this.state)) this.fromStun = 0; else if (this.fromStun != null) this.fromStun++; } // リバーサル判定用：ガード・やられ・起き上がりから何F目か
     // 先行入力（2026-12-04）：下の読み替えで 中・強・SP などの印が消え、押したボタンの先行入力が1Fで捨てられていた。人の入力（_hum）は押した印を覚えておき、update の最後に「使った→全部消す／使っていない→戻す」
     const raw = inp._hum ? RAWK.map(k => inp[k]) : null; this._ub = false;
     const tb = TK ? { P: inp.P, HP: inp.HP, T: inp.T, TK: inp.TK } : null; // T：投げ抜けは、つかまれた投げに合うボタン（左投げ＝1、右投げ＝2）
