@@ -143,7 +143,7 @@ export class Radio {
   /** [2026-12-11] 追加無線（4発言ひとまとまり）を流す。字幕のみ。無線が空いていなければ流さない */
   episode(ep) {
     if (this.busy()) return false;
-    for (const l of ep.lines) this.queue.push({ s: l.s, ja: l.ja, en: '', ep: ep.id, pri: 0 });
+    ep.lines.forEach((l, i) => this.queue.push({ s: l.s, ja: l.ja, en: l.en || '', ep: ep.id, pri: 0, epVoice: l.v ? `${this.base || 'conversation/'}audio/${l.s}/${ep.id}_${i + 1}.mp3` : null, dur: l.dur }));   // [2026-12-12] 声あり（v）の行は mp3 を流す
     this.epId = ep.id; return true;
   }
   /** 追加無線の残りを捨てる（話している途中なら字幕もすぐ消す） */
@@ -183,6 +183,14 @@ export class Radio {
     this.audio.squelch(false); this.audio.static(true);
     const cur = this.cur = { t: 0, dur: line.dur ? line.dur + 0.3 : Math.max(1.6, line.en.length * 0.068), speaking: false, ended: false, spk: line.s, ep: line.ep, mid: line.mid };
     if (line.mid && this.onStart) this.onStart(line.mid);   // [2026-12-11] 初回任務（mission_m1.js）が台詞の始まり・終わりで進む
+    if (line.ep && line.epVoice && this.voiceOn) {   // [2026-12-12] 追加無線の声（届いた mp3）。失敗したら字幕だけで続ける（合成音声は使わない）
+      cur.dur = Math.max(2.4, line.ja.length * 0.17 + 0.9, (line.dur || 0) + 0.4);
+      const a = cur.el = this.audio.voice(line.epVoice);
+      a.onplaying = () => { cur.speaking = true; }; a.onended = () => { cur.ended = true; cur.dur = Math.min(cur.dur, cur.t + 0.4); };
+      const fail = () => { cur.el = null; cur.speaking = false; this.voiceFail = (this.voiceFail || 0) + 1; };
+      a.onerror = fail; const pr = a.play(); if (pr && pr.catch) pr.catch(fail);
+      return;
+    }
     if (line.ep) {   // 追加無線：音声未収録なので字幕だけ（合成音声も鳴らさない）。読める長さだけ出す
       cur.dur = Math.max(2.4, line.ja.length * 0.17 + 0.9);
       return;
