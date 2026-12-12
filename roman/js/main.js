@@ -1115,12 +1115,13 @@ async function boot() {
   }
 
   const _lockV = V(0, 0, 0), _lockInp = {};
+  const _thrR = V(0, 0, 0), _thrP = V(0, 0, 0), _thrV = V(0, 0, 0), THR_COL = new THREE.Color(1.6, 2.4, 3.2);   // [2026-12-12] 姿勢制御の噴射（回避・ターン）
   function pilot(dt, inp, chatty) {
     if (weapons.locked()) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, qb: false }); }
     input.rangeMode = !!S.range; input.dodgeTap = FLIGHT.dodgeTap; input.dodgeTilt = FLIGHT.dodgeTilt;
     if (inp.dodge && player.form === 'cruise') {   // [2026-12-12] 巡航のクイック回避（機体から見た左右・上下へ横滑り）
       _qd.set(inp.dodge.x, inp.dodge.y, 0).applyQuaternion(player.quat);
-      if (player.dodge(_qd)) { audio.whoosh(clamp(inp.dodge.x, -1, 1), 0.8); input.rumble(0.25, 0.5, 160); shake.add(0.15); }
+      if (player.dodge(_qd)) { particles.emit(_thrP.copy(player.pos).addScaledVector(_qd, -6), _thrV.copy(_qd).multiplyScalar(-70).add(player.vel), 12, 26, THR_COL, 0.8, 0.4); audio.whoosh(clamp(inp.dodge.x, -1, 1), 0.8); input.rumble(0.25, 0.5, 160); shake.add(0.15); }
     }
     if (inp.drift) { player.drift = !player.drift; audio.beep(player.drift ? 700 : 1100, 0.09); }
     if (inp.barrel && player.startRoll(inp.barrel)) { audio.whoosh(-0.6 * inp.barrel, 0.5); input.rumble(0.1, 0.4, 200); if (chatty && Math.random() < 0.25) radio.say('roll', 1); }
@@ -1155,7 +1156,10 @@ async function boot() {
       if (e === 'overheat') { mlog('BOOST OVERHEAT', 'w'); } // AIの節約助言・枯渇の発話は出さない（ゲージ切れは大事ではない）
       if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to.toUpperCase()}`, 'k'); }
       if (e === 'xformEnd') { mlog('XFORM LOCK', 'k'); audio.impact(0.45); shake.add(0.35); input.rumble(0.8, 0.3, 160); }
-      if (e === 'flip') { mlog('AMBAC FLIP'); audio.whoosh(0, 0.7); audio.impact(0.25); shake.add(0.25); input.rumble(0.35, 0.6, 300); }
+      if (e === 'flip') {   // [2026-12-12] クイックターン：左右の姿勢制御スラスターが逆向きに噴く
+        mlog('QUICK TURN'); const rt = _thrR.set(1, 0, 0).applyQuaternion(player.quat);
+        for (const sgn of [1, -1]) particles.emit(_thrP.copy(player.pos).addScaledVector(rt, sgn * 6), _thrV.copy(rt).multiplyScalar(sgn * 55).add(player.vel), 14, 22, THR_COL, 0.7, 0.45);
+        audio.whoosh(0, 0.7); audio.impact(0.25); shake.add(0.25); input.rumble(0.35, 0.6, 300); }
     }
   }
 
