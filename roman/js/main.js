@@ -1151,6 +1151,16 @@ async function boot() {
       player.vel.copy(v0).multiplyScalar(Math.exp(-dt * 5)); player.pos.copy(S.pPrev).addScaledVector(player.vel, dt);
     } else
     player.update(dt, inp);
+    {   // [2026-12-12] 止まる時の逆噴射：ブレーキを踏んだ瞬間に機首の前へ噴き、速いうちは細く噴き続ける
+      const spd = player.vel.length(), fw = _thrR.set(0, 0, -1).applyQuaternion(player.quat);
+      if (player.brake && !S.brkPrev && spd > 120) {
+        for (const sgn of [1, -1]) { _thrV.set(sgn, 0, 0).applyQuaternion(player.quat); particles.emit(_thrP.copy(player.pos).addScaledVector(fw, 7).addScaledVector(_thrV, 4), _thrV.multiplyScalar(18).addScaledVector(fw, 85).add(player.vel), 10, 18, THR_COL, 0.75, 0.45); }
+        audio.whoosh(0, 0.6); shake.add(0.12); input.rumble(0.3, 0.2, 220);
+      } else if (player.brake && spd > 90 && Math.random() < dt * 30) {
+        particles.emit(_thrP.copy(player.pos).addScaledVector(fw, 7), _thrV.copy(fw).multiplyScalar(60).add(player.vel), 8, 2, THR_COL, 0.55, 0.3);
+      }
+      S.brkPrev = player.brake;
+    }
     for (const e of player.events) {
       if (e === 'boostStart') { mlog('BOOST ON'); audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
       if (e === 'overheat') { mlog('BOOST OVERHEAT', 'w'); } // AIの節約助言・枯渇の発話は出さない（ゲージ切れは大事ではない）
