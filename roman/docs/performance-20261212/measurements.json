@@ -1,0 +1,670 @@
+{
+  "browser": "158.0.8127.109",
+  "viewport": [
+    1280,
+    720
+  ],
+  "dpr": 1,
+  "results": [
+    {
+      "quality": "low",
+      "scene": "free",
+      "version": "baseline",
+      "variant": "none",
+      "boot": 1383,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.69999999999891,
+          "p95": 16.799999999999272
+        },
+        "cpu": {
+          "median": 3,
+          "p95": 3.9000000059604645
+        },
+        "render": {
+          "median": 2.399999976158142,
+          "p95": 3
+        },
+        "calls": {
+          "median": 888,
+          "p95": 912
+        },
+        "tris": {
+          "median": 848101,
+          "p95": 851817
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "off",
+        "pos": [
+          -28,
+          49.5,
+          -5104.972222222222
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    },
+    {
+      "quality": "low",
+      "scene": "free",
+      "version": "candidate",
+      "variant": "none",
+      "boot": 1362,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.69999999999891,
+          "p95": 16.700000000000728
+        },
+        "cpu": {
+          "median": 3,
+          "p95": 3.699999988079071
+        },
+        "render": {
+          "median": 2.300000011920929,
+          "p95": 2.800000011920929
+        },
+        "calls": {
+          "median": 888,
+          "p95": 912
+        },
+        "tris": {
+          "median": 848101,
+          "p95": 851817
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "off",
+        "pos": [
+          -28,
+          49.5,
+          -5099.972222222222
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    },
+    {
+      "quality": "low",
+      "scene": "dense",
+      "version": "baseline",
+      "variant": "none",
+      "boot": 1288,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.699999999999818,
+          "p95": 16.799999999999272
+        },
+        "cpu": {
+          "median": 3.4000000059604645,
+          "p95": 4.4000000059604645
+        },
+        "render": {
+          "median": 2.5999999940395355,
+          "p95": 3.4000000059604645
+        },
+        "calls": {
+          "median": 881,
+          "p95": 893
+        },
+        "tris": {
+          "median": 858297,
+          "p95": 864637
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "off",
+        "pos": [
+          4947,
+          445,
+          199.9583333333335
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    },
+    {
+      "quality": "low",
+      "scene": "dense",
+      "version": "candidate",
+      "variant": "none",
+      "boot": 1387,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.69999999999891,
+          "p95": 16.799999999999272
+        },
+        "cpu": {
+          "median": 3.4000000059604645,
+          "p95": 4.4000000059604645
+        },
+        "render": {
+          "median": 2.699999988079071,
+          "p95": 3.4000000059604645
+        },
+        "calls": {
+          "median": 881,
+          "p95": 893
+        },
+        "tris": {
+          "median": 858297,
+          "p95": 864637
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "off",
+        "pos": [
+          4947,
+          445,
+          199.9583333333335
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    },
+    {
+      "quality": "low",
+      "scene": "m1",
+      "version": "baseline",
+      "variant": "none",
+      "boot": 1391,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.69999999999891,
+          "p95": 16.799999999999272
+        },
+        "cpu": {
+          "median": 2.2999999821186066,
+          "p95": 3.5
+        },
+        "render": {
+          "median": 1.5,
+          "p95": 2.300000011920929
+        },
+        "calls": {
+          "median": 350,
+          "p95": 423
+        },
+        "tris": {
+          "median": 1058511,
+          "p95": 1061595
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "P2",
+        "pos": [
+          0,
+          1500,
+          -96000.04166666666
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    },
+    {
+      "quality": "low",
+      "scene": "m1",
+      "version": "candidate",
+      "variant": "none",
+      "boot": 1657,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.69999999999891,
+          "p95": 16.799999999999272
+        },
+        "cpu": {
+          "median": 2.199999988079071,
+          "p95": 3.5
+        },
+        "render": {
+          "median": 1.4000000059604645,
+          "p95": 2.399999976158142
+        },
+        "calls": {
+          "median": 350,
+          "p95": 423
+        },
+        "tris": {
+          "median": 1058511,
+          "p95": 1061595
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "P2",
+        "pos": [
+          0,
+          1500,
+          -96000.04166666666
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    },
+    {
+      "quality": "low",
+      "scene": "warp",
+      "version": "baseline",
+      "variant": "none",
+      "boot": 1410,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.69999999999891,
+          "p95": 16.799999999999272
+        },
+        "cpu": {
+          "median": 2,
+          "p95": 3.5999999940395355
+        },
+        "render": {
+          "median": 1.5,
+          "p95": 2.5
+        },
+        "calls": {
+          "median": 139,
+          "p95": 139
+        },
+        "tris": {
+          "median": 832407,
+          "p95": 832407
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "off",
+        "dest": "thirddock",
+        "pos": [
+          64,
+          39.510000000000026,
+          120069.95833333334
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    },
+    {
+      "quality": "low",
+      "scene": "warp",
+      "version": "candidate",
+      "variant": "none",
+      "boot": 1414,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.69999999999891,
+          "p95": 16.799999999999272
+        },
+        "cpu": {
+          "median": 2.4000000059604645,
+          "p95": 3.5999999940395355
+        },
+        "render": {
+          "median": 1.4000000059604645,
+          "p95": 2.4000000059604645
+        },
+        "calls": {
+          "median": 129,
+          "p95": 129
+        },
+        "tris": {
+          "median": 448087,
+          "p95": 448087
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "off",
+        "dest": "thirddock",
+        "pos": [
+          64,
+          39.510000000000026,
+          120069.95833333334
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    },
+    {
+      "quality": "high",
+      "scene": "free",
+      "version": "baseline",
+      "variant": "none",
+      "boot": 1962,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.69999999999891,
+          "p95": 16.700000000000728
+        },
+        "cpu": {
+          "median": 3.800000011920929,
+          "p95": 5.300000011920929
+        },
+        "render": {
+          "median": 3.0999999940395355,
+          "p95": 4.5
+        },
+        "calls": {
+          "median": 981,
+          "p95": 1047
+        },
+        "tris": {
+          "median": 1236410,
+          "p95": 1241526
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "off",
+        "pos": [
+          -28,
+          49.5,
+          -5099.972222222222
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    },
+    {
+      "quality": "high",
+      "scene": "free",
+      "version": "candidate",
+      "variant": "none",
+      "boot": 1926,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.69999999999891,
+          "p95": 16.799999999999272
+        },
+        "cpu": {
+          "median": 3.7999999821186066,
+          "p95": 5.5
+        },
+        "render": {
+          "median": 3,
+          "p95": 4.699999988079071
+        },
+        "calls": {
+          "median": 981,
+          "p95": 1047
+        },
+        "tris": {
+          "median": 1236410,
+          "p95": 1241526
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "off",
+        "pos": [
+          -28,
+          49.5,
+          -5099.972222222222
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    },
+    {
+      "quality": "high",
+      "scene": "dense",
+      "version": "baseline",
+      "variant": "none",
+      "boot": 1702,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.69999999999891,
+          "p95": 16.799999999999272
+        },
+        "cpu": {
+          "median": 4.199999988079071,
+          "p95": 5.5999999940395355
+        },
+        "render": {
+          "median": 3.4000000059604645,
+          "p95": 4.699999988079071
+        },
+        "calls": {
+          "median": 909,
+          "p95": 1021
+        },
+        "tris": {
+          "median": 1246350,
+          "p95": 1253878
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "off",
+        "pos": [
+          4947,
+          445,
+          199.9583333333335
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    },
+    {
+      "quality": "high",
+      "scene": "dense",
+      "version": "candidate",
+      "variant": "none",
+      "boot": 1974,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.69999999999891,
+          "p95": 16.799999999999272
+        },
+        "cpu": {
+          "median": 4.5,
+          "p95": 5.9000000059604645
+        },
+        "render": {
+          "median": 3.5,
+          "p95": 4.800000011920929
+        },
+        "calls": {
+          "median": 909,
+          "p95": 1021
+        },
+        "tris": {
+          "median": 1246350,
+          "p95": 1253878
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "off",
+        "pos": [
+          4947,
+          445,
+          199.9583333333335
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    },
+    {
+      "quality": "high",
+      "scene": "m1",
+      "version": "baseline",
+      "variant": "none",
+      "boot": 1966,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.69999999999891,
+          "p95": 16.799999999999272
+        },
+        "cpu": {
+          "median": 2.9000000059604645,
+          "p95": 4.300000011920929
+        },
+        "render": {
+          "median": 2.100000023841858,
+          "p95": 3.300000011920929
+        },
+        "calls": {
+          "median": 485,
+          "p95": 558
+        },
+        "tris": {
+          "median": 1448220,
+          "p95": 1451304
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "P2",
+        "pos": [
+          0,
+          1500,
+          -96000.04166666666
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    },
+    {
+      "quality": "high",
+      "scene": "m1",
+      "version": "candidate",
+      "variant": "none",
+      "boot": 2011,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.69999999999891,
+          "p95": 16.700000000000728
+        },
+        "cpu": {
+          "median": 2.5,
+          "p95": 3.7000000178813934
+        },
+        "render": {
+          "median": 1.800000011920929,
+          "p95": 2.7999999821186066
+        },
+        "calls": {
+          "median": 485,
+          "p95": 558
+        },
+        "tris": {
+          "median": 1448220,
+          "p95": 1451304
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "P2",
+        "pos": [
+          0,
+          1500,
+          -96002.70833333333
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    },
+    {
+      "quality": "high",
+      "scene": "warp",
+      "version": "baseline",
+      "variant": "none",
+      "boot": 1866,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.69999999999891,
+          "p95": 16.700000000000728
+        },
+        "cpu": {
+          "median": 2.4000000059604645,
+          "p95": 3.800000011920929
+        },
+        "render": {
+          "median": 1.5,
+          "p95": 2.600000023841858
+        },
+        "calls": {
+          "median": 163,
+          "p95": 163
+        },
+        "tris": {
+          "median": 1230462,
+          "p95": 1230462
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "off",
+        "dest": "thirddock",
+        "pos": [
+          64,
+          39.51083333333336,
+          120069.95833333334
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    },
+    {
+      "quality": "high",
+      "scene": "warp",
+      "version": "candidate",
+      "variant": "none",
+      "boot": 1845,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "stats": {
+        "frame": {
+          "median": 16.69999999999891,
+          "p95": 16.700000000000728
+        },
+        "cpu": {
+          "median": 1.899999976158142,
+          "p95": 3.699999988079071
+        },
+        "render": {
+          "median": 1.2000000178813934,
+          "p95": 2.5
+        },
+        "calls": {
+          "median": 143,
+          "p95": 143
+        },
+        "tris": {
+          "median": 461822,
+          "p95": 461822
+        }
+      },
+      "state": {
+        "mode": "flight",
+        "mission": "off",
+        "dest": "thirddock",
+        "pos": [
+          64,
+          39.51083333333336,
+          120069.95833333334
+        ]
+      },
+      "errors": [],
+      "sample_count": 480
+    }
+  ]
+}

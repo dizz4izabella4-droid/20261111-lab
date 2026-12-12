@@ -1,0 +1,194 @@
+{
+  "browser": "158.0.8127.109",
+  "checks": [
+    {
+      "name": "起動時の画質選択",
+      "data": true
+    },
+    {
+      "name": "通常の発艦・BGM開始",
+      "data": true
+    },
+    {
+      "name": "変形とMS横噴射",
+      "data": {
+        "form": "ms",
+        "speed": 460
+      }
+    },
+    {
+      "name": "画質切替 min",
+      "data": {
+        "q": "min",
+        "pr": 0.5,
+        "shadow": false,
+        "bloom": false,
+        "samples": 0
+      }
+    },
+    {
+      "name": "画質切替 high",
+      "data": {
+        "q": "high",
+        "pr": 1,
+        "shadow": true,
+        "bloom": true,
+        "samples": 4
+      }
+    },
+    {
+      "name": "画質切替 mid",
+      "data": {
+        "q": "mid",
+        "pr": 1,
+        "shadow": true,
+        "bloom": true,
+        "samples": 0
+      }
+    },
+    {
+      "name": "画質切替 low",
+      "data": {
+        "q": "low",
+        "pr": 0.7,
+        "shadow": false,
+        "bloom": false,
+        "samples": 0
+      }
+    },
+    {
+      "name": "ワープ入場・非表示中の移動 arcgate04",
+      "data": {
+        "hidden": true,
+        "moving": true,
+        "uploadUnchanged": true,
+        "wing": [
+          "hold",
+          "hold"
+        ],
+        "items": 2526
+      }
+    },
+    {
+      "name": "ワープ帰還・行列再反映 arcgate04",
+      "data": {
+        "visible": true,
+        "maxError": 0.00044266079567023553,
+        "wing": [
+          "formation",
+          "formation"
+        ]
+      }
+    },
+    {
+      "name": "ワープ入場・非表示中の移動 thirddock",
+      "data": {
+        "hidden": true,
+        "moving": true,
+        "uploadUnchanged": true,
+        "wing": [
+          "hold",
+          "hold"
+        ],
+        "items": 2526
+      }
+    },
+    {
+      "name": "ワープ帰還・行列再反映 thirddock",
+      "data": {
+        "visible": true,
+        "maxError": 0.00042384869266243186,
+        "wing": [
+          "formation",
+          "formation"
+        ]
+      }
+    },
+    {
+      "name": "ワープ入場・非表示中の移動 hakuro",
+      "data": {
+        "hidden": true,
+        "moving": true,
+        "uploadUnchanged": true,
+        "wing": [
+          "hold",
+          "hold"
+        ],
+        "items": 2526
+      }
+    },
+    {
+      "name": "ワープ帰還・行列再反映 hakuro",
+      "data": {
+        "visible": true,
+        "maxError": 0.0004506013665377395,
+        "wing": [
+          "formation",
+          "formation"
+        ]
+      }
+    },
+    {
+      "name": "ワープ先からの再出撃",
+      "data": {
+        "mode": "prep",
+        "dest": null,
+        "visible": true
+      }
+    },
+    {
+      "name": "静的行列・破壊・復元・破片",
+      "data": {
+        "count": 16,
+        "restored": 16,
+        "gone": 1,
+        "pieces": 1,
+        "moving": true,
+        "drift": 0
+      }
+    },
+    {
+      "name": "初回任務：甲板・発艦・P1",
+      "data": true
+    },
+    {
+      "name": "初回任務：接敵・P2",
+      "data": true
+    },
+    {
+      "name": "初回任務：P3・砲崩壊・復元",
+      "data": {
+        "ready": true,
+        "hit": true,
+        "count": 118,
+        "broken": 0,
+        "restored": 118,
+        "freeHidden": true
+      }
+    },
+    {
+      "name": "中画質での再起動",
+      "data": true
+    },
+    {
+      "name": "最軽量で起動・テスト場",
+      "data": {
+        "quality": "min",
+        "items": 1041,
+        "hidden": true,
+        "moving": true,
+        "uploadUnchanged": true
+      }
+    },
+    {
+      "name": "テスト場から母艦へ",
+      "data": true
+    },
+    {
+      "name": "ページ例外なし",
+      "data": true
+    }
+  ],
+  "errors": [],
+  "resourceFailures": []
+}
