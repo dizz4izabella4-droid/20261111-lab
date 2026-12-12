@@ -69,6 +69,11 @@ export const SPREAD = 1.6;
 const KEEP_POS = new Set(['carrier', 'colony_wings']);
 /** LAYOUT の名前の、実際に置く中心座標（SPREAD を掛けた後） */
 export const placed = (name) => { const c = LAYOUT[name]; return !Array.isArray(c) || KEEP_POS.has(name) ? c : c.map(v => v * SPREAD); };
+// [2026-12-12] 本人の依頼（スマホで途中で落ちる・最軽量でもだめ）：自由飛行の名所（LAYOUT）を置かない「お蔵入り」。
+// データ（座標・構造物のファイル）は残す。URL に ?full を付けたときだけ今までどおり全部置く（テスト用）。
+// コロニー（太陽電池翼）は初回任務の砲の狙い・誤射の判定に使うので、初回任務のときだけ出す（mission と同じ扱い）。
+export const SHELVE_LANDMARKS = !new URLSearchParams(typeof location === 'undefined' ? '' : location.search).has('full');
+const SHELVE_KEEP = new Set(['carrier']), SHELVE_MISSION = new Set(['colony_wings']);
 const ACTIVE_R = 3500;   // これより遠い構造物の箱は調べない（レーザーの届く距離3000mより少し長く）
 const MOTHER = 'carrier';
 
@@ -83,8 +88,10 @@ export class Hakoniwa {
     this.viewDist = opts.viewDist || 0;   // [2026-12-11] 画質「最軽量」：これより遠い構造物は見た目だけ隠す（0＝隠さない。当たり判定は ACTIVE_R のまま）
     for (const [name, c, mission] of [...Object.entries(LAYOUT), ...Object.entries(MISSION_LAYOUT).map(([n, c]) => [n, c, true])]) {
       if (ex.has(name)) continue;
+      const shelf = opts.shelve && !mission && !SHELVE_KEEP.has(name), asMission = !!mission || (shelf && SHELVE_MISSION.has(name));   // [2026-12-12] お蔵入り
+      if (shelf && !asMission) continue;
       const sc0 = new StructureCourse(this.group, name); if (mission && MISSION_ROT[name]) rotY90(sc0, MISSION_ROT[name]);
-      this.addPart(name, sc0, mission || Array.isArray(c) === false || KEEP_POS.has(name) ? c : c.map(v => v * SPREAD), { mission: !!mission, nowarp: !!c.nowarp || !!mission });
+      this.addPart(name, sc0, mission || Array.isArray(c) === false || KEEP_POS.has(name) ? c : c.map(v => v * SPREAD), { mission: asMission, nowarp: !!c.nowarp || asMission });
     }
     this.vis = true; // main.js の indexVisuals を飛ばす（部品ごとに済ませた）
     this.visStat = { parts: this.parts.length, boxes: this.parts.reduce((n, p) => n + p.own.boxes.length, 0) };

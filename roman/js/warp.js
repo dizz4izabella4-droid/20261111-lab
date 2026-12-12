@@ -74,8 +74,9 @@ export function crossed(prev, cur, c, axis, rin) {
 
 export class Warp {
   /** world：Hakoniwa。輪を自由飛行の部品として足す（初回任務の間は隠れる。壊れない） */
-  constructor(world) {
+  constructor(world, opts = {}) {
     this.world = world; this.gates = []; this.dests = new Map(); this.t = 0;
+    if (opts.off) return;   // [2026-12-12] ワープはお蔵入り（輪を置かない。?full のときだけ置く）。コードと行き先のデータは残す
     for (const d of DESTS) {
       const own = makeRing(GATE_R, GATE_TUBE, d.color, 'z', d.label, `ワープ（${d.credit}）`);
       const part = world.addPart('warp_' + d.id, own, d.gate, { free: true, keep: true, nowarp: true });

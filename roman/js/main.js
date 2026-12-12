@@ -27,7 +27,8 @@ import { Input } from './input.js';
 import { Player, FLIGHT, FLIGHT_DEFAULT } from './player.js';
 import { Range, RANGE_Z0 } from './range.js';
 import { StructureCourse, COURSES } from './course.js';
-import { Hakoniwa } from './hakoniwa.js';
+import { Hakoniwa, SHELVE_LANDMARKS } from './hakoniwa.js';
+import { polyTitle } from './title_poly.js';   // [2026-12-12] タイトルのローポリ背景
 import { placePractice } from './practice.js';   // [2026-12-11] 自由飛行の練習用の構造物
 import { Warp, DESTS, DEST_R } from './warp.js';   // [2026-12-11] ワープの輪と三つの行き先
 import { AIDirector } from './director.js';
@@ -55,8 +56,12 @@ const $ = (id) => document.getElementById(id);
   const ok = {};
   const apply = (id, name) => { const el = $(id); if (!el || !name) return; el.style.setProperty('--bg', 'url(' + new URL('textures/' + name + '.webp', document.baseURI).href + ')'); el.style.setProperty('--bgpos', POS[name] || 'center'); el.classList.add('hasbg'); };
   const pick = (id) => { const l = (ok[id] || []); return l.length ? l[Math.floor(Math.random() * l.length)] : null; };
+  // [2026-12-12] タイトルの描き込んだ背景はお蔵入り（一覧とファイルは残す）。代わりにローポリの一枚絵（title_poly.js）を起動時に描く
+  const TITLE_SHELVED = true;
+  if (TITLE_SHELVED) { const url = polyTitle(); const el = $('title'); if (url && el) { el.style.setProperty('--bg', 'url(' + url + ')'); el.style.setProperty('--bgpos', 'center'); el.classList.add('hasbg'); } }
   for (const id of Object.keys(SETS)) {
     ok[id] = [];
+    if (id === 'title' && TITLE_SHELVED) continue;
     for (const name of SETS[id]) {
       const im = new Image();
       im.onload = () => { ok[id].push(name); if (id === 'title' && ok[id].length === 1) apply('title', name); };
@@ -187,10 +192,12 @@ async function boot() {
   const field = new DebrisField(scene, T, { seed: 42, radius: 8500, clear: 1300, density: Q0.debris });
   // [Claude追記 2026-12-09] 本編＝箱庭：本物の母艦を原点に、箱庭の構造物（見た目だけの母艦は除く）を並べる
   await tick('箱庭の名所を配置中…');
-  const world = new Hakoniwa(scene, { exclude: ['carrier'], viewDist: Q0.view || 0 });
+  // [2026-12-12] スマホで落ちるため、名所とワープの輪はお蔵入り（SHELVE_LANDMARKS。?full で今までどおり）。代わりに練習用のグリッド構造物を開始地点から見える近さに置く
+  const world = new Hakoniwa(scene, { exclude: ['carrier'], viewDist: Q0.view || 0, shelve: SHELVE_LANDMARKS });
   // [2026-12-11] ワープの輪（行き先ごと）と、練習用の構造物（シード固定。母艦のまわり・名所・輪と重ならない）
-  const warp = new Warp(world);
-  world.practiceCount = placePractice(world, [...warp.avoidBoxes(), [-1400, -900, -2600, 1400, 900, 1600]]);
+  const warp = new Warp(world, { off: SHELVE_LANDMARKS });
+  world.practiceCount = placePractice(world, [...warp.avoidBoxes(), [-1400, -900, -2600, 1400, 900, 1600]],
+    SHELVE_LANDMARKS ? { count: 14, rMin: 2000, rMax: 6500, yMax: 900, front: 1.3, margin: 350 } : {});
   world.update(world.spawn, true);
   // [2026-12-11] 試作：?proto=city のときだけ、上の街（pl_city）の見た目を作り直した版に差し替える（当たり判定は同じ）
   let protoCityG = null;

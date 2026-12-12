@@ -11,10 +11,10 @@ import { gridMaterial } from './range.js';
 import { rng } from './util.js';
 
 export const PRACTICE_SEED = 20261211;
-const COUNT = 32;            // まとまりの数
-const MARGIN = 450;          // ほかの物との外形の間隔（m）
-const R_MIN = 2600, R_MAX = 13600;   // 原点（母艦）からの水平距離
-const Y_MAX = 2400;
+const COUNT0 = 32;           // まとまりの数（o.count で変えられる）
+const MARGIN0 = 450;         // ほかの物との外形の間隔（m。o.margin で変えられる）
+const R_MIN0 = 2600, R_MAX0 = 13600;   // 原点（母艦）からの水平距離
+const Y_MAX0 = 2400;
 
 // ---- 材質：テスト場と同じグリッド柄を、ワールド座標で貼る（InstancedMesh の箱を伸ばしても柄が伸びない）
 const _mats = new Map();
@@ -168,7 +168,9 @@ const gapBB = (a, b) => { let s = 0; for (let i = 0; i < 3; i++) { const d = Mat
  * 練習構造物を置く。world：Hakoniwa（名所が置かれたあと）、avoid：ほかに避ける外形 [x0,y0,z0,x1,y1,z1] の配列（母艦・ワープの輪など）
  * 戻り値：置いたまとまりの数
  */
-export function placePractice(world, avoid = []) {
+export function placePractice(world, avoid = [], o = {}) {
+  // [2026-12-12] o：{ count, rMin, rMax, yMax, front }。名所をお蔵入りにしたとき、開始地点から見える近さ（前方寄り）にまとめて置く
+  const COUNT = o.count || COUNT0, R_MIN = o.rMin || R_MIN0, R_MAX = o.rMax || R_MAX0, Y_MAX = o.yMax || Y_MAX0, FRONT = o.front || 0, MARGIN = o.margin || MARGIN0;
   const r = rng(PRACTICE_SEED);
   const taken = world.parts.filter(p => !p.mission && !p.dest).map(p => p.bb).concat(avoid);
   const order = []; for (const [fn, n] of KINDS) for (let i = 0; i < n; i++) order.push(fn);
@@ -179,7 +181,7 @@ export function placePractice(world, avoid = []) {
     const c = order[n](r); rotateY(c, r() * 4 | 0);
     const lb = bbOf(c.boxes);
     for (let tries = 0; tries < 400; tries++) {
-      const a = r() * Math.PI * 2, d = Math.sqrt(R_MIN * R_MIN + r() * (R_MAX * R_MAX - R_MIN * R_MIN)), y = (r() * 2 - 1) * Y_MAX;
+      const a = FRONT ? -Math.PI / 2 + (r() * 2 - 1) * FRONT : r() * Math.PI * 2, d = Math.sqrt(R_MIN * R_MIN + r() * (R_MAX * R_MAX - R_MIN * R_MIN)), y = (r() * 2 - 1) * Y_MAX;   // FRONT：前（−Z）から左右へ FRONT ラジアンまで
       const cx = Math.cos(a) * d, cz = Math.sin(a) * d, cy = y;
       const ox = cx - (lb[0] + lb[3]) / 2, oy = cy - (lb[1] + lb[4]) / 2, oz = cz - (lb[2] + lb[5]) / 2;
       const bb = [lb[0] + ox, lb[1] + oy, lb[2] + oz, lb[3] + ox, lb[4] + oy, lb[5] + oz];
