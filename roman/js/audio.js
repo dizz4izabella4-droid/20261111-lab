@@ -6,6 +6,18 @@ export class AudioSys {
     if (this.ctx) { this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const ctx = this.ctx = new AC();
+    // [2026-12-12] 字幕だけ出て声が聞こえない対策（スマホ）：
+    // ・iPhone のマナーモード（消音スイッチ）でも Web Audio を鳴らす（Safari 16.4+ の audioSession。無い端末では何もしない）
+    // ・AudioContext が止まったまま（パッドで始めた・通知や着信・別アプリから戻った）だと声が無音になるので、画面に触れる・キーを押す・画面に戻るたびに再開する
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* */ }
+    const wake = () => {
+      if (ctx.state === 'running') return;
+      ctx.resume().catch(() => {});
+      try { const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); } catch (e) { /* */ }   // iOS：触れた瞬間に無音を1つ鳴らすと確実に起きる
+    };
+    for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, wake, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+    this.wake = wake;
     this.master = ctx.createGain(); this.master.gain.value = 0.85;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
     this.master.connect(comp); comp.connect(ctx.destination);

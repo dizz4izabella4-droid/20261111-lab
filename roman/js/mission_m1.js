@@ -10,6 +10,7 @@
 // 未決の所は仮の実装（下の M1 の値）。本人の決定が出たら、ここだけを差し替える。
 import * as THREE from 'three';
 import { rockGeo } from './debris.js';
+import { M1Nav, NAV } from './m1_nav.js';   // [2026-12-12] 往路の道案内
 
 export const M1 = {
   limit: 360,        // 制限時間（発艦から。秒）。[試遊の手直し] 往路がブーストで約2分20秒になったので 240→360（往路で不当に迫らないように）
@@ -78,6 +79,7 @@ export class MissionM1 {
     this._hideAll();
     this.charge.visible = true; this.hud.root.style.display = ''; this.result.style.display = 'none';
     this._buildRocks(); this._resetRocks();
+    if (!this.nav.pts) this.nav.build(this.rocks, this.slabs, this.cannonC); this.nav.reset();   // [2026-12-12] 航路（岩の帯の抜け道）
   }
 
   // ---------------------------------------------------------------- 台詞
@@ -181,9 +183,12 @@ export class MissionM1 {
 
   /** 毎フレームの最後（カメラが決まったあと）：目標の印 */
   hudMarker(cam) {
-    if (!this.active || this.phase === 'off' || this.phase === 'P0') { this.tgt.style.display = 'none'; return; }
-    if (this.cannonDown) { this.tgt.style.display = 'none'; return; }
+    if (!this.active || this.phase === 'off' || this.phase === 'P0') { this.tgt.style.display = 'none'; this.nav.hide(); return; }
+    if (this.cannonDown) { this.tgt.style.display = 'none'; this.nav.hide(); return; }
     const dd = this.d.player.pos.distanceTo(this.cannonC);
+    // [2026-12-12] 往路は航路の案内。砲の印は、航路を終えて砲が近づいてから
+    if (this.phase === 'P1') { this.nav.update(this.d.player, cam); if (!this.nav.done || dd > NAV.showTarget) { this.tgt.style.display = 'none'; return; } }
+    else this.nav.hide();
     this.d.hud.marker(this.tgt, this.cannonC, cam, dd < 1000 ? `${Math.round(dd)}m` : `${(dd / 1000).toFixed(1)}km`);
   }
 
@@ -451,9 +456,11 @@ export class MissionM1 {
     if (this.rocks) return;
     const d = this.d, rnd = mulberry32(M1.seed), rocks = [];
     const from = new THREE.Vector3(0, 1200, -14000), to = this.cannonC.clone();   // 人工惑星を越えたあとの、砲へのまっすぐな道筋
+    this.slabs = [];   // [2026-12-12] 帯の中心（道案内が抜け道を探す）
     for (let k = 0; k < M1.beltN; k++) {
       const z = M1.belt0 + (M1.belt1 - M1.belt0) * (k / Math.max(1, M1.beltN - 1));
       const c = from.clone().lerp(to, (z - from.z) / (to.z - from.z));
+      this.slabs.push(c.clone());
       let placed = 0, tries = 0;
       const a0 = rnd() * Math.PI * 2;
       while (placed < M1.beltRocks && tries++ < M1.beltRocks * 40) {
@@ -533,6 +540,7 @@ export class MissionM1 {
     const home = document.getElementById('home');
     this.tgt = document.createElement('div'); this.tgt.className = 'mk threat'; this.tgt.innerHTML = '<div class="d"></div><span>CANNON</span><em></em>'; this.tgt.style.display = 'none';
     (home && home.parentNode ? home.parentNode : document.body).appendChild(this.tgt);
+    this.nav = new M1Nav({ scene: this.d.scene, hud: this.d.hud });
     // 結果の画面
     const res = document.createElement('div'); res.id = 'm1result';
     res.style.cssText = 'position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;flex-direction:column;color:#8dffd6;background:#05080f url(textures/ui_result_bg.webp) center/cover no-repeat;letter-spacing:.12em;cursor:pointer';

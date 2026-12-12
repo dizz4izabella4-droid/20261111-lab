@@ -156,6 +156,8 @@ export class Radio {
   episodeActive() { return !!this.epId && (!!(this.cur && this.cur.ep) || this.queue.some(l => l.ep)); }
   clear() { if (this.cur && this.cur.mid && this.onEnd) this.onEnd(this.cur.mid);   // [2026-12-11] 初回任務の台詞（mid）が途中で消えても、終わった扱いにして進行を止めない
     this.epId = null; this.queue.length = 0; if (this.cur && this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } if (this.synth) this.synth.cancel(); this.cur = null; this.el.classList.remove('on'); this.audio.static(false); }
+  /** [2026-12-12] 今の字幕は声の無い行（追加無線・会話の中の機体AI）：名前の欄に「文字のみ」を足す */
+  textOnly() { const t = document.createElement('i'); t.textContent = '  ［文字のみ］'; t.style.cssText = 'opacity:.6;font-style:normal'; this.who.appendChild(t); }
   busy() { return !!this.cur || this.queue.length > 0; }
   /** [2026-12-11] 声が実際に鳴っているか（字幕だけの行は false）。BGM を下げるのはこのときだけ */
   speaking() { return !!(this.cur && this.cur.speaking && !this.cur.ended); }
@@ -185,6 +187,7 @@ export class Radio {
     if (line.mid && this.onStart) this.onStart(line.mid);   // [2026-12-11] 初回任務（mission_m1.js）が台詞の始まり・終わりで進む
     if (line.ep) {   // 追加無線：音声未収録なので字幕だけ（合成音声も鳴らさない）。読める長さだけ出す
       cur.dur = Math.max(2.4, line.ja.length * 0.17 + 0.9);
+      this.textOnly();   // [2026-12-12] 声が無い行だと分かるように印を付ける（不具合と見分けるため）
       return;
     }
     const synth = () => {
@@ -200,12 +203,14 @@ export class Radio {
     if (line.s === 'AI' && this.data && !line.file) {
       // 機体AIの声は AIディレクター（ai_voice）だけ。会話の中のAIの行は字幕だけ出す
       cur.dur = Math.max(1.8, line.ja.length * 0.16);
+      this.textOnly();
     } else if (this.data && line.id && line.voiced && this.voiceOn) {
       // 事前生成した音声ファイルを優先。読めなければ従来の合成音声に切り替える
       const a = cur.el = this.audio.voice(line.file || `${this.base}audio/${line.s}/${line.id}.mp3`);   // file：チュートリアルの台詞（機体AIの行も声あり）   // [2026-12-09] Web Audio で鳴らす（audio.js）
       a.onplaying = () => { cur.speaking = true; }; a.onended = () => { cur.ended = true; };
-      a.onerror = () => { cur.speaking = false; cur.el = null; synth(); };
-      const pr = a.play(); if (pr && pr.catch) pr.catch(() => { cur.el = null; synth(); });
+      const fail = (e) => { if (cur.failed) return; cur.failed = true; cur.speaking = false; cur.el = null; this.voiceFail = (this.voiceFail || 0) + 1; console.warn('radio voice', line.id, e); synth(); };   // [2026-12-12] 失敗の数を残す（__game.radio.voiceFail）
+      a.onerror = fail;
+      const pr = a.play(); if (pr && pr.catch) pr.catch(fail);
     } else synth();
   }
 }
