@@ -106,6 +106,8 @@
 - **17回目：CPU のソウマのコンボ（cpu_s.js・kit_souma.js）**。ソウマはルークの `sRoute` を使っていて、立ち中P→中（5MP の連打）・2中K→弱月輪（届かない）などつながらなかった（harness の combos.js）。`sRouteSouma` を足した（`SK.S.swM` のとき）。2弱P×2→弱月輪、2中K→中衝波（ドライブ4本からラッシュ→強P）、5MP→旋風二連（倒せそうなら SA1）、5HP→強月輪（遠いと強衝波）、2HP→弱月輪、衝波・月輪が当たったら SA3。強くなりすぎた（対ルーク67%）ので衝波を ヒット+2→+1・ガード−3→−5・全体42→44F。左右入れ替え合計（14試合ずつ）：対ルーク63%（与ダメはほぼ同じなので、ばらつきも大きい）、対ボルド52%、対ハヤテ48%。
 - **18回目：溜めの表示（game.js）**。`drawTraining` の `fmInfo` に、`kit.upCharge` かつクラシックのとき「溜め ←〇% ↓〇%」（`charged()` が真なら OK。40F＝100%）。harness の chgui.js で、後ろ20F＝50%・50F＝OK・離して10F の間は OK のまま・その後 0% を確認（harness の env.js の __X に drawTraining を足した）。
 - **19回目：勝ちゼリフ（screens.js・head.html）**。ユーザーから「バランスはあまり考えなくていい（コストがもったいない）」。以後は CPU 同士の勝率を何十試合も回す調整はやめ、機能・手触りを優先し、壊れていないかの短いテストだけにする。結果画面に `#rQuote`、`WIN_QUOTES[kit.id]`（any 4つ・vs 相手ごとに1つ、vs は半々で出る）。S のみ、引き分けは出さない。アーケードは結果画面を通らないので出ない。
+- **20回目：効果音の作り直し（game.js の sfx）**。ユーザーから「効果音ヘボすぎ、大改革を」。すべて Web Audio の合成音で、`SX`（まとめ→DynamicsCompressor→出力＋作った残響 Convolver への送り）に通す。`sfx(種類, 段)` の2つ目で強さを渡す（打撃・ガード＝hitTier、空振り＝技の全体F）。打撃は `sxHit`：高域のカチッ＋帯域ノイズの割れ＋低域ノイズ＋ピッチが落ちるサイン（段2以上は WaveShaper で歪み）、段3以上は地鳴り。録音素材（../assets/se）は読めていれば薄く重ねるだけ（素材は変えていない）。新しい種類：hitP・jguard・parry・pparry・whiff・jump・step・grab・tech・drush・di・armor・crush・fire・fireBig・round・fight・cursor・decide・cancel。旧名は全部そのまま動く。画面のボタンは document の pointerdown（捕捉）で decide／cancel。round・fight はデモでは鳴らさない。音は実際には聞いていない（ここでは再生できない）ので、耳での確認は利用者頼み。
+
 
 ## 組み立てと確認
 
