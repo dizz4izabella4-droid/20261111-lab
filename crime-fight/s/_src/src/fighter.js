@@ -7,6 +7,7 @@ const nearWall = (x, dir, m) => dir > 0 ? x > STAGE_R - m : dir < 0 ? x < STAGE_
 /* S：体格・移動。ルーク（sf6_luke_data.json）の値。距離は Shoryu の単位 × SF_K（0.56＝ルークの身長を体格比 1.0 に）。体格比 1.0＝BODY（m）、1F＝1/60秒
    歩き 前0.047・後ろ0.032（/F）、前ダッシュ 19F・1.47、バックステップ 23F・0.75（1〜15F 投げ無敵）、ジャンプ 跳び出し4F・空中38F・着地3F、最高点2.12、横 前1.90・後ろ1.52、投げ間合い 0.8（相手の体の半分 0.15 を足した中心間の距離） */
 const SFK = .56;
+const CH_F = 40; // 溜めに要る長さ（F）
 const SFM = { walkF: .047 * SFK * BODY * 60, walkB: .032 * SFK * BODY * 60, dashF: 19, dashD: 1.47 * SFK * BODY, backF: 23, backD: .75 * SFK * BODY, backThrowInv: 15, jumpF: 42, preJ: 4, jumpH: 2.12 * SFK * BODY, jumpX: 1.90 * SFK * BODY, jumpXB: 1.52 * SFK * BODY, start: 1.60 * BODY, push: .30 * BODY, throwX: [.15 * BODY, (.8 * SFK + .15) * BODY] };
 // ジャンプは1フレームずつの計算（速さ→位置の順）で、ちょうど air フレームで着地・最高点 jumpH になる重力と初速
 SFM.air = SFM.jumpF - SFM.preJ; SFM.g = SFM.jumpH / (DT * DT * Math.floor(SFM.air / 2) * Math.ceil(SFM.air / 2) / 2); SFM.vy = SFM.g * DT * (SFM.air + 1) / 2; { let y = 0, v = SFM.vy, n = 0; do { v -= SFM.g * DT; y += v * DT; n++; } while (y > 0 && n < 200); SFM.mvF = n - 1; } // 横に動くフレーム数（着地のフレームは動かない）を物理と同じ計算で数える
@@ -181,7 +182,12 @@ class Fighter {
     if (def.sp) { this.hist.length = 0; if (FX && !(opts && opts.super)) FX.moveName(this, def.name); }
     if (def.mocap && FX) FX.moveName(this, def.name); FX && FX.sfx('swing');
   }
-  recordDir(inp) { const f = this.facing, fwd = f > 0 ? inp.r : inp.l, back = f > 0 ? inp.l : inp.r; this.hist.push(inp.d ? (fwd ? 3 : back ? 1 : 2) : inp.u ? (fwd ? 9 : back ? 7 : 8) : fwd ? 6 : back ? 4 : 5); if (this.hist.length > 40) this.hist.shift(); }
+  recordDir(inp) { const f = this.facing, fwd = f > 0 ? inp.r : inp.l, back = f > 0 ? inp.l : inp.r; this.hist.push(inp.d ? (fwd ? 3 : back ? 1 : 2) : inp.u ? (fwd ? 9 : back ? 7 : 8) : fwd ? 6 : back ? 4 : 5); if (this.hist.length > 40) this.hist.shift();
+    // 溜め（ソウマ）：後ろ・↓を押している長さ。CH_F 以上押してから離すと、10F の間は溜まったまま（chBk・chDk）
+    const v = this.hist[this.hist.length - 1];
+    if (v === 4 || v === 1 || v === 7) this.chB = (this.chB || 0) + 1; else { this.chBk = (this.chB || 0) >= CH_F ? 10 : Math.max(0, (this.chBk || 0) - 1); this.chB = 0; }
+    if (v === 1 || v === 2 || v === 3) this.chD = (this.chD || 0) + 1; else { this.chDk = (this.chD || 0) >= CH_F ? 10 : Math.max(0, (this.chDk || 0) - 1); this.chD = 0; } }
+  charged(w) { return w === 'B' ? (this.chB || 0) >= CH_F || this.chBk > 0 : (this.chD || 0) >= CH_F || this.chDk > 0; }
   motion(seq, win) { // 入力の履歴（テンキー表記・自分の向き基準）からコマンドを探す。最後の方向は8F以内、全体は20F以内（ヒットストップ中の入力も含む。win で全体の長さを変える）
     const H = this.hist, n = H.length; let pos = n - 1;
     for (let k = seq.length - 1; k >= 0; k--) { const lim = k === seq.length - 1 ? n - 8 : n - (win || 20); let f = -1; for (let i = pos; i >= Math.max(0, lim); i--) if (H[i] === seq[k]) { f = i; break; } if (f < 0) return false; pos = f - 1; }
@@ -241,6 +247,7 @@ class Fighter {
     if (TK) { if (this.crouch && !inp.d && this.grounded) this.wsT = TFM.wsF; else if (this.wsT > 0) this.wsT--; } // 立ち途中：しゃがみ（しゃがみ技・しゃがみガードを含む）から↓を離して12Fの間
     const skip = (SF && this.sfPre(inp, opp, canAct)) || (GV && this.ggPre(inp, opp, canAct));
     if (skip) { }
+    else if (SF && canAct && this.state === 'prejump' && this.kit && this.kit.upCharge && (inp.P || inp.K) && (this._psp = this.special(inp))) { this.state = 'idle'; this.startAtk(this._psp, { assist: this.lastSpBtn }); inp.P = inp.K = inp.SP = 0; } // ソウマ：ジャンプの出だしから月輪蹴り（↓溜め↑＋K）
     else if (canAct && this.free() && this.grounded) {
       if (opp && opp.state !== 'ko') this.facing = Math.sign(opp.x - this.x) || this.facing;
       const F2 = this.facing, fw = F2 > 0 ? inp.r : inp.l, bk = F2 > 0 ? inp.l : inp.r;

@@ -3,7 +3,7 @@ var ARCADE = null; // { stage, score, cont, diff, list, prevVS2, challenge }
 const LADDER = [
   { name: '見張りの巡査', tint: 0x2050d0, diff: 0 },
   { name: '野次馬', tint: 0xd07a20, diff: 0, kit: 'bold' },
-  { name: '鑑識官', tint: 0x30a070, diff: 1 },
+  { name: '鑑識官', tint: 0x30a070, diff: 1, kit: 'souma' },
   { name: '敏腕記者', tint: 0xc03030, diff: 1, kit: 'hayate' },
   { name: '刑事', tint: 0x8a6a30, diff: 2, kit: 'bold' },
   { name: '真犯人', tint: 0x200808, diff: 2, boss: true },

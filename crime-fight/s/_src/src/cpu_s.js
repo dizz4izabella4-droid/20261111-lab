@@ -24,7 +24,7 @@ const CPU_S = [
   { name: 'つよい', react: 12, guard: .9, stand: .85, aa: .88, pun: .95, whiff: .65, diBack: .85, diProj: .3, diWall: .95, dr: .85, drRaw: .007, parry: .38, pp: .12, confirm: 1, sa: 1, tech: .5, poke: .6, think: [8, 16], fb: .35, jump: .1, mash: .05, od: .75 },
 ];
 /* 技の届く距離（体の中心どうし・m）。相手の体の前の端（0.15）まで */
-const sReach = id => { const d = SK.N[id] || SK.S[id]; let r = 0; for (const h of d.hits) if (h.box) r = Math.max(r, h.box[1]); return (r + .15) * BODY; };
+const sReach = id => { const d = SK.N[id] || SK.S[id]; let r = 0; if (!d) return 0; for (const h of d.hits) if (h.box) r = Math.max(r, h.box[1]); return (r + .15) * BODY; };
 /* 判定の箱が「いまの相手の食らい判定」に届くか（相手の伸びた手足も含む。lead：自分が前へ進む分 m） */
 function sCanHit(me, def, op, lead) {
   const hb = hurtBoxes(op), f = me.facing, L = lead || 0;
@@ -336,7 +336,7 @@ function sOki(me, op, a, C, dv, dx) {
 }
 /* 差し合い：相手の技が届く距離（約1.75m）の外で歩いて間合いを測り、届いたら技を置く */
 function sNeutral(me, op, a, C, dv, dx) {
-  const rnd = Math.random, FW = me.facing > 0 ? 'r' : 'l', BK = me.facing > 0 ? 'l' : 'r', R2MK = sReach('2MK'), R5HP = sReach('5HP'), RFAR = sReach('6HP');
+  const rnd = Math.random, FW = me.facing > 0 ? 'r' : 'l', BK = me.facing > 0 ? 'l' : 'r', R2MK = sReach('2MK'), R5HP = sReach('5HP'), RFAR = sReach(SK.N['6HP'] ? '6HP' : '5HK'); // 遠い突き（→＋強）。6HP がないキャラ（ソウマ）は →＋強 が立ち強K
   // 続けている動き
   if (a.mvT > 0) { a.mvT--; return a.mvHold; }
   const T = () => C.think[0] + (rnd() * (C.think[1] - C.think[0]) | 0), set = (mv, hold, t) => { a.mv = mv; a.mvHold = hold; a.mvT = t; return hold; };

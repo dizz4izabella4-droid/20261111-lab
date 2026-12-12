@@ -43,6 +43,14 @@ const KIT_LS = {
       text: '<b>OD ショルダーチャージ</b>は出がかりに相手の攻撃を<b>2発まで受け止めて</b>、そのまま体当たりします（強は1発）。相手が技を振ってくるのに合わせて出しましょう。',
       how: { m: 'SP＋中（OD・ゲージ2本）', c: '↓↘→＋強P（OD は P を2つ）' }, miss: '相手が技を出したところに合わせる' },
   ],
+  souma: [
+    { id: 's_boom', title: '溜めて衝波（ソウマ）', goal: 3, unit: '回当てる',
+      text: 'ソウマの必殺技は<b>溜め</b>で出します。<b>後ろを少し長く（約0.7秒）押し続けてから、前＋P</b>で飛び道具の<b>衝波</b>。後ろを押している間はガードもできるので、守りながら溜められます。モダン操作は SP だけで出ます。',
+      how: { m: 'SP', c: '←を押し続ける → →＋P' }, miss: '後ろをもっと長く押してから、前＋P' },
+    { id: 's_aa', title: '溜めて対空（ソウマ）', goal: 2, unit: '回落とす',
+      text: '跳んできた相手には<b>月輪蹴り</b>。<b>↓を押し続けてから、↑＋K</b>で出ます。しゃがんで待ちながら溜めておくのがコツです。',
+      how: { m: '→＋SP', c: '↓を押し続ける → ↑＋K' }, miss: '↓を押して待ち、跳んできたら↑＋K' },
+  ],
   hayate: [
     { id: 'h_run', title: '影走りの二択（ハヤテ）', goal: 3, unit: '回崩す',
       text: '<b>影走り</b>で走り込み、<b>攻撃で中段</b>（しゃがみガードできない）、<b>↓＋攻撃で下段</b>（立ちガードできない）。相手は立ちとしゃがみのガードを切り替えます。構えを見て、逆を出しましょう。',
@@ -69,6 +77,18 @@ const TR = {
       how: { m: '強 → ↓↙←＋強 → ↓＋SP＋強', c: '強P → ↓↙←＋強P → ↓↘→↓↘→＋K' }, steps: [TRS('立ち強P', /^立ち強P$/), TRS('強 フラッシュナックル', /^(弱|中|強) フラッシュナックル/), TRS('SA3', /^(SA3|CA) /)] },
     { id: 't_luke5', title: 'ラッシュで運ぶ', dist: 1.45, text: '<b>しゃがみ中K</b>が当たった瞬間に<b>ラッシュ</b>（ゲージ3本）。届いたら<b>立ち強P</b>、<b>強 フラッシュナックル</b>、<b>SA3</b>。足元の小技から体力の半分を奪う、この戦い方の見せ場です。',
       how: { m: '↓＋中 → パリィ → 強 → ↓↙←＋強 → ↓＋SP＋強', c: '↓＋中K → 中P＋中K → 強P → ↓↙←＋強P → ↓↘→↓↘→＋K' }, steps: [TRS('しゃがみ中K', /^しゃがみ中K$/), TRS('立ち強P', /^立ち強P$/, 1), TRS('強 フラッシュナックル', /^(弱|中|強) フラッシュナックル/), TRS('SA3', /^(SA3|CA) /)] },
+  ],
+  souma: [
+    { id: 't_souma1', title: '足元から', dist: 1.4, text: '<b>しゃがみ中K</b>が当たったら<b>衝波</b>。しゃがみ中Kを↙で押せば、そのまま後ろの溜めになります。',
+      how: { m: '↓＋中 → SP', c: '↙を押し続けて 中K → →＋P' }, steps: [TRS('しゃがみ中K', /^しゃがみ中K$/), TRS('衝波', /^(弱|中|強|OD) 衝波/)] },
+    { id: 't_souma2', title: '刻んでつなぐ', dist: 1.0, text: '<b>しゃがみ弱P</b>を2回から<b>弱 月輪蹴り</b>。しゃがんで刻んでいる間に↓の溜めができています。',
+      how: { m: '↓＋弱 → ↓＋弱 → →＋SP', c: '↓＋弱P → ↓＋弱P → ↑＋K' }, steps: [TRS('しゃがみ弱P', /^しゃがみ弱P$/), TRS('しゃがみ弱P', /^しゃがみ弱P$/), TRS('月輪蹴り', /^(弱|中|強|OD) 月輪蹴り/)] },
+    { id: 't_souma3', title: '旋風二連', dist: 1.2, text: '<b>立ち中P</b>から<b>強</b>で<b>旋風二連</b>（ターゲットコンボ）、倒れる前に<b>SA1</b>。',
+      how: { m: '中 → 強 → SP＋強', c: '中P → 強K → ↓↘→↓↘→＋P' }, steps: [TRS('立ち中P', /^立ち中P$/), TRS('旋風二連（2段目）', /旋風二連/), TRS('SA1', /^SA1 /)] },
+    { id: 't_souma4', title: '強い一撃から締める', dist: 1.0, text: '<b>しゃがみ強P</b>から<b>月輪蹴り</b>、浮いたところに<b>SA3</b>。しゃがんだまま強Pを出せば、↓の溜めが切れません。',
+      how: { m: '↓＋強 → →＋SP → ↓＋SP＋強', c: '↓＋強P → ↑＋K → ↓↘→↓↘→＋K' }, steps: [TRS('しゃがみ強P', /^しゃがみ強P/), TRS('月輪蹴り', /^(弱|中|強|OD) 月輪蹴り/), TRS('SA3', /^(SA3|CA) /)] },
+    { id: 't_souma5', title: 'ラッシュで運ぶ', dist: 1.45, text: '<b>しゃがみ中K</b>が当たった瞬間に<b>ラッシュ</b>、届いたら<b>しゃがみ強P</b>、<b>月輪蹴り</b>、<b>SA3</b>。ずっと↓を入れたままなので、溜めは切れません。',
+      how: { m: '↓＋中 → パリィ → ↓＋強 → →＋SP → ↓＋SP＋強', c: '↓＋中K → 中P＋中K → ↓＋強P → ↑＋K → ↓↘→↓↘→＋K' }, steps: [TRS('しゃがみ中K', /^しゃがみ中K$/), TRS('しゃがみ強P', /^しゃがみ強P/, 1), TRS('月輪蹴り', /^(弱|中|強|OD) 月輪蹴り/), TRS('SA3', /^(SA3|CA) /)] },
   ],
   bold: [
     { id: 't_bold1', title: '足元から', dist: 1.4, text: '<b>しゃがみ中K</b>が当たったら<b>弱 ショルダーチャージ</b>。踏み込む体当たりで相手を押し出します。',
@@ -114,9 +134,9 @@ function lessonOpen(i) {
 function lessonGo() {
   if (!LESSON) return; const L = LSX()[LESSON.i]; $('lsCard').classList.remove('on'); LESSON.card = false;
   P1.reset(); P2.reset(); P1.st = newStats(); P2.st = newStats(); P1.hp = P2.hp = 100; P1.drive = P2.drive = SF_DRIVE; P1.sa = L.id === 'sa' ? SF_SA : 0;
-  if (L.id === 'aa' || L.id === 'parry') { P2.x = P1.x + P1.facing * 2.4; }
+  if (L.id === 'aa' || L.id === 's_aa' || L.id === 'parry') { P2.x = P1.x + P1.facing * 2.4; }
   if (L.id === 'dr' || L.id === 'sa') { P2.x = P1.x + P1.facing * 1.45; }
-  if (L.id === 'h_combo' || L.id === 'b_armor') { P2.x = P1.x + P1.facing * 1.45; } if (L.id === 'h_run') { P2.x = P1.x + P1.facing * 2.6; }
+  if (L.id === 'h_combo' || L.id === 'b_armor') { P2.x = P1.x + P1.facing * 1.45; } if (L.id === 'h_run') { P2.x = P1.x + P1.facing * 2.6; } if (L.id === 's_boom') { P2.x = P1.x + P1.facing * 2.4; }
   if (L.steps) { P2.x = P1.x + P1.facing * (L.dist || 1.45); P1.sa = SF_SA; }
   LESSON.st0 = { pc: 0, parry: 0, thr: 0, tech: 0, diHit: 0 }; LESSON.prevHit = game.lastHit = null; LESSON.ai = { t: 0 };
   game.mode = 'training'; $('lsHint').textContent = ''; lsBar();
@@ -148,6 +168,8 @@ function lessonTick() {
     else if (L.id === 'b_grab') { if (h.by === P1 && !h.blocked && /ベアクラッシュ|アイアンハグ|ギガントボム/.test(h.name || '')) add++; }
     else if (L.id === 'b_armor') { if (h.by === P1 && !h.blocked && /(強|OD) ショルダー/.test(h.name || '') && game.t - S.p2atk < 40) add++; else if (h.by === P2 && !h.blocked) lsHint(L.miss); }
     else if (L.id === 'h_run') { if (h.by === P1 && !h.blocked && /飛燕落とし|滑り込み/.test(h.name || '')) add++; else if (h.by === P1 && h.blocked && /飛燕落とし|滑り込み/.test(h.name || '')) lsHint(L.miss); }
+    else if (L.id === 's_boom') { if (h.by === P1 && !h.blocked && /衝波/.test(h.name || '')) add++; }
+    else if (L.id === 's_aa') { if (h.by === P1 && !h.blocked && /月輪蹴り|満月蹴り/.test(h.name || '') && (P2.y > .05 || P2.air)) add++; else if (h.by === P2) lsHint(L.miss); }
     else if (L.id === 'h_combo') { if (h.by === P1 && !h.blocked && /疾風脚/.test(h.name || '') && h.combo >= 2) add++; }
     else if (h.by === P2 && !h.blocked && L.miss) lsHint(L.miss);
   }
@@ -182,7 +204,7 @@ function lessonDummy(me, op) {
   const keep = (lo, hi) => { if (dx > hi) inp[FW] = 1; else if (dx < lo) inp[BK] = 1; return dx >= lo && dx <= hi; };
   switch (L.id) {
     case 'guard': if (!free) return inp; if (keep(1.25, 1.5) && A.t % 70 === 0) { const k = (A.t / 70 | 0) % 4; if (k === 2) inp.LK = 1; else { inp.HP = 1; inp.d = 1; } } return inp;
-    case 'aa':
+    case 'aa': case 's_aa':
       if (me.state === 'jump' || (me.state === 'attack' && me.atk.def.air)) { if (me.vy < 0 && dx < 1.2 && me.y < 1.3 && !me.airAtkUsed) inp.LK = 1; return inp; }
       if (!free) return inp; if (A.wait > 0) { A.wait--; return inp; }
       if (dx < 2.15) { inp[BK] = 1; return inp; } if (dx > 2.6) { inp[FW] = 1; return inp; } inp.u = 1; inp[FW] = 1; A.wait = 60; return inp;
