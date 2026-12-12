@@ -847,8 +847,12 @@ function setModeClass() { setCtrlClass(); document.body.classList.toggle('basic'
 // 1ラウンドの時間（S・設定の「時間」：99秒／60秒／無制限＝0）。localStorage crimeFightS.time。デモ・アーケードは99秒のまま
 const RTIME = [99, 60, 0]; let rtLv = 0; try { const v = +localStorage.getItem('crimeFightS.time'); if (RTIME[v] != null) rtLv = v; } catch (e) { }
 const roundTime = () => MODE === 'T' ? 60 : (MODE === 'S' && !(game && game.demo) && !(typeof ARCADE !== 'undefined' && ARCADE) ? RTIME[rtLv] : 99);
-function startRound() { clearProj(); fxClear(); P1.reset(); P2.reset(); game.mode = 'intro'; game.t = 0; game.time = roundTime(); game.noTime = game.time === 0; if (game.noTime) game.time = 99; game.ai = { t: 20, hold: {}, q: [] }; drawWins(); game.firstBy = null; game.finish = ''; const fin = game.wins[0] === 1 && game.wins[1] === 1; show(fin ? 'FINAL ROUND' : 'ROUND ' + game.round, fin ? '最終ラウンド' : '第' + game.round + 'ラウンド'); }
-function drawWins() { [$('w1'), $('w2')].forEach((w, i) => w.innerHTML = [0, 1].map(k => '<i class="' + (game.wins[i] > k ? 'on' : '') + '">' + ((game.winTypes && game.winTypes[i][k]) || '') + '</i>').join('')); }
+// 何本先取か（S・設定の「先取」：2本／3本／1本）。localStorage crimeFightS.rounds。デモ・アーケードは2本のまま
+const RWIN = [2, 3, 1]; let rwLv = 0; try { const v = +localStorage.getItem('crimeFightS.rounds'); if (RWIN[v] != null) rwLv = v; } catch (e) { }
+const needWins = () => MODE === 'S' && !(game && game.demo) && !(typeof ARCADE !== 'undefined' && ARCADE) ? RWIN[rwLv] : 2;
+const finRound = () => { const n = needWins(); return n > 1 && game.wins[0] === n - 1 && game.wins[1] === n - 1; };
+function startRound() { clearProj(); fxClear(); P1.reset(); P2.reset(); game.mode = 'intro'; game.t = 0; game.time = roundTime(); game.noTime = game.time === 0; if (game.noTime) game.time = 99; game.ai = { t: 20, hold: {}, q: [] }; drawWins(); game.firstBy = null; game.finish = ''; const fin = finRound(); show(fin ? 'FINAL ROUND' : 'ROUND ' + game.round, fin ? '最終ラウンド' : '第' + game.round + 'ラウンド'); }
+function drawWins() { [$('w1'), $('w2')].forEach((w, i) => w.innerHTML = [...Array(needWins()).keys()].map(k => '<i class="' + (game.wins[i] > k ? 'on' : '') + '">' + ((game.winTypes && game.winTypes[i][k]) || '') + '</i>').join('')); }
 function endRound(winner, why) {
   game.mode = 'ko'; game.t = 0; game.winner = winner; if (winner) { const k = winner === P1 ? 0 : 1; game.wins[k]++; if (game.winTypes) game.winTypes[k].push(why === 'time' ? 'T' : winner.hp >= 100 ? 'P' : game.finish || 'V'); drawWins(); }
   if (why !== 'time') { const r = $('flash'); r.className = ''; void r.offsetWidth; r.className = 'koflash'; }
@@ -858,7 +862,7 @@ function endRound(winner, why) {
   if (typeof ARC !== 'undefined') ARC.roundEnd(winner, why);
 }
 function afterRound() {
-  if (game.wins[0] >= 2 || game.wins[1] >= 2 || game.round >= 5) { game.mode = 'result'; hideMsg(); const w = game.wins[0] > game.wins[1] ? P1 : game.wins[1] > game.wins[0] ? P2 : null; if (typeof ARC !== 'undefined' && ARC.matchEnd(w)) return; SCREENS.result(game.wins[0] > game.wins[1] ? P1 : game.wins[1] > game.wins[0] ? P2 : null); return; }
+  if (game.wins[0] >= needWins() || game.wins[1] >= needWins() || game.round >= needWins() * 2 + 1) { game.mode = 'result'; hideMsg(); const w = game.wins[0] > game.wins[1] ? P1 : game.wins[1] > game.wins[0] ? P2 : null; if (typeof ARC !== 'undefined' && ARC.matchEnd(w)) return; SCREENS.result(game.wins[0] > game.wins[1] ? P1 : game.wins[1] > game.wins[0] ? P2 : null); return; }
   game.round++; startRound();
 }
 function startTraining(e1, e2) {
@@ -890,7 +894,7 @@ function step() {
   if (tr || DEV) trainRecord(H); if (tr) recFrame(H); if (tr && LESSON) lessonTick();
   if (tr) { [P1, P2].forEach(p => { if (p.free() && p.combo === 0 && p.hp < 100) p.hp = Math.min(100, p.hp + 1.5); if (MODE === 'G' && p.free()) { p.tension = Math.min(100, p.tension + .5); p.burst = Math.min(100, p.burst + .5); } if (trGaugeMax) { p.tension = 100; p.burst = 100; p.drive = SF_DRIVE; p.burnout = false; p.sa = SF_SA; }
     if (MODE === 'S' && p.free() && p.combo === 0) { p.drive = Math.min(SF_DRIVE, p.drive + .05); if (p.drive >= SF_DRIVE) p.burnout = false; p.sa = Math.min(SF_SA, (p.sa || 0) + .01); } }); }
-  else if (game.mode === 'intro') { if (game.t === 1 && !game.demo) sfx('round'); if (game.t === 1) voice(game.wins[0] === 1 && game.wins[1] === 1 ? 'final_round' : 'round_' + Math.min(5, game.round)); /* デモの印（game.demo）が付いてから鳴らす */ if (game.t === 70) { show('FIGHT!', '', 'fight'); voice('fight'); if (!game.demo) sfx('fight'); } if (game.t >= 110) { hideMsg(); game.mode = 'fight'; game.t = 0; } }
+  else if (game.mode === 'intro') { if (game.t === 1 && !game.demo) sfx('round'); if (game.t === 1) voice(finRound() ? 'final_round' : 'round_' + Math.min(5, game.round)); /* デモの印（game.demo）が付いてから鳴らす */ if (game.t === 70) { show('FIGHT!', '', 'fight'); voice('fight'); if (!game.demo) sfx('fight'); } if (game.t >= 110) { hideMsg(); game.mode = 'fight'; game.t = 0; } }
   else if (game.mode === 'fight') { if (game.t % 60 === 0 && !game.noTime) { game.time--; if (MODE === 'S' && game.time > 0 && game.time <= 10 && !game.demo) sfx('tick'); if (game.time <= 0) endRound(P1.hp > P2.hp ? P1 : P2.hp > P1.hp ? P2 : null, 'time'); } }
   else if (game.mode === 'ko') { if (game.t === 80) { const w = game.winner; if (w && w.state !== 'ko') { w.state = 'win'; w.sf = 0; w.atk = null; w.vx = 0; } } if (game.t >= 200) afterRound(); }
 }

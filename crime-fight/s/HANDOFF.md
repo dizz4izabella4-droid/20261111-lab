@@ -113,6 +113,7 @@
 - **24回目：REVERSAL の表示（fighter.js・game.js）**。`fromStun`（block・hit・getup・down の間は0、それ以外で毎F+1）を update の頭で数え、startAtk で 2F 以内なら `atk.rev`。当たったとき1回だけ `banner(a, 'REVERSAL')`。見た目だけで、強さ・判定は変えていない。
 - **25回目：CPU 戦の連勝数（screens.js の SCREENS.result）**。S・1人・デモ以外。`crimeFightS.streak`（P1の勝ちで+1、それ以外で0）と `crimeFightS.best`。rSub の後ろに「N連勝中（最高 M連勝／最高記録）」。アーケードは結果画面を通らないので数えない。
 - **26回目：ラウンドの時間設定（game.js・screens.js・head.html）**。`#timeBtn`、`crimeFightS.time`＝0:99秒・1:60秒・2:無制限。`roundTime()` は S・デモ以外・アーケード以外だけ設定を使う。無制限は `game.noTime`（time は99のまま減らさず、表示は∞）。
+- **27回目：何本先取かの設定（game.js・screens.js・head.html）**。`#rwBtn`、`crimeFightS.rounds`＝0:2本・1:3本・2:1本。`needWins()`（S・デモ以外・アーケード以外だけ設定を使う）、`finRound()`。試合の終わりは勝ち数が needWins に届くか、round が needWins×2+1 に届いたとき。勝ち星の枠（drawWins）も needWins 個。
 
 
 ## 組み立てと確認
