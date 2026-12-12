@@ -395,7 +395,7 @@ function applyHits(a, d, P) {
     const fin = def.ca ? 'CA' : def.sa || at.super ? 'SA' : def.ex ? 'EX' : def.sp ? 'SP' : '';
     if (def.contactEnd && !at.endAt) at.endAt = at.f + def.contactEnd; // SA3：当たった（ガードされた）ところから硬直
     if (h.grab) { sfGrab(a, d, h, def); return; } // つかみ（ボルドのベアクラッシュ・SA2・SA3）
-    const r = landHit(a, d, h, def.name, a.facing, hx, { super: at.super, sp: !!def.sp, fin, assist: at.assist, late: at.f - h.st });
+    const r = landHit(a, d, h, def.name, a.facing, hx, { super: at.super, sp: !!def.sp, fin, assist: at.assist, late: at.f - h.st, at });
     if (r !== 'miss' && !at.contact) at.contactF = at.f; if (r !== 'miss') at.contact = true; if (r === 'hit') { at.hitConfirm = true; (at.hitK = at.hitK || {})[k] = true; }
   }
 }
@@ -494,7 +494,7 @@ function landHit(a, d, h, name, dir, hx, o) {
   d.hp = Math.max(0, d.hp - dmg); d.comboDmg = (inCombo ? d.comboDmg : 0) + dmg; d.crouchBlock = d.crouch; d.atk = null;
   if (GV) d.risc = Math.max(0, (d.risc || 0) - GG.riscHit);
   if (G) { a.tension = Math.min(100, a.tension + (sup ? 0 : 5)); d.tension = Math.min(100, d.tension + 2); d.burst = Math.min(100, d.burst + dmg * .6); }
-  game.lastHit = { by: a, name, dmg, combo: d.combo, total: d.comboDmg }; HIT_OUT.score(a, dmg);
+  game.lastHit = { by: a, name, dmg, combo: d.combo, total: d.comboDmg, ak: o && o.at, id: o && o.at ? (proj ? o.at.p && o.at.p.id : o.at.def.id) : null, dr: !!(o && o.at && !proj && o.at.dr) }; // ak・id・dr：コンボ練習（lesson.js）が技を数える HIT_OUT.score(a, dmg);
   a.st.dmg += dmg; a.st.hits++; if (d.combo > a.st.maxCombo) a.st.maxCombo = d.combo; if (counter) a.st.ct++; if (punish) a.st.pc++; if (h.di) a.st.diHit++; if (counter || punish || dAir) HIT_OUT.read(a);
   if (SF) { d.white = h.white ? (d.white || 0) + dmg : 0; d.whiteT = 0; a.addSA(h.sag != null ? h.sag : dmg * .02); d.addSA(dmg * .008); if (!a.burnout) a.drive = Math.min(SF_DRIVE, a.drive + (h.dg != null ? h.dg : .1)); if (punish) d.hurtDrive(h.pcd != null ? h.pcd : .5); if (a.atk && a.state === 'attack') { a.atk.pcHit = punish; if (a.atk.def.hitRecAdj && !a.atk.endAt) a.atk.endAt = a.atk.def.total + a.atk.def.hitRecAdj; } } // ゲージはデータの値（ヒット時のドライブ増加・パニッシュカウンターで相手のドライブを削る・スーパーアーツ増加）
   if (h.nokill && d.hp <= 0) d.hp = 1;
@@ -567,7 +567,7 @@ function stepProj() {
     const fk = MODE === 'S' && d && d.state === 'attack' && d.atk && d.atk.def.pclash && d.atk.f >= d.atk.def.hits[0].st - 2 && d.atk.f < d.atk.def.hits[0].st + 2 && Math.abs(q.x - d.x) < 1.3 * BR && !d.atk.clashed; // 溜めフラッシュナックルは飛び道具を1つ消す
     if (other) { spark((q.x + other.x) / 2, q.y, true, true); other.life = 0; gone = true; }
     else if (fk) { d.atk.clashed = true; spark(q.x, q.y, true, true); gone = true; }
-    else if (!gone && d && hittable(d) && (q.p.box ? projBoxHit(q, d) : Math.abs(d.x - q.x) < .38 && d.y < .75 && q.p.h !== 'low' && heightOk(q.p.h, d, d.y))) { if (landHit(q.owner, d, q.p, q.p.name, q.dir, q.x, { proj: true, fin: q.fin, assist: q.assist }) !== 'miss') gone = true; }
+    else if (!gone && d && hittable(d) && (q.p.box ? projBoxHit(q, d) : Math.abs(d.x - q.x) < .38 && d.y < .75 && q.p.h !== 'low' && heightOk(q.p.h, d, d.y))) { if (landHit(q.owner, d, q.p, q.p.name, q.dir, q.x, { proj: true, fin: q.fin, assist: q.assist, at: q }) !== 'miss') gone = true; }
     if (gone) { S.remove(q.m); q.m.material.dispose(); PROJ.splice(i, 1); }
   }
 }

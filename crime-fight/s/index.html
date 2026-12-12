@@ -828,6 +828,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <button data-go="free"><b>フリー対戦</b><small>1人／2人</small></button>
   <button data-go="train"><b>トレーニング</b><small>技の練習・登録</small></button>
   <button id="tLesson" class="lsn"><b>レッスン</b><small>基本の攻防を順に体験</small></button>
+  <button id="tTrial" class="lsn"><b>コンボ練習</b><small>キャラごとのお手本コンボ</small></button>
  </div>
  <h2 id="tHead"></h2>
 
@@ -3211,7 +3212,7 @@ function applyHits(a, d, P) {
     const fin = def.ca ? 'CA' : def.sa || at.super ? 'SA' : def.ex ? 'EX' : def.sp ? 'SP' : '';
     if (def.contactEnd && !at.endAt) at.endAt = at.f + def.contactEnd; // SA3：当たった（ガードされた）ところから硬直
     if (h.grab) { sfGrab(a, d, h, def); return; } // つかみ（ボルドのベアクラッシュ・SA2・SA3）
-    const r = landHit(a, d, h, def.name, a.facing, hx, { super: at.super, sp: !!def.sp, fin, assist: at.assist, late: at.f - h.st });
+    const r = landHit(a, d, h, def.name, a.facing, hx, { super: at.super, sp: !!def.sp, fin, assist: at.assist, late: at.f - h.st, at });
     if (r !== 'miss' && !at.contact) at.contactF = at.f; if (r !== 'miss') at.contact = true; if (r === 'hit') { at.hitConfirm = true; (at.hitK = at.hitK || {})[k] = true; }
   }
 }
@@ -3310,7 +3311,7 @@ function landHit(a, d, h, name, dir, hx, o) {
   d.hp = Math.max(0, d.hp - dmg); d.comboDmg = (inCombo ? d.comboDmg : 0) + dmg; d.crouchBlock = d.crouch; d.atk = null;
   if (GV) d.risc = Math.max(0, (d.risc || 0) - GG.riscHit);
   if (G) { a.tension = Math.min(100, a.tension + (sup ? 0 : 5)); d.tension = Math.min(100, d.tension + 2); d.burst = Math.min(100, d.burst + dmg * .6); }
-  game.lastHit = { by: a, name, dmg, combo: d.combo, total: d.comboDmg }; HIT_OUT.score(a, dmg);
+  game.lastHit = { by: a, name, dmg, combo: d.combo, total: d.comboDmg, ak: o && o.at, id: o && o.at ? (proj ? o.at.p && o.at.p.id : o.at.def.id) : null, dr: !!(o && o.at && !proj && o.at.dr) }; // ak・id・dr：コンボ練習（lesson.js）が技を数える HIT_OUT.score(a, dmg);
   a.st.dmg += dmg; a.st.hits++; if (d.combo > a.st.maxCombo) a.st.maxCombo = d.combo; if (counter) a.st.ct++; if (punish) a.st.pc++; if (h.di) a.st.diHit++; if (counter || punish || dAir) HIT_OUT.read(a);
   if (SF) { d.white = h.white ? (d.white || 0) + dmg : 0; d.whiteT = 0; a.addSA(h.sag != null ? h.sag : dmg * .02); d.addSA(dmg * .008); if (!a.burnout) a.drive = Math.min(SF_DRIVE, a.drive + (h.dg != null ? h.dg : .1)); if (punish) d.hurtDrive(h.pcd != null ? h.pcd : .5); if (a.atk && a.state === 'attack') { a.atk.pcHit = punish; if (a.atk.def.hitRecAdj && !a.atk.endAt) a.atk.endAt = a.atk.def.total + a.atk.def.hitRecAdj; } } // ゲージはデータの値（ヒット時のドライブ増加・パニッシュカウンターで相手のドライブを削る・スーパーアーツ増加）
   if (h.nokill && d.hp <= 0) d.hp = 1;
@@ -3383,7 +3384,7 @@ function stepProj() {
     const fk = MODE === 'S' && d && d.state === 'attack' && d.atk && d.atk.def.pclash && d.atk.f >= d.atk.def.hits[0].st - 2 && d.atk.f < d.atk.def.hits[0].st + 2 && Math.abs(q.x - d.x) < 1.3 * BR && !d.atk.clashed; // 溜めフラッシュナックルは飛び道具を1つ消す
     if (other) { spark((q.x + other.x) / 2, q.y, true, true); other.life = 0; gone = true; }
     else if (fk) { d.atk.clashed = true; spark(q.x, q.y, true, true); gone = true; }
-    else if (!gone && d && hittable(d) && (q.p.box ? projBoxHit(q, d) : Math.abs(d.x - q.x) < .38 && d.y < .75 && q.p.h !== 'low' && heightOk(q.p.h, d, d.y))) { if (landHit(q.owner, d, q.p, q.p.name, q.dir, q.x, { proj: true, fin: q.fin, assist: q.assist }) !== 'miss') gone = true; }
+    else if (!gone && d && hittable(d) && (q.p.box ? projBoxHit(q, d) : Math.abs(d.x - q.x) < .38 && d.y < .75 && q.p.h !== 'low' && heightOk(q.p.h, d, d.y))) { if (landHit(q.owner, d, q.p, q.p.name, q.dir, q.x, { proj: true, fin: q.fin, assist: q.assist, at: q }) !== 'miss') gone = true; }
     if (gone) { S.remove(q.m); q.m.material.dispose(); PROJ.splice(i, 1); }
   }
 }
@@ -4780,17 +4781,62 @@ const KIT_LS = {
       how: { m: '↓＋中 → SP', c: '↓＋中K → ↓↘→＋K' }, miss: '↓＋中 が当たったら、すぐ SP' },
   ],
 };
-const LSX = () => LS.concat((MODE === 'S' && P1 && P1.kit && KIT_LS[P1.kit.id]) || []); // いまの課題の並び
+/* ===== コンボ練習（2026-12-12）：キャラごとのお手本コンボを、決まった順に当てる =====
+   レッスンと同じ画面を使う（LS_TR が true のとき）。steps の順に、1つのコンボの中で当たればクリア。
+   n：表示する技の名前、re：当たった技の名前（game.lastHit.name）、dr：ドライブラッシュから出す。必殺技は強さを問わない */
+let LS_TR = false;
+const TRS = (n, re, dr) => ({ n: dr ? 'ラッシュ → ' + n : n, re, dr: !!dr });
+const TR = {
+  luke: [
+    { id: 't_luke1', title: '足元から', dist: 1.4, text: '<b>しゃがみ中K</b>（下段）が当たったら、すぐ<b>弱 フラッシュナックル</b>。いちばん基本のつなぎです。中や強だと届かないことがあります。',
+      how: { m: '↓＋中 → ↓↙←＋弱', c: '↓＋中K → ↓↙←＋弱P' }, steps: [TRS('しゃがみ中K', /^しゃがみ中K$/), TRS('弱 フラッシュナックル', /^(弱|中|強) フラッシュナックル/)] },
+    { id: 't_luke2', title: '刻んでつなぐ', dist: 1.0, text: '<b>しゃがみ弱P</b>を2回刻んでから<b>弱 フラッシュナックル</b>。弱は出が早く、当たったのを見てから続けられます。',
+      how: { m: '↓＋弱 → ↓＋弱 → ↓↙←＋弱', c: '↓＋弱P → ↓＋弱P → ↓↙←＋弱P' }, steps: [TRS('しゃがみ弱P', /^しゃがみ弱P$/), TRS('しゃがみ弱P', /^しゃがみ弱P$/), TRS('弱 フラッシュナックル', /^(弱|中|強) フラッシュナックル/)] },
+    { id: 't_luke3', title: '3段の連続技', dist: 1.1, text: '<b>トリプルインパクト</b>は決まったボタンを順に押すだけで3段つながる技（ターゲットコンボ）。近い間合いから。',
+      how: { m: '弱 → 中 → 強', c: '弱P → 中P → 強P' }, steps: [TRS('立ち弱P', /^立ち弱P$/), TRS('トリプルインパクト（2段目）', /トリプルインパクト（2段目）/), TRS('トリプルインパクト（3段目）', /トリプルインパクト（3段目）/)] },
+    { id: 't_luke4', title: '強い一撃から締める', dist: 1.45, text: '<b>立ち強P</b>から<b>強 フラッシュナックル</b>、当たったら<b>SA3</b>で締めます。必殺技の当たりを見てからスーパーアーツ、が大ダメージの形です。',
+      how: { m: '強 → ↓↙←＋強 → ↓＋SP＋強', c: '強P → ↓↙←＋強P → ↓↘→↓↘→＋K' }, steps: [TRS('立ち強P', /^立ち強P$/), TRS('強 フラッシュナックル', /^(弱|中|強) フラッシュナックル/), TRS('SA3', /^(SA3|CA) /)] },
+    { id: 't_luke5', title: 'ラッシュで運ぶ', dist: 1.45, text: '<b>しゃがみ中K</b>が当たった瞬間に<b>ラッシュ</b>（ゲージ3本）。届いたら<b>立ち強P</b>、<b>強 フラッシュナックル</b>、<b>SA3</b>。足元の小技から体力の半分を奪う、この戦い方の見せ場です。',
+      how: { m: '↓＋中 → パリィ → 強 → ↓↙←＋強 → ↓＋SP＋強', c: '↓＋中K → 中P＋中K → 強P → ↓↙←＋強P → ↓↘→↓↘→＋K' }, steps: [TRS('しゃがみ中K', /^しゃがみ中K$/), TRS('立ち強P', /^立ち強P$/, 1), TRS('強 フラッシュナックル', /^(弱|中|強) フラッシュナックル/), TRS('SA3', /^(SA3|CA) /)] },
+  ],
+  bold: [
+    { id: 't_bold1', title: '足元から', dist: 1.4, text: '<b>しゃがみ中K</b>が当たったら<b>弱 ショルダーチャージ</b>。踏み込む体当たりで相手を押し出します。',
+      how: { m: '↓＋中 → ↓↘→＋弱', c: '↓＋中K → ↓↘→＋弱P' }, steps: [TRS('しゃがみ中K', /^しゃがみ中K$/), TRS('弱 ショルダーチャージ', /^(弱|中|強) ショルダーチャージ/)] },
+    { id: 't_bold2', title: '刻んでつなぐ', dist: 1.0, text: '<b>しゃがみ弱P</b>を2回から<b>弱 ショルダーチャージ</b>。大きな体でも、小技から入ると守りを崩せます。',
+      how: { m: '↓＋弱 → ↓＋弱 → ↓↘→＋弱', c: '↓＋弱P → ↓＋弱P → ↓↘→＋弱P' }, steps: [TRS('しゃがみ弱P', /^しゃがみ弱P$/), TRS('しゃがみ弱P', /^しゃがみ弱P$/), TRS('弱 ショルダーチャージ', /^(弱|中|強) ショルダーチャージ/)] },
+    { id: 't_bold3', title: 'ダブルハンマー', dist: 1.15, text: '<b>立ち中P</b>から<b>強</b>で<b>ダブルハンマー</b>（ターゲットコンボ）、倒れる前に<b>SA1</b>。近い間合いから。',
+      how: { m: '中 → 強 → SP＋強', c: '中P → 強P → ↓↘→↓↘→＋P' }, steps: [TRS('立ち中P', /^立ち中P$/), TRS('ダブルハンマー（2段目）', /ダブルハンマー/), TRS('SA1', /^SA1 /)] },
+    { id: 't_bold4', title: 'OD で押し切る', dist: 1.45, text: '<b>立ち強P</b>から<b>OD ショルダーチャージ</b>（ゲージ2本）。ふつうより速く、遠くまで運びます。',
+      how: { m: '強 → SP＋中', c: '強P → ↓↘→＋P（2つ同時）' }, steps: [TRS('立ち強P', /^立ち強P$/), TRS('OD ショルダーチャージ', /^OD ショルダーチャージ/)] },
+    { id: 't_bold5', title: 'ラッシュで運ぶ', dist: 1.45, text: '<b>しゃがみ中K</b>が当たった瞬間に<b>ラッシュ</b>、届いたら<b>立ち強P</b>から<b>強 ショルダーチャージ</b>。',
+      how: { m: '↓＋中 → パリィ → 強 → ↓↘→＋強', c: '↓＋中K → 中P＋中K → 強P → ↓↘→＋強P' }, steps: [TRS('しゃがみ中K', /^しゃがみ中K$/), TRS('立ち強P', /^立ち強P$/, 1), TRS('強 ショルダーチャージ', /^(弱|中|強|OD) ショルダーチャージ/)] },
+  ],
+  hayate: [
+    { id: 't_hayate1', title: '足元から', dist: 1.4, text: '<b>しゃがみ中K</b>が当たったら<b>弱 疾風脚</b>。ハヤテのいちばん基本のつなぎです。',
+      how: { m: '↓＋中 → ↓＋SP', c: '↓＋中K → ↓↘→＋弱K' }, steps: [TRS('しゃがみ中K', /^しゃがみ中K$/), TRS('弱 疾風脚', /^(弱|中|強) 疾風脚/)] },
+    { id: 't_hayate2', title: '刻んでつなぐ', dist: 1.0, text: '<b>しゃがみ弱P</b>を2回から<b>弱 疾風脚</b>。3回刻むと押されて届かなくなるので、2回で止めます。',
+      how: { m: '↓＋弱 → ↓＋弱 → ↓＋SP', c: '↓＋弱P → ↓＋弱P → ↓↘→＋弱K' }, steps: [TRS('しゃがみ弱P', /^しゃがみ弱P$/), TRS('しゃがみ弱P', /^しゃがみ弱P$/), TRS('弱 疾風脚', /^(弱|中|強) 疾風脚/)] },
+    { id: 't_hayate3', title: '二段蹴りから', dist: 1.4, text: '<b>立ち中K</b>から<b>強</b>で<b>二段蹴り</b>（ターゲットコンボ）、そのまま<b>疾風脚</b>。',
+      how: { m: '←＋中 → 強 → SP', c: '中K → 強K → ↓↘→＋強K' }, steps: [TRS('立ち中K', /^立ち中K$/), TRS('二段蹴り（2段目）', /二段蹴り/), TRS('疾風脚', /^(弱|中|強) 疾風脚/)] },
+    { id: 't_hayate4', title: '強い一撃から締める', dist: 1.45, text: '<b>立ち強P</b>から<b>疾風脚</b>、当たったら<b>SA3</b>で締めます。',
+      how: { m: '強 → SP → ↓＋SP＋強', c: '強P → ↓↘→＋強K → ↓↘→↓↘→＋K' }, steps: [TRS('立ち強P', /^立ち強P$/), TRS('疾風脚', /^(弱|中|強) 疾風脚/), TRS('SA3', /^(SA3|CA) /)] },
+    { id: 't_hayate5', title: 'ラッシュで運ぶ', dist: 1.45, text: '<b>しゃがみ中K</b>が当たった瞬間に<b>ラッシュ</b>。届いたら<b>立ち強P</b>、<b>疾風脚</b>、<b>SA3</b>。',
+      how: { m: '↓＋中 → パリィ → 強 → SP → ↓＋SP＋強', c: '↓＋中K → 中P＋中K → 強P → ↓↘→＋強K → ↓↘→↓↘→＋K' }, steps: [TRS('しゃがみ中K', /^しゃがみ中K$/), TRS('立ち強P', /^立ち強P$/, 1), TRS('疾風脚', /^(弱|中|強) 疾風脚/), TRS('SA3', /^(SA3|CA) /)] },
+  ],
+};
+for (const k in TR) for (const t of TR[k]) { t.goal = 1; t.unit = '回決める'; t.miss = ''; }
+const LSX = () => LS_TR ? (TR[(P1 && P1.kit && P1.kit.id) || 'luke'] || TR.luke) : LS.concat((MODE === 'S' && P1 && P1.kit && KIT_LS[P1.kit.id]) || []); // いまの課題の並び
 function lsDone() { try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch (e) { return []; } }
 function lsMark(id) { try { const d = lsDone(); if (!d.includes(id)) { d.push(id); localStorage.setItem(LS_KEY, JSON.stringify(d)); } } catch (e) { } }
 /* 課題を始める（説明のカードを出し、試合は止める） */
 function lessonOpen(i) {
   if (!P1 || !P1.update) return; const L = LSX()[i];
-  LESSON = { i, n: 0, t: 0, clear: 0, st0: null, prevHit: null, p2di: -99, p2atk: -99, card: true }; document.body.classList.add('lesson');
+  LESSON = { i, n: 0, k: 0, ak: null, t: 0, clear: 0, st0: null, prevHit: null, p2di: -99, p2atk: -99, card: true }; document.body.classList.add('lesson');
   game.mode = 'lessonCard'; clearProj(); dummyMode = 'stand'; dummyRev = 'none';
   const cl = CLS() ? 'c' : 'm', done = lsDone();
-  $('lcNo').textContent = 'レッスン ' + (i + 1) + ' / ' + LSX().length + (done.includes(L.id) ? '　クリア済み' : '');
-  $('lcTitle').textContent = L.title; $('lcText').innerHTML = L.text; $('lcHow').innerHTML = '<b>操作</b>　' + esc(L.how[cl]) + '<br><b>目標</b>　' + L.goal + L.unit;
+  $('lcNo').textContent = (LS_TR ? 'コンボ練習（' + ((P1.kit && P1.kit.name) || '') + '） ' : 'レッスン ') + (i + 1) + ' / ' + LSX().length + (done.includes(L.id) ? '　クリア済み' : '');
+  $('lcTitle').textContent = L.title; $('lcText').innerHTML = L.text; $('lcHow').innerHTML = (L.steps ? '<b>手順</b>　' + esc(L.steps.map(x => x.n).join(' → ')) + '<br>' : '') + '<b>操作</b>　' + esc(L.how[cl]) + (L.steps ? '' : '<br><b>目標</b>　' + L.goal + L.unit);
+  $('lcQuit').textContent = LS_TR ? 'コンボ練習をやめる' : 'レッスンをやめる';
   $('lcPrev').disabled = i === 0; $('lcNext').textContent = i === LSX().length - 1 ? 'おわり ›' : 'つぎ ›';
   $('lsCard').classList.add('on'); hideMsg(); lsBar();
 }
@@ -4800,13 +4846,14 @@ function lessonGo() {
   if (L.id === 'aa' || L.id === 'parry') { P2.x = P1.x + P1.facing * 2.4; }
   if (L.id === 'dr' || L.id === 'sa') { P2.x = P1.x + P1.facing * 1.45; }
   if (L.id === 'h_combo' || L.id === 'b_armor') { P2.x = P1.x + P1.facing * 1.45; } if (L.id === 'h_run') { P2.x = P1.x + P1.facing * 2.6; }
+  if (L.steps) { P2.x = P1.x + P1.facing * (L.dist || 1.45); P1.sa = SF_SA; }
   LESSON.st0 = { pc: 0, parry: 0, thr: 0, tech: 0, diHit: 0 }; LESSON.prevHit = game.lastHit = null; LESSON.ai = { t: 0 };
   game.mode = 'training'; $('lsHint').textContent = ''; lsBar();
 }
 function lessonEnd() { LESSON = null; document.body.classList.remove('lesson'); $('lsCard').classList.remove('on'); }
 function lsBar() {
   if (!LESSON) return; const L = LSX()[LESSON.i];
-  $('lsNo').textContent = (LESSON.i + 1) + '/' + LSX().length; $('lsTitle').textContent = L.title; $('lsGoal').textContent = Math.min(LESSON.n, L.goal) + ' / ' + L.goal;
+  $('lsNo').textContent = (LESSON.i + 1) + '/' + LSX().length; $('lsTitle').textContent = L.title; $('lsGoal').textContent = L.steps ? LESSON.k + ' / ' + L.steps.length : Math.min(LESSON.n, L.goal) + ' / ' + L.goal;
   $('lsHow').textContent = L.how[CLS() ? 'c' : 'm'];
 }
 function lsHint(t) { const e = $('lsHint'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
@@ -4816,10 +4863,13 @@ function lessonTick() {
   if (P2.atk && P2.atk.def.id === 'di') S.p2di = game.t; if (P2.atk && P2.atk !== S.p2a) { S.p2a = P2.atk; S.p2atk = game.t; }
   if (S.clear) { if (--S.clear === 0) { hideMsg(); if (S.i + 1 < LSX().length) lessonOpen(S.i + 1); else { lessonOpen(S.i); lessonFinal(); } } return; }
   // ゲージ：課題に合わせて満タンに保つ
-  P1.drive = Math.max(P1.drive, L.id === 'dr' || L.id === 'di' || L.id === 'parry' || L.id === 'b_armor' || L.id === 'h_run' ? SF_DRIVE : P1.drive); if (P1.drive >= SF_DRIVE) P1.burnout = false; P2.drive = SF_DRIVE; P2.burnout = false;
-  if (L.id === 'sa' && P1.state !== 'attack') P1.sa = SF_SA;
+  P1.drive = Math.max(P1.drive, L.id === 'dr' || L.id === 'di' || L.id === 'parry' || L.id === 'b_armor' || L.id === 'h_run' || L.steps ? SF_DRIVE : P1.drive); if (P1.drive >= SF_DRIVE) P1.burnout = false; P2.drive = SF_DRIVE; P2.burnout = false;
+  if ((L.id === 'sa' || L.steps) && P1.state !== 'attack') P1.sa = SF_SA;
+  if (L.steps && S.k > 0 && !P2.combo && P2.state !== 'hit' && P2.state !== 'down') { S.k = 0; S.ak = null; lsBar(); lsHint('つながらなかった。もう一度'); } // コンボが切れた
   let add = 0; const h = game.lastHit;
   if (h && h !== S.prevHit) { S.prevHit = h;
+    if (L.steps) { if (h.by === P1) add += trialHit(S, L, h); }
+    else
     if (L.id === 'guard') { if (h.by === P2 && h.blocked && !h.parry) add++; else if (h.by === P2 && !h.blocked) lsHint(L.miss); }
     else if (L.id === 'aa') { if (h.by === P1 && !h.blocked && (P2.y > .05 || P2.air)) add++; else if (h.by === P2) lsHint(L.miss); }
     else if (L.id === 'dr') { if (h.by === P1 && !h.blocked && P1.atk && P1.atk.dr && h.combo >= 2) add++; }
@@ -4836,11 +4886,22 @@ function lessonTick() {
   if (L.id === 'throw') add += take('thr');
   if (L.id === 'tech') add += take('tech');
   if (L.id === 'di') { const v = take('diHit'); if (v && game.t - S.p2di < 90) add += v; else if (v) lsHint('相手のインパクトを見てから出すと「返し」になります'); }
-  if (add > 0) { S.n += add; sfx('stamp'); lsBar(); if (S.n >= L.goal) { lsMark(L.id); S.clear = 100; show('CLEAR!', L.title, 'fight'); } else popText(S.n + ' / ' + L.goal); }
+  if (add > 0) { S.n += add; sfx('stamp'); if (L.steps) S.k = L.steps.length; lsBar(); if (S.n >= L.goal) { lsMark(L.id); S.clear = 100; show('CLEAR!', L.title, 'fight'); } else popText(S.n + ' / ' + L.goal); }
+}
+/* コンボ練習：1P の攻撃が当たるたびに手順を進める（同じ技の2発目以降は数えない）。決めたら 1 を返す */
+function trialHit(S, L, h) {
+  if (h.blocked) { if (S.k > 0) lsHint('ガードされた。当たったのを見てからつなぐ'); S.k = 0; S.ak = null; lsBar(); return 0; }
+  if (h.ak && h.ak === S.ak) return 0; S.ak = h.ak || null;
+  const ok = st => st && st.re.test(h.name || '') && (!st.dr || h.dr);
+  if (h.combo <= 1) S.k = 0; else if (S.k === 0) return 0; // コンボの途中からは始めない
+  const want = L.steps[S.k];
+  if (ok(want)) S.k++;
+  else { S.k = h.combo <= 1 && ok(L.steps[0]) ? 1 : 0; lsHint(want.dr && want.re.test(h.name || '') ? 'ラッシュ（パリィ）から出す' : 'つぎは ' + want.n); }
+  lsBar(); if (S.k >= L.steps.length) { S.k = 0; S.ak = null; return 1; } if (S.k > 0) popText(S.k + ' / ' + L.steps.length); return 0;
 }
 function lessonFinal() {
-  $('lcNo').textContent = 'レッスン　おわり'; $('lcTitle').textContent = 'おつかれさまでした';
-  $('lcText').innerHTML = 'ガード・対空・インパクト返し・パリィ・ドライブラッシュ・パニッシュカウンター・投げ・スーパーアーツ。これで基本の攻防がそろいました。<br>あとは<b>アーケード</b>で腕だめし。CPU は強くなるほど、ガード・反撃・インパクト返しが上手になります。';
+  $('lcNo').textContent = (LS_TR ? 'コンボ練習' : 'レッスン') + '　おわり'; $('lcTitle').textContent = 'おつかれさまでした';
+  $('lcText').innerHTML = LS_TR ? ((P1.kit && P1.kit.name) || '') + 'のお手本コンボをひととおり決めました。<br>ほかのキャラに替えて、もう一度「コンボ練習」もどうぞ。' : 'ガード・対空・インパクト返し・パリィ・ドライブラッシュ・パニッシュカウンター・投げ・スーパーアーツ。これで基本の攻防がそろいました。<br>あとは<b>アーケード</b>で腕だめし。CPU は強くなるほど、ガード・反撃・インパクト返しが上手になります。';
   $('lcHow').innerHTML = ''; $('lcPrev').disabled = false; $('lcNext').textContent = 'アーケードへ ›'; LESSON.fin = true; $('lsCard').classList.add('on'); hideMsg();
 }
 /* 課題ごとの相手の動き（me＝2P、op＝1P）。入力はモダン（P 弱・HP 中・LK 強、必殺技は名前） */
@@ -4866,10 +4927,12 @@ function lessonDummy(me, op) {
     case 'h_run': if (!free) return inp; if (dx > 2.8) { inp[FW] = 1; return inp; } inp[BK] = 1; inp.d = (A.t / 100 | 0) % 2; return inp; // 立ち・しゃがみのガードを切り替える
     case 'h_combo': if (free) keep(1.15, 1.42); return inp;
   }
+  if (L.steps) { if (free && S.k === 0) keep((L.dist || 1.45) - .3, L.dist || 1.45); return inp; } // コンボ練習：立っているだけ（離れたら近づく）
   return inp;
 }
 /* 画面 */
-$('tLesson').onclick = async () => { audio(); if (!ENT.p1) return; await SCREENS.training(); lessonOpen(0); };
+$('tLesson').onclick = async () => { audio(); if (!ENT.p1) return; LS_TR = false; await SCREENS.training(); lessonOpen(0); };
+$('tTrial').onclick = async () => { audio(); if (!ENT.p1) return; LS_TR = true; await SCREENS.training(); lessonOpen(0); };
 $('lcGo').onclick = () => { if (LESSON && LESSON.fin) { lessonOpen(0); return; } lessonGo(); };
 $('lcPrev').onclick = () => { if (!LESSON) return; lessonOpen(LESSON.fin ? LSX().length - 1 : Math.max(0, LESSON.i - 1)); };
 $('lcNext').onclick = () => { if (!LESSON) return; if (LESSON.fin) { lessonEnd(); SCREENS.title().then(() => setStep('arcade')); return; } if (LESSON.i + 1 < LSX().length) lessonOpen(LESSON.i + 1); else lessonFinal(); };
@@ -4877,7 +4940,7 @@ $('lcQuit').onclick = () => { lessonEnd(); SCREENS.title(); };
 $('lsOpen').onclick = () => { if (LESSON) lessonOpen(LESSON.i); };
 { const t0 = SCREENS.title; SCREENS.title = (...a) => { lessonEnd(); return t0(...a); }; }
 { const x0 = $('trExit').onclick; $('trExit').onclick = (...a) => { if (LESSON) { lessonEnd(); SCREENS.title(); return; } return x0(...a); }; }
-window.CF_DEBUG.lesson = { get L() { return LESSON; }, open: lessonOpen, go: lessonGo, LS, LSX }; window.CF_DEBUG.SP = () => SPECIALSX()[MODE]; // テスト用
+window.CF_DEBUG.lesson = { get L() { return LESSON; }, open: lessonOpen, go: lessonGo, LS, LSX, TR, set tr(v) { LS_TR = v; } }; window.CF_DEBUG.SP = () => SPECIALSX()[MODE]; // テスト用
 
 /* ---- arcade.js ---- */
 /* ===== ゲーセン：デモ・アーケード（勝ち抜き）・得点・コンティニュー・乱入・ランキング・ブラウン管 ===== */
