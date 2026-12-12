@@ -4761,41 +4761,62 @@ const LS = [
     text: '画面下の<b>スーパーアーツ</b>のゲージが満タンです。<b>SP＋強</b>で出ます（←で2、↓で3。体力が少ないと3がさらに強いクリティカルアーツに）。強 → SP のあとに続けると当てやすい。',
     how: { m: 'SP＋強（↓＋SP＋強 で SA3）', c: '↓↘→↓↘→＋P（K で SA3）' }, miss: '強 → SP → SP＋強 の順に' },
 ];
+/* キャラ（技セット）ごとの課題：ふつうの9課題のあとに続く。ルークは追加なし */
+const KIT_LS = {
+  bold: [
+    { id: 'b_grab', title: 'つかみ（ボルド）', goal: 3, unit: '回つかむ',
+      text: 'ボルドの<b>ベアクラッシュ</b>はガードできない<b>つかみ技</b>。しゃがんで守っている相手も、近づけばつかめます。投げより少し遠くから届き、ダメージも大きい。ただし空振りすると隙が大きいので、届く距離まで歩いてから。',
+      how: { m: '近づいて ←＋SP', c: '近づいて →↘↓↙←＋P' }, miss: 'もう少し近づいてからつかむ' },
+    { id: 'b_armor', title: '受け止めて押し返す（ボルド）', goal: 2, unit: '回押し返す',
+      text: '<b>OD ショルダーチャージ</b>は出がかりに相手の攻撃を<b>2発まで受け止めて</b>、そのまま体当たりします（強は1発）。相手が技を振ってくるのに合わせて出しましょう。',
+      how: { m: 'SP＋中（OD・ゲージ2本）', c: '↓↘→＋強P（OD は P を2つ）' }, miss: '相手が技を出したところに合わせる' },
+  ],
+  hayate: [
+    { id: 'h_run', title: '影走りの二択（ハヤテ）', goal: 3, unit: '回崩す',
+      text: '<b>影走り</b>で走り込み、<b>攻撃で中段</b>（しゃがみガードできない）、<b>↓＋攻撃で下段</b>（立ちガードできない）。相手は立ちとしゃがみのガードを切り替えます。構えを見て、逆を出しましょう。',
+      how: { m: '←＋SP → 攻撃（中段）／↓＋攻撃（下段）', c: '↓↙←＋K → P（中段）／K（下段）' }, miss: '立っていたら下、しゃがんでいたら上' },
+    { id: 'h_combo', title: 'つないで締める（ハヤテ）', goal: 2, unit: '回つなぐ',
+      text: '<b>しゃがみ中K</b>（下段）が当たったら、すぐ<b>疾風脚</b>につなぎます。出の早い小技から、踏み込む蹴りで倒し切るのがハヤテの基本です。',
+      how: { m: '↓＋中 → SP', c: '↓＋中K → ↓↘→＋K' }, miss: '↓＋中 が当たったら、すぐ SP' },
+  ],
+};
+const LSX = () => LS.concat((MODE === 'S' && P1 && P1.kit && KIT_LS[P1.kit.id]) || []); // いまの課題の並び
 function lsDone() { try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch (e) { return []; } }
 function lsMark(id) { try { const d = lsDone(); if (!d.includes(id)) { d.push(id); localStorage.setItem(LS_KEY, JSON.stringify(d)); } } catch (e) { } }
 /* 課題を始める（説明のカードを出し、試合は止める） */
 function lessonOpen(i) {
-  if (!P1 || !P1.update) return; const L = LS[i];
-  LESSON = { i, n: 0, t: 0, clear: 0, st0: null, prevHit: null, p2di: -99, card: true }; document.body.classList.add('lesson');
+  if (!P1 || !P1.update) return; const L = LSX()[i];
+  LESSON = { i, n: 0, t: 0, clear: 0, st0: null, prevHit: null, p2di: -99, p2atk: -99, card: true }; document.body.classList.add('lesson');
   game.mode = 'lessonCard'; clearProj(); dummyMode = 'stand'; dummyRev = 'none';
   const cl = CLS() ? 'c' : 'm', done = lsDone();
-  $('lcNo').textContent = 'レッスン ' + (i + 1) + ' / ' + LS.length + (done.includes(L.id) ? '　クリア済み' : '');
+  $('lcNo').textContent = 'レッスン ' + (i + 1) + ' / ' + LSX().length + (done.includes(L.id) ? '　クリア済み' : '');
   $('lcTitle').textContent = L.title; $('lcText').innerHTML = L.text; $('lcHow').innerHTML = '<b>操作</b>　' + esc(L.how[cl]) + '<br><b>目標</b>　' + L.goal + L.unit;
-  $('lcPrev').disabled = i === 0; $('lcNext').textContent = i === LS.length - 1 ? 'おわり ›' : 'つぎ ›';
+  $('lcPrev').disabled = i === 0; $('lcNext').textContent = i === LSX().length - 1 ? 'おわり ›' : 'つぎ ›';
   $('lsCard').classList.add('on'); hideMsg(); lsBar();
 }
 function lessonGo() {
-  if (!LESSON) return; const L = LS[LESSON.i]; $('lsCard').classList.remove('on'); LESSON.card = false;
+  if (!LESSON) return; const L = LSX()[LESSON.i]; $('lsCard').classList.remove('on'); LESSON.card = false;
   P1.reset(); P2.reset(); P1.st = newStats(); P2.st = newStats(); P1.hp = P2.hp = 100; P1.drive = P2.drive = SF_DRIVE; P1.sa = L.id === 'sa' ? SF_SA : 0;
   if (L.id === 'aa' || L.id === 'parry') { P2.x = P1.x + P1.facing * 2.4; }
   if (L.id === 'dr' || L.id === 'sa') { P2.x = P1.x + P1.facing * 1.45; }
+  if (L.id === 'h_combo' || L.id === 'b_armor') { P2.x = P1.x + P1.facing * 1.45; } if (L.id === 'h_run') { P2.x = P1.x + P1.facing * 2.6; }
   LESSON.st0 = { pc: 0, parry: 0, thr: 0, tech: 0, diHit: 0 }; LESSON.prevHit = game.lastHit = null; LESSON.ai = { t: 0 };
   game.mode = 'training'; $('lsHint').textContent = ''; lsBar();
 }
 function lessonEnd() { LESSON = null; document.body.classList.remove('lesson'); $('lsCard').classList.remove('on'); }
 function lsBar() {
-  if (!LESSON) return; const L = LS[LESSON.i];
-  $('lsNo').textContent = (LESSON.i + 1) + '/' + LS.length; $('lsTitle').textContent = L.title; $('lsGoal').textContent = Math.min(LESSON.n, L.goal) + ' / ' + L.goal;
+  if (!LESSON) return; const L = LSX()[LESSON.i];
+  $('lsNo').textContent = (LESSON.i + 1) + '/' + LSX().length; $('lsTitle').textContent = L.title; $('lsGoal').textContent = Math.min(LESSON.n, L.goal) + ' / ' + L.goal;
   $('lsHow').textContent = L.how[CLS() ? 'c' : 'm'];
 }
 function lsHint(t) { const e = $('lsHint'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
 /* 毎フレーム（トレーニングの step から）：できた数を数える */
 function lessonTick() {
-  const S = LESSON; if (!S || S.card) return; const L = LS[S.i]; S.t++;
-  if (P2.atk && P2.atk.def.id === 'di') S.p2di = game.t;
-  if (S.clear) { if (--S.clear === 0) { hideMsg(); if (S.i + 1 < LS.length) lessonOpen(S.i + 1); else { lessonOpen(S.i); lessonFinal(); } } return; }
+  const S = LESSON; if (!S || S.card) return; const L = LSX()[S.i]; S.t++;
+  if (P2.atk && P2.atk.def.id === 'di') S.p2di = game.t; if (P2.atk && P2.atk !== S.p2a) { S.p2a = P2.atk; S.p2atk = game.t; }
+  if (S.clear) { if (--S.clear === 0) { hideMsg(); if (S.i + 1 < LSX().length) lessonOpen(S.i + 1); else { lessonOpen(S.i); lessonFinal(); } } return; }
   // ゲージ：課題に合わせて満タンに保つ
-  P1.drive = Math.max(P1.drive, L.id === 'dr' || L.id === 'di' || L.id === 'parry' ? SF_DRIVE : P1.drive); if (P1.drive >= SF_DRIVE) P1.burnout = false; P2.drive = SF_DRIVE; P2.burnout = false;
+  P1.drive = Math.max(P1.drive, L.id === 'dr' || L.id === 'di' || L.id === 'parry' || L.id === 'b_armor' || L.id === 'h_run' ? SF_DRIVE : P1.drive); if (P1.drive >= SF_DRIVE) P1.burnout = false; P2.drive = SF_DRIVE; P2.burnout = false;
   if (L.id === 'sa' && P1.state !== 'attack') P1.sa = SF_SA;
   let add = 0; const h = game.lastHit;
   if (h && h !== S.prevHit) { S.prevHit = h;
@@ -4803,6 +4824,10 @@ function lessonTick() {
     else if (L.id === 'aa') { if (h.by === P1 && !h.blocked && (P2.y > .05 || P2.air)) add++; else if (h.by === P2) lsHint(L.miss); }
     else if (L.id === 'dr') { if (h.by === P1 && !h.blocked && P1.atk && P1.atk.dr && h.combo >= 2) add++; }
     else if (L.id === 'sa') { if (h.by === P1 && !h.blocked && ((P1.atk && P1.atk.def.sa) || /^(SA|CA)/.test(h.name || ''))) add++; } // つかみの SA（ボルド）は当たると P1.atk が消える
+    else if (L.id === 'b_grab') { if (h.by === P1 && !h.blocked && /ベアクラッシュ|アイアンハグ|ギガントボム/.test(h.name || '')) add++; }
+    else if (L.id === 'b_armor') { if (h.by === P1 && !h.blocked && /(強|OD) ショルダー/.test(h.name || '') && game.t - S.p2atk < 40) add++; else if (h.by === P2 && !h.blocked) lsHint(L.miss); }
+    else if (L.id === 'h_run') { if (h.by === P1 && !h.blocked && /飛燕落とし|滑り込み/.test(h.name || '')) add++; else if (h.by === P1 && h.blocked && /飛燕落とし|滑り込み/.test(h.name || '')) lsHint(L.miss); }
+    else if (L.id === 'h_combo') { if (h.by === P1 && !h.blocked && /疾風脚/.test(h.name || '') && h.combo >= 2) add++; }
     else if (h.by === P2 && !h.blocked && L.miss) lsHint(L.miss);
   }
   const st = P1.st, d = k => (st[k] || 0) - S.st0[k], take = k => { const v = d(k); S.st0[k] = st[k] || 0; return v; };
@@ -4820,7 +4845,7 @@ function lessonFinal() {
 }
 /* 課題ごとの相手の動き（me＝2P、op＝1P）。入力はモダン（P 弱・HP 中・LK 強、必殺技は名前） */
 function lessonDummy(me, op) {
-  const S = LESSON, L = LS[S.i], A = S.ai || (S.ai = { t: 0 }), inp = { l: 0, r: 0, u: 0, d: 0 }, f = me.facing, FW = f > 0 ? 'r' : 'l', BK = f > 0 ? 'l' : 'r', dx = Math.abs(op.x - me.x), free = me.free() && me.grounded;
+  const S = LESSON, L = LSX()[S.i], A = S.ai || (S.ai = { t: 0 }), inp = { l: 0, r: 0, u: 0, d: 0 }, f = me.facing, FW = f > 0 ? 'r' : 'l', BK = f > 0 ? 'l' : 'r', dx = Math.abs(op.x - me.x), free = me.free() && me.grounded;
   A.t++;
   const keep = (lo, hi) => { if (dx > hi) inp[FW] = 1; else if (dx < lo) inp[BK] = 1; return dx >= lo && dx <= hi; };
   switch (L.id) {
@@ -4836,19 +4861,23 @@ function lessonDummy(me, op) {
     case 'throw': if (!free) return inp; if (dx > 1.0) inp[FW] = 1; else { inp[BK] = 1; inp.d = 1; } return inp;
     case 'tech': if (!free) return inp; if (dx > .85) { inp[FW] = 1; return inp; } if (A.t % 90 === 0) inp.T = 1; return inp;
     case 'sa': if (free) keep(1.2, 1.7); return inp;
+    case 'b_grab': if (!free) return inp; if (dx > 1.0) inp[FW] = 1; else { inp[BK] = 1; inp.d = 1; } return inp; // 近づいてしゃがみガード
+    case 'b_armor': if (!free) return inp; if (keep(1.25, 1.6) && A.t % 60 === 20) { if ((A.t / 60 | 0) % 2) inp.HP = 1; else { inp.HP = 1; inp.d = 1; } } return inp; // 中の技を振り続ける
+    case 'h_run': if (!free) return inp; if (dx > 2.8) { inp[FW] = 1; return inp; } inp[BK] = 1; inp.d = (A.t / 100 | 0) % 2; return inp; // 立ち・しゃがみのガードを切り替える
+    case 'h_combo': if (free) keep(1.15, 1.42); return inp;
   }
   return inp;
 }
 /* 画面 */
 $('tLesson').onclick = async () => { audio(); if (!ENT.p1) return; await SCREENS.training(); lessonOpen(0); };
 $('lcGo').onclick = () => { if (LESSON && LESSON.fin) { lessonOpen(0); return; } lessonGo(); };
-$('lcPrev').onclick = () => { if (!LESSON) return; lessonOpen(LESSON.fin ? LS.length - 1 : Math.max(0, LESSON.i - 1)); };
-$('lcNext').onclick = () => { if (!LESSON) return; if (LESSON.fin) { lessonEnd(); SCREENS.title().then(() => setStep('arcade')); return; } if (LESSON.i + 1 < LS.length) lessonOpen(LESSON.i + 1); else lessonFinal(); };
+$('lcPrev').onclick = () => { if (!LESSON) return; lessonOpen(LESSON.fin ? LSX().length - 1 : Math.max(0, LESSON.i - 1)); };
+$('lcNext').onclick = () => { if (!LESSON) return; if (LESSON.fin) { lessonEnd(); SCREENS.title().then(() => setStep('arcade')); return; } if (LESSON.i + 1 < LSX().length) lessonOpen(LESSON.i + 1); else lessonFinal(); };
 $('lcQuit').onclick = () => { lessonEnd(); SCREENS.title(); };
 $('lsOpen').onclick = () => { if (LESSON) lessonOpen(LESSON.i); };
 { const t0 = SCREENS.title; SCREENS.title = (...a) => { lessonEnd(); return t0(...a); }; }
 { const x0 = $('trExit').onclick; $('trExit').onclick = (...a) => { if (LESSON) { lessonEnd(); SCREENS.title(); return; } return x0(...a); }; }
-window.CF_DEBUG.lesson = { get L() { return LESSON; }, open: lessonOpen, go: lessonGo, LS }; window.CF_DEBUG.SP = () => SPECIALS[MODE]; // テスト用
+window.CF_DEBUG.lesson = { get L() { return LESSON; }, open: lessonOpen, go: lessonGo, LS, LSX }; window.CF_DEBUG.SP = () => SPECIALSX()[MODE]; // テスト用
 
 /* ---- arcade.js ---- */
 /* ===== ゲーセン：デモ・アーケード（勝ち抜き）・得点・コンティニュー・乱入・ランキング・ブラウン管 ===== */
