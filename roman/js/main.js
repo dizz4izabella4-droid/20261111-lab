@@ -20,7 +20,8 @@ import { indexVisuals, destroyBox, restoreAll, beamHitsBox, breakHooks } from '.
 import { Collapse } from './collapse.js';
 import { Drones } from './drones.js';
 import { EnemyFleet, WingGuns } from './enemies.js';   // [2026-12-12] 待機する敵艦隊から3機編隊が発艦／僚機のライフル
-import { PlayerArms } from './playerarms.js';   // [2026-12-12] 自機の追加武器
+import { PlayerArms } from './playerarms.js';
+import { EdgeArrows } from './edgearrows.js';   // [2026-12-12] 画面外の敵の方向   // [2026-12-12] 自機の追加武器
 import { Targets } from './targets.js';
 import { Bgm } from './bgm.js';
 import { TouchControls } from './touch.js';
@@ -280,6 +281,8 @@ async function boot() {
     onFireEnd: () => { seqPlay(seqLine('after'), true, false); if (Math.random() < 0.7) S.afterT = S.time + 2.8; } });
   // [2026-12-12] 自機の追加武器（拡散ニードル・追尾光弾・光刃）。撃墜は weapons と同じ流れ（得点・爆発・記録）
   const arms = new PlayerArms({ scene, targets: tgtAll, weapons, audio, shake, input, muzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; } });
+  fleet.threats = arms.nd;   // [2026-12-12] 敵の回避：追尾しない拡散ニードルだけを見る（ミサイル・光弾は当たりやすいまま）
+  const edgeArrows = new EdgeArrows();
   // UI表示: 最小(既定)／フル。F2か一時停止中のボタンで切替
   let uiMin = true, hintT = 0;
   try { uiMin = localStorage.getItem('roman.uiMin') !== '0'; } catch (e) { /* */ }
@@ -358,7 +361,7 @@ async function boot() {
     radio.clear();
     placeTargets(); weapons.reset(); arms.reset(); weapons.unlimited = !!S.range;   // [2026-12-10] 出撃＝補給。テスト場は弾数無制限
     drones.setActive(!S.range); drones.reset();
-    fleet.setActive(!S.range); fleet.reset(); wingGuns.clear();   // [2026-12-12] 敵艦隊：出撃のたびに艦へ戻す
+    fleet.setActive(!S.range); fleet.reset(); wingGuns.clear(); edgeArrows.hide();   // [2026-12-12] 敵艦隊：出撃のたびに艦へ戻す
     cockpit.headPos.set(0, 0, 0); cockpit.headVel.set(0, 0, 0);
     // レーザーで壊した大きな残骸を戻す（[Claude追記] 2026-12-09）
     for (const it of field.items) if (it.kind === 'hulk' && it.dead) { it.dead = false; it.r = it.baseR; }
@@ -1525,8 +1528,9 @@ async function boot() {
         });
       }
       droneAlert(dt, fl);
+      if (fleetOn()) edgeArrows.update(camera, fleet.list, player.pos); else edgeArrows.hide();
     }
-    else if (S.title) { carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }
+    else if (S.title) { edgeArrows.hide(); carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }
     field.update(dt);
     updateCamera(dt);
     camera.updateMatrixWorld();

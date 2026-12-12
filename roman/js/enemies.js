@@ -48,10 +48,24 @@ export const E = {
   boltSpeed: 700, boltLife: 3.2, lead: 0.5, boltHitR: 6, passR: 70, spread: 0.03,   // spread：狙いのぶれ(rad)。止まっていても毎回は当たらない
   slots: [[0, 0, 0], [-45, -6, 40], [45, -6, 40]],
 };
+// [2026-12-12] ロックオンなしで戦いを楽しくする仕掛けの数値（ここだけ直せば調整できる）
+export const CB = {
+  warn: 0.7,                 // 1. 攻撃の予告：連射の1発目より何秒前から赤く光って射線を出すか
+  warnLineLen: 1800,         //    射線の長さの上限(m)
+  arrowNear: 900, arrowFar: 2600,   // 2. 画面端の矢印：近い(赤)／中(橙)／遠い(水色)の境目(m)
+  arrowMax: 8,               //    同時に出す矢印の数
+  runEvery: [7, 12],         // 3. すれ違い攻撃：編隊から1機が突っ込む間隔(秒)
+  runSpeed: 950, runPast: 700, runSide: [45, 90], runMax: 5,   //    速さ(m/s)・自機の何m先まで抜けるか・横へずらす幅(m)・最長時間(秒)
+  runFire: 0.9,              //    突っ込み始めてから最初の予告までの秒数
+  dodgeChance: 0.35,         // 4. 回避：こちらの弾（追尾しないもの）が迫ったときに避ける確率
+  dodgeLook: 0.5, dodgeMiss: 40,   //    何秒後に何m以内を通る弾に反応するか
+  dodgeDelay: 0.15, dodgeDist: 35, dodgeTime: 0.3, dodgeCool: 2.5,   //    反応の遅れ・横へ滑る距離・かかる時間・次に避けられるまで(秒)
+};
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _a = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion();
 const _pd = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0), _z = new THREE.Vector3(0, 0, 0), _j = new THREE.Vector3();
 /** 向き d を、最大 a ラジアンほどランダムにぶらす */
+const rnd = (r) => r[0] + Math.random() * (r[1] - r[0]);
 function jitter(d, a) { _j.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(2 * a); return d.add(_j).normalize(); }
 
 /** 敵の弾（使い回し）。赤橙の細長い光 */
@@ -90,13 +104,32 @@ export class EnemyUnit {
     this.vel = new THREE.Vector3(); this.quat = new THREE.Quaternion(); this.prevQ = new THREE.Quaternion(); this.av = new THREE.Vector3();
     this.state = 'off'; this.t = 0; this.thr = 0.5; this.seed = seed;
     this.orbit = { r: 600, ph: 0, rate: 0.35, tilt: 0 }; this.fireT = 2; this.shots = 0;
+    // [2026-12-12] 攻撃の予告：機体を包む赤い光と、射線の細い線
+    this.glow = new THREE.Mesh(new THREE.SphereGeometry(9, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 0.4, 0.3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.glow.visible = false; this.model.add(this.glow);
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3).setUsage(THREE.DynamicDrawUsage));
+    this.line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: new THREE.Color(3, 0.35, 0.3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.line.visible = false; this.line.frustumCulled = false; scene.add(this.line);
+    this.warnT = 0; this.dodge = null; this.dodgeCool = 0;
+  }
+  /** 予告の見た目。k：0〜1（0で消す）、aim：狙う点 */
+  setWarn(k, aim) {
+    const on = k > 0; this.glow.visible = on; this.line.visible = on && !!aim;
+    if (!on) return;
+    const pulse = 0.6 + 0.4 * Math.sin(performance.now() * 0.03);
+    this.glow.material.opacity = 0.55 * k * pulse; this.glow.scale.setScalar(0.8 + 0.5 * k);
+    if (aim) {
+      _v.copy(aim).sub(this.pos); const L = Math.min(_v.length() + 200, CB.warnLineLen); _v.setLength(L).add(this.pos);
+      const a = this.line.geometry.attributes.position.array; this.pos.toArray(a, 0); _v.toArray(a, 3); this.line.geometry.attributes.position.needsUpdate = true;
+      this.line.material.opacity = 0.75 * k * pulse;
+    }
   }
   spawn(pos, dir) {
     this.alive = true; this.hp = E.hp; this.state = 'launch'; this.t = 0; this.model.visible = true;
     this.pos.copy(pos); this.vel.copy(dir).multiplyScalar(260);
     this.quat.setFromRotationMatrix(_m.lookAt(_z, dir, _up)); this.prevQ.copy(this.quat);
   }
-  despawn() { this.alive = false; this.state = 'off'; this.model.visible = false; }
+  despawn() { this.alive = false; this.state = 'off'; this.model.visible = false; this.setWarn(0); this.warnT = 0; this.shots = 0; this.dodge = null; }
   /** dest：向かう点、face：向く点（null なら進む向き）、vmax：速さの上限 */
   steer(dt, dest, refVel, vmax, face) {
     const d = dest.distanceTo(this.pos);
@@ -154,30 +187,89 @@ export class Squad {
         const o = u.orbit; o.ph += o.rate * dt;
         _v.set(Math.cos(o.ph) * o.r, Math.sin(o.ph * 0.7) * o.r * 0.35, Math.sin(o.ph) * o.r).applyAxisAngle(_v2.set(1, 0, 0), o.tilt).add(player.pos);
         u.steer(dt, _v.clone(), player.vel, E.engage, player.pos);
-        // 射撃：3発の連射を2.6〜4.2秒おき
-        u.fireT -= dt;
-        if (u.fireT <= 0 && dist < E.fireRange) {
-          _v.copy(player.pos).addScaledVector(player.vel, (dist / E.boltSpeed) * E.lead).sub(u.pos).normalize();
-          jitter(_v, E.spread);
-          _v2.set(0, 0, -1).applyQuaternion(u.quat);
-          if (_v.dot(_v2) > 0.8) {
-            bolts.fire(_v2.copy(u.pos).addScaledVector(_v, 12), _v); if (onFire) onFire(u);
-            u.shots++;
-            if (u.shots < E.burst) u.fireT = E.burstGap; else { u.shots = 0; u.fireT = E.reload[0] + Math.random() * (E.reload[1] - E.reload[0]); }
-          } else u.fireT = 0.1;
-        }
+        this._gun(u, dt, player, bolts, onFire, dist);
+      } else if (u.state === 'run') {
+        // [2026-12-12] すれ違い攻撃：自機の横をかすめて抜け、撃ちながら通り過ぎてから輪に戻る（旋回）
+        u.t2 += dt;
+        _v.copy(player.pos).addScaledVector(u.runDir, CB.runPast).add(u.runSide);
+        u.steer(dt, _v.clone(), _z, CB.runSpeed, null);
+        const ahead = _v2.copy(player.pos).sub(u.pos).dot(u.runDir) > 0;
+        if (ahead) this._gun(u, dt, player, bolts, onFire, dist); else { u.setWarn(0); u.warnT = 0; u.shots = 0; }
+        if (u.t2 > CB.runMax || (!ahead && u.pos.distanceTo(_v) < 150)) { this._breakOut(u, player); }
       }
+      if (u.state === 'engage' || u.state === 'run') this._dodge(u, dt);
       u.pose(dt);
+    }
+    // すれ違い攻撃の順番：ときどき1機だけ輪を抜けて突っ込む
+    if (this.runT === undefined) this.runT = rnd(CB.runEvery);
+    const eng = this.units.filter(u => u.alive && u.state === 'engage');
+    if (eng.length && !this.units.some(u => u.alive && u.state === 'run')) {
+      this.runT -= dt;
+      if (this.runT <= 0) {
+        this.runT = rnd(CB.runEvery);
+        const u = eng[Math.floor(Math.random() * eng.length)];
+        u.state = 'run'; u.t2 = 0; u.runDir = player.pos.clone().sub(u.pos).normalize();
+        u.runSide = new THREE.Vector3().crossVectors(u.runDir, _up); if (u.runSide.lengthSq() < 0.01) u.runSide.set(1, 0, 0);
+        u.runSide.normalize().applyAxisAngle(u.runDir, Math.random() * Math.PI * 2).multiplyScalar(rnd(CB.runSide));
+        u.fireT = CB.runFire + CB.warn; u.shots = 0; u.warnT = 0;
+      }
     }
     if (this.state === 'launch' && this.units.every(u => u.launchAt === undefined)) this.state = 'flying';
     if (this.state === 'flying' && !this.alive) this.state = 'off';
+  }
+  /** 射撃：3発の連射を2.6〜4.2秒おき。1発目の前に CB.warn 秒の予告（赤い光と射線）を必ず出す */
+  _gun(u, dt, player, bolts, onFire, dist) {
+    u.fireT -= dt;
+    const inRange = dist < E.fireRange;
+    const aim = _a.copy(player.pos).addScaledVector(player.vel, (dist / E.boltSpeed) * E.lead);
+    if (u.shots === 0) {
+      if (inRange && u.fireT <= CB.warn) u.warnT += dt; else u.warnT = Math.max(0, u.warnT - dt * 2);
+      u.setWarn(clamp(u.warnT / CB.warn, 0, 1), aim);
+      if (u.warnT < CB.warn) { if (u.fireT < 0) u.fireT = 0; return; }
+    } else u.setWarn(1, aim);
+    if (u.fireT <= 0 && inRange) {
+      _v.copy(aim).sub(u.pos).normalize();
+      jitter(_v, E.spread);
+      _v2.set(0, 0, -1).applyQuaternion(u.quat);
+      if (_v.dot(_v2) > 0.8) {
+        bolts.fire(_v2.copy(u.pos).addScaledVector(_v, 12), _v); if (onFire) onFire(u);
+        u.shots++;
+        if (u.shots < E.burst) u.fireT = E.burstGap; else { u.shots = 0; u.warnT = 0; u.setWarn(0); u.fireT = rnd(E.reload); }
+      } else u.fireT = 0.1;
+    }
+  }
+  /** [2026-12-12] 回避：追尾しない自機の弾が当たりそうなら、たまに少し遅れて横へ滑る */
+  _dodge(u, dt) {
+    u.dodgeCool = Math.max(0, u.dodgeCool - dt);
+    if (u.dodge) {
+      const d = u.dodge;
+      if (d.wait > 0) { d.wait -= dt; return; }
+      const step = Math.min(dt, d.left); d.left -= step;
+      u.pos.addScaledVector(d.dir, (CB.dodgeDist / CB.dodgeTime) * step);
+      if (d.left <= 0) u.dodge = null;
+      return;
+    }
+    if (u.dodgeCool > 0 || !this.threats) return;
+    for (const n of this.threats) {
+      if (!n.on) continue;
+      _v.copy(u.pos).sub(n.p); const vv = n.v.lengthSq(); if (vv < 1) continue;
+      const tc = _v.dot(n.v) / vv; if (tc <= 0 || tc > CB.dodgeLook) continue;
+      _v2.copy(n.p).addScaledVector(n.v, tc).sub(u.pos); if (_v2.length() > CB.dodgeMiss) continue;
+      u.dodgeCool = CB.dodgeCool;   // 当たりそうな弾1回につき1度だけ判定
+      if (Math.random() < CB.dodgeChance) {
+        const dir = new THREE.Vector3().crossVectors(n.v, _up); if (dir.lengthSq() < 1) dir.set(1, 0, 0);
+        dir.normalize().applyAxisAngle(_pd.copy(n.v).normalize(), Math.random() * Math.PI * 2);
+        u.dodge = { wait: CB.dodgeDelay, left: CB.dodgeTime, dir };
+      }
+      return;
+    }
   }
   _breakOut(u, player) {
     u.state = 'engage';
     const i = this.units.indexOf(u), o = u.orbit;
     _v.copy(u.pos).sub(player.pos);
     o.ph = Math.atan2(_v.z, _v.x); o.r = E.orbitR[0] + (E.orbitR[1] - E.orbitR[0]) * ((i * 0.37 + u.seed * 0.13) % 1);
-    o.rate = (i % 2 ? -1 : 1) * (0.28 + 0.08 * i); o.tilt = (i - 1) * 0.5; u.fireT = 1.2 + i * 0.7;
+    o.rate = (i % 2 ? -1 : 1) * (0.28 + 0.08 * i); o.tilt = (i - 1) * 0.5; u.fireT = 1.2 + i * 0.7 + CB.warn; u.shots = 0; u.warnT = 0;
   }
 }
 
@@ -271,7 +363,7 @@ export class EnemyFleet {
     let n = 0;
     for (const s of this.squads) {
       const was = s.state;
-      s.update(dt, player, this.bolts);
+      s.threats = this.threats; s.update(dt, player, this.bolts);
       if (was !== 'off' && s.state === 'off') s.cool = FLEET.cool;   // 全滅したら、しばらく出さない
       n += s.units.filter(u => u.alive).length;
     }
