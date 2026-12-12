@@ -130,7 +130,7 @@ export class PlayerArms {
       if (++k >= NEEDLE.count) break;
     }
     this.ndCool = NEEDLE.cool;
-    if (this.audio) { this.audio.whoosh(0, 0.35); this.audio.beep(2400, 0.05, 0.04); }
+    if (this.audio) this.audio.needle();
     this.input && this.input.rumble && this.input.rumble(0.25, 0.2, 90); this.shake && this.shake.add(0.03);
   }
   _needles(dt) {
@@ -180,7 +180,7 @@ export class PlayerArms {
       b.spr.visible = true; b.trail.reset(); b.trail.intensity = 1;
     }
     this.orbCool = ORB.cool;
-    if (this.audio) { this.audio.beep(520, 0.14, 0.06); this.audio.whoosh(0, 0.5); }
+    if (this.audio) this.audio.orb();
     this.input && this.input.rumble && this.input.rumble(0.35, 0.3, 140); this.shake && this.shake.add(0.05);
   }
   _orbs(dt, camPos) {
@@ -199,7 +199,7 @@ export class PlayerArms {
       _pv.copy(b.pos); b.pos.addScaledVector(b.vel, dt);
       for (const t of this.targets.list) {
         if (!t.alive) continue; const R = (t.r || 0) + ORB.hitR;
-        if (segD2(_pv, b.pos, t.pos) < R * R) { this._hit(t, 99, b.pos); b.on = false; break; }
+        if (segD2(_pv, b.pos, t.pos) < R * R) { this._hit(t, 99, b.pos); b.on = false; this.audio && this.audio.orbHit && this.audio.orbHit(); break; }
       }
       if (b.t <= 0) b.on = false;
       if (!b.on) { b.spr.visible = false; this.weapons.explosions.spawn(b.pos.clone(), 2); }
@@ -212,7 +212,7 @@ export class PlayerArms {
     const t = this._bladeTarget(player); if (!t) return;
     this.bl = { t: 0, tgt: t, side: Math.random() < 0.5 ? 1 : -1, v0: player.vel.clone() };
     this.blCool = BLADE.cool;
-    if (this.audio) { this.audio.whoosh(0, 0.9); this.audio.boostKick && this.audio.boostKick(); }
+    if (this.audio) this.audio.bladeSwing();
     this.input && this.input.rumble && this.input.rumble(0.5, 0.4, 160);
   }
   _blade(dt, player) {
@@ -230,7 +230,7 @@ export class PlayerArms {
       if (dist < BLADE.cutR) {
         B.done = true; B.cutT = B.t;
         this._hit(t, 99, t.pos);
-        this.shake && this.shake.add(0.25); this.audio && this.audio.impact(0.7);
+        this.shake && this.shake.add(0.25); this.audio && this.audio.bladeHit();
         this.input && this.input.rumble && this.input.rumble(0.9, 0.9, 220);
         player.vel.multiplyScalar(0.35);   // 斬り抜けたら勢いを少し落とす（止めない）
       }

@@ -1,4 +1,10 @@
 // Synthesized sound: engine, boost, whooshes, impacts, explosions, radio squelch.
+// [2026-12-12] 効果音ライブラリ（sfx/・CC0とCC-BY、作者表記は sfx/CREDITS.md）の音を優先して鳴らす。
+// 読み込み前や読めなかったときは、これまでの合成音で鳴らす。差し替えは SFX_FILES の名前を変えるだけ
+export const SFX_FILES = ['laser_charge_01', 'laser_fire_01', 'laser_fire_02', 'laser_beam_loop_03', 'laser_cancel_02', 'lockon_02',
+  'missile_launch_03', 'missile_fly_03', 'needle_shot_01', 'homing_shot_01', 'homing_hit_01', 'blade_swing_01', 'blade_hit_03',
+  'enemy_flyby_01', 'player_hit_01', 'explosion_near_04', 'explosion_near_01', 'explosion_far_03',
+  'boost_loop_03', 'quick_boost_02', 'transform_01', 'alarm_warning_04', 'proximity_alert_01'];
 export class AudioSys {
   constructor() { this.ctx = null; this.ready = false; }
 
@@ -62,6 +68,30 @@ export class AudioSys {
     this.wo = ctx.createOscillator(); this.wo.type = 'square'; this.wo.frequency.value = 880; this.woG = ctx.createGain(); this.woG.gain.value = 0;
     const wlp = ctx.createBiquadFilter(); wlp.frequency.value = 2500; this.wo.connect(wlp); wlp.connect(this.woG); this.woG.connect(this.master); this.wo.start();
     this.ready = true;
+    // 効果音ライブラリを読む（読めたものから使う）
+    this.sb = {};
+    for (const n of SFX_FILES) this._buf(`sfx/${n}.mp3`).then((b) => { this.sb[n] = b; }).catch(() => {});
+  }
+
+  /** 効果音ライブラリの音を1回鳴らす。読めていなければ false（呼び側が合成音で鳴らす） */
+  sfx(n, vol = 1, pan = 0, rate = 1) {
+    if (!this.ready || !this.sb || !this.sb[n]) return false;
+    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.sb[n]; s.playbackRate.value = rate; g.gain.value = vol;
+    if (pan) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); s.connect(g); g.connect(p); p.connect(this.master); }
+    else { s.connect(g); g.connect(this.master); }
+    s.start(); return s;
+  }
+  /** 鳴らし続ける音（ブースト・照射中・警告）。v=0で消える。読めていなければ false */
+  sfxLoop(n, v, tc = 0.08) {
+    if (!this.ready || !this.sb || !this.sb[n]) return false;
+    const L = this._loops || (this._loops = {});
+    if (!L[n]) {
+      if (v <= 0) return true;
+      const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.sb[n]; s.loop = true;
+      s.loopStart = 0.05; s.loopEnd = this.sb[n].duration - 0.05;   // mp3 の前後のすき間を飛ばす
+      g.gain.value = 0; s.connect(g); g.connect(this.master); s.start(); L[n] = g;
+    }
+    this.set(L[n].gain, v, tc); return true;
   }
 
   get t() { return this.ctx.currentTime; }
@@ -115,10 +145,11 @@ export class AudioSys {
     this.set(this.bG.gain, boost ? 0.16 : 0, boost ? 0.05 : 0.25);
     this.set(this.bbp.frequency, boost ? 1900 : 900, 0.4);
     this.set(this.subG.gain, boost ? 0.22 : 0, 0.1);
+    if (this.sfxLoop('boost_loop_03', on && boost ? 0.55 : 0, boost ? 0.06 : 0.3)) this.set(this.bG.gain, boost ? 0.05 : 0, 0.1);   // ライブラリのブースト音を主に
   }
 
   static(on) { if (this.ready) this.set(this.sG.gain, on ? 0.012 : 0, 0.05); }
-  warning(on) { if (!this.ready) return; const s = Math.floor(this.t * 6) % 2; this.set(this.woG.gain, on ? 0.025 : 0, 0.01); this.wo.frequency.setValueAtTime(s ? 880 : 660, this.t); }
+  warning(on) { if (!this.ready) return; if (this.sfxLoop('alarm_warning_04', on ? 0.32 : 0, 0.05)) return; const s = Math.floor(this.t * 6) % 2; this.set(this.woG.gain, on ? 0.025 : 0, 0.01); this.wo.frequency.setValueAtTime(s ? 880 : 660, this.t); }
 
   _src(buf = this.noise) { const s = this.ctx.createBufferSource(); s.buffer = buf; s.start(this.t, Math.random()); return s; }
   _env(g, a, peak, d) { g.gain.setValueAtTime(0.0001, this.t); g.gain.exponentialRampToValueAtTime(peak, this.t + a); g.gain.exponentialRampToValueAtTime(0.0001, this.t + a + d); }
@@ -145,6 +176,7 @@ export class AudioSys {
 
   impact(strength = 1) {
     if (!this.ready) return;
+    if (this.sfx('player_hit_01', Math.min(1.2, 0.35 + 0.6 * strength), 0, 0.85 + Math.random() * 0.2)) return;
     const s = this._src(); const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400;
     const g = this.ctx.createGain(); this._env(g, 0.005, 0.8 * strength, 0.35);
     s.connect(f); f.connect(g); g.connect(this.master); s.stop(this.t + 0.5);
@@ -160,6 +192,10 @@ export class AudioSys {
 
   explosion(size = 1) {
     if (!this.ready) return;
+    if (this.sfx(size >= 1.2 ? 'explosion_near_04' : size >= 0.55 ? 'explosion_near_01' : 'explosion_far_03', Math.min(1.3, 0.45 + 0.5 * size), 0, 0.92 + Math.random() * 0.16)) {
+      if (size >= 1.2) { const o = this.ctx.createOscillator(); o.frequency.setValueAtTime(55, this.t); o.frequency.exponentialRampToValueAtTime(22, this.t + 1); const og = this.ctx.createGain(); this._env(og, 0.01, 0.6 * Math.min(size, 2), 1); o.connect(og); og.connect(this.master); o.start(); o.stop(this.t + 1.3); }   // 大きい爆発は腹に響く低音を足す
+      return;
+    }
     const s = this._src(this.brown); const f = this.ctx.createBiquadFilter(); f.type = 'lowpass';
     f.frequency.setValueAtTime(2500, this.t); f.frequency.exponentialRampToValueAtTime(120, this.t + 1.6);
     const g = this.ctx.createGain(); this._env(g, 0.01, 1.2 * size, 1.8);
@@ -172,6 +208,7 @@ export class AudioSys {
 
   boostKick() {
     if (!this.ready) return;
+    if (this.sfx('quick_boost_02', 0.9)) return;
     const s = this._src(); const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.8;
     f.frequency.setValueAtTime(400, this.t); f.frequency.exponentialRampToValueAtTime(2600, this.t + 0.35);
     const g = this.ctx.createGain(); this._env(g, 0.02, 0.5, 0.5); s.connect(f); f.connect(g); g.connect(this.master); s.stop(this.t + 0.7);
@@ -198,6 +235,7 @@ export class AudioSys {
   /** 変形: サーボの唸り＋ロック音（ガシャン） */
   transform(toMS) {
     if (!this.ready) return;
+    if (this.sfx('transform_01', 0.8, 0, toMS ? 1 : 1.12)) return;
     const t0 = this.t, c = this.ctx;
     const o = c.createOscillator(); o.type = 'sawtooth';
     o.frequency.setValueAtTime(toMS ? 180 : 320, t0); o.frequency.exponentialRampToValueAtTime(toMS ? 420 : 140, t0 + 0.42);
@@ -234,11 +272,35 @@ export class AudioSys {
       this.chO.connect(this.chF); this.chO2.connect(this.chF); this.chF.connect(this.chG); this.chG.connect(this.master);
       this.chO.start(); this.chO2.start();
     }
+    if (k > 0 && !this.chS) { this.chS = this.sfx('laser_charge_01', 0.7) || null; }   // 充填の音（ライブラリ）。合成音は音の高さで溜まり具合を足す
+    if (k <= 0 && this.chS) { try { this.chS.stop(this.t + 0.05); } catch (e) { /* */ } this.chS = null; }
+    const quiet = this.chS ? 0.5 : 1;
     const on = k > 0, f = 70 + 520 * k * k + (k >= 0.999 ? Math.sin(this.t * 60) * 25 : 0);
     this.set(this.chO.frequency, f, 0.05); this.set(this.chO2.frequency, f * 2.01, 0.05);
     this.set(this.chF.frequency, 300 + 3200 * k, 0.08);
-    this.set(this.chG.gain, on ? 0.02 + 0.07 * k : 0, on ? 0.1 : 0.03);
+    this.set(this.chG.gain, on ? (0.02 + 0.07 * k) * quiet : 0, on ? 0.1 : 0.03);
   }
+
+  // --- [2026-12-12] 武器・敵の音（ライブラリ優先、無ければ合成音） ---
+  laserFire(thick) {
+    if (thick) { if (!this.sfx('laser_fire_01', 1)) { this.impact(0.6); this.whoosh(0, 1); } }
+    else if (!this.sfx('laser_fire_02', 0.75, 0, 0.95 + Math.random() * 0.1)) { this.beep(1500, 0.1, 0.05); this.whoosh(0, 0.35); }
+  }
+  /** 極太レーザーの照射中（v=0〜1） */
+  beam(v) { this.sfxLoop('laser_beam_loop_03', 0.5 * v, v > 0 ? 0.04 : 0.15); }
+  laserCancel() { if (!this.sfx('laser_cancel_02', 0.8)) { this.beep(330, 0.18, 0.06); this.beep(220, 0.3, 0.05); } }
+  lockTone() { if (!this.sfx('lockon_02', 0.6)) this.beep(1760, 0.12, 0.05); }
+  missileLaunch() { this.sfx('missile_launch_03', 0.85); }
+  missileFly(pan = 0) { if (!this.sfx('missile_fly_03', 0.22, pan, 0.9 + Math.random() * 0.25)) this.whoosh(pan, 0.25); }
+  needle() { if (!this.sfx('needle_shot_01', 0.7, 0, 0.9 + Math.random() * 0.2)) { this.whoosh(0, 0.35); this.beep(2400, 0.05, 0.04); } }
+  orb() { if (!this.sfx('homing_shot_01', 0.75)) { this.beep(520, 0.14, 0.06); this.whoosh(0, 0.5); } }
+  orbHit() { this.sfx('homing_hit_01', 0.6, 0, 0.9 + Math.random() * 0.2); }
+  bladeSwing() { if (!this.sfx('blade_swing_01', 0.9)) { this.whoosh(0, 0.9); this.boostKick(); } }
+  bladeHit() { if (!this.sfx('blade_hit_03', 1)) this.impact(0.7); }
+  /** 敵弾が近くをかすめた */
+  flyby(pan = 0, k = 1) { if (!this.sfx('enemy_flyby_01', 0.35 + 0.45 * k, pan, 0.9 + Math.random() * 0.2)) this.whoosh(pan, 0.5 * k); }
+  /** 敵に気づかれた瞬間の接近警報 */
+  proximity() { return this.sfx('proximity_alert_01', 0.5); }
 
   beep(fr = 1200, dur = 0.06, vol = 0.05) {
     if (!this.ready) return;

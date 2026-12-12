@@ -261,6 +261,9 @@ async function boot() {
   const drones = new Drones(scene);
   // [2026-12-12] 敵艦隊（戦場跡の奥で待機）と、僚機のライフル。敵機も標的と同じ形 { pos, r, alive } で武器に渡す
   const fleet = new EnemyFleet(scene, T, world), wingGuns = new WingGuns(scene);
+  // [2026-12-12] 敵弾が近くをかすめたら通過音（左右は機体から見た向き）
+  const _pv = V(0, 0, 0), _pq = new THREE.Quaternion();
+  fleet.bolts.onPass = (p, k) => { const x = _pv.copy(p).sub(player.pos).applyQuaternion(_pq.copy(player.quat).invert()).x; audio.flyby(clamp(x / 40, -1, 1), k); };
   const fleetOn = () => fleet.active && !S.dest && !inM1();
   const tgtAll = { get list() { return targets.list.concat(drones.list, fleet.list); }, kill: (t) => (t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : targets.kill(t)) };
   const weapons = new Weapons({ scene, particles, explosions, shake, input, targets: tgtAll, obstacle: (o, d, L) => rayObstacle(o, d, L),
@@ -632,7 +635,7 @@ async function boot() {
     dState.threats = dThr;
     if (dThr.length) S.dangerT = S.time;   // 最後に敵が向かってきていた時刻（追加無線の「危険が去ってから」に使う）
     // 接近音：向かってきている間、近いほど速く高く鳴る（1600m で1秒おき → 150m で0.12秒おき）。気づかれた瞬間は二音
-    if (dThr.length > dWasN) { audio.beep(660, 0.12, 0.08); setTimeout(() => audio.beep(990, 0.16, 0.08), 140); dBeepT = 0.5; }
+    if (dThr.length > dWasN) { if (!audio.proximity()) { audio.beep(660, 0.12, 0.08); setTimeout(() => audio.beep(990, 0.16, 0.08), 140); } dBeepT = 0.5; }
     dWasN = dThr.length;
     if (dThr.length) {
       const k = clamp((dThr[0].dist - 150) / 1450, 0, 1);

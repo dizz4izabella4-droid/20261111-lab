@@ -216,7 +216,7 @@ export class Weapons {
   setReady() {
     const L = this.lz; if (L.state !== 'charge' || L.full) return;
     L.full = true; L.ph = SEQ_STEPS.length; L.eFrom = L.eTo = L.energy = 100;
-    if (this.audio) this.audio.beep(1760, 0.12, 0.05);
+    if (this.audio) this.audio.lockTone();
     this.onReady && this.onReady(); this.input.rumble(0.6, 0.8, 400); this.shake.add(0.2);
   }
   /** 発射シークエンスの画面に、機体AIの今の台詞を出す */
@@ -264,7 +264,7 @@ export class Weapons {
       L.state = 'fire'; L.thin = true; L.power = 1; L.t = LASER_NORMAL.fire; L.dur = L.t; L.coolMax = LASER_NORMAL.cool;
       if (!this.unlimited && isFinite(this.lzAmmo)) this.lzAmmo = Math.max(0, this.lzAmmo - 1);
       this.shake.add(0.12); this.input.rumble(0.3, 0.3, 120); this.onLaser && this.onLaser(0.3);
-      if (this.audio) { this.audio.beep(1500, 0.1, 0.05); this.audio.whoosh(0, 0.35); }
+      if (this.audio) this.audio.laserFire(false);
       this.log && this.log('LASER', 'w');
     } else if (L.state === 'ready' && held && L.cool <= 0) {
       L.thin = false; L.coolMax = LASER.cool;
@@ -288,16 +288,17 @@ export class Weapons {
           this._nose(player, P, D);
           player.vel.addScaledVector(D, -LASER.recoil * L.power);
           this.shake.add(0.45); this.input.rumble(0.9, 0.6, 500); this.onLaser && this.onLaser(L.power);
-          this.log && this.log('LASER FIRE', 'w'); this.onFire && this.onFire();
+          this.log && this.log('LASER FIRE', 'w'); this.onFire && this.onFire(); if (this.audio) this.audio.laserFire(true);
         } else { // 途中で離した：中止。最初からやり直し（冷却なし）
           L.state = 'ready'; L.charge = 0; this.sqAbort = 1.6; this.onAbort && this.onAbort();
-          if (this.audio) { this.audio.beep(330, 0.18, 0.06); this.audio.beep(220, 0.3, 0.05); }
+          if (this.audio) this.audio.laserCancel();
           this.log && this.log('SEQUENCE ABORTED', 'w');
         }
       }
     }
     // チャージ音
     if (this.audio && this.audio.charge) this.audio.charge(L.state === 'charge' ? (L.full ? 1 : 0.08 + 0.85 * L.energy / 100) : 0);
+    if (this.audio && this.audio.beam) this.audio.beam(L.state === 'fire' && !L.thin ? 1 : 0);   // [2026-12-12] 極太レーザーの照射中の音
     if (this.sqAbort > 0) this.sqAbort -= dt;
     // 計算式を流す（チャージ中。段階が進むほど速く）
     if (L.state === 'charge' && !L.full && L.ph >= 1) {
@@ -414,7 +415,7 @@ export class Weapons {
         this.pending.push({ at: i * MISSILE.interval, side, tgt: tg.length ? tg[i % tg.length] : null, from: i % 2 ? 1 : -1, k: i });
       }
       this.pending.sort((a, b) => a.at - b.at);
-      this.mslCool = MISSILE.reload; this.input.rumble(0.35, 0.6, 700);
+      this.mslCool = MISSILE.reload; this.input.rumble(0.35, 0.6, 700); this.audio && this.audio.missileLaunch && this.audio.missileLaunch();
       this.log && this.log(tg.length ? `MISSILE x${N}  LOCK ${tg.length}` : `MISSILE x${N}  NO LOCK`, 'i');
     }
     // 少しずつずらして発射（パラパラと出ていく）
@@ -433,7 +434,7 @@ export class Weapons {
       m.ph = Math.random() * Math.PI * 2; m.spin = (p.k % 2 ? 1 : -1) * (3 + Math.random() * 4);
       // ロックが無いときの行き先：前方1.8km、散った向きに少しずらした点
       m.aim = (m.aim || new THREE.Vector3()).copy(player.pos).addScaledVector(fwd, 1800).addScaledVector(p.side, 260);
-      this.audio && (p.k % 4 === 0) && this.audio.whoosh(p.from * 0.5, 0.25);
+      this.audio && (p.k % 4 === 0) && this.audio.missileFly(p.from * 0.5);
     }
     for (const m of this.ms) {
       if (!m.on) {

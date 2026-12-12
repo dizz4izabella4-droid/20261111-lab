@@ -45,10 +45,11 @@ export const E = {
   orbitR: [450, 800],                       // 回り込む半径
   hp: 4,                                    // 僚機の弾なら4発で落ちる（自機のミサイル・レーザーは1発）
   fireRange: 1600, burst: 3, burstGap: 0.18, reload: [2.6, 4.2],
-  boltSpeed: 700, boltLife: 3.2, lead: 0.5, boltHitR: 6, spread: 0.03,   // spread：狙いのぶれ(rad)。止まっていても毎回は当たらない
+  boltSpeed: 700, boltLife: 3.2, lead: 0.5, boltHitR: 6, passR: 70, spread: 0.03,   // spread：狙いのぶれ(rad)。止まっていても毎回は当たらない
   slots: [[0, 0, 0], [-45, -6, 40], [45, -6, 40]],
 };
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _a = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion();
+const _pd = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0), _z = new THREE.Vector3(0, 0, 0), _j = new THREE.Vector3();
 /** 向き d を、最大 a ラジアンほどランダムにぶらす */
 function jitter(d, a) { _j.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(2 * a); return d.add(_j).normalize(); }
@@ -64,7 +65,7 @@ export class Bolts {
   }
   fire(from, dir) {
     const b = this.list.find(x => !x.on); if (!b) return null;
-    b.on = true; b.m.visible = true; b.life = E.boltLife; b.p.copy(from); b.v.copy(dir).multiplyScalar(this.speed); return b;
+    b.on = true; b.passed = false; b.m.visible = true; b.life = E.boltLife; b.p.copy(from); b.v.copy(dir).multiplyScalar(this.speed); return b;
     b.m.quaternion.setFromUnitVectors(_v.set(0, 0, 1), dir);
   }
   clear() { for (const b of this.list) { b.on = false; b.m.visible = false; } }
@@ -74,7 +75,9 @@ export class Bolts {
       if (!b.on) continue;
       b.life -= dt; b.p.addScaledVector(b.v, dt);
       if (b.life <= 0) { b.on = false; b.m.visible = false; continue; }
-      if (b.p.distanceToSquared(pp) < (pr + E.boltHitR) ** 2) { b.on = false; b.m.visible = false; onHit(b.p.clone()); }
+      if (b.p.distanceToSquared(pp) < (pr + E.boltHitR) ** 2) { b.on = false; b.m.visible = false; onHit(b.p.clone()); continue; }
+      // [2026-12-12] 近くをかすめて離れていく瞬間に一度だけ onPass(位置, 近さ0〜1)（通過音）
+      if (this.onPass && !b.passed) { const d2 = b.p.distanceToSquared(pp); if (d2 < E.passR * E.passR && _pd.copy(pp).sub(b.p).dot(b.v) < 0) { b.passed = true; this.onPass(b.p, 1 - Math.sqrt(d2) / E.passR); } }
     }
   }
 }

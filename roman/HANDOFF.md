@@ -352,3 +352,10 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 選び方：切替でミサイル → ニードル → 光弾 → 極太 の順（input.js）。細いレーザーは元から廃止（noThin）のまま。
 - つなぎ：main.js で `arms.update()` を weapons.update の前に呼び、光刃が攻撃を使ったフレームはミサイルを撃たない。撃墜は weapons._kill に任せるので、得点・爆発・記録は今までと同じ。
 - 確かめたこと：構文チェックと、Node での模擬戦（ニードルで敵機6、光弾で敵機6、光刃で踏み込み6回・撃墜6）。ブラウザ・実機の操作感・見た目・音は**未確認**。音は仮（今ある whoosh・beep を流用）。効果音の作り直しは別に相談中。
+
+## 2026-12-12 効果音ライブラリを組み込み（未公開）
+- 素材：ドライブ「オービタル効果音ライブラリ」（目録 20261111/docs/roman-sfx-library）から23個を選び、`roman/sfx/` に mp3（モノラル96kbps）で置いた。一覧と作者表記は `roman/sfx/CREDITS.md`。CC-BY の4作品はタイトル画面の下に表記。
+- 仕組み：`audio.js` の `sfx()`／`sfxLoop()`。読めた音を優先し、読めないときは従来の合成音。差し替えは `SFX_FILES` と各メソッド内の名前。
+- 新しい呼び名：laserFire・beam・laserCancel・lockTone・missileLaunch・missileFly・needle・orb・orbHit・bladeSwing・bladeHit・flyby・proximity。explosion／impact／boostKick／transform／warning／engine（ブースト中）／charge も音素材に。RCS の噴射音は合成のまま。
+- 敵弾の通過音：`enemies.js` の Bolts に onPass（70m以内を通り過ぎた瞬間に一度）。
+- 未確認：実際の聞こえ方・音量の釣り合い・ループのつなぎ目（ブラウザで未試聴）。変な音は後で差し替える約束。
