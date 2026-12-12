@@ -1864,7 +1864,7 @@ class Fighter {
       else if (inp.u) this.jump(fw, bk, G ? 5.8 : 4.4);
       else if (TK && inp.dashB) { this.state = 'sback'; this.sf = 0; this.vx = -TFM.backD / (TFM.backF / 60) * F2; } // T：バックダッシュ
       else if (SF && inp.dashB) { this.state = 'sback'; this.sf = 0; this.vx = -SFM.backD / (SFM.backF / 60) * F2; this.thrInv = SFM.backThrowInv; }
-      else if (SF && inp.dashF) { this.state = 'sdash'; this.sf = 0; this.vx = SFM.dashD / (SFM.dashF / 60) * F2; FX && FX.luke && FX.luke('dust', this.x - this.facing * .3, 0, .9, this.facing); } // 前ステップ：低く踏み込む（参考図）。足元に土煙
+      else if (SF && inp.dashF) { this.state = 'sdash'; this.sf = 0; const kd = (this.kit && this.kit.dash) || null; this.dashN = kd ? kd.f : SFM.dashF; this.vx = SFM.dashD * (kd ? kd.d : 1) / (this.dashN / 60) * F2; FX && FX.luke && FX.luke('dust', this.x - this.facing * .3, 0, .9, this.facing); } // 前ステップ：低く踏み込む（参考図）。足元に土煙
       else if ((G || SF) && inp.dashB) { this.state = 'backdash'; this.sf = 0; this.vx = -(G ? 4.6 : 3.8) * F2; this.vy = 2.4; this.y = .01; this.inv = G ? 10 : 0; }
       else if (inp.dashF) { this.state = 'dash'; this.sf = 0; }
       else if (inp.d) { if (this.state !== 'crouch') this.sf = 0; this.state = 'crouch'; this.vx = 0; }
@@ -1880,7 +1880,7 @@ class Fighter {
       else if (SF && (inp.P || inp.SP) && !this.airSpUsed && (this._sp2 = this.sfSpecial(Object.assign(inp, { SP: inp.SP ? 'afk' : 0 })))) { this.startAtk(this._sp2, { assist: this.lastSpBtn }); this.airSpUsed = true; this.airAtkUsed = true; inp.P = inp.K = inp.SP = 0; } // S：エアフラッシュナックル
       else if ((inp.P || inp.K) && !this.airAtkUsed) { this.startAtk(SF ? this.sfPick(inp, true) : !TK ? nmPick(NM, 'j', inp) : NM[inp.P ? 'jpunch' : 'jkick']); if (!G) this.airAtkUsed = true; inp.P = inp.K = 0; }
     } else if (this.state === 'prejump') { if (this.sf >= SFM.preJ) { this.state = 'jump'; this.sf = 0; this.vy = SFM.vy; this.y = 0; this.vx = this.pj * (this.pj < 0 ? SFM.vxB : SFM.vx) * this.facing; this.airAtkUsed = false; this.airSpUsed = false; this.atk = null; } }
-    else if (this.state === 'sdash') { if (this.sf >= SFM.dashF) { this.state = 'idle'; this.vx = 0; } }
+    else if (this.state === 'sdash') { if (this.sf >= (this.dashN || SFM.dashF)) { this.state = 'idle'; this.vx = 0; } }
     else if (this.state === 'sback') { if (this.sf >= (TK ? TFM.backF : SFM.backF)) { this.state = 'idle'; this.vx = 0; } }
     else if (this.state === 'airdash') { if (this.sf >= 16) { this.state = 'jump'; this.vx *= .7; } }
     else if (this.state === 'attack') { const a = this.atk; if (canAct && inp.T && a.f <= 4 && !a.def.air && !a.def.mocap && this.grounded && (a.def === NM.jab || a.def === NM.fkick || a.def === NM.P || a.def === NM.K || a.def === NM.cpunch || a.def === NM.sweep || a.def === NM.dP || a.def === NM.dK || (MODE === 'S' && [NM.L, NM.M, NM.dL, NM.dM].includes(a.def)))) { this.startThrow(!!back, inp.TK); inp.T = inp.P = inp.K = 0; } else if (!(SF && canAct && this.sfAttack(inp))) this.stepAttack(inp, canAct); }
@@ -2652,6 +2652,7 @@ const HAYATE = (() => {
   Object.assign(N.sa1, { vfx: 'blast' }); Object.assign(N.sa2, { vfx: 'pillar' }); Object.assign(N.sa3, { vfx: 'fire' }); Object.assign(N.ca, { vfx: 'fireBig' });
   return {
     id: 'hayate', name: 'ハヤテ', sub: '速さ・ラッシュ', N, S, walk: 1.15,
+    dash: { f: 16, d: 1.1 }, // 前ステップが速くて長い（ふつうは 19F）。fighter.js の sdash
     // CPU・トレーニングの相手・レッスンが使うルークの技の名前を、ハヤテの技に読み替える（弾の代わりに影走り）
     alias: { fkL: 'skL', fkM: 'skM', fkH: 'skH', sbL: 'kgS', sbM: 'kgS', sbH: 'kgS', upL: 'nbL', upM: 'nbM', upH: 'nbH', av: 'kgS' },
     // モダンの通常技（方向＋ボタン）：→＋中＝つむじ落とし（中段）、←＋強＝立ち強K

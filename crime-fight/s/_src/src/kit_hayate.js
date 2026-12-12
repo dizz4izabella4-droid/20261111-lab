@@ -68,6 +68,7 @@ const HAYATE = (() => {
   Object.assign(N.sa1, { vfx: 'blast' }); Object.assign(N.sa2, { vfx: 'pillar' }); Object.assign(N.sa3, { vfx: 'fire' }); Object.assign(N.ca, { vfx: 'fireBig' });
   return {
     id: 'hayate', name: 'ハヤテ', sub: '速さ・ラッシュ', N, S, walk: 1.15,
+    dash: { f: 16, d: 1.1 }, // 前ステップが速くて長い（ふつうは 19F）。fighter.js の sdash
     // CPU・トレーニングの相手・レッスンが使うルークの技の名前を、ハヤテの技に読み替える（弾の代わりに影走り）
     alias: { fkL: 'skL', fkM: 'skM', fkH: 'skH', sbL: 'kgS', sbM: 'kgS', sbH: 'kgS', upL: 'nbL', upM: 'nbM', upH: 'nbH', av: 'kgS' },
     // モダンの通常技（方向＋ボタン）：→＋中＝つむじ落とし（中段）、←＋強＝立ち強K
