@@ -248,12 +248,12 @@ FX = {
   tech: (a, d) => { d.st.tech++; for (const p of [a, d]) { const t = p.thr && p.thr.tgt; p.thr = null; p.thrownBy = null; p.state = 'block'; p.stun = MODE === 'G' && GVS() ? 31 : 16; p.crouchBlock = false; p.atk = null; p.y = 0; p.vy = 0; if (t && t.state === 'thrown') t.state = 'idle'; }
     const s = Math.sign(d.x - a.x) || a.facing; a.vx = -s * 2.6; d.vx = s * 2.6; hitstop = 4; sfx('block'); spark((a.x + d.x) / 2, 1.1, true, true); banner(d, '投げ抜け'); },
   throwHit: (a, d, back) => {
-    const G = MODE === 'G', dmg = Math.round((G ? 14 : MODE === 'S' ? 12 : 18) * (d.punishThrow ? 1.5 : 1) * a.ST.atk * d.ST.def), dir = back ? -a.facing : a.facing, live = game.mode === 'fight' || game.mode === 'training';
-    if (live) { d.hp = Math.max(0, d.hp - dmg); d.combo = 1; d.comboDmg = dmg; game.lastHit = { by: a, name: back ? '後ろ投げ' : '投げ', dmg, combo: 1, total: dmg }; onScore(a, dmg); a.st.thr++; a.st.dmg += dmg; readWin(a); if (G) { a.tension = Math.min(100, a.tension + 10); d.burst = Math.min(100, d.burst + dmg * .6); } }
+    const C = MODE === 'S' && a.thr && a.thr.cmd, G = MODE === 'G', dmg = Math.round((C ? C.dmg : G ? 14 : MODE === 'S' ? 12 : 18) * (d.punishThrow ? 1.5 : 1) * a.ST.atk * d.ST.def), dir = back ? -a.facing : a.facing, live = game.mode === 'fight' || game.mode === 'training';
+    if (live) { d.hp = Math.max(0, d.hp - dmg); d.combo = 1; d.comboDmg = dmg; game.lastHit = { by: a, name: C ? C.name : back ? '後ろ投げ' : '投げ', dmg, combo: 1, total: dmg }; onScore(a, dmg); a.st.thr++; a.st.dmg += dmg; readWin(a); if (G) { a.tension = Math.min(100, a.tension + 10); d.burst = Math.min(100, d.burst + dmg * .6); } }
     hitstop = 8; shake = .09; sfx('heavy'); spark(d.x, d.y + .6, false, true); fx('shock_ring', d.x, .02, LANE_Z, { floor: 1, s: 1.4 });
     if (d.hp <= 0 && game.mode === 'fight') { game.finish = 'V'; d.state = 'ko'; d.sf = 0; d.vx = dir * 2.6; d.vy = 2.4; d.y = Math.max(d.y, .01); hitstop = 16; endRound(a, 'ko'); return; }
     if (d.hp <= 0) d.hp = 1;
-    d.state = 'down'; d.sf = 0; d.stun = G ? 34 : MODE === 'S' ? (back ? THROW_S.stunB : THROW_S.stunF) : 50; d.air = true; d.vx = dir * 2.2; d.vy = MODE === 'S' ? THROW_S.vy : 2.4; d.y = Math.max(d.y, .01); if ((DEV || game.mode === 'training') && game.lastHit) game.lastHit.adv = 'ダウン（起き上がりまで +' + (MODE === 'S' ? (back ? 14 : 19) : d.stun + 20 - 16) + 'F）'; banner(a, d.punishThrow ? 'PUNISH COUNTER' : back ? '後ろ投げ' : '投げ', d.punishThrow ? 'ct' : ''); d.punishThrow = false;
+    d.state = 'down'; d.sf = 0; d.stun = G ? 34 : MODE === 'S' ? (back ? THROW_S.stunB : THROW_S.stunF) : 50; d.air = true; d.vx = dir * 2.2; d.vy = MODE === 'S' ? THROW_S.vy : 2.4; d.y = Math.max(d.y, .01); if ((DEV || game.mode === 'training') && game.lastHit) game.lastHit.adv = 'ダウン（起き上がりまで +' + (C ? C.adv : MODE === 'S' ? (back ? 14 : 19) : d.stun + 20 - 16) + 'F）'; banner(a, d.punishThrow ? 'PUNISH COUNTER' : C ? C.name : back ? '後ろ投げ' : '投げ', d.punishThrow ? 'ct' : ''); d.punishThrow = false;
   },
   burst: (f, gold) => { sfx('rc'); const r = $('flash'); r.className = ''; void r.offsetWidth; r.className = gold ? 'rcy' : 'burst'; banner(f, gold ? '金バースト' : 'バースト', 'bs'); spark(f.x, f.y + 1, false, true, 0x5ad8ff); fx('shock_ring', f.x, .02, LANE_Z, { floor: 1, s: 2.4, col: gold ? 0xffd23c : 0x9fe8ff }); fxv('ink_cyan', f.x, f.y + 1, { s: 1.8 }); hitstop = 6; },
   burstHit: (f, o) => {
@@ -378,7 +378,7 @@ function pendHits(a, d) {
   const at = a.atk; if (!at || a.state !== 'attack' || !hittable(d)) return null; const ks = [];
   at.def.hits.forEach((h, k) => {
     if (at.done[k] || at.f < h.st || at.f >= h.st + h.act) return;
-    if (MODE === 'S') { if (h.needHit != null && !(at.hitK && at.hitK[h.needHit])) return; if (h.needStun && d.state !== 'hit') return; if (sfInv(d, 'strike') || (a.y > .08 && sfInv(d, 'air')) || (h.h === 'low' && sfInv(d, 'low'))) return; }
+    if (MODE === 'S') { if (h.grab && !sfGrabbable(d)) return; if (h.needHit != null && !(at.hitK && at.hitK[h.needHit])) return; if (h.needStun && d.state !== 'hit') return; if (sfInv(d, 'strike') || (a.y > .08 && sfInv(d, 'air')) || (h.h === 'low' && sfInv(d, 'low'))) return; }
     const dx = (d.x - a.x) * a.facing;
     if (h.box) { if (!boxHit(a, h, d)) return; }
     else { if (dx < -.1 || dx - .18 > h.reach) return; if (!heightOk(h.h, d, a.y)) return; }
@@ -392,11 +392,21 @@ function applyHits(a, d, P) {
     const h = def.hits[k]; if (at.done[k] || !hittable(d)) continue;
     at.done[k] = true;
     const dx = (d.x - a.x) * a.facing, hx = a.x + a.facing * Math.min(Math.max(dx, .2), h.box ? h.box[1] * BR * .9 : h.reach * .9);
-    const fin = NORMALS.S && def === NORMALS.S.ca ? 'CA' : def.sa || at.super ? 'SA' : def.ex ? 'EX' : def.sp ? 'SP' : '';
+    const fin = def.ca ? 'CA' : def.sa || at.super ? 'SA' : def.ex ? 'EX' : def.sp ? 'SP' : '';
     if (def.contactEnd && !at.endAt) at.endAt = at.f + def.contactEnd; // SA3：当たった（ガードされた）ところから硬直
+    if (h.grab) { sfGrab(a, d, h, def); return; } // つかみ（ボルドのベアクラッシュ・SA2・SA3）
     const r = landHit(a, d, h, def.name, a.facing, hx, { super: at.super, sp: !!def.sp, fin, assist: at.assist, late: at.f - h.st });
     if (r !== 'miss' && !at.contact) at.contactF = at.f; if (r !== 'miss') at.contact = true; if (r === 'hit') { at.hitConfirm = true; (at.hitK = at.hitK || {})[k] = true; }
   }
+}
+/* S のつかみ（コマンド投げ）：つかめる相手か。食らい中・ガード中・空中・ジャンプの出だし・投げ無敵（起き上がり直後など）はつかめない */
+function sfGrabbable(d) { return d.y < .05 && !['hit', 'block', 'thrown', 'prejump', 'jump', 'down', 'getup', 'ko'].includes(d.state) && !(d.thrInv > 0) && !sfInv(d, 'throw') && !(d.state === 'throw' && d.thr && d.thr.tgt); }
+/* つかんだ：投げと同じ流れ（fighter.js の stepThrow → FX.throwHit）。投げ抜けはできない。パリィの構えをつかむと PUNISH COUNTER */
+function sfGrab(a, d, h, def) {
+  d.punishThrow = d.state === 'parry'; if (d.thr) { const t = d.thr.tgt; if (t && t.state === 'thrown') t.state = 'idle'; }
+  const asst = a.atk && a.atk.assist; // SP ボタン（モダン）で出したつかみは威力0.8倍（ほかの必殺技と同じ）
+  a.atk = null; a.state = 'throw'; a.sf = 0; a.vx = 0; a.thr = { f: 99, back: false, tgt: d, hold: 0, kind: 1, cmd: { dmg: h.dmg * (asst ? .8 : 1), name: def.name, adv: h.adv, sa: !!def.sa } };
+  d.state = 'thrown'; d.sf = 0; d.atk = null; d.thr = null; d.vx = 0; d.vy = 0; d.thrownBy = a; d.endCombo(); a.facing = Math.sign(d.x - a.x) || a.facing; FX && FX.sfx('block'); FX && FX.moveName && FX.moveName(a, def.name);
 }
 function checkHit(a, d) { const P = pendHits(a, d); if (P) applyHits(a, d, P); }
 function checkHits(both) { const p1 = pendHits(P1, P2), p2 = both ? pendHits(P2, P1) : null; if (p1) applyHits(P1, P2, p1); if (p2 && (game.mode === 'fight' || game.mode === 'training')) applyHits(P2, P1, p2); }

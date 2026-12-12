@@ -24,7 +24,7 @@ const CPU_S = [
   { name: 'つよい', react: 12, guard: .9, stand: .85, aa: .88, pun: .95, whiff: .65, diBack: .85, diProj: .3, diWall: .95, dr: .85, drRaw: .007, parry: .38, pp: .12, confirm: 1, sa: 1, tech: .5, poke: .6, think: [8, 16], fb: .35, jump: .1, mash: .05, od: .75 },
 ];
 /* 技の届く距離（体の中心どうし・m）。相手の体の前の端（0.15）まで */
-const sReach = id => { const d = NORMALS.S[id] || SPECIALS.S[id]; let r = 0; for (const h of d.hits) if (h.box) r = Math.max(r, h.box[1]); return (r + .15) * BODY; };
+const sReach = id => { const d = SK.N[id] || SK.S[id]; let r = 0; for (const h of d.hits) if (h.box) r = Math.max(r, h.box[1]); return (r + .15) * BODY; };
 /* 判定の箱が「いまの相手の食らい判定」に届くか（相手の伸びた手足も含む。lead：自分が前へ進む分 m） */
 function sCanHit(me, def, op, lead) {
   const hb = hurtBoxes(op), f = me.facing, L = lead || 0;
@@ -45,11 +45,15 @@ const S_PUN = [
   { id: '5LP', F: 7, inp: { P: 1 } },
   { id: '2LP', F: 4, inp: { P: 1, d: 1 } },
 ];
+let SK = null; // いま考えている CPU のキット（cpuS の最初に決める）
+/* 投げの代わりにつかみ（ボルド）。つかみがないキャラは投げ */
+const sThrow = dx => !SK.S.gbM || Math.random() > .6 ? { T: 1 } : { SP: dx < sReach('gbH') - .05 ? 'gbH' : 'gbL' };
+const sThrowX = () => SK.S.gbL ? sReach('gbL') - .1 : SFM.throwX[1];
 const sNew = () => ({ T: 0, mv: null, mvT: 0, seenAtk: null, atkRoll: null, seenJump: null, jumpRoll: null, seenProj: null, projRoll: null, route: null, routeT: 0, lastRouted: null, plan: null, blocked: 0, drPlan: null, tech: null, parryT: 0, backRise: null, okiPlan: null, aaPress: 0 });
 function cpuS(me, op, ai, dv) {
-  const C = CPU_S[dv] || CPU_S[1], a = ai.s || (ai.s = sNew()), rnd = Math.random; a.T++;
+  const C = CPU_S[dv] || CPU_S[1], a = ai.s || (ai.s = sNew()), rnd = Math.random; a.T++; SK = me.kit || KITS.luke;
   const inp = { l: 0, r: 0, u: 0, d: 0, P: 0, HP: 0, LK: 0, K: 0, S: 0, RC: 0, T: 0, SP: 0, X: 0, PR: 0, PRe: 0, OD: 0, uE: 0, dashF: 0, dashB: 0 };
-  const f = me.facing, FW = f > 0 ? 'r' : 'l', BK = f > 0 ? 'l' : 'r', dx = Math.abs(op.x - me.x), NM = NORMALS.S;
+  const f = me.facing, FW = f > 0 ? 'r' : 'l', BK = f > 0 ? 'l' : 'r', dx = Math.abs(op.x - me.x), NM = SK.N;
   const put = o => { if (!o) return inp; for (const k in o) { if (k === 'bk') inp[BK] = 1; else if (k === 'fw') inp[FW] = 1; else inp[k] = o[k]; } return inp; };
   const guard = (stand) => { inp[BK] = 1; if (!stand) inp.d = 1; return inp; };
   const free = me.free() && me.grounded;
@@ -105,7 +109,7 @@ function cpuS(me, op, ai, dv) {
   // ---- 6. ドライブラッシュ中 ----
   if (me.state === 'drush') {
     const plan = a.drPlan || '5HP';
-    if (plan === 'throw') { if (dx <= SFM.throwX[1] * .95) { inp.T = 1; a.drPlan = null; } }
+    if (plan === 'throw') { if (dx <= SFM.throwX[1] * .95) { put(sThrow(dx)); a.drPlan = null; } }
     else if (plan === '2LP') { if (dx <= sReach('2LP') * .95 || me.sf >= 14) { put({ P: 1, d: 1 }); a.drPlan = null; } }
     else if (plan === '2MK') { if (dx <= sReach('2MK') * .95 || me.sf >= 14) { put({ HP: 1, d: 1 }); a.drPlan = null; } }
     else { if (dx <= sReach('5HP') * .9 || me.sf >= 14) { put({ LK: 1 }); a.drPlan = null; } }
@@ -147,7 +151,7 @@ function cpuS(me, op, ai, dv) {
   // 起き攻め
   if (op.state === 'down' || op.state === 'getup') { const k = sOki(me, op, a, C, dv, dx); return put(k); } else a.okiPlan = null;
   // 相手のパリィ構え・前ステップ・ラッシュ：投げ・暴れ
-  if (op.state === 'parry' && dx < 1.2 && op.sf >= Math.max(1, C.react - 10) && rnd() < C.whiff + .2) { inp.T = 1; return inp; }
+  if (op.state === 'parry' && dx < 1.2 && op.sf >= Math.max(1, C.react - 10) && rnd() < C.whiff + .2) return put(SK.S.gbM && dx < sThrowX() ? sThrow(0) : { T: 1 });
   if ((op.state === 'drush' || op.state === 'sdash') && dx < 1.7 && rnd() < C.mash + C.whiff * .5) return put({ P: 1, d: 1 });
   // ---- 8. 相手の技の出だし・飛び道具 ----
   const proj = typeof PROJ !== 'undefined' ? PROJ.find(q => q.owner === op && Math.sign(me.x - q.x) === q.dir) : null;
@@ -173,6 +177,7 @@ function cpuS(me, op, ai, dv) {
 }
 /* 当たったあと・ガードされたあとの続き（ルークの実戦コンボ） */
 function sRoute(me, op, C, a, dv, dx) {
+  if (SK.S.gbM) return sRouteBold(me, op, C, a, dv, dx);
   const at = me.atk, id = at.def.id, hit = at.hitConfirm, n = op.combo, rnd = Math.random, sp = s => ({ SP: s });
   if (hit) {
     if (rnd() > C.confirm) return null; // 見逃し（やさしいほど多い）
@@ -198,16 +203,39 @@ function sRoute(me, op, C, a, dv, dx) {
   }
   // ガードされた：弱は2回まで刻む、2中K はラッシュで攻め続ける（ドライブ3本）か弱サンドブラスト、ほかは止める
   a.blocked++;
-  if (id === '2LP' && n === 0 && (at.def === NORMALS.S['2LP']) && rnd() < .55) return { P: 1, d: 1 };
+  if (id === '2LP' && n === 0 && (at.def === SK.N['2LP']) && rnd() < .55) return { P: 1, d: 1 };
   if (id === '2MK' && me.drive >= 4 && !me.burnout && rnd() < C.dr * .6) return { PRe: 1, drPlan: rnd() < .5 ? 'throw' : '2LP' };
   if (id === '2MK' && rnd() < .25) return sp('sbL');
+  return null;
+}
+/* ボルドの実戦コンボ：2弱P×2→弱ショルダー、中P→強（ダブルハンマー）→強ショルダー、2中K→ラッシュ→強P→強ショルダー（OD）。とどめは SA1 */
+function sRouteBold(me, op, C, a, dv, dx) {
+  const at = me.atk, id = at.def.id, n = op.combo, rnd = Math.random, sp = s => ({ SP: s }), dr = me.drive >= 4 && !me.burnout;
+  if (at.hitConfirm) {
+    if (rnd() > C.confirm) return null;
+    const lethal = op.hp <= 22, sa1 = me.sa >= 1 && lethal && rnd() < C.sa;
+    switch (id) {
+      case '2LP': return n < 2 ? { P: 1, d: 1 } : sp('shL');
+      case '5LP': return sp('shL');
+      case '2MP': if (dr && n <= 1 && rnd() < C.dr * .5) return { PRe: 1, drPlan: '5HP' }; return sp('shL');
+      case '2MK': if (dr && rnd() < C.dr) return { PRe: 1, drPlan: '5HP' }; return sp('shL');
+      case '5MP': return { LK: 1 };
+      case '5MP~HP': return sa1 ? { X: 1 } : null;
+      case '6HP': case '5HP': if (sa1) return { X: 1 }; if (me.drive >= 3 && !me.burnout && n <= 3 && rnd() < C.od) return { SP: 'shH', OD: 1 }; return sp(dx < 1.6 ? 'shM' : 'shH');
+      case '2HP': return op.air ? null : sp('shL');
+    }
+    return null;
+  }
+  a.blocked++;
+  if (id === '2MK' && dr && rnd() < C.dr * .6) return { PRe: 1, drPlan: rnd() < .6 ? 'throw' : '2LP' };
+  if (id === '2LP' && n === 0 && rnd() < .5) return { P: 1, d: 1 };
   return null;
 }
 /* 反撃・つなぎ：残り win フレームに間に合い、届く技でいちばん痛いもの */
 function sPunish(me, op, win) {
   for (const c of S_PUN) {
     if (c.sa && (me.sa || 0) < c.sa) continue; if (c.F > win) continue;
-    const def = c.id === 'sa2' ? NORMALS.S.sa2 : NORMALS.S[c.id]; if (!sCanHit(me, def, op, c.id === 'sa2' ? 0 : .02)) continue;
+    const def = c.id === 'sa2' ? SK.N.sa2 : SK.N[c.id]; if (!sCanHit(me, def, op, c.id === 'sa2' ? 0 : .02)) continue;
     if (c.sa && op.hp > 40 && Math.random() < .5) continue; // スーパーアーツはとどめ寄りに
     return c.inp;
   }
@@ -221,7 +249,7 @@ function sAntiAir(me, op, dv) {
   const at = n => { let yy = y, vv = vy; for (let i = 0; i < n; i++) { vv -= g * DT; yy += vv * DT; } return [x + vx * n * DT, yy]; };
   const opts = dv >= 1 && Math.random() < [0, .35, .6][dv] ? ['upL', '2HP'] : ['2HP', 'upL'];
   for (const id of opts) {
-    const def = id === 'upL' ? SPECIALS.S.upL : NORMALS.S['2HP'], h = def.hits[0], b = h.box;
+    const def = id === 'upL' ? SK.S[(SK.alias && SK.alias.upL) || 'upL'] : SK.N['2HP'], h = def.hits[0], b = h.box;
     for (let k = h.st; k < h.st + Math.min(h.act, 4); k++) {
       const [px, py] = at(k); if (py <= .05) break;
       const ax0 = Math.min(me.x + f * b[0] * B, me.x + f * b[1] * B), ax1 = Math.max(me.x + f * b[0] * B, me.x + f * b[1] * B), ay0 = b[2] * B, ay1 = b[3] * B;
@@ -238,7 +266,7 @@ function sPressure(me, op, a, C, dv, dx) {
 function sPlanStep(me, op, a, C, dx) {
   const P = a.plan; if (!P) return null; const FW = me.facing > 0 ? 'r' : 'l', BK = me.facing > 0 ? 'l' : 'r';
   switch (P.k) {
-    case 'throw': if (dx > SFM.throwX[1] * .9) return { [FW]: 1 }; if (op.state !== 'block' || op.stun <= 1) { a.plan = null; return { T: 1 }; } return {};
+    case 'throw': if (dx > sThrowX() * .9) return { [FW]: 1 }; if (op.state !== 'block' || op.stun <= 1) { a.plan = null; return dx < SFM.throwX[1] ? sThrow(dx) : { SP: 'gbL' }; } return {};
     case 'shimmy': if (a.T - P.t0 < 14) return { [BK]: 1 }; if (op.state === 'throw' && op.thr && !op.thr.tgt) return { LK: 1 }; return a.T - P.t0 < 30 ? { [BK]: 1, d: 1 } : (a.plan = null, {});
     case 'meaty': if (op.state === 'block' && op.stun > 2) return { d: 1 }; a.plan = null; return dx < sReach('2MP') ? { HP: 1, d: 1, [BK]: 1 } : { LK: 1 };
     case 'anti': if (a.T - P.t0 < 26) return { [BK]: 1, d: 1 }; a.plan = null; return {};
@@ -255,7 +283,7 @@ function sOki(me, op, a, C, dv, dx) {
   const PL = a.okiPlan, s = op.stun;
   if (dx > 1.1 * BODY && s > 8) return { [FW]: 1 };
   if (PL === 'meaty') return s === 6 ? { HP: 1, d: 1, [BK]: 1 } : {};
-  if (PL === 'throw') return s === 3 ? { T: 1 } : dx > SFM.throwX[1] * .9 ? { [FW]: 1 } : {};
+  if (PL === 'throw') return s === 3 ? (dx < SFM.throwX[1] ? sThrow(dx) : SK.S.gbL ? { SP: 'gbL' } : { T: 1 }) : dx > sThrowX() * .9 ? { [FW]: 1 } : {};
   if (PL === 'shimmy') { if (s <= 2) { a.plan = { k: 'shimmy', until: a.T + 40, t0: a.T - (2 - s) }; } return {}; }
   if (PL === 'anti') { if (s <= 1) a.plan = { k: 'anti', until: a.T + 30, t0: a.T }; return { [BK]: 1, d: 1 }; }
   if (PL === 'dash') return s === 1 && dx > 1.0 ? { dashF: 1 } : {};
@@ -300,9 +328,11 @@ function sNeutral(me, op, a, C, dv, dx) {
     return set('guard', { [BK]: 1, d: 1 }, T());
   }
   // 近い：弱で刻む・投げ・ガード・下がる
+  if (op.kit && op.kit.S.gbM && dx < 1.2 * BODY && r < [.04, .1, .16][dv]) return once('jump', { u: 1, [rnd() < .5 ? BK : 'x']: 1 }, 4); // つかみの相手：近いときは跳んで逃げる（垂直・後ろ）
   if (r < .3) return set('guard', { [BK]: 1, d: 1 }, T() >> 1);
   if (r < .5) return { P: 1, d: 1 };
-  if (r < .62 && dx <= SFM.throwX[1] * .95) { me.readT = 30; return { T: 1 }; }
+  if (r < .62 && dx <= SFM.throwX[1] * .95) { me.readT = 30; return sThrow(dx); }
+  if (r < .62 && SK.S.gbL && dx <= sThrowX()) { me.readT = 30; return { SP: 'gbL' }; } // ボルド：投げの外からつかむ
   if (r < .72) return { HP: 1, d: 1, [BK]: 1 }; // 2中P
   if (r < .82) return set('walkB', { [BK]: 1 }, 10);
   return set('guard', { [BK]: 1, d: 1 }, T());

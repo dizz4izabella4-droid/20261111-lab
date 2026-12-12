@@ -74,7 +74,7 @@ function lessonTick() {
     if (L.id === 'guard') { if (h.by === P2 && h.blocked && !h.parry) add++; else if (h.by === P2 && !h.blocked) lsHint(L.miss); }
     else if (L.id === 'aa') { if (h.by === P1 && !h.blocked && (P2.y > .05 || P2.air)) add++; else if (h.by === P2) lsHint(L.miss); }
     else if (L.id === 'dr') { if (h.by === P1 && !h.blocked && P1.atk && P1.atk.dr && h.combo >= 2) add++; }
-    else if (L.id === 'sa') { if (h.by === P1 && !h.blocked && P1.atk && P1.atk.def.sa) add++; }
+    else if (L.id === 'sa') { if (h.by === P1 && !h.blocked && ((P1.atk && P1.atk.def.sa) || /^(SA|CA)/.test(h.name || ''))) add++; } // つかみの SA（ボルド）は当たると P1.atk が消える
     else if (h.by === P2 && !h.blocked && L.miss) lsHint(L.miss);
   }
   const st = P1.st, d = k => (st[k] || 0) - S.st0[k], take = k => { const v = d(k); S.st0[k] = st[k] || 0; return v; };

@@ -74,6 +74,13 @@
   - `st.ex` は「必殺技の直後3F以内に重ねた OD」しか数えないので、OD の回数は技の定義 `def.ex` で数えること。
   - CPU 同士（ふつう・4試合、1ラウンドあたり両者の合計）：改修前 パリィ0・OD 0.1・空中技1.3 → 改修後 パリィ1.5・OD 1.7（派生0.6）・空中技2.6。ダメージ・ラウンドの長さはほぼ同じ。
   - 確認は Node の vm で組み立てた index.html を動かす数値テスト（three r128 は texture-app/vendor のもの、画面は描かない）。この環境にはブラウザがなく、見た目・手ざわりは未確認。
+- **2回目：技セット（kit）の仕組みと2人目「ボルド」（オリジナルの投げキャラ）**
+  - `sf.js` の最後に `KITS`（`luke`）と `kitOf(entry)`。`Fighter` は S では `this.kit`（entry.kit から）を持ち、通常技・必殺技・SA は `this.kit.N`／`this.kit.S` から引く。歩きの速さは `kit.walk` 倍。kit の項目：id, name, sub, N, S, walk, alias（ルークの技名 → この kit の技。CPU と SP の別名用）, spDir(f, nd)（モダンの SP＋方向）, cmd(f, inp)（クラシックのコマンド）, air(f, k), cmdC, list（技表）。
+  - `src/kit_bold.js`（build.py で sf.js の次）に `BOLD`。`KITS.bold = BOLD`。名前・技・数値はすべてオリジナル（スト6のキャラ・技名は使わない）。
+  - **つかみ技**：hits に `grab: true`。`game.js` の pendHits で `sfGrabbable(d)`（地上・食らい／ガード／投げられ／跳びの出だし／ダウン／起き上がり／投げ無敵でない）を見て、applyHits で `sfGrab(a, d, h, def)` → いつもの投げの流れ（`a.thr.cmd = {dmg, name, adv, sa}`）。投げ抜け不可（fighter.js）。パリィ中は PUNISH COUNTER 1.5倍、SP（アシスト）は0.8倍。倒したあとの有利は `adv`（stepThrow の終わりで `THROW_S.fwdEnd + 19 - adv`）。
+  - CPU（cpu_s.js）：`SK = me.kit`。ボルドは `sRouteBold`（2弱P×2→弱ショルダー、5中P→ダブルハンマー、2中K／2中P→DR→5強P、5強P→ショルダー（OD）、倒せるなら SA1）、投げの代わりに6割つかみ（`sThrow`）、近づいたらときどき弱ベアクラッシュ。相手がボルドで近いとき、`[.04,.1,.16]`（強さ順）で跳んで逃げる。
+  - タイトル：1P・2P に「使う技」（`data-kit`、`crimeFight.pick.*` の既存の保存に kit を足した）。技表は kit ごと。アーケードの 野次馬・刑事 は `kit: 'bold'`。レッスンの SA 課題はつかみの SA でも数える。
+  - 数値：ルーク同士の CPU 戦は改修前と1Fも変わらない（seed を固定した指紋 dv1 = 50e8441d…）。CPU ふつう・ボルド vs ルーク 10試合25ラウンド：ボルド6割勝ち、つかみ1ラウンド3回。つかみは 弱/中/強 = 17/20/23、SA1 20・SA2 28・SA3 40（トレーニングで確認）。見た目（つかみの姿勢 'grab'）は未確認。
 
 ## 組み立てと確認
 

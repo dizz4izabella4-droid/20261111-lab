@@ -2,9 +2,9 @@
 const LIMIT_KG = 15, MB = 1e6, kg = b => (b / MB).toFixed(1);
 const SAMPLE_GLB = '../assets/spare-body-sample.glb', MALE_GLB = '../assets/male-body-sample.glb'; // 見本：首なしの体／男性素体（スペアボディの「男性」を肌つきで書き出したもの。四角い頭に顔写真を貼れる）
 /* キャラ選び（1P・2P）：kind＝'file'（取り込んだキャラ）／'nohead'（首なしの見本）／'male'（男性素体）、style＝動きの系統（赤青緑）。顔写真は男性素体だけ */
-const PICK = { p1: { kind: 'nohead', style: 'red', face: null }, p2: { kind: 'nohead', style: 'red', face: null } };
-try { for (const k of ['p1', 'p2']) { const j = JSON.parse(localStorage.getItem('crimeFight.pick.' + k) || 'null'); if (j) Object.assign(PICK[k], { kind: j.kind, style: STYLES[j.style] ? j.style : 'red' }); PICK[k].face = localStorage.getItem('crimeFight.face.' + k) || null; } } catch (e) { }
-const savePick = k => { try { localStorage.setItem('crimeFight.pick.' + k, JSON.stringify({ kind: PICK[k].kind, style: PICK[k].style })); } catch (e) { } };
+const PICK = { p1: { kind: 'nohead', style: 'red', face: null, kit: 'luke' }, p2: { kind: 'nohead', style: 'red', face: null, kit: 'luke' } };
+try { for (const k of ['p1', 'p2']) { const j = JSON.parse(localStorage.getItem('crimeFight.pick.' + k) || 'null'); if (j) Object.assign(PICK[k], { kind: j.kind, style: STYLES[j.style] ? j.style : 'red', kit: KITS[j.kit] ? j.kit : 'luke' }); PICK[k].face = localStorage.getItem('crimeFight.face.' + k) || null; } } catch (e) { }
+const savePick = k => { try { localStorage.setItem('crimeFight.pick.' + k, JSON.stringify({ kind: PICK[k].kind, style: PICK[k].style, kit: PICK[k].kit })); } catch (e) { } };
 const SAMPLE_MOVES = [['seiken', '正拳突き'], ['mawashi', '回し蹴り'], ['shoryu', '突き上げアッパー'], ['kugutsu-thrust', '傀儡・蟷螂突き']];
 let ENT = { p1: null, p2: null }; // いま選んでいる 1P / 2P
 MODE = 'S'; // この作品は S だけ（2026-12-05 に3本へ分けた。戦い方の選択欄は隠してある）
@@ -33,8 +33,8 @@ async function sampleEntry(name, kind, face) {
   return e;
 }
 async function freshEntry(e) { // 同じキャラを別の場面でも使えるよう、表示用の scene を作り直す
-  if (e.sample) { const n = await sampleEntry(e.name, e.kind, e.face); n.moves = e.moves; n.specials = e.specials; n.style = e.style; return n; }
-  const n = await entryFromAB(e.ab, e.name); n.moves = e.moves; n.specials = e.specials; n.name = e.name; n.fighter = e.fighter; n.style = e.style; return n;
+  if (e.sample) { const n = await sampleEntry(e.name, e.kind, e.face); n.moves = e.moves; n.specials = e.specials; n.style = e.style; n.kit = e.kit; n.name = e.name; return n; }
+  const n = await entryFromAB(e.ab, e.name); n.moves = e.moves; n.specials = e.specials; n.name = e.name; n.fighter = e.fighter; n.style = e.style; n.kit = e.kit; return n;
 }
 /* 顔の板：男性素体の四角い頭の正面に、顔写真を貼る板を付ける（頭の骨の子。layer 2＝高解像度の重ね描きだけに出る）。
    大きさ・位置は、頭の骨に強くついている頂点の範囲（立ち姿）から決める */
@@ -127,12 +127,13 @@ function drawTitle() {
   document.querySelectorAll('#vs button').forEach(b => b.classList.toggle('sel', b.dataset.v === (FACE && VS2 ? 'f' : VS2 ? '2' : '1')));
   $('diff').style.visibility = VS2 ? 'hidden' : ''; $('p2lbl').textContent = VS2 ? '2P（人）' : '2P（CPU）'; $('how2').style.display = VS2 ? '' : 'none';
   const card = (e, el) => { if (!e) { el.innerHTML = '<span class="nm">読み込み中…</span>'; return; }
-    el.innerHTML = '<span class="nm">' + esc(e.name).replace(/（[^）]*）$/, m => '<span class="pn">' + m + '</span>') + '</span><span class="wt">' + (e.sample ? '見本' : kg(e.weight) + ' kg') + '　動き：' + STYLES[e.style || 'red'].label + '（' + STYLES[e.style || 'red'].sub + '）' + '</span>' +
+    el.innerHTML = '<span class="nm">' + esc(e.name).replace(/（[^）]*）$/, m => '<span class="pn">' + m + '</span>') + '</span><span class="wt">' + (e.sample ? '見本' : kg(e.weight) + ' kg') + '　技：' + kitOf(e).name + '　動き：' + STYLES[e.style || 'red'].label + '（' + STYLES[e.style || 'red'].sub + '）' + '</span>' +
       '<ol class="mvs">' + e.moves.map((m, i) => '<li><em>' + ['技', '前＋技', '下＋技'][i] + '</em><span>' + (m ? esc(m.name) : '<i>空き</i>') + '</span></li>').join('') + ((e.specials || []).some(Boolean) ? '<li><em>必殺技</em><span>' + (e.specials || []).map((m, i) => m ? SP_SLOT_NAMES[i] + '＝' + esc(m.name) : '').filter(Boolean).join('、') + '</span></li>' : '') + '</ol>'; };
   $('save1').style.display = ENT.p1 && !ENT.p1.sample ? '' : 'none';
-  for (const k of ['p1', 'p2']) { const pk = PICK[k], e = ENT[k]; if (e) e.style = pk.style; const kind = e ? (e.sample ? e.kind : 'file') : pk.kind;
+  for (const k of ['p1', 'p2']) { const pk = PICK[k], e = ENT[k]; if (e) { e.style = pk.style; e.kit = pk.kit; if (e.sample) e.name = KITS[pk.kit].name + (e.kind === 'male' ? '（男性素体）' : ''); } const kind = e ? (e.sample ? e.kind : 'file') : pk.kind;
     document.querySelectorAll('.pk[data-p="' + k + '"] button[data-k]').forEach(b => b.classList.toggle('sel', b.dataset.k === kind));
     document.querySelectorAll('.pk[data-p="' + k + '"] button[data-s]').forEach(b => b.classList.toggle('sel', b.dataset.s === pk.style));
+    document.querySelectorAll('.pk[data-p="' + k + '"] button[data-kit]').forEach(b => b.classList.toggle('sel', b.dataset.kit === pk.kit));
     const fr = document.querySelector('.pkf[data-p="' + k + '"]'); fr.style.display = kind === 'male' ? '' : 'none';
     fr.querySelector('img').src = pk.face || ''; fr.querySelector('img').style.display = pk.face ? '' : 'none'; fr.querySelector('[data-f="del"]').style.display = pk.face ? '' : 'none'; }
   card(ENT.p1, $('c1card')); card(ENT.p2, $('c2card'));
@@ -163,12 +164,13 @@ $('start').onclick = async () => { audio(); if (!ENT.p1 || !ENT.p2) return; scre
 $('train').onclick = async () => { audio(); if (!ENT.p1) return; SCREENS.training(); };
 /* キャラ選び：作ったキャラを読み込む／見本（首なし・男性素体）／動きの系統（赤青緑）／男性素体の顔写真 */
 const SAMPLE_NAME = { p1: { nohead: 'ルーク', male: 'ルーク（男性素体）' }, p2: { nohead: 'ルーク', male: 'ルーク（男性素体）' } }; // S の見本キャラはルーク（見た目はそのまま。2026-12-05）
-async function pickSample(k) { const pk = PICK[k]; ENT[k] = await sampleEntry(SAMPLE_NAME[k][pk.kind === 'male' ? 'male' : 'nohead'], pk.kind, pk.face); ENT[k].style = pk.style; }
+async function pickSample(k) { const pk = PICK[k]; ENT[k] = await sampleEntry(SAMPLE_NAME[k][pk.kind === 'male' ? 'male' : 'nohead'], pk.kind, pk.face); ENT[k].style = pk.style; ENT[k].kit = pk.kit; }
 document.querySelectorAll('.pk button').forEach(b => b.onclick = async () => {
   audio(); const k = b.closest('.pk').dataset.p, pk = PICK[k];
   if (b.dataset.k === 'file') { $(k === 'p1' ? 'f1' : 'f2').click(); return; }
   if (b.dataset.k) { pk.kind = b.dataset.k; savePick(k); await pickSample(k); }
   else if (b.dataset.s) { pk.style = b.dataset.s; savePick(k); }
+  else if (b.dataset.kit) { pk.kit = KITS[b.dataset.kit] ? b.dataset.kit : 'luke'; savePick(k); }
   else if (b.dataset.f === 'pick') { $(k === 'p1' ? 'ff1' : 'ff2').click(); return; }
   else if (b.dataset.f === 'del') { pk.face = null; try { localStorage.removeItem('crimeFight.face.' + k); } catch (e) { } await pickSample(k); }
   drawTitle();
@@ -403,18 +405,20 @@ const SYS = {
   S: [['ドライブインパクト', 'Space（ドライブ1）', '2発まで耐えて突っ込む。壁際・カウンターでクラッシュ'], ['ドライブパリィ', 'H 長押し（ドライブ0.5＋α）', '攻撃をさばく。押した直後はパーフェクトパリィ（反撃は半分）'], ['ドライブラッシュ', 'ドライブパリィ中に →→（ドライブ1）／技が当たったら H（ドライブ3）', '一気に詰める。次の技が有利に'], ['オーバードライブ', '必殺技をすばやく2回（ドライブ2）', '強い版の必殺技'], ['ドライブリバーサル', 'ガード中に Space（ドライブ2）', '相手を押し返す'], ['バーンアウト', 'ドライブ0', 'ドライブの行動ができず、ガードでも削られる'], ['スーパーアーツ', 'Y／→＋Y／↓＋Y（SA1〜3）', 'SA1・SA2・SA3。体力25%以下のSA3はクリティカルアーツ'], ['起き上がり', 'ダウン中に J／K ／ ←', 'その場／後ろ受け身。起き上がった瞬間から当たる'], ['モダン操作', '必殺技ボタン（I・O・P）', 'ボタン1つで出すと威力8割、コマンドなら満額'], ['アシスト', 'Shift を押しながら J／K／↓J を連打', '小P→小P→旋風二段脚→SA2（ゲージがあれば）／大K→天衝拳／しゃがみ小P→しゃがみ小P→裂空弾。威力8割'], ['投げ抜け', 'つかまれた直後7F以内に投げ', '見てからは間に合わない。先に入れて空振りすると PUNISH COUNTER'], ['重ね', '起き上がりに攻撃判定の後半を当てる', '後半ほど有利が増える（最大+6F）']],
 };
 // S（ルーク・モダン）の技表：発生・ヒット／ガード時の有利・ダメージ（sf6_luke_data.json の値）
-function sMoveList(row) {
+function sMoveList(row, K) {
+  K = K || KITS.luke; const LK_ = K === KITS.luke, NMk = K.N, SPk = K.S, LIST = K.list || SF_LIST, CMDC = K.cmdC || SF_CMD_C;
   const LVJ = { high: '', low: '下段', over: '中段' }, adv = v => (v >= 0 ? '+' : '') + v;
   const fr = d => { if (!d) return ''; const hs = d.hits.length ? d.hits : d.proj ? [d.proj] : d.projs || [], h = hs[0]; if (!h) return '全体' + d.total + 'F';
     const st = d.proj || d.projs ? h.at : h.st, last = hs[hs.length - 1], lst = d.proj || d.projs ? last.at : last.st, rem = d.total - lst, rem0 = d.contactEnd || rem;
+    if (h.grab) return '発生' + (h.st + 1) + '・つかみ（ガード不可）・ダウン+' + h.adv + '・' + Math.round(h.dmg * SF_HP_SCALE) + '・空振り全体' + d.total + 'F';
     const dmg = Math.round(hs.reduce((t, x) => t + (x.dmg || 0), 0) * SF_HP_SCALE);
     return '発生' + (st + 1) + '・' + (last.down ? 'ダウン+' + last.kd : d.air ? 'ヒット時のけぞり' + last.hs + 'F' : 'ヒット' + adv(last.hs - rem0)) + (last.ub ? '・ガード不可' : '・ガード' + (d.air ? '硬直' + last.bs + 'F' : adv(last.bs - rem0))) + '・' + dmg + (LVJ[last.h] ? '・' + LVJ[last.h] : '') + (d.cancel ? '・キャンセル ' + d.cancel : ''); };
   const C = typeof CLS === 'function' && CLS(); // クラシックなら入力をクラシックの表記に
-  const T = (title, list, src) => '<h3>' + title + '</h3><table>' + list.map(([k, key]) => { const d = src[k]; return d ? row(d.name, C ? (SF_CMD_C[k] || (/^(sb|fk|up)[MH]$|^(fk[MH][hp])$|^(ncOD|imOD)$/.test(k) ? '' : key)) : key, fr(d)) : ''; }).join('') + '</table>';
-  let h = T('通常技・特殊技（ルーク・' + (C ? 'クラシック' : 'モダン') + '）', C ? SF_LIST.normal.concat(SF_LIST.normalC) : SF_LIST.normal, NORMALS.S) + T('ターゲットコンボ（当たるかガードされたら続けて押す）', SF_LIST.tc, NORMALS.S);
-  h += '<table>' + row('投げ（スウィーパー）', (C ? '弱P＋弱K' : '弱＋中') + ' ／ 投げボタン', '発生5・1200・ダウン+19') + row('後ろ投げ（スクラッパー）', C ? '←＋弱P＋弱K' : '←＋弱＋中', '発生5・1200・ダウン+14・入れ替わる') + (C ? row('ドライブパリィ', '中P＋中K（押している間）', '') + row('ドライブインパクト', '強P＋強K', '') : '') + '</table>';
-  h += T(C ? '必殺技（OD は同じ種類のボタン2つ）' : '必殺技（SP ボタンは威力0.8倍、コマンドは等倍）', SF_LIST.sp, SPECIALS.S) + T('スーパーアーツ', SF_LIST.sa, NORMALS.S);
-  h += '<p class="how">キャンセル：C＝必殺技・スーパーアーツ・ドライブラッシュ、SA＝スーパーアーツだけ、SA3＝SA3だけ、SA2＝SA2・SA3。数値は公式の技表（2026-10-13 の調整まで）を元にしている。</p>';
+  const T = (title, list, src) => '<h3>' + title + '</h3><table>' + list.map(([k, key]) => { const d = src[k]; return d ? row(d.name, C ? (CMDC[k] || (/^(sb|fk|up)[MH]$|^(fk[MH][hp])$|^(ncOD|imOD)$/.test(k) ? '' : key)) : key, fr(d)) : ''; }).join('') + '</table>';
+  let h = T('通常技・特殊技（' + K.name + '・' + (C ? 'クラシック' : 'モダン') + '）', C ? LIST.normal.concat(LIST.normalC) : LIST.normal, NMk) + T('ターゲットコンボ（当たるかガードされたら続けて押す）', LIST.tc, NMk);
+  h += '<table>' + row(LK_ ? '投げ（スウィーパー）' : '投げ', (C ? '弱P＋弱K' : '弱＋中') + ' ／ 投げボタン', '発生5・1200・ダウン+19') + row(LK_ ? '後ろ投げ（スクラッパー）' : '後ろ投げ', C ? '←＋弱P＋弱K' : '←＋弱＋中', '発生5・1200・ダウン+14・入れ替わる') + (C ? row('ドライブパリィ', '中P＋中K（押している間）', '') + row('ドライブインパクト', '強P＋強K', '') : '') + '</table>';
+  h += T(C ? '必殺技（OD は同じ種類のボタン2つ）' : '必殺技（SP ボタンは威力0.8倍、コマンドは等倍）', LIST.sp, SPk) + T('スーパーアーツ', LIST.sa, NMk);
+  h += '<p class="how">キャンセル：C＝必殺技・スーパーアーツ・ドライブラッシュ、SA＝スーパーアーツだけ、SA3＝SA3だけ、SA2＝SA2・SA3。' + (LK_ ? '数値は公式の技表（2026-10-13 の調整まで）を元にしている。' : 'ボルドはこの作品のオリジナルのキャラ。') + '</p>';
   return h;
 }
 function openMoves() {
@@ -424,7 +428,7 @@ function openMoves() {
   else h += '<h3>基本</h3><table>' + row('移動・ジャンプ・しゃがみ', '←→ ↑ ↓（WASD）', '下がるとガード、↙でしゃがみガード') + row('ダッシュ', '→→', MODE === 'T' ? '' : '←←でバックステップ') + row('投げ', 'P＋K同時（U）', '←を押しながらで後ろ投げ。つかまれたら投げで投げ抜け') + row('ジャストガード', '当たる直前に ←', 'ガードの硬直が短くなる') + '</table>';
   const NK = MODE === 'T' ? NM_KEY_T : NM_KEY, fa = v => (v > 0 ? '+' : '') + v;
   if (MODE !== 'S') h += '<h3>通常技</h3><table>' + Object.keys(NK).filter(k => NMs[k] && NMs[k].hits[0]).map(k => { const d = NMs[k], h0 = d.hits[0], rr = d.total - h0.st; return row(d.name, NK[k], '発生' + (h0.st + 1) + 'F・' + (LV[h0.h] || '') + (MODE === 'T' && !d.air && !d.slide ? '・ガード' + fa(h0.bs - rr) + (h0.launch ? '' : '・ヒット' + fa(h0.hs - rr)) + (h0.ch && h0.ch.down ? '・カウンターでダウン' : '') : '') + (h0.down ? '・ダウン' : h0.launch ? '・浮かせ' : '')); }).join('') + '</table>';
-  if (MODE === 'S') h += sMoveList(row);
+  if (MODE === 'S') h += sMoveList(row, kitOf(ENT.p1 || PICK.p1));
   else if (MODE === 'T') h += '<h3>必殺技（サンプル）</h3><table>' + row('風神拳', '→ N ↓↘＋右P ／ 必殺ボタン（0.8倍）', '発生15・上段・浮かせ・ガード-10') + row('雷神拳', '↘と右Pを同じフレームに', '発生11・ガード+5（最速入力）') + '</table><p class="how">鉄拳と同じく、通常技から必殺技へのキャンセルはできない。</p>';
   else if (MODE === 'G') h += '<h3>必殺技（サンプル）</h3><table>' + row('地走り炎', '↓↘→＋P ／ 必殺ボタン（0.8倍）', '地面を走る炎・発生14。通常技から必殺技キャンセルできる') + '</table>';
   else if (!basicOnly()) h += '<h3>必殺技</h3><table>' + SP_KEYS.map((k, i) => { const own = (e.specials || [])[i]; return row(own ? own.name + '（自分の技）' : SP[k].name, ['I ／ ↓↘→J', 'O ／ →↓↘J', 'P ／ ↓↙←K'][i], own ? SP_SLOT_NAMES[i] + 'の枠' : ['飛び道具', '出だし無敵の対空', '前進2段・ダウン'][i]); }).join('') + '</table>';

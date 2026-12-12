@@ -204,6 +204,9 @@ for (const k of ['sbL', 'sbM', 'sbH']) SPECIALS.S[k].odKey = 'sbOD';
 for (const k of ['fkL', 'fkM', 'fkH']) SPECIALS.S[k].odKey = 'fkOD';
 SPECIALS.S.hadou = SPECIALS.S.sbM; SPECIALS.S.dp = SPECIALS.S.upL; SPECIALS.S.tatsu = SPECIALS.S.av; // 前の名前（CPU・トレーニングの相手が使う）
 for (const T of [SPECIALS.S]) for (const k in T) { const d = T[k]; if (!d.id) d.id = k; if (d.proj && !d.proj.box) d.proj.box = { spawn: .5, w: .3, y0: .45, y1: .75 }; }
+/* キャラごとの技一式（キット）。ファイターは this.kit（entry.kit で選ぶ。なければルーク）。sf.js の処理・CPU（cpu_s.js）はキットの N（通常技）・S（必殺技）を見る */
+const KITS = { luke: { id: 'luke', name: 'ルーク', N: NORMALS.S, S: SPECIALS.S } };
+const kitOf = e => KITS[(e && e.kit) || 'luke'] || KITS.luke;
 const SF_SP_ALIAS = { hadou: 'sbM', dp: 'upL', tatsu: 'av', gunflame: 'sbM' };
 /* クラシックの入力（技表の表示） */
 const SF_CMD_C = { '5LP': '弱P', '5LK': '弱K', '5MP': '中P', '5MK': '中K', '5HP': '強P', '5HK': '強K', '2LP': '↓弱P', '2LK': '↓弱K', '2MP': '↓中P', '2MK': '↓中K', '2HP': '↓強P', '2HK': '↓強K',
@@ -252,23 +255,25 @@ Object.assign(Fighter.prototype, {
     inp.kind = top ? (top <= 'c3' ? 'P' : 'K') : ''; inp.btn = top ? 'LMH'[(+top[1] - 1) % 3] : ''; inp.rawBtn = top || ''; inp.OD = use.length >= 2 ? 1 : 0; inp._cl = on;
     inp.P = inp.btn ? 1 : 0; inp.K = 0; inp.HP = inp.LK = 0; inp.S = 0;
   },
-  sfSpDir(nd) { if (this.motion([2, 3, 6])) return 'av'; if (this.motion([6, 2, 3])) return 'upM'; if (this.motion([2, 1, 4])) return 'fkM'; return nd === 6 ? 'upL' : nd === 4 ? 'fkM' : nd <= 3 ? 'av' : 'sbM'; },
+  sfSpDir(nd) { if (this.kit.spDir) return this.kit.spDir(this, nd); if (this.motion([2, 3, 6])) return 'av'; if (this.motion([6, 2, 3])) return 'upM'; if (this.motion([2, 1, 4])) return 'fkM'; return nd === 6 ? 'upL' : nd === 4 ? 'fkM' : nd <= 3 ? 'av' : 'sbM'; },
   /* 通常技を選ぶ（方向＋ボタン） */
   sfPick(inp, air) {
-    if (inp.cls) { const b = inp.btn || 'L', k = inp.kind || 'P', nd = inp.nd || 5, NM = NORMALS.S;
+    if (inp.cls) { const b = inp.btn || 'L', k = inp.kind || 'P', nd = inp.nd || 5, NM = this.kit.N;
       if (air) return NM['j.' + b + k];
       if (nd <= 3) return NM['2' + b + k];
       const cmd = { '6MP': '6MP', '6HP': '6HP', '4HP': '4HP', '4HK': '4HK' }[nd + b + k]; return NM[cmd || '5' + b + k]; }
-    const b = inp.btn || 'L', nd = inp.nd || 5, T = SF_PICK[(air ? 'j' : '') + b] || SF_PICK.L; const k = air ? T[nd <= 3 ? 2 : 5] : T[nd] || T[5]; return NORMALS.S[k]; },
+    const b = inp.btn || 'L', nd = inp.nd || 5, T = SF_PICK[(air ? 'j' : '') + b] || SF_PICK.L; const k = air ? T[nd <= 3 ? 2 : 5] : T[nd] || T[5]; return this.kit.N[k]; },
   /* 必殺技を選ぶ：コマンド（弱・中・強）か SP ボタン（方向）。OD は SP＋中、またはコマンドの技を出した直後3F以内に中を重ねる */
   sfSpecial(inp) {
-    const SP = SPECIALS.S, air = !this.grounded; let k = null, btnSP = false;
-    if (typeof inp.SP === 'string') { k = SF_SP_ALIAS[inp.SP] || inp.SP; btnSP = !!inp.SPbtn; }
-    if (!k && inp.btn && inp.kind === 'K') { if (this.motion([2, 3, 6])) k = 'av'; } // クラシック：236K＝アベンジャー
+    const SP = this.kit.S, air = !this.grounded; let k = null, btnSP = false;
+    if (typeof inp.SP === 'string') { k = SF_SP_ALIAS[inp.SP] || inp.SP; if (this.kit.alias && this.kit.alias[k]) k = this.kit.alias[k]; btnSP = !!inp.SPbtn; }
+    if (this.kit.cmd) { if (!k) k = this.kit.cmd(this, inp); }
+    else if (!k && inp.btn && inp.kind === 'K') { if (this.motion([2, 3, 6])) k = 'av'; } // クラシック：236K＝アベンジャー
     else if (!k && inp.btn) { const s = { L: 'L', M: 'M', H: 'H' }[inp.btn];
       if (this.motion([6, 2, 3])) k = 'up' + s; else if (this.motion([2, 3, 6])) k = 'sb' + s; else if (this.motion([2, 1, 4])) k = 'fk' + s; }
     if (!k || !SP[k]) return null;
-    if (air) { const ok = this.state === 'jump' || (this.state === 'attack' && this.atk && this.atk.def.air && !this.atk.def.sp); if (!/^fk|^afk/.test(k) || !ok || this.pj < 0) return null; k = 'afk'; }
+    if (air && this.kit.air) { k = this.kit.air(this, k); if (!k) return null; }
+    else if (air) { const ok = this.state === 'jump' || (this.state === 'attack' && this.atk && this.atk.def.air && !this.atk.def.sp); if (!/^fk|^afk/.test(k) || !ok || this.pj < 0) return null; k = 'afk'; }
     else if (k === 'afk') k = 'fkM';
     if (inp.OD && SP[k].odKey) { k = SP[k].odKey; }
     const d = SP[k]; if (d.ex && !this.spendDrive(d.cost || 2)) return null;
@@ -279,7 +284,7 @@ Object.assign(Fighter.prototype, {
   sfPre(inp, opp, canAct) {
     if (this.kdLeft > 0) this.kdLeft--;
     if (!canAct) return false;
-    const NM = NORMALS.S, f = this.facing;
+    const NM = this.kit.N, f = this.facing;
     if (this.ppT > 0) this.ppT--;
     if (this.white > 0 && this.state !== 'hit' && this.state !== 'down') { this.whiteT = (this.whiteT || 0) + 1; if (this.whiteT > 90) { const r = Math.min(this.white, .15); this.hp = Math.min(100, this.hp + r); this.white -= r; } } // 白い回復分は1.5秒たつと戻る
     // ドライブの回復（バーンアウト中は約12秒で満タンになって復帰）
@@ -319,7 +324,7 @@ Object.assign(Fighter.prototype, {
   startRush() { this.st.dr++; this.state = 'drush'; this.sf = 0; this.vx = 5.4 * this.facing; FX && FX.rush(this); },
   trySA(lv) {
     if ((this.sa || 0) < lv) return false; this.sa -= lv; this.st.sa++;
-    const NM = NORMALS.S, def = lv === 3 ? (this.hp <= 25 ? NM.ca : NM.sa3) : NM['sa' + lv];
+    const NM = this.kit.N, def = lv === 3 ? (this.hp <= 25 ? NM.ca : NM.sa3) : NM['sa' + lv];
     const fromSp = this.state === 'attack' && this.atk && this.atk.def.sp;
     this.startAtk(def, { super: true }); if (fromSp && lv === 3) this.atk.immed = .1; // SA3 を必殺技からキャンセルすると、その一撃に 10% の即時補正
     FX && FX.superFlash(this, def.name); return true;
@@ -328,7 +333,7 @@ Object.assign(Fighter.prototype, {
   sfSaOk(d, lv) { const c = d.cancel; return c === 'C' || c === 'SA' ? true : c === 'SA3' ? lv === 3 : c === 'SA2' ? lv >= 2 : false; },
   /* 攻撃中の S 専用処理（溜め・OD・派生・ターゲットコンボ・キャンセル・アシスト・ドライブラッシュキャンセル） */
   sfAttack(inp) {
-    const a = this.atk, d = a.def, SP = SPECIALS.S, NM = NORMALS.S, fr = a.f + 1; // fr：いまのフレーム番号（出したフレームを1）
+    const a = this.atk, d = a.def, SP = this.kit.S, NM = this.kit.N, fr = a.f + 1; // fr：いまのフレーム番号（出したフレームを1）
     this.sfVfx(a, d);
     // 溜め（フラッシュナックル）：決める時点で押したままなら溜め版へ。溜め版を 18〜20F で離すとジャスト版
     if (d.hold && !a.contact) { const held = this.sfHeld(inp, a); const dec = Math.min(d.hits[0].st - 1, 17); if (!held && a.f < dec) a.rel = true; if (a.f === dec && held && !a.rel) { this.sfSwap(SP[d.hold]); FX && FX.pop(this, '溜め'); } }

@@ -2,10 +2,10 @@
 var ARCADE = null; // { stage, score, cont, diff, list, prevVS2, challenge }
 const LADDER = [
   { name: '見張りの巡査', tint: 0x2050d0, diff: 0 },
-  { name: '野次馬', tint: 0xd07a20, diff: 0 },
+  { name: '野次馬', tint: 0xd07a20, diff: 0, kit: 'bold' },
   { name: '鑑識官', tint: 0x30a070, diff: 1 },
   { name: '敏腕記者', tint: 0xc03030, diff: 1 },
-  { name: '刑事', tint: 0x8a6a30, diff: 2 },
+  { name: '刑事', tint: 0x8a6a30, diff: 2, kit: 'bold' },
   { name: '真犯人', tint: 0x200808, diff: 2, boss: true },
 ];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -39,7 +39,7 @@ function tint(e, col) {
 }
 async function stageEntry(st) {
   if (st.own) { const e = await freshEntry(ENT.p2); return e; }
-  const e = await sampleEntry(st.name); if (st.boss) { await loadSampleMoves(); e.moves = [['seiken', '正拳突き'], ['kugutsu-thrust', '傀儡・蟷螂突き'], ['shoryu', '突き上げアッパー']].map(([id, n]) => ({ name: n, speed: 1.25, clip: sampleMoveJSON[id] })); }
+  const e = await sampleEntry(st.name); e.kit = st.kit || 'luke'; if (st.boss) { await loadSampleMoves(); e.moves = [['seiken', '正拳突き'], ['kugutsu-thrust', '傀儡・蟷螂突き'], ['shoryu', '突き上げアッパー']].map(([id, n]) => ({ name: n, speed: 1.25, clip: sampleMoveJSON[id] })); }
   return tint(e, st.tint);
 }
 
