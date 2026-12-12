@@ -109,6 +109,9 @@ drawVo();
 function drawSe() { const b = $('seBtn'); if (b) { b.innerHTML = '効果音<b class="st ' + (seLv ? 'on' : 'off') + '">' + ['OFF', '小', '中', '大'][seLv] + '</b>'; b.classList.toggle('sel', seLv > 0); } }
 $('seBtn').onclick = () => { setSeLv((seLv + 3) % 4); drawSe(); audio(); setTimeout(() => sfx('hit2', 2), 60); }; // 大→中→小→OFF→大。押すたびに今の大きさで打撃音を鳴らす
 drawSe();
+function drawTime() { const b = $('timeBtn'); if (b) b.innerHTML = '時間<b class="st on">' + ['99秒', '60秒', '無制限'][rtLv] + '</b>'; }
+$('timeBtn').onclick = () => { rtLv = (rtLv + 1) % 3; try { localStorage.setItem('crimeFightS.time', String(rtLv)); } catch (e) { } drawTime(); };
+drawTime();
 /* ---------- ボタン設定の画面（キーボード・1人用・S） ---------- */
 const KEY_ACT = { modern: [['P', '弱'], ['HP', '中'], ['LK', '強'], ['K', 'SP（必殺技）'], ['T', '投げ'], ['PR', 'ドライブパリィ'], ['RC', 'ドライブインパクト'], ['AS', 'アシスト']],
   classic: [['c1', '弱パンチ'], ['c2', '中パンチ'], ['c3', '強パンチ'], ['c4', '弱キック'], ['c5', '中キック'], ['c6', '強キック'], ['T', '投げ'], ['PR', 'ドライブパリィ'], ['RC', 'ドライブインパクト']] };

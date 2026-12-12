@@ -112,6 +112,7 @@
 - **23回目：録音素材の効果音（game.js・fighter.js）**。利用者の依頼「機械生成の限界を超えるため、フリーの素材からライブラリを作る」。Kenney の Impact Sounds・Interface Sounds・RPG Audio（CC0、利用者がGoogleドライブに置いたzip）から `assets/se/` に17種類×2通りの wav（`SE_KIT`）。`smp(a, 種類, 音量)` は素材が読めていれば鳴らして true、読めなければ今までの合成音。空振り（swing0〜2）・ガード（block0〜1＋低音）・つかみ・投げ抜け・着地・ダウン（`fall`、fighter.js の倒れて床に落ちたとき）・画面の操作音・秒読み・コンティニュー・スタンプは素材に置き換え、クラッシュ・K.O. には `crush`、ラウンド開始には `gong` を重ねた。打撃音（hit0〜hitC・heavy）は以前の録音素材のまま。作り直しは `_src/tools/make_se_kit.py <展開したフォルダ> <出力フォルダ>`（numpy と ffmpeg）。確認は組み立てた index.html の構文チェックのみ（ブラウザ・Playwright が無く、音は未試聴）。
 - **24回目：REVERSAL の表示（fighter.js・game.js）**。`fromStun`（block・hit・getup・down の間は0、それ以外で毎F+1）を update の頭で数え、startAtk で 2F 以内なら `atk.rev`。当たったとき1回だけ `banner(a, 'REVERSAL')`。見た目だけで、強さ・判定は変えていない。
 - **25回目：CPU 戦の連勝数（screens.js の SCREENS.result）**。S・1人・デモ以外。`crimeFightS.streak`（P1の勝ちで+1、それ以外で0）と `crimeFightS.best`。rSub の後ろに「N連勝中（最高 M連勝／最高記録）」。アーケードは結果画面を通らないので数えない。
+- **26回目：ラウンドの時間設定（game.js・screens.js・head.html）**。`#timeBtn`、`crimeFightS.time`＝0:99秒・1:60秒・2:無制限。`roundTime()` は S・デモ以外・アーケード以外だけ設定を使う。無制限は `game.noTime`（time は99のまま減らさず、表示は∞）。
 
 
 ## 組み立てと確認
