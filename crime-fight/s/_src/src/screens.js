@@ -3,7 +3,7 @@ const LIMIT_KG = 15, MB = 1e6, kg = b => (b / MB).toFixed(1);
 const SAMPLE_GLB = '../assets/spare-body-sample.glb', MALE_GLB = '../assets/male-body-sample.glb'; // 見本：首なしの体／男性素体（スペアボディの「男性」を肌つきで書き出したもの。四角い頭に顔写真を貼れる）
 /* キャラ選び（1P・2P）：kind＝'file'（取り込んだキャラ）／'nohead'（首なしの見本）／'male'（男性素体）、style＝動きの系統（赤青緑）。顔写真は男性素体だけ */
 const PICK = { p1: { kind: 'nohead', style: 'red', face: null, kit: 'luke' }, p2: { kind: 'nohead', style: 'red', face: null, kit: 'luke' } };
-try { for (const k of ['p1', 'p2']) { const j = JSON.parse(localStorage.getItem('crimeFight.pick.' + k) || 'null'); if (j) Object.assign(PICK[k], { kind: j.kind, style: STYLES[j.style] ? j.style : 'red', kit: KITS[j.kit] ? j.kit : 'luke' }); PICK[k].face = localStorage.getItem('crimeFight.face.' + k) || null; } } catch (e) { }
+try { for (const k of ['p1', 'p2']) { const j = JSON.parse(localStorage.getItem('crimeFight.pick.' + k) || 'null'); if (j) Object.assign(PICK[k], { kind: j.kind, style: STYLES[j.style] ? j.style : 'red', kit: KITS[j.kit] || j.kit === 'random' ? j.kit : 'luke' }); PICK[k].face = localStorage.getItem('crimeFight.face.' + k) || null; } } catch (e) { }
 const savePick = k => { try { localStorage.setItem('crimeFight.pick.' + k, JSON.stringify({ kind: PICK[k].kind, style: PICK[k].style, kit: PICK[k].kit })); } catch (e) { } };
 const SAMPLE_MOVES = [['seiken', '正拳突き'], ['mawashi', '回し蹴り'], ['shoryu', '突き上げアッパー'], ['kugutsu-thrust', '傀儡・蟷螂突き']];
 let ENT = { p1: null, p2: null }; // いま選んでいる 1P / 2P
@@ -32,9 +32,11 @@ async function sampleEntry(name, kind, face) {
   e.moves = SAMPLE_MOVES.slice(0, 3).map(([id, n]) => ({ name: n, speed: 1, clip: sampleMoveJSON[id] }));
   return e;
 }
+// キャラの「おまかせ」（S）：試合のたびに4人から1人を選ぶ。見本の体なら名前もそのキャラにする
+function rndKit(n) { if (n.kit !== 'random') return n; const ks = ['luke', 'bold', 'hayate', 'souma'].filter(k => KITS[k]); n.kit = ks[Math.random() * ks.length | 0]; if (n.sample !== false && /^おまかせ/.test(n.name || '')) n.name = n.name.replace(/^おまかせ/, KITS[n.kit].name); return n; }
 async function freshEntry(e) { // 同じキャラを別の場面でも使えるよう、表示用の scene を作り直す
-  if (e.sample) { const n = await sampleEntry(e.name, e.kind, e.face); n.moves = e.moves; n.specials = e.specials; n.style = e.style; n.kit = e.kit; n.name = e.name; return n; }
-  const n = await entryFromAB(e.ab, e.name); n.moves = e.moves; n.specials = e.specials; n.name = e.name; n.fighter = e.fighter; n.style = e.style; n.kit = e.kit; return n;
+  if (e.sample) { const n = await sampleEntry(e.name, e.kind, e.face); n.moves = e.moves; n.specials = e.specials; n.style = e.style; n.kit = e.kit; n.name = e.name; return rndKit(n); }
+  const n = await entryFromAB(e.ab, e.name); n.moves = e.moves; n.specials = e.specials; n.name = e.name; n.fighter = e.fighter; n.style = e.style; n.kit = e.kit; return rndKit(n);
 }
 /* 顔の板：男性素体の四角い頭の正面に、顔写真を貼る板を付ける（頭の骨の子。layer 2＝高解像度の重ね描きだけに出る）。
    大きさ・位置は、頭の骨に強くついている頂点の範囲（立ち姿）から決める */
@@ -166,7 +168,7 @@ function drawTitle() {
     el.innerHTML = '<span class="nm">' + esc(e.name).replace(/（[^）]*）$/, m => '<span class="pn">' + m + '</span>') + '</span><span class="wt">' + (e.sample ? '見本' : kg(e.weight) + ' kg') + '　技：' + kitOf(e).name + '　動き：' + STYLES[e.style || 'red'].label + '（' + STYLES[e.style || 'red'].sub + '）' + '</span>' +
       '<ol class="mvs">' + e.moves.map((m, i) => '<li><em>' + ['技', '前＋技', '下＋技'][i] + '</em><span>' + (m ? esc(m.name) : '<i>空き</i>') + '</span></li>').join('') + ((e.specials || []).some(Boolean) ? '<li><em>必殺技</em><span>' + (e.specials || []).map((m, i) => m ? SP_SLOT_NAMES[i] + '＝' + esc(m.name) : '').filter(Boolean).join('、') + '</span></li>' : '') + '</ol>'; };
   $('save1').style.display = ENT.p1 && !ENT.p1.sample ? '' : 'none';
-  for (const k of ['p1', 'p2']) { const pk = PICK[k], e = ENT[k]; if (e) { e.style = pk.style; e.kit = pk.kit; if (e.sample) e.name = KITS[pk.kit].name + (e.kind === 'male' ? '（男性素体）' : ''); } const kind = e ? (e.sample ? e.kind : 'file') : pk.kind;
+  for (const k of ['p1', 'p2']) { const pk = PICK[k], e = ENT[k]; if (e) { e.style = pk.style; e.kit = pk.kit; if (e.sample) e.name = (KITS[pk.kit] ? KITS[pk.kit].name : 'おまかせ') + (e.kind === 'male' ? '（男性素体）' : ''); } const kind = e ? (e.sample ? e.kind : 'file') : pk.kind;
     document.querySelectorAll('.pk[data-p="' + k + '"] button[data-k]').forEach(b => b.classList.toggle('sel', b.dataset.k === kind));
     document.querySelectorAll('.pk[data-p="' + k + '"] button[data-s]').forEach(b => b.classList.toggle('sel', b.dataset.s === pk.style));
     document.querySelectorAll('.pk[data-p="' + k + '"] button[data-kit]').forEach(b => b.classList.toggle('sel', b.dataset.kit === pk.kit));
@@ -206,7 +208,7 @@ document.querySelectorAll('.pk button').forEach(b => b.onclick = async () => {
   if (b.dataset.k === 'file') { $(k === 'p1' ? 'f1' : 'f2').click(); return; }
   if (b.dataset.k) { pk.kind = b.dataset.k; savePick(k); await pickSample(k); }
   else if (b.dataset.s) { pk.style = b.dataset.s; savePick(k); }
-  else if (b.dataset.kit) { pk.kit = KITS[b.dataset.kit] ? b.dataset.kit : 'luke'; savePick(k); }
+  else if (b.dataset.kit) { pk.kit = KITS[b.dataset.kit] || b.dataset.kit === 'random' ? b.dataset.kit : 'luke'; savePick(k); }
   else if (b.dataset.f === 'pick') { $(k === 'p1' ? 'ff1' : 'ff2').click(); return; }
   else if (b.dataset.f === 'del') { pk.face = null; try { localStorage.removeItem('crimeFight.face.' + k); } catch (e) { } await pickSample(k); }
   drawTitle();
