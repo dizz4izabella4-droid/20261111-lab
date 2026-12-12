@@ -264,6 +264,30 @@ button,input[type=range]{touch-action:manipulation}
 #wpn .w.sel span::before{content:'▶ '}
 #wpn .w.off{opacity:.45}
 #hud.min #wpn{transform:translateX(-50%) scale(.85)}
+/* [2026-12-12 試遊] 武装セット：使っているセットを明るく枠で囲み、もう一方は暗く小さく。残りの回数は ■ */
+#wpn{gap:14px;align-items:flex-start}
+/* 無線の字幕（画面下中央）と重ならないよう、PC・パッドでは右下に縦に並べる。スマホ（ボタンが右下）は今まで通り中央 */
+body:not(.touchmode) #wpn{left:auto;right:22px;top:auto;bottom:112px;transform:none;flex-direction:column;align-items:flex-end;row-gap:6px}
+body:not(.touchmode) #hud.min #wpn{transform:scale(.85);transform-origin:right bottom}
+#wpn .ws{display:flex;flex-direction:column;gap:2px;padding:4px 8px 5px;border:1px solid rgba(141,255,214,.18);opacity:.38;transform:scale(.92);transition:opacity .2s,transform .2s,border-color .2s,box-shadow .2s}
+#wpn .ws.on{opacity:1;transform:none;border-color:var(--hud);box-shadow:0 0 12px rgba(141,255,214,.35),inset 0 0 10px rgba(141,255,214,.12);background:rgba(0,20,18,.35)}
+#wpn #wsB.on{border-color:#ffb36b;box-shadow:0 0 12px rgba(255,170,90,.35),inset 0 0 10px rgba(255,170,90,.12)}
+#wpn .wt{font-size:10px;letter-spacing:.2em;color:var(--hud-dim)}
+#wpn .wt b{font-size:15px;margin-right:5px;color:var(--hud)}
+#wpn #wsB .wt b{color:#ffb36b}
+#wpn .ws.on .w{color:var(--hud)}
+#wpn #wsB.on .w{color:#ffd2a8}
+#wpn .w{padding:1px 2px}
+#wpn .w span{min-width:104px}
+#wpn .w span u{text-decoration:none;display:inline-block;width:16px;font-weight:bold}
+#wpn .w s{text-decoration:none;font-size:13px;letter-spacing:.08em;color:#ffb36b;min-width:0}
+#wpn .w.empty s,#wpn .w.empty em{color:#ff6a5a}
+#wsetFlash{position:absolute;left:50%;top:24%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;color:var(--hud);text-shadow:0 0 10px rgba(141,255,214,.8)}
+#wsetFlash b{display:block;font-size:34px;letter-spacing:.3em}
+#wsetFlash small{display:block;font-size:14px;letter-spacing:.14em;margin-top:4px}
+#wsetFlash.b{color:#ffb36b;text-shadow:0 0 10px rgba(255,160,80,.8)}
+#wsetFlash.on{animation:wsetIn 1.4s ease-out forwards}
+@keyframes wsetIn{0%{opacity:0;transform:translate(-50%,-50%) scale(1.35)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}70%{opacity:1}100%{opacity:0}}
 /* [Claude追記 2026-12-09 夜] レーザーの発射シークエンス（右：段階とゲージ、左：計算式、中央：撃てます／中止、画面の枠） */
 #lzseq,#lzcalc{display:none;position:absolute;top:22%;width:300px;font-size:11px;letter-spacing:.06em;color:#ff9cf2;text-shadow:0 0 6px rgba(255,70,210,.8);
   background:linear-gradient(180deg,rgba(40,0,40,.45),rgba(20,0,30,.2));border:1px solid rgba(255,120,240,.45);padding:8px 10px;box-shadow:0 0 18px rgba(255,60,200,.25) inset}

@@ -10,8 +10,8 @@ export const NAV = {
   ringGap: 600,       // リングの間隔（m）
   ringN: 9,           // 先に並べるリングの数
   ringR: 42,          // リングの半径（m）
-  clear: 260,         // 抜け道の、岩の表面からの最低の余裕（m）
-  search: 1500,       // 抜け道を探す、道筋の中心からの範囲（m）
+  clear: 200,         // 抜け道の、岩の表面からの最低の余裕（m）。[2026-12-12] 岩を大きくしたので 260→200
+  search: 2400,       // 抜け道を探す、道筋の中心からの範囲（m）
   pass: 350,          // この距離まで近づくか、追い越したら次の航路点へ
   offDeg: 14,         // 機首からこの角度より外れたら、向きの案内を出す
   showTarget: 9000,   // 航路を終え、砲までこの距離になったら砲の印を出す
@@ -44,9 +44,11 @@ export class M1Nav {
     const pts = [new THREE.Vector3(0, 1600, -5000), new THREE.Vector3(0, 2000, -11000)];   // 母艦の先 → 人工惑星（あるとき）の上を越える
     for (const c of slabs) {
       const near = rocks.filter(o => Math.abs(o.p.z - c.z) < 1200);
+      const pv = pts[pts.length - 1];   // [2026-12-12] 帯を2層にしたので、前の航路点から横に近い抜け道を選ぶ（ジグザグを小さく）
       let best = null, bs = -Infinity;
       for (let gx = -NAV.search; gx <= NAV.search; gx += 100) for (let gy = -NAV.search; gy <= NAV.search; gy += 100) {
-        const off = Math.hypot(gx, gy); if (off > NAV.search) continue;
+        if (Math.hypot(gx, gy) > NAV.search) continue;
+        const off = Math.hypot(c.x + gx - pv.x, c.y + gy - pv.y);
         _v.set(c.x + gx, c.y + gy, c.z);
         let cl = Infinity; for (const o of near) cl = Math.min(cl, o.p.distanceTo(_v) - o.r);
         if (cl < NAV.clear) continue;

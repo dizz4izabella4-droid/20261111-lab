@@ -14,13 +14,13 @@ const TOP = { pos: V(-50, 330, -10), yaw: 0 };         // 上の着陸面の 80m
 // 操作の表示名（機器ごと）。mouse は「向き」
 const PAD = {
   cruise: { up: '右スティック上', down: '右スティック下', left: '左スティック左', right: '左スティック右', mouse: '左スティック（機首）', boost: 'RT', space: 'LT' },
-  ms: { up: '左スティック上', down: '左スティック下', left: '左スティック左', right: '左スティック右', space: '—（キーボードのみ）', sink: '—（キーボードのみ）', dash: 'LT / RT', mouse: '右スティック（向き）', boost: 'A（短く）', boostHold: 'A（長押し）' },
-  any: { xform: 'Y', attack: 'X', mod: '十字キー下（押して切替）' },
+  ms: { up: '左スティック上', down: '左スティック下', left: '左スティック左', right: '左スティック右', space: '—（キーボードのみ）', sink: '—（キーボードのみ）', dash: 'LT / RT', mouse: '右スティック（向き）', boost: 'B（短く）', boostHold: 'B（長押し）' },
+  any: { xform: 'Y', attack: 'X', attack2: 'A', mod: '十字キー下（押してセット切替）' },
 };
 const TOUCH = {
   cruise: { up: '右側を上へ', down: '右側を下へ', left: '左スティック左', right: '左スティック右', mouse: '左スティック（機首）', boost: 'ブースト', space: 'ブレーキ' },
   ms: { up: '左スティック上', down: '左スティック下', left: '左スティック左', right: '左スティック右', space: '—', sink: '—', dash: '左右スラスター', mouse: '右側（向き）', boost: 'QB', boostHold: 'QB（長押し）' },
-  any: { xform: '変形', attack: '攻撃', mod: '切替' },
+  any: { xform: '変形', attack: '攻撃①', attack2: '攻撃②', mod: '切替' },
 };
 const PCX = { mouse: 'マウス', boostHold: null };   // PC：boostHold はブーストのキーを長押し
 
@@ -84,13 +84,13 @@ const STEPS = [
     },
     check(T) { return !!T.g.S.stick; } },
   { key: 'tut_msl', title: '攻撃：ミサイル', at: OPEN, form: 'cruise', weapons: true,
-    rows: [['attack', 'ミサイル（押す）'], ['mouse', '前方の的を自動で狙う']],
-    tip: '前方の円の中の的をロックして一斉に撃つ',
+    rows: [['mod', '切替でセットB（ミサイル／極太）'], ['attack', 'ミサイル（攻撃①を押す）'], ['mouse', '前方の的を自動で狙う']],
+    tip: 'セットBの攻撃①。前方の円の中の的をロックして一斉に撃つ（1出撃3回、母艦で補給）',
     demo(t, o) { o.msl = t > 0.8 && t < 0.9; return t > 3.5; },
     check(T) { return T.g.weapons.mslCool > 0; } },
   { key: 'tut_laser', title: '攻撃：レーザー', at: OPEN, form: 'cruise', weapons: true,
-    rows: [['mod', '切替（押すたびにミサイル⇄レーザー）'], ['attack', '長押し→「撃てます」で離す']],
-    tip: '切替で極太レーザーを選ぶ（選んだままになる）。攻撃を長押しで溜め、離すと発射。もう一度切替でミサイルに戻る',
+    rows: [['mod', '切替でセットB（ミサイル／極太）'], ['attack2', '攻撃②を長押し→「撃てます」で離す']],
+    tip: 'セットBの攻撃②が極太レーザー。長押しで溜め、離すと発射。切替でセットA（拡散／ホーミング）に戻る',
     demo(t, o, T) {
       const L = T.g.weapons.lz;
       if (t > 0.6 && L.state !== 'fire' && !T.m.fired) { o.mod = true; o.laser = !L.full; if (L.full) T.m.fired = true; }
@@ -174,7 +174,7 @@ export class Tutorial {
       left: ms ? o.slideX < 0 : o.roll > 0, right: ms ? o.slideX > 0 : o.roll < 0,
       space: o.brake || o.slideY > 0, sink: o.slideY < 0, dash: !!o.dash, mouse: !!(o.pitch || o.yaw),
       boost: !!(o.boost || o.qb), boostHold: ms && this.g.player.boosting, xform: !!o.xform,
-      attack: !!(o.msl || o.laser), mod: !!o.mod, release: false,
+      attack: !!(o.msl || o.ndl), attack2: !!(o.laser || o.orb), mod: !!o.mod, release: false,
     };
   }
 
@@ -214,6 +214,7 @@ export class Tutorial {
     if (d === 'pc') {
       if (a === 'boostHold') return keysLabel(this.g.input.km, 'boost') + '（長押し）';
       if (a === 'attack') return keysLabel(this.g.input.km, 'attack') + ' / マウス左';
+      if (a === 'attack2') return keysLabel(this.g.input.km, 'attack2') + ' / マウス中';
       if (a === 'mod') return keysLabel(this.g.input.km, 'mod') + ' / マウス右';
       if (a === 'dash') return keysLabel(this.g.input.km, 'thl') + ' / ' + keysLabel(this.g.input.km, 'thr');
       return PCX[a] || keysLabel(this.g.input.km, a);

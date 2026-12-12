@@ -32,7 +32,7 @@ export const LASER = {
 };
 export const MISSILE = {
   // [2026-12-09] 8→24発の一斉射。ロックは最大8つ（1つの的に3発ずつ）。
-  salvos: 20,      // [2026-12-10] 一斉射の回数。母艦に戻ると補給（reset）。テスト場は無制限（unlimited）
+  salvos: 3,       // [2026-12-12 試遊] 20→3回。[2026-12-10] 一斉射の回数。母艦に戻ると補給（reset）。テスト場は無制限（unlimited）
   count: 24, lockMax: 8, interval: 0.022, cone: 30 * Math.PI / 180, range: 3000, reload: 4.0,
   life: 7.0, eject: 0.3, speed: 950, accel: 1500, turn: 7.0, fuse: 6,
   // 曲げて放出（マクロスプラス風）：外へ大きく散ってから、1発ずつ違う弧とねじれで的へ集まる
@@ -182,9 +182,15 @@ export class Weapons {
     this.sqFrame = mk('lzframe', '<i></i><i></i><i></i><i></i>');
     this.sqLines = []; this.sqT = 0; this.sqAbort = 0;
     this.stat = document.createElement('div'); this.stat.id = 'wpn';
-    this.stat.innerHTML = '<div class="w" id="wLz"><span>LASER</span><i><b></b></i><em></em></div><div class="w" id="wMs"><span>MISSILE</span><i><b></b></i><em></em></div>';
+    // [2026-12-12 試遊] 武装はセットで表示：A＝拡散レーザー・ホーミングレーザー／B＝ミサイル・極太レーザー。使っているセットを明るく、もう一方を暗く。
+    //   残りの回数（ミサイル・極太）は ■ の数で出す。切り替えた瞬間は画面中央に大きく出す（flashSet）
+    const row = (id, n, name) => `<div class="w" id="${id}"><span><u>${n}</u>${name}</span><i><b></b></i><em></em><s></s></div>`;
+    this.stat.innerHTML = '<div class="ws" id="wsA"><div class="wt"><b>A</b>SET</div>' + row('wNd', '①', '拡散レーザー') + row('wOrb', '②', 'ホーミング') + '</div>'
+      + '<div class="ws" id="wsB"><div class="wt"><b>B</b>SET</div>' + row('wMs', '①', 'ミサイル') + row('wLz', '②', '極太レーザー') + '</div>';
     hud.appendChild(this.stat);
     this.wLz = this.stat.querySelector('#wLz'); this.wMs = this.stat.querySelector('#wMs');
+    this.wsA = this.stat.querySelector('#wsA'); this.wsB = this.stat.querySelector('#wsB');
+    this.setFlash = mk('wsetFlash', '<b></b><small></small>'); this.setFlashT = 0; this.wset = 'A';
     this.kills = 0;
   }
 
@@ -500,13 +506,18 @@ export class Weapons {
     const L = this.lz;
     this._seqHud(show);
     const lzK = L.state === 'charge' ? L.energy / 100 : L.state === 'fire' ? L.t / L.dur : L.cool > 0 ? 1 - L.cool / (L.coolMax || LASER.cool) : 1;
-    const lzN = (this.unlimited || !isFinite(this.lzAmmo)) ? '' : ` ×${this.lzAmmo}`;
+    const lzN = '';   // [2026-12-12] 残りは ■ で出す
     // [2026-12-11] 選んでいる兵装に印（sel）。極太は 未解放（LOCKED）・接続（LINK：初回任務のリンとの一撃）・単独の残り回数（×n）を出す
     const lzTxt = this.lzLock ? (this.lzState || 'LOCKED') : this.linkShot && L.state === 'ready' ? 'LINK READY' : L.state === 'charge' ? (L.full ? 'RELEASE' : 'SEQUENCE') : L.state === 'fire' ? 'FIRE' : (!this.unlimited && isFinite(this.lzAmmo) && this.lzAmmo <= 0) ? 'EMPTY' : L.cool > 0 ? L.cool.toFixed(1) + 's' + lzN : 'READY' + lzN;
-    const sl = (k) => (this.sel === k ? ' sel' : '');
+    const sl = () => '';   // [2026-12-12] 選択の印は行ではなくセット（.ws.on）で出す
+    const on = this.wset === 'B';
+    if (this._wsOn !== on) { this._wsOn = on; this.wsA.classList.toggle('on', !on); this.wsB.classList.toggle('on', on); }
+    const pips = (el, n, max) => { const t = (this.unlimited || !isFinite(n)) ? '∞' : '■'.repeat(Math.max(0, n)) + '□'.repeat(Math.max(0, max - n)); if (el._p !== t) { el._p = t; el.children[3].textContent = t; el._empty = t !== '∞' && n <= 0; el._c = null; } };
+    pips(this.wMs, this.mslAmmo, MISSILE.salvos); pips(this.wLz, this.lzLock ? 0 : this.linkShot ? 1 : this.lzAmmo, this.linkShot ? 1 : LASER.shots);
+    if (this.setFlashT > 0) { this.setFlashT -= 1 / 60; if (this.setFlashT <= 0) this.setFlash.className = ''; }
     this._bar(this.wLz, this.lzLock ? 0 : lzK, lzTxt, (L.state === 'fire' ? 'fire' : L.cool > 0 ? 'cool' : L.state === 'charge' ? 'chg' : '') + (this.lzLock ? ' off' : '') + sl('lz'));
     const mK = this.mslCool > 0 ? 1 - this.mslCool / MISSILE.reload : 1;
-    const msN = this.unlimited ? '' : ` ×${this.mslAmmo}`;
+    const msN = '';
     this._bar(this.wMs, mK, (!this.unlimited && this.mslAmmo <= 0) ? 'EMPTY' : this.mslCool > 0 ? this.mslCool.toFixed(1) + 's' + msN : `LOCK ${this.locks.length}` + msN, (this.mslCool > 0 ? 'cool' : this.locks.length ? 'lock' : '') + sl('msl'));
   }
   /** 発射シークエンスの画面 */
@@ -534,9 +545,17 @@ export class Weapons {
     const cls = big ? (L.full && on ? 'on ready' : 'on abort') : '';
     if (this.sqBig.className !== cls) { this.sqBig.className = cls; if (big) { this.sqBig.children[0].textContent = big[0]; this.sqBig.children[1].textContent = big[1]; } }
   }
+  /** [2026-12-12] 武装セットを切り替えた瞬間、画面中央に大きく出す */
+  flashSet(set) {
+    this.wset = set;
+    const t = set === 'B' ? ['SET B', '① ミサイル　② 極太レーザー'] : ['SET A', '① 拡散レーザー　② ホーミングレーザー'];
+    this.setFlash.children[0].textContent = t[0]; this.setFlash.children[1].textContent = t[1];
+    this.setFlash.className = ''; void this.setFlash.offsetWidth; this.setFlash.className = 'on ' + (set === 'B' ? 'b' : 'a'); this.setFlashT = 1.4;
+  }
   _bar(el, k, txt, cls) {
     el.children[1].firstChild.style.width = `${clamp(k, 0, 1) * 100}%`;
     if (el._t !== txt) { el._t = txt; el.children[2].textContent = txt; }
+    if (el._empty) cls += ' empty';
     if (el._c !== cls) { el._c = cls; el.className = 'w ' + cls; }
   }
 }

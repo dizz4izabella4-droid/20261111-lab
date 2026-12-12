@@ -26,7 +26,9 @@ export const M1 = {
   dockDist: 1500,    // 母艦まで 1,500m で自動着艦（P5）
   boltEvery: 0.4, boltSpeed: 1600,       // 砲の防衛射撃（見た目だけ。当たり判定なし。ハルには当たらない）
   // 道中の岩の帯（初回任務の間だけ出す）：砲までの直線のまわりに、z が belt0〜belt1 の間に beltN 本。1本は半径 beltR の円盤に beltRocks 個。岩どうしの隙間は gapMin 以上
-  belt0: -16000, belt1: -94000, beltN: 11, beltR: 2600, beltDepth: 600, beltRocks: 120, rockMin: 18, rockMax: 115, gapMin: 130, seed: 4101,
+  // [2026-12-12 試遊] 岩が小さく素通りできた → 大岩（半径220〜520m）の「壁」を4層ずらして重ね、まっすぐ飛ぶと必ずどれかに当たるようにした。岩どうしの隙間は gapMin（表面どうし）以上あけて、よけて抜けられる
+  belt0: -16000, belt1: -94000, beltN: 11, beltR: 3600, beltLayers: 4, layerGap: 1300, beltDepth: 120, beltRocks: 120, rockMin: 220, rockMax: 520, gapMin: 200, seed: 4101,
+  beltShow: 11000,   // 帯の見た目は、自機からこの距離（z）以内の帯だけ出す（軽さのため）
   skipHome: 8000,    // 帰り道の会話（19〜25行目）が終わったら、母艦から この距離の所まで暗転で帰投する（約100kmを曳航速度で飛ぶと5分以上かかるため。仮）
   lateBeam: 1.5,     // 時間切れ：砲がコロニーへ撃つ光（秒）
 };
@@ -115,7 +117,7 @@ export class MissionM1 {
   _onEnd(n) {
     const d = this.d;
     if (n === 16) {   // リンと接続した一撃が撃てる（兵装はレーザーに自動で切り替える）
-      const w = d.weapons; w.lzLock = false; w.lzThickOnly = true; w.linkShot = true; w.lzState = ''; if (d.input) { d.input.allowLaser = true; d.input.sel = 'lz'; }
+      const w = d.weapons; w.lzLock = false; w.lzThickOnly = true; w.linkShot = true; w.lzState = ''; if (d.input) { d.input.allowLaser = true; d.input.wset = 'B'; }
       this.strikeReady = true; d.mlog('BOOSTED LASER READY ― LINK', 'w'); d.audio.beep(1400, 0.2);
     }
     if (n === 18) this._startHitEvent();               // 砲を止めたあと：ハルが寄ってきたところで、残った防衛射撃に撃たれる（結果の前の出来事）
@@ -199,7 +201,7 @@ export class MissionM1 {
       case 'P0': return this.briefDone() ? 'SHIFT／RT（ブースト）でカタパルト発進' : '任務説明中…（Enter で飛ばす）';
       case 'P1': return '目標：軌道照射砲（艦首の先 約100km）へ急行 ― ブースト推奨。岩の帯をよけて進む';
       case 'P2': return `給電中… ${Math.round(this.supply * 100)}%`;
-      case 'P3': return this.strikeReady ? 'リンと接続した強化レーザー：攻撃を長押し →「撃てます」で離す　狙い：軌道照射砲' : '';
+      case 'P3': return this.strikeReady ? 'リンと接続した強化レーザー：攻撃②（A）を長押し →「撃てます」で離す　狙い：軌道照射砲' : '';
       case 'HIT': return '';
       case 'P4': return `曳航中 ― 速さの上限 ${Math.round(this.speedCap || M1.capMax)} m/s`;
       default: return '';
@@ -221,7 +223,7 @@ export class MissionM1 {
     const d = this.d;
     this.cannonDown = true; this.running = false; this.clockAtHit = this.clock; this.charge.visible = false;
     d.weapons.lzLock = true; d.weapons.lzThickOnly = false; d.weapons.lzState = 'LINK OFF'; this.strikeReady = false;
-    setTimeout(() => { d.weapons.linkShot = false; if (d.input) d.input.sel = 'msl'; }, 3000);   // 照射が終わってから接続を切る
+    setTimeout(() => { d.weapons.linkShot = false; if (d.input) d.input.wset = 'A'; }, 3000);   // 照射が終わってから接続を切る
     d.cascade(this.cannon, at);
     for (let i = 0; i < 4; i++) setTimeout(() => d.explosions.sprite('breakup', at.clone().add(_v.set(Math.sin(i * 2.3), Math.cos(i * 1.9), Math.sin(i * 3.1)).multiplyScalar(60 + i * 40)), 520 + i * 120, 3.2), i * 450);
     d.audio.explosion(2); d.mlog('ORBITAL CANNON DOWN', 'g');
@@ -456,46 +458,72 @@ export class MissionM1 {
     if (this.rocks) return;
     const d = this.d, rnd = mulberry32(M1.seed), rocks = [];
     const from = new THREE.Vector3(0, 1200, -14000), to = this.cannonC.clone();   // 人工惑星を越えたあとの、砲へのまっすぐな道筋
-    this.slabs = [];   // [2026-12-12] 帯の中心（道案内が抜け道を探す）
+    this.slabs = [];   // [2026-12-12] 帯（の層）の中心（道案内が抜け道を探す）
+    this.belts = [];   // 帯ごとの岩（見た目の出し入れ・当たりの絞り込み）
     for (let k = 0; k < M1.beltN; k++) {
-      const z = M1.belt0 + (M1.belt1 - M1.belt0) * (k / Math.max(1, M1.beltN - 1));
-      const c = from.clone().lerp(to, (z - from.z) / (to.z - from.z));
-      this.slabs.push(c.clone());
-      let placed = 0, tries = 0;
-      const a0 = rnd() * Math.PI * 2;
-      while (placed < M1.beltRocks && tries++ < M1.beltRocks * 40) {
-        // 最初の5個は大岩（道筋の真ん中と、そのまわり650m）＝まっすぐ飛ぶと必ずよける。残りは真ん中ほど密に
-        const big = placed < 5;
-        const a = big ? a0 + placed * Math.PI / 2 : rnd() * Math.PI * 2, rr = big ? (placed === 0 ? 0 : 650) : rnd() * M1.beltR;
-        const r = big ? 150 + rnd() * 60 : M1.rockMin + Math.pow(rnd(), 2.2) * (M1.rockMax - M1.rockMin);
-        const p = new THREE.Vector3(c.x + Math.cos(a) * rr, c.y + Math.sin(a) * rr * 0.85, c.z + (rnd() - 0.5) * 2 * M1.beltDepth);
-        if (rocks.some(o => o.p.distanceTo(p) < o.r + r + M1.gapMin)) continue;
-        rocks.push({ p, r, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 6, rnd() * 6, rnd() * 6)), v: rnd() < 0.5 ? 0 : 1, alive: true });
-        placed++;
+      const z0 = M1.belt0 + (M1.belt1 - M1.belt0) * (k / Math.max(1, M1.beltN - 1));
+      const belt = { z: z0, rocks: [] };
+      for (let L = 0; L < M1.beltLayers; L++) {
+        const z = z0 - (L - (M1.beltLayers - 1) / 2) * M1.layerGap;
+        const c = from.clone().lerp(to, (z - from.z) / (to.z - from.z));
+        this.slabs.push(c.clone());
+        let placed = 0, tries = 0;
+        // 層ごとに、前の層の岩と重ならない所（＝前の層の隙間の後ろ）を少しだけ優先して、まっすぐの抜け道をふさぐ
+        const prev = L > 0 ? belt.rocks.slice() : null;
+        while (placed < M1.beltRocks && tries++ < M1.beltRocks * 60) {
+          const first = placed === 0;   // 道筋の真ん中には必ず大岩
+          const a = rnd() * Math.PI * 2, rr = first ? (L === 0 ? 0 : 520) : Math.sqrt(rnd()) * M1.beltR;
+          const r = first ? M1.rockMax : M1.rockMin + Math.pow(rnd(), 1.4) * (M1.rockMax - M1.rockMin);
+          const p = new THREE.Vector3(c.x + Math.cos(a) * rr, c.y + Math.sin(a) * rr * 0.85, c.z + (rnd() - 0.5) * 2 * M1.beltDepth);
+          if (rocks.some(o => Math.abs(o.p.z - p.z) < 2000 && o.p.distanceTo(p) < o.r + r + M1.gapMin)) continue;
+          if (prev && tries < M1.beltRocks * 30) {   // 前半の試行は「前の層の岩の真後ろ」を避ける（正面から見て隙間を埋める）
+            let behind = false;
+            for (const o of prev) { const dx = o.p.x - p.x, dy = o.p.y - p.y; if (dx * dx + dy * dy < (o.r + r * 0.4) ** 2) { behind = true; break; } }
+            if (behind) continue;
+          }
+          const o = { p, r, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 6, rnd() * 6, rnd() * 6)), v: rnd() < 0.5 ? 0 : 1, alive: true, belt: k };
+          rocks.push(o); belt.rocks.push(o);
+          placed++;
+        }
       }
+      this.belts.push(belt);
     }
     this.rocks = rocks;
     const mat = d.rockMat || new THREE.MeshStandardMaterial({ color: 0x8a8580, roughness: 0.95 });
     const geos = [rockGeo(2, 61, new THREE.Vector3(1, 0.8, 0.9)), rockGeo(2, 79, new THREE.Vector3(1, 0.7, 0.85))];
     for (const g of geos) { g.computeBoundingSphere(); }
-    this.rockMesh = geos.map((g, i) => {
-      const n = rocks.filter(o => o.v === i).length;
-      const m = new THREE.InstancedMesh(g, mat, Math.max(1, n)); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.visible = false;
-      m.userData.br = g.boundingSphere.radius; d.scene.add(m); return m;
-    });
-    const idx = [0, 0];
-    for (const o of rocks) { o.mesh = this.rockMesh[o.v]; o.i = idx[o.v]++; }
+    // 帯ごと・形ごとに InstancedMesh（近い帯だけ出す）
+    this.rockMesh = [];
+    for (const belt of this.belts) {
+      belt.mesh = geos.map((g, i) => {
+        const n = belt.rocks.filter(o => o.v === i).length;
+        const m = new THREE.InstancedMesh(g, mat, Math.max(1, n)); m.castShadow = false; m.receiveShadow = true; m.visible = false; m.count = n;
+        m.userData.br = g.boundingSphere.radius; d.scene.add(m); this.rockMesh.push(m); return m;
+      });
+      const idx = [0, 0];
+      for (const o of belt.rocks) { o.mesh = belt.mesh[o.v]; o.i = idx[o.v]++; }
+    }
   }
   _resetRocks() {
     const _s = new THREE.Vector3(), M = new THREE.Matrix4();
     for (const o of this.rocks) { o.alive = true; const k = o.r / (o.mesh.userData.br || 1); M.compose(o.p, o.q, _s.set(k, k, k)); o.mesh.setMatrixAt(o.i, M); }
-    for (const m of this.rockMesh) { m.instanceMatrix.needsUpdate = true; m.visible = true; }
+    for (const m of this.rockMesh) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); m.visible = false; }
+    this._rockVis(true);
+  }
+  /** 自機に近い帯だけ見せる */
+  _rockVis(force) {
+    if (!this.belts) return;
+    const z = this.d.player.pos.z;
+    for (const b of this.belts) { const on = this.active && Math.abs(b.z - z) < M1.beltShow; if (force || b.mesh[0].visible !== on) for (const m of b.mesh) m.visible = on; }
   }
   /** 自機と岩の当たり（押し戻し＋跳ね返り＋手応え）。hit(dmg, point) は main の hitPlayer */
   collide(R, hit) {
     if (!this.active || !this.rocks) return;
     const pl = this.d.player, p = pl.pos;
-    for (const o of this.rocks) {
+    this._rockVis();
+    for (const b of this.belts) {
+    if (Math.abs(b.z - p.z) > 2200) continue;
+    for (const o of b.rocks) {
       if (!o.alive) continue;
       const rr = o.r * 0.9 + R, dx = p.x - o.p.x, dy = p.y - o.p.y, dz = p.z - o.p.z, d2 = dx * dx + dy * dy + dz * dz;
       if (d2 >= rr * rr) continue;
@@ -503,6 +531,7 @@ export class MissionM1 {
       p.copy(o.p).addScaledVector(n, rr + 0.05);
       const vn = pl.vel.dot(n);
       if (vn < 0) { pl.vel.addScaledVector(n, -1.35 * vn); if (hit && (!o.hitT || this.t - o.hitT > 0.25)) { o.hitT = this.t; this.rockHits = (this.rockHits || 0) + 1; hit(Math.min(30, -vn * 0.15 + 2), o.p.clone().addScaledVector(n, o.r * 0.9)); } }
+    }
     }
   }
   /** 極太のビーム（P から D へ L、太さ R）に掛かった岩を壊す。壊した数を返す */

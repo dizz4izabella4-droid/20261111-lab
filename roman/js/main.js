@@ -26,7 +26,7 @@ import { Bgm } from './bgm.js';
 import { TouchControls } from './touch.js';
 import { Quality, LEVELS, chooseQuality, qualityButtons } from './quality.js';
 import { Input } from './input.js';
-import { Player, FLIGHT, FLIGHT_DEFAULT } from './player.js';
+import { Player, FLIGHT, FLIGHT_DEFAULT, dashFull } from './player.js';
 import { Range, RANGE_Z0 } from './range.js';
 import { StructureCourse, COURSES } from './course.js';
 import { Hakoniwa, SHELVE_LANDMARKS } from './hakoniwa.js';
@@ -1125,12 +1125,12 @@ async function boot() {
       if (r && tut) tut.event(r);
       if (r === 'kick') {
         mlog('WALL KICK', 'k');
-        audio.impact(0.75); audio.boostKick(); shake.add(0.55); input.rumble(1, 0.6, 220);
+        audio.impact(0.75); audio.qbJet(0); shake.add(0.55); input.rumble(1, 0.6, 220);   // [2026-12-12] QB の音を差し替え
         particles.emit(kickP, _v.copy(kickN).multiplyScalar(18), 26, 70, dustCol, 1.6, 1.1);
         particles.emit(kickP, _v.set(0, 0, 0), 60, 30, new THREE.Color(3, 2, 1), 0.4, 0.35);
       } else if (r === 'qb') {
         mlog('QUICK BOOST');
-        audio.boostKick(); audio.whoosh(clamp(_v.copy(_qd).applyQuaternion(_q.copy(player.quat).invert()).x, -1, 1), 0.6); shake.add(0.3); input.rumble(0.55, 0.5, 140);
+        audio.qbJet(-0.6 * clamp(_v.copy(_qd).applyQuaternion(_q.copy(player.quat).invert()).x, -1, 1)); shake.add(0.3); input.rumble(0.55, 0.5, 140);   // [2026-12-12 試遊] うるさい点火音→ガスの噴射音
       } else audio.beep(380, 0.08, 0.04);
     }
     S.pPrev.copy(player.pos);
@@ -1456,7 +1456,7 @@ async function boot() {
     requestAnimationFrame(frame);
     const raw = (now - last) / 1000; let dt = Math.min(0.05, raw); last = now;
     bgm.update(Math.min(0.1, raw), radio.speaking() && !S.title && !S.paused);   // [2026-12-11 試遊] 声が鳴っているときだけ下げる
-    if (touch) { touch.show(!S.title && !S.paused); touch.setForm(player.form, S.mode); }
+    if (touch) { touch.show(!S.title && !S.paused); touch.setForm(player.form, S.mode); touch.setSet(input.wset || "A"); }
     if (raw > 0 && raw < 1) { const P = S.perf; P.fps += (1 / raw - P.fps) * 0.1; P.ms += (raw * 1000 - P.ms) * 0.1; }
     renderer.info.reset();
     if (input.hit('F3')) $('perf').classList.toggle('hidden');
@@ -1503,10 +1503,11 @@ async function boot() {
       const fl = S.mode === 'flight', io = input.out;
       // [2026-12-11 試遊の手直し] 極太レーザーは、初回任務をクリアするまで使えない（テスト場は使える）。初回任務の中は任務が決める（リンと接続した一撃だけ）
       if (!inM1()) { weapons.lzLock = !S.range && !m1Cleared(); weapons.lzState = weapons.lzLock ? 'LOCKED' : ''; }
-      input.allowLaser = !weapons.lzLock; weapons.sel = input.sel || 'msl';
+      input.allowLaser = !weapons.lzLock; weapons.sel = input.sel || 'msl'; weapons.wset = input.wset || 'A';
       if (io.selDenied && fl) { audio.beep(300, 0.15); mlog(inM1() ? 'LASER LOCKED ― リンの給電を待つ' : 'LASER LOCKED ― 初回任務のクリアで解放', 'w'); }
-      input.allowArms = !inM1();
-      const bladeUsed = arms.update(dt, player, fl ? { atk: io.atk, hit: io.atkHit, sel: input.sel || 'msl' } : null, camera.position);
+      if (io.selHit && fl) { weapons.flashSet(input.wset); audio.beep(input.wset === 'B' ? 620 : 980, 0.07, 0.05); }   // [2026-12-12] 武装セットの切替を大きく知らせる
+      // [2026-12-12 試遊] セットA（拡散・ホーミング）は初回任務でも使える。攻撃①＝X、攻撃②＝A
+      const bladeUsed = arms.update(dt, player, fl ? { ndl: io.ndl, orb: io.orb, hit: io.atkHit } : null, camera.position);
       weapons.update(dt, player, fl ? { laser: io.laser, msl: io.msl && !bladeUsed } : null, camera.position);
       if (fl) { updateDirector(dt); seqUpdate(); }
       targets.update(dt);
@@ -1591,6 +1592,11 @@ async function boot() {
     updateSunFlare();
     // audio
     if (audio.ready) audio.engine({ throttle: player.throttle, boost: player.boosting || S.mode === 'launch', brake: player.brake, speed: player.speed, on: !S.title && S.mode !== 'down' });
+    if (audio.ready) {   // [2026-12-12 試遊] 左右スラスター（全開ほど強い）とロールの噴射音
+      const thrOn = !S.title && !S.paused && S.mode === 'flight' && player.form === 'ms' && !player.boosting && !weapons.locked();
+      const li = input.out, dk = thrOn ? Math.abs(li.dash || 0) : 0;
+      audio.thruster(thrOn ? Math.sign(li.dash || 0) * Math.min(1, dk * 0.8 + dashFull(li.dash) * 0.4) : 0, thrOn ? Math.abs(li.roll || 0) * (0.6 + 0.4 * ((player.rollHold || 0) / FLIGHT.msRollSpool)) : 0);
+    }
     if (!S.title) {
       radio.update(dt);
       weapons.hud(camera, S.mode === 'flight');
@@ -1722,7 +1728,7 @@ async function boot() {
   requestAnimationFrame(frame);
   loadMsg.textContent = '準備完了';
   startBtn.disabled = false;
-  window.__game = { get mission() { return mission; }, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
+  window.__game = { get mission() { return mission; }, arms, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
 boot().catch((e) => { console.error(e); loadMsg.textContent = 'エラー: ' + e.message; });

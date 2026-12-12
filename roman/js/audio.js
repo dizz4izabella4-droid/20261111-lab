@@ -154,6 +154,43 @@ export class AudioSys {
   _src(buf = this.noise) { const s = this.ctx.createBufferSource(); s.buffer = buf; s.start(this.t, Math.random()); return s; }
   _env(g, a, peak, d) { g.gain.setValueAtTime(0.0001, this.t); g.gain.exponentialRampToValueAtTime(peak, this.t + a); g.gain.exponentialRampToValueAtTime(0.0001, this.t + a + d); }
 
+  /** [2026-12-12 試遊] クイックブーストの音（「うるさい」の声で差し替え）。金属的な点火音をやめ、ガスを短く噴く「ボシュッ」＋低い押し出し。pan=左右 */
+  qbJet(pan = 0) {
+    if (!this.ready) return;
+    const c = this.ctx, t = this.t, p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); p.connect(this.master);
+    const s = this._src(); const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 260;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.7; bp.frequency.setValueAtTime(1700, t); bp.frequency.exponentialRampToValueAtTime(650, t + 0.28);
+    const g = c.createGain(); this._env(g, 0.008, 0.3, 0.26); s.connect(hp); hp.connect(bp); bp.connect(g); g.connect(p); s.stop(t + 0.4);
+    const s2 = this._src(this.brown); const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 180;
+    const g2 = c.createGain(); this._env(g2, 0.01, 0.5, 0.2); s2.connect(lp); lp.connect(g2); g2.connect(p); s2.stop(t + 0.35);
+  }
+  /**
+   * [2026-12-12 試遊] スラスターの噴射音（鳴らし続ける）。dash=左右スラスター（-1..1、全開ほど強い）、roll=ロールの噴射（0..1）。毎フレーム呼ぶ。0 で消える
+   * 噴き始めに「プシュッ」（rcs）を足す。横移動は、噴いている側（進む向きの反対）に寄せて鳴らす
+   */
+  thruster(dash = 0, roll = 0) {
+    if (!this.ready) return;
+    const c = this.ctx;
+    if (!this.thr) {
+      const s = c.createBufferSource(); s.buffer = this.noise; s.loop = true; s.start();
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.6; bp.frequency.value = 900;
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
+      const g = c.createGain(); g.gain.value = 0; const p = c.createStereoPanner();
+      s.connect(bp); bp.connect(lp); lp.connect(g); g.connect(p); p.connect(this.master);
+      const s2 = c.createBufferSource(); s2.buffer = this.brown; s2.loop = true; s2.start();
+      const lp2 = c.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 220; const g2 = c.createGain(); g2.gain.value = 0;
+      s2.connect(lp2); lp2.connect(g2); g2.connect(p);
+      this.thr = { bp, g, g2, p, last: 0 };
+    }
+    const T = this.thr, ad = Math.abs(dash), lv = Math.max(ad, roll * 0.75);
+    if (lv > 0.15 && T.last <= 0.15) this.rcs(1, ad > roll ? -Math.sign(dash) * 0.6 : 0);
+    T.last = lv;
+    this.set(T.g.gain, lv * 0.2, lv > 0 ? 0.04 : 0.12);
+    this.set(T.g2.gain, ad * ad * 0.35, ad > 0 ? 0.05 : 0.15);
+    this.set(T.bp.frequency, 700 + lv * 1300, 0.08);
+    this.set(T.p.pan, ad > roll ? -Math.sign(dash) * 0.45 : 0, 0.1);
+  }
+
   /** 姿勢制御スラスター（RCS）の「プシュッ」。k=0〜1 の強さ、pan=左右 [Claude追記 2026-12-09] */
   rcs(k = 0.5, pan = 0) {
     if (!this.ready) return;
@@ -292,7 +329,7 @@ export class AudioSys {
   lockTone() { if (!this.sfx('lockon_02', 0.6)) this.beep(1760, 0.12, 0.05); }
   missileLaunch() { this.sfx('missile_launch_03', 0.85); }
   missileFly(pan = 0) { if (!this.sfx('missile_fly_03', 0.22, pan, 0.9 + Math.random() * 0.25)) this.whoosh(pan, 0.25); }
-  needle() { if (!this.sfx('needle_shot_01', 0.7, 0, 0.9 + Math.random() * 0.2)) { this.whoosh(0, 0.35); this.beep(2400, 0.05, 0.04); } }
+  needle() { if (!this.sfx('needle_shot_01', 0.5, 0, 0.9 + Math.random() * 0.2)) { this.whoosh(0, 0.35); this.beep(2400, 0.05, 0.04); } }
   orb() { if (!this.sfx('homing_shot_01', 0.75)) { this.beep(520, 0.14, 0.06); this.whoosh(0, 0.5); } }
   orbHit() { this.sfx('homing_hit_01', 0.6, 0, 0.9 + Math.random() * 0.2); }
   bladeSwing() { if (!this.sfx('blade_swing_01', 0.9)) { this.whoosh(0, 0.9); this.boostKick(); } }

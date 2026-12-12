@@ -8,9 +8,11 @@
 // 保存名: roman.touchSize（ボタンの大きさ 0.85 / 1 / 1.18）
 const BTN = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, l3: 10, up: 12, down: 13, right: 15 };
 const LABEL = {
-  cruise: { rt: 'ブースト', lt: 'ブレーキ', a: 'ロール<br>回避', b: '', lb: '◀ヨー', rb: 'ヨー▶' },
-  ms:     { rt: '右▶<br>噴射', lt: '◀左<br>噴射', a: 'QB', b: '反転', lb: '⟲ロール', rb: 'ロール⟳' },
+  cruise: { rt: 'ブースト', lt: 'ブレーキ', b: '', lb: '◀ヨー', rb: 'ヨー▶' },
+  ms:     { rt: '右▶<br>噴射', lt: '◀左<br>噴射', b: 'QB', lb: '⟲ロール', rb: 'ロール⟳' },   // [2026-12-12] 反転（B）→ QB、旧QB（A）→ 攻撃②
 };
+// [2026-12-12] 攻撃①（X）・攻撃②（A）の名前は武装セットで変わる（setSet）
+const WLABEL = { A: { x: '拡散', a: 'ホー<br>ミング' }, B: { x: 'ミサ<br>イル', a: '極太' } };
 const SIZES = [['小', 0.85], ['中', 1], ['大', 1.18]];
 const SKEY = 'roman.touchSize';
 
@@ -29,10 +31,10 @@ export class TouchControls {
       <div class="tclu">
         <b data-b="rt" class="k main" data-k="rt"></b>
         <b data-b="lt" class="k s1" data-k="lt"></b>
-        <b data-b="a" class="k s2" data-k="a"></b>
+        <b data-b="a" class="k s2 w2" data-w="a"></b>
         <b data-b="b" class="k s3" data-k="b"></b>
         <b class="k wl" id="tMod">切替</b>
-        <b data-b="x" class="k wm">攻撃</b>
+        <b data-b="x" class="k wm" data-w="x">攻撃</b>
       </div>`;
     document.body.appendChild(root);
     this.hint = document.createElement('div'); this.hint.id = 'tHint'; this.hint.textContent = '横向きにしてください'; document.body.appendChild(this.hint);
@@ -113,6 +115,12 @@ export class TouchControls {
       this.root.classList.toggle('ms', form === 'ms'); this.root.classList.toggle('cruise', form !== 'ms');
     }
     if (mode !== this.mode) { this.mode = mode; this.root.dataset.mode = mode || ''; }
+  }
+  /** 武装セット（'A'|'B'）で攻撃ボタンの名前を変える。毎フレーム呼んでよい */
+  setSet(set) {
+    if (set === this.wset) return; this.wset = set; const L = WLABEL[set] || WLABEL.A;
+    this.root.querySelectorAll('[data-w]').forEach(b => { b.innerHTML = L[b.dataset.w]; });
+    if (this.modBtn) this.modBtn.innerHTML = '切替<br>' + (set === 'B' ? 'B' : 'A');
   }
   /** 仮想ゲームパッド（Gamepad API互換の形）。操作中でなくても常に返す */
   pad() {

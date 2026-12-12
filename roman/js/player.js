@@ -16,15 +16,21 @@ export const FLIGHT = {
   msPitchRate: 2.3, msYawRate: 2.3,
   msDashSpeed: 460, msDashAccel: 1100,   // [2026-12-11] MS形態：左右スラスターで高速に横移動。組み替え後はパッドの LT/RT（押し込み量で強さ）・キーボードの 1/3
   msRollRate: 2.4,                        // [2026-12-11] MS形態のロール（パッドの LB/RB・キーボードの Q/E）を戻した
+  // [2026-12-12 試遊] トリガーを最大まで引くと、横移動はクイックブースト並み（目標の速さ・加速を上げる）。途中までは今まで通り押し込み量に比例
+  msDashFullSpeed: 640, msDashFullAccel: 2400, msDashFullFrom: 0.85,
+  // [2026-12-12 試遊] ロールにもスラスターの推進力：押し続けると回る速さが msRollThrust 倍まで上がる（msRollSpool 秒で）
+  msRollThrust: 1.8, msRollSpool: 0.35,
   msFwdMax: 260, msRevMax: 110, msSlideMax: 170, msAccel: 240,
   msBoostSpeed: 650, msBoostAccel: 650,
   qbSpeed: 260, qbTime: 0.12, qbCost: 0.08, qbCooldown: 0.15,
   kickSpeed: 400, kickRange: 40,   // [2026-12-09] 壁蹴りを易しく：届く距離 15→40m
   // 特注機（僚機より一世代新しい推進系）: ゲージは長持ち・すぐ戻る
-  boostDrain: 0.11, boostRecharge: 0.5, boostLockRecharge: 0.3, boostResume: 0.3, unlimited: 0,
+  boostDrain: 0.11, boostRecharge: 0.5, boostLockRecharge: 0.3, boostResume: 0.3, unlimited: 1,   // [2026-12-12 試遊] ブースト・クイックブーストはし放題（ゲージを減らさない）
   flipTime: 0.35, transformTime: 0.5,
 };
 export const FLIGHT_DEFAULT = { ...FLIGHT };
+/** トリガーを最大近くまで引いた度合い（0..1）。msDashFullFrom から 1 で 0→1 */
+export function dashFull(d) { const a = Math.abs(d || 0), f = FLIGHT.msDashFullFrom; return a <= f ? 0 : Math.min(1, (a - f) / (1 - f)); }
 
 export class Player {
   constructor() {
@@ -94,7 +100,8 @@ export class Player {
 
     // ---- rotation
     let tp, ty, tr, resp;
-    if (ms) { tp = inp.pitch * F.msPitchRate; ty = inp.yaw * F.msYawRate; tr = inp.roll * F.msRollRate; resp = 12; }   // [2026-12-11] MS形態もロールあり（LB/RB・Q/E）
+    this.rollHold = ms && inp.roll ? Math.min(F.msRollSpool, (this.rollHold || 0) + dt) : 0;
+    if (ms) { tp = inp.pitch * F.msPitchRate; ty = inp.yaw * F.msYawRate; tr = inp.roll * F.msRollRate * (1 + (F.msRollThrust - 1) * (this.rollHold / F.msRollSpool)); resp = 12; }   // [2026-12-11] MS形態もロールあり（LB/RB・Q/E）
     else {
       tp = inp.pitch * F.pitchRate; ty = inp.yaw * F.yawRate; tr = inp.roll * F.rollRate; resp = 7;
       if (this.boosting) { tp *= 0.72; ty *= 0.72; }
@@ -132,8 +139,9 @@ export class Player {
         if (this.boosting) { _u.copy(this.boostDir).multiplyScalar(F.msBoostSpeed); acc = F.msBoostAccel; }
         else {
           const dash = inp.dash || 0;   // [2026-12-11] 左右スラスター（LT/RT・1/3）。右が＋、パッドは押し込み量で強さが変わる
-          _u.set(dash ? dash * F.msDashSpeed : inp.slideX * F.msSlideMax, inp.slideY * F.msSlideMax, -inp.fwd * F.msFwdMax + inp.rev * F.msRevMax).applyQuaternion(this.quat);
-          acc = dash ? F.msDashAccel : F.msAccel;
+          const dk = dashFull(dash);   // 0..1：最大まで引いたぶん
+          _u.set(dash ? Math.sign(dash) * (Math.abs(dash) * F.msDashSpeed + dk * (F.msDashFullSpeed - F.msDashSpeed)) : inp.slideX * F.msSlideMax, inp.slideY * F.msSlideMax, -inp.fwd * F.msFwdMax + inp.rev * F.msRevMax).applyQuaternion(this.quat);
+          acc = dash ? F.msDashAccel + dk * (F.msDashFullAccel - F.msDashAccel) : F.msAccel;
         }
         if (!this.drift) {
           // FA ON: 姿勢制御が目標速度へ寄せる（手を離せば止まる）。クイックブースト中は寄せない
@@ -141,7 +149,7 @@ export class Player {
         } else {
           // FA OFF: 入力はそのまま推力。止める力は働かない
           if (this.boosting) this.vel.addScaledVector(this.boostDir, F.msBoostAccel * dt);
-          else { _r.set(inp.slideX + (inp.dash || 0) * 3, inp.slideY, -inp.fwd + inp.rev); if (_r.lengthSq() > 1) _r.normalize(); this.vel.addScaledVector(_r.applyQuaternion(this.quat), (inp.dash ? F.msDashAccel : F.msAccel) * dt); }
+          else { _r.set(inp.slideX + (inp.dash || 0) * 3, inp.slideY, -inp.fwd + inp.rev); if (_r.lengthSq() > 1) _r.normalize(); this.vel.addScaledVector(_r.applyQuaternion(this.quat), (inp.dash ? F.msDashAccel + dashFull(inp.dash) * (F.msDashFullAccel - F.msDashAccel) : F.msAccel) * dt); }
           const s = this.vel.length(); if (s > F.driftMax) this.vel.multiplyScalar(F.driftMax / s);
         }
       }

@@ -82,7 +82,7 @@
     <div id="courses" class="hidden"><span>テスト用コース：</span></div>
     <div class="small sfxcredit">効果音：Kenney ほか CC0 素材、および "JC Sounds - Sci-Fi Pack Vol 1"・"JC Sounds - Mechanical Pack Vol 1" by JC Sounds (CC BY 4.0)、"Electric Sound Effects Library" by Little Robot Sound Factory (CC BY 3.0)、"4 projectile launches" by qubodup (CC BY 3.0)／OpenGameArt.org</div>
     <div id="qTitle" class="qrow"></div>
-    <div class="touchnote">スマホ操作：左側を触る＝移動スティック／右側の空いた所を触る＝向きスティック（触った所に出ます）。右下の大きいボタン＝ブースト（MSは右スラスター）、そのまわりにブレーキ（MSは左スラスター）・回避・反転、左上の2つ＝ヨー（MSはロール）、上に攻撃と切替（切替を押すたびにミサイル⇄極太レーザー。レーザーは攻撃を長押し→離す）。上の帯：着艦・Ⅱ一時停止・ドリフト・変形。巡航は右スティックの上下＝スロットル、左右＝旋回。MSは左スティックの上下＝前進・後退。横向きでプレイしてください。一時停止中にボタンの大きさと画質を変えられます。</div>
+    <div class="touchnote">スマホ操作：左側を触る＝移動スティック／右側の空いた所を触る＝向きスティック（触った所に出ます）。右下の大きいボタン＝ブースト（MSは右スラスター）、そのまわりにブレーキ（MSは左スラスター）・攻撃②・QB（MS）、左上の2つ＝ヨー（MSはロール）、上に攻撃①と切替（切替を押すたびに武装セットA⇄B。A＝拡散・ホーミング、B＝ミサイル・極太。極太は攻撃②を長押し→離す）。上の帯：着艦・Ⅱ一時停止・ドリフト・変形。巡航は右スティックの上下＝スロットル、左右＝旋回。MSは左スティックの上下＝前進・後退。横向きでプレイしてください。一時停止中にボタンの大きさと画質を変えられます。</div>
     <div class="keys">
       <div class="kc">
         <div class="kh">共通</div>
@@ -90,8 +90,9 @@
         <div><b data-a="xform">X</b>変形（巡航⇄MS）</div>
         <div><b data-a="drift">F</b>慣性ドリフト</div>
         <div><b data-a="land">L</b>自動着艦</div>
-        <div><b>マウス左／<span data-a="attack">J</span></b>攻撃（選んでいる兵装）</div>
-        <div><b>マウス右／<span data-a="mod">V</span></b>兵装の切替（ミサイル⇄極太レーザー。レーザーは長押し→離す）</div>
+        <div><b>マウス左／<span data-a="attack">J</span></b>攻撃①（セットA：拡散レーザー／B：ミサイル）</div>
+        <div><b>マウス中／<span data-a="attack2">U</span></b>攻撃②（セットA：ホーミングレーザー／B：極太レーザー。長押し→離す）</div>
+        <div><b>マウス右／<span data-a="mod">V</span></b>武装セットの切替（A⇄B）</div>
         <div><b>N</b>無線音声</div>
         <div><b>H / Esc</b>説明／停止</div>
       </div>
@@ -101,7 +102,6 @@
         <div><b><span data-a="up">W</span> / <span data-a="down">S</span></b>スロットル</div>
         <div><b data-a="boost">Shift</b>ブースト・発進</div>
         <div><b data-a="space">Space</b>エアブレーキ</div>
-        <div><b><span data-a="q">Q</span> / <span data-a="e">E</span></b>バレルロール</div>
       </div>
       <div class="kc">
         <div class="kh">MS形態</div>
@@ -109,15 +109,14 @@
         <div><b><span data-a="left">A</span> / <span data-a="right">D</span></b>左右スライド</div>
         <div><b><span data-a="space">Space</span> / <span data-a="sink">C</span></b>上昇／下降</div>
         <div><b><span data-a="q">Q</span> / <span data-a="e">E</span></b>ロール</div>
-        <div><b><span data-a="thl">1</span> / <span data-a="thr">3</span></b>左右スラスター（高速横移動）</div>
+        <div><b><span data-a="thl">1</span> / <span data-a="thr">3</span></b>左右スラスター（クイックブースト並みの横移動）</div>
         <div><b data-a="boost">Shift</b>タップ＝クイックブースト<br>（壁際なら壁蹴り）<br>長押し＝ブースト</div>
-        <div><b data-a="flip">Z</b>AMBAC反転</div>
       </div>
     </div>
     <div class="kcfgrow"><button id="kcfgBtn" type="button">キー設定</button> <button id="tutBtn" type="button">チュートリアル</button></div>
-    <div class="note">Xboxコントローラー：Aで出撃・Xでテスト場。Y＝変形、左スティック押込＝ドリフト、十字上＝着艦、X＝攻撃（選んでいる兵装）、十字下＝兵装の切替（ミサイル⇄極太レーザー）、メニュー＝停止<br>
-      巡航：左スティック＝上下・ロール、LB/RB＝左右、右スティック上下＝スロットル、RT＝ブースト、LT＝ブレーキ、A＝バレルロール<br>
-      MS：右スティック＝向き、左スティック＝前後・左右、LT/RT＝左右スラスター（押し込むほど強い）、LB/RB＝ロール、A＝クイックブースト（長押しでブースト）、B＝AMBAC反転</div>
+    <div class="note">Xboxコントローラー：Aで出撃・Xでテスト場。Y＝変形、左スティック押込＝ドリフト、十字上＝着艦、X＝攻撃①・A＝攻撃②（セットA：拡散レーザー・ホーミングレーザー／セットB：ミサイル・極太レーザー）、十字下＝武装セットの切替、メニュー＝停止<br>
+      巡航：左スティック＝上下・ロール、LB/RB＝左右、右スティック上下＝スロットル、RT＝ブースト（ゲージ無制限）、LT＝ブレーキ<br>
+      MS：右スティック＝向き、左スティック＝前後・左右、LT/RT＝左右スラスター（押し込むほど強い。全開でクイックブースト並み）、LB/RB＝ロール、B＝クイックブースト（長押しでブースト）</div>
 
   </div>
 </div>

@@ -81,7 +81,7 @@ export class TunePanel {
   sync() { for (const k in this.inputs) { const v = this.F[k]; this.inputs[k].out.textContent = +v.toFixed(2); } this.ta.value = this.json(); }
   refresh() { for (const k in this.inputs) this.inputs[k].rng.value = this.F[k]; this.sync(); }
   save() { try { localStorage.setItem(KEY, this.json()); } catch (e) { /* storage may be unavailable */ } }
-  load() { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) for (const k in o) if (k in this.inputs && isFinite(o[k])) this.F[k] = o[k]; } catch (e) { /* ignore */ } }
+  load() { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) for (const k in o) if (k in this.inputs && k !== 'unlimited' && isFinite(o[k])) this.F[k] = o[k]; /* [2026-12-12] ブーストし放題（unlimited）は保存値で戻さない */ } catch (e) { /* ignore */ } }
   show(on) { this.el.classList.toggle('hidden', !on); if (on) this.nav(0); }
   nav(d) {
     const rows = this.keys.map(k => this.inputs[k].row); rows.forEach(r => r.classList.remove('sel'));

@@ -6,8 +6,9 @@ import { Trail } from './fx.js';
 //   追尾光弾（ORB）      : よく曲がる光の玉。ブースト中・クイックブースト中は2発
 //   光刃（BLADE）        : MS形態だけ。前方の近くに敵がいるとき攻撃ボタンで踏み込んで斬る（選んでいる武器より優先。極太レーザー選択中は出ない）
 // どれも機体を止めない。当たり判定は標的と同じ { pos, r, alive }（hp があれば削り、0で撃墜）
-export const NEEDLE = { count: 15, cone: 0.04, speed: 1400, life: 1.2, cool: 1.2, dmg: 2, hitR: 6, len: 14, assist: 0.96, assistRange: 1700 };   // assist：前方この内積以内の標的へ、先回りして中心を向ける
-export const ORB = { speed0: 520, speedMax: 950, accel: 900, turn: 3.6, life: 6, cool: 4, range: 3200, aim: 0.55, hitR: 6, twinGap: 7 };
+// [2026-12-12 試遊] 拡散レーザー（ニードル）はもっと連射：冷却 1.2→0.2秒、1回 15→10本。ホーミングレーザー（光弾）は約2倍の大きさ（見た目・当たり）
+export const NEEDLE = { count: 10, cone: 0.04, speed: 1400, life: 1.0, cool: 0.2, dmg: 2, hitR: 6, len: 14, assist: 0.96, assistRange: 1700 };   // assist：前方この内積以内の標的へ、先回りして中心を向ける
+export const ORB = { speed0: 520, speedMax: 950, accel: 900, turn: 3.6, life: 6, cool: 4, range: 3200, aim: 0.55, hitR: 12, twinGap: 12, size: 18, trailW: 2.8 };
 export const BLADE = { reach: 240, cone: 0.55, lunge: 900, swing: 0.32, cool: 0.9, cutR: 45 };   // reach＝踏み込める距離。踏み込みの間は標的へ寄せ続け、cutR まで寄れば斬る
 
 const _pv = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
@@ -29,7 +30,7 @@ export class PlayerArms {
   constructor(o) {
     Object.assign(this, o);
     // ---- 拡散ニードル（1本の線分ジオメトリにまとめて描く）
-    const N = NEEDLE.count * 4;
+    const N = NEEDLE.count * 8;
     this.nd = []; for (let i = 0; i < N; i++) this.nd.push({ on: false, p: new THREE.Vector3(), q: new THREE.Vector3(), v: new THREE.Vector3(), t: 0 });
     this.ndPos = new Float32Array(N * 6);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.ndPos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -41,8 +42,8 @@ export class PlayerArms {
     this.orbs = [];
     for (let i = 0; i < 6; i++) {
       const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: orbTex, color: new THREE.Color(3, 2.6, 1.4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-      spr.scale.setScalar(9); spr.visible = false; o.scene.add(spr);
-      const trail = new Trail(o.scene, 24, 1.4, new THREE.Color(1.2, 1.0, 0.35)); trail.intensity = 0;
+      spr.scale.setScalar(ORB.size); spr.visible = false; o.scene.add(spr);
+      const trail = new Trail(o.scene, 24, ORB.trailW, new THREE.Color(1.2, 1.0, 0.35)); trail.intensity = 0;
       this.orbs.push({ on: false, spr, trail, pos: new THREE.Vector3(), vel: new THREE.Vector3(), tgt: null, t: 0 });
     }
     this.orbCool = 0;
@@ -53,7 +54,7 @@ export class PlayerArms {
     this.bl = null; this.blCool = 0; this.bladeNear = false;
     // ---- 武器の欄（weapons の欄の下に2行足す）
     const st = this.weapons.stat;
-    st.insertAdjacentHTML('beforeend', '<div class="w" id="wNd"><span>NEEDLE</span><i><b></b></i><em></em></div><div class="w" id="wOrb"><span>ORB</span><i><b></b></i><em></em></div>');
+    // [2026-12-12] 行は weapons の欄（セットA）にある
     this.wNd = st.querySelector('#wNd'); this.wOrb = st.querySelector('#wOrb');
   }
 
@@ -86,18 +87,18 @@ export class PlayerArms {
   }
 
   /**
-   * ctl: { atk:押している, hit:押した瞬間, sel:'msl'|'ndl'|'orb'|'lz' } / null（操作不可）
-   * 戻り値：光刃が攻撃ボタンを使った（このフレームはミサイルを撃たない）なら true
+   * ctl: { ndl:拡散を撃ち続ける, orb:ホーミングを撃つ（押した瞬間）, hit:攻撃①を押した瞬間（光刃）} / null（操作不可）  [2026-12-12 武装セット]
+   * 戻り値：光刃が攻撃①を使った（このフレームはミサイルを撃たない）なら true
    */
   update(dt, player, ctl, camPos) {
     if (dt <= 0) return false;
     this.ndCool = Math.max(0, this.ndCool - dt); this.orbCool = Math.max(0, this.orbCool - dt); this.blCool = Math.max(0, this.blCool - dt);
     let used = false;
     const ms = player.form === 'ms';
-    this.bladeNear = !!(ctl && ms && ctl.sel !== 'lz' && !this.bl && this._bladeTarget(player));
+    this.bladeNear = !!(ctl && ms && !this.bl && this._bladeTarget(player));
     if (ctl && ctl.hit && this.bladeNear && this.blCool <= 0) { this._bladeStart(player); used = true; }
-    else if (ctl && ctl.sel === 'ndl' && ctl.atk && this.ndCool <= 0 && !this.bl) this._fireNeedles(player);
-    else if (ctl && ctl.sel === 'orb' && ctl.hit && this.orbCool <= 0 && !this.bl) this._fireOrbs(player);
+    else if (ctl && ctl.ndl && this.ndCool <= 0 && !this.bl) this._fireNeedles(player);
+    if (ctl && ctl.orb && this.orbCool <= 0 && !this.bl) this._fireOrbs(player);
     this._needles(dt);
     this._orbs(dt, camPos);
     this._blade(dt, player);
@@ -203,7 +204,7 @@ export class PlayerArms {
       }
       if (b.t <= 0) b.on = false;
       if (!b.on) { b.spr.visible = false; this.weapons.explosions.spawn(b.pos.clone(), 2); }
-      b.spr.position.copy(b.pos); b.spr.scale.setScalar(8 + Math.sin(b.t * 40) * 1.2);
+      b.spr.position.copy(b.pos); b.spr.scale.setScalar(ORB.size * (1 + Math.sin(b.t * 40) * 0.15));
       b.trail.update(dt, b.pos, camPos);
     }
   }
@@ -247,7 +248,7 @@ export class PlayerArms {
 
   hud(sel) {
     const _bar = (el, k, txt, cls) => this.weapons._bar(el, k, txt, cls);
-    const s = (k) => (sel === k ? ' sel' : '');
+    const s = () => '';   // [2026-12-12] 選択の印はセット（weapons の .ws.on）で出す
     const near = this.bladeNear && this.blCool <= 0 ? 'BLADE' : '';
     _bar(this.wNd, this.ndCool > 0 ? 1 - this.ndCool / NEEDLE.cool : 1, near && sel === 'ndl' ? near : this.ndCool > 0 ? this.ndCool.toFixed(1) + 's' : 'READY', (this.ndCool > 0 ? 'cool' : '') + s('ndl'));
     _bar(this.wOrb, this.orbCool > 0 ? 1 - this.orbCool / ORB.cool : 1, near && sel === 'orb' ? near : this.orbCool > 0 ? this.orbCool.toFixed(1) + 's' : 'READY', (this.orbCool > 0 ? 'cool' : '') + s('orb'));
