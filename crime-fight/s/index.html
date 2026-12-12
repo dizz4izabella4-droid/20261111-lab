@@ -887,7 +887,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 </div></div>
 
 <div id="ov-entry" class="ov"><div id="eTitle"><div id="eName"></div><div id="eKg"></div></div><div id="eBtns"><button id="eFight">すぐ対戦</button><button id="eTrain">トレーニング</button></div></div>
-<div id="ov-result" class="ov"><div class="card"><h1 id="rTitle"></h1><p id="rSub" style="margin:8px 0 4px;color:var(--dim)"></p><div id="rStats"></div><button class="big" id="again">もう一度</button><div class="two"><button id="toTrain">トレーニング</button><button id="toTitle">タイトルへ</button></div></div></div>
+<div id="ov-result" class="ov"><div class="card"><h1 id="rTitle"></h1><p id="rSub" style="margin:8px 0 4px;color:var(--dim)"></p><p id="rQuote" style="margin:4px 0 8px;font-size:15px;font-weight:bold;line-height:1.5"></p><div id="rStats"></div><button class="big" id="again">もう一度</button><div class="two"><button id="toTrain">トレーニング</button><button id="toTitle">タイトルへ</button></div></div></div>
 <div id="ov-vs" class="ov"><div class="vsn" id="vsN1"></div><div id="vsVS">VS</div><div class="vsn" id="vsN2"></div><div id="vsStage"></div><div id="vsSub"></div></div>
 <div id="ov-cont" class="ov"><div id="cTitle">CONTINUE?</div><div id="cN">10</div><div id="cScore"></div><div id="cHow">画面をタップ／どれかのキーで、もう一度この相手から</div><button id="cQuit">あきらめる</button></div>
 <div id="ov-clear" class="ov"><h1>ALL CLEAR</h1><p id="clSub"></p></div>
@@ -4671,11 +4671,29 @@ $('xSave').onclick = () => download(ENT.p1.ab, safeName(ENT.p1.name) + '.fighter
 $('xFight').onclick = async () => { $('ov-exit').classList.remove('on'); const e1 = await freshEntry(ENT.p1), e2 = await freshEntry(ENT.p2); clearPlay(); screen('play'); startMatch(e1, e2); };
 $('xTitle').onclick = () => { $('ov-exit').classList.remove('on'); SCREENS.title(); };
 
+/* ---------- 勝ちゼリフ（S のみ。勝った側の「使う技」で選ぶ。vs は相手ごとの一言。すべてこの作品のオリジナル） ---------- */
+const WIN_QUOTES = {
+  luke: { any: ['基本を積み重ねた分だけ、拳は応えてくれる。', 'いい勝負だった。次はもっと速く来い。', '迷ったら前へ。それだけのことだ。', '守りも攻めも、まずは一歩目からだ。'],
+    vs: { bold: 'つかまれる前に下がる。わかっていても怖い相手だな。', hayate: '速さには、待つ拳で答える。', souma: '弾をくぐるのにも、もう慣れた。' } },
+  bold: { any: ['捕まえた。それで終わりだ。', '逃げ足には自信があったか？　俺の腕のほうが長かったな。', '重い一撃は、重い覚悟で受け止めろ。', 'ガードの上からでも、つかめるものはつかむ。'],
+    vs: { luke: '弾も拳も、近づいてしまえば関係ない。', hayate: '走り回っても、最後は俺の腕の中だ。', souma: '遠くから撃つなら、もっと遠くへ行くんだったな。' } },
+  hayate: { any: ['遅い遅い！　一歩目で勝負はついてた。', '蹴りの数なら誰にも負けない。', '止まったら負け。だから止まらない。', '上か下か、迷った時点で俺の勝ち。'],
+    vs: { luke: '弾が来る前に、もう目の前にいたろ？', bold: 'つかまる距離にいなけりゃ、怖くない。', souma: '溜めてる間に、三回は蹴れるんだ。' } },
+  souma: { any: ['焦りは隙。隙は負け。', '待つことも、戦うことだ。', '来るとわかっていれば、落とすのはたやすい。', '溜めた分だけ、一撃は重くなる。'],
+    vs: { luke: '同じ飛び道具なら、撃つ間が短いほうが勝つ。', bold: '近づかせなければ、その腕も届かない。', hayate: '速い足ほど、跳ぶ瞬間が読みやすい。' } },
+};
+function winQuote(w) {
+  if (MODE !== 'S' || !w || !w.kit) return '';
+  const Q = WIN_QUOTES[w.kit.id]; if (!Q) return '';
+  const o = w === P1 ? P2 : P1, vs = o && o.kit && Q.vs[o.kit.id];
+  return vs && Math.random() < .5 ? vs : Q.any[(Math.random() * Q.any.length) | 0];
+}
 /* ---------- 結果 ---------- */
 SCREENS.result = (w) => {
   $('rTitle').textContent = VS2 ? (w === P1 ? '1P WIN' : w === P2 ? '2P WIN' : 'DRAW') : w === P1 ? 'YOU WIN' : w === P2 ? 'YOU LOSE' : 'DRAW';
   voice(VS2 ? (w === P1 ? 'p1_wins' : w === P2 ? 'p2_wins' : 'draw') : w === P1 ? 'you_win' : w === P2 ? 'you_lose' : 'draw');
   $('rSub').textContent = (w ? w.name + ' の勝利' : '引き分け') + '（' + game.wins[0] + ' - ' + game.wins[1] + '）';
+  const wq = winQuote(w); $('rQuote').textContent = wq ? '「' + wq + '」' : ''; $('rQuote').style.display = wq ? '' : 'none';
   $('rStats').innerHTML = statsHtml();
   $('ov-result').classList.add('on');
 };
