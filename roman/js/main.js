@@ -642,7 +642,7 @@ async function boot() {
       if (ft > 20 && ft < 60) sc.push('post_launch');
       if (ft > 60 && dHome > 3500) sc.push('cruise');
       if (ft > 150 && dHome > 3500) sc.push('cruise_long');
-      if (player.pos.distanceTo(_colony) < 4000) sc.push('colony');
+      if (player.pos.distanceTo(_colony) < 4000 && world.shown(world.part('colony_wings') || {})) sc.push('colony');   // [2026-12-12] コロニーが出ているときだけ（自由飛行ではお蔵入り）
       if (ago(S.denseT) > 10 && ago(S.denseT) < 90) sc.push('after_debris');
       if (ago(S.hitT) > 10 && ago(S.hitT) < 60) sc.push('after_hit');
       if (ago(S.hulkT) > 15 && ago(S.hulkT) < 90) sc.push('after_hulk');
@@ -658,7 +658,7 @@ async function boot() {
           if (p.mission || p.dest || p.name === 'carrier' || !p.bb) continue;
           const g = gapBB(p.bb, player.pos);
           if (p.free && (p.own.color === 0xff8a28 || p.own.color === 0xffa030) && g < 2500) lmOrange = true;   // 橙色に光る練習構造物（柱の林・橙のリング）が見える
-          if (g < 600) { if (!p.free && !NATURAL.test(p.name)) S.townT = S.time; if (GLOSSY.has(p.name)) S.glossT = S.time; }
+          if (g < 600) { if (!NATURAL.test(p.name)) S.townT = S.time;   /* [2026-12-12] 名所をお蔵入りにしたので、練習のグリッド構造物も「建物群」に数える */ if (GLOSSY.has(p.name)) S.glossT = S.time; }
         }
       }
       spdAvg += (player.speed - spdAvg) * Math.min(1, dt / 4); spdDev += (Math.abs(player.speed - spdAvg) - spdDev) * Math.min(1, dt / 4);
