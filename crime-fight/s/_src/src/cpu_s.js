@@ -19,9 +19,9 @@ const CPU_S = [
   // diBack：インパクト返し／diProj：弾をインパクトで抜ける／diWall：バーンアウトの相手を壁で潰す／dr：コンボ・固めでラッシュ／drRaw：パリィからのラッシュ（1Fあたり）
   // parry：飛び道具・固めをパリィ／pp：パーフェクトパリィを狙う／confirm：当たったのを見てコンボ／sa：スーパーアーツを使う／tech：投げ抜け
   // poke：差し合いで技を置く／think：差し合いで考える間（F）／fb：サンドブラスト／jump：跳び込み
-  { name: 'やさしい', react: 24, guard: .35, stand: .3, aa: .2, pun: .25, whiff: .08, diBack: .06, diProj: 0, diWall: .15, dr: 0, drRaw: 0, parry: .04, pp: 0, confirm: .5, sa: .35, tech: .12, poke: .45, think: [12, 24], fb: .25, jump: .06, mash: .25 },
-  { name: 'ふつう', react: 17, guard: .72, stand: .62, aa: .55, pun: .7, whiff: .35, diBack: .45, diProj: .12, diWall: .6, dr: .45, drRaw: .003, parry: .15, pp: .03, confirm: .85, sa: .8, tech: .35, poke: .5, think: [12, 26], fb: .35, jump: .05, mash: .12 },
-  { name: 'つよい', react: 12, guard: .9, stand: .85, aa: .88, pun: .95, whiff: .65, diBack: .85, diProj: .3, diWall: .95, dr: .8, drRaw: .006, parry: .25, pp: .12, confirm: 1, sa: 1, tech: .5, poke: .6, think: [8, 16], fb: .35, jump: .04, mash: .05 },
+  { name: 'やさしい', react: 24, guard: .35, stand: .3, aa: .2, pun: .25, whiff: .08, diBack: .06, diProj: 0, diWall: .15, dr: 0, drRaw: 0, parry: .06, pp: 0, confirm: .5, sa: .35, tech: .12, poke: .45, think: [12, 24], fb: .25, jump: .09, mash: .25, od: .1 },
+  { name: 'ふつう', react: 17, guard: .72, stand: .62, aa: .55, pun: .7, whiff: .35, diBack: .45, diProj: .12, diWall: .6, dr: .55, drRaw: .004, parry: .28, pp: .04, confirm: .85, sa: .8, tech: .35, poke: .5, think: [12, 26], fb: .35, jump: .13, mash: .12, od: .45 },
+  { name: 'つよい', react: 12, guard: .9, stand: .85, aa: .88, pun: .95, whiff: .65, diBack: .85, diProj: .3, diWall: .95, dr: .85, drRaw: .007, parry: .38, pp: .12, confirm: 1, sa: 1, tech: .5, poke: .6, think: [8, 16], fb: .35, jump: .1, mash: .05, od: .75 },
 ];
 /* 技の届く距離（体の中心どうし・m）。相手の体の前の端（0.15）まで */
 const sReach = id => { const d = NORMALS.S[id] || SPECIALS.S[id]; let r = 0; for (const h of d.hits) if (h.box) r = Math.max(r, h.box[1]); return (r + .15) * BODY; };
@@ -57,7 +57,7 @@ function cpuS(me, op, ai, dv) {
   const oHits = oDef ? (oDef.hits.length ? oDef.hits : oDef.anim ? [oDef.anim] : []) : [], oEnd = oHits.length ? Math.max(...oHits.map(h => h.st + h.act)) : 0;
   const oRemain = opAtk ? (opAtk.endAt || oDef.total) - opAtk.f : 0;
   // 相手の新しい技・跳び・弾を「見た」フレームを覚える（反応は見てから react フレーム後）
-  if (opAtk !== a.seenAtk) { a.seenAtk = opAtk; a.atkT = a.T; a.atkRoll = rnd(); a.punRoll = rnd(); a.diRoll = rnd(); }
+  if (opAtk !== a.seenAtk) { a.seenAtk = opAtk; a.atkT = a.T; a.atkRoll = rnd(); a.punRoll = rnd(); a.diRoll = rnd(); a.prRoll = rnd(); }
   const atkSeen = opAtk ? a.T - a.atkT : 0;
   if (op.state !== 'block') a.prDone = false;
   const jumping = (op.state === 'prejump' && op.pj !== 0) || (op.state === 'jump') || (op.state === 'attack' && oDef && oDef.air);
@@ -75,7 +75,11 @@ function cpuS(me, op, ai, dv) {
     return inp;
   }
   // ---- パリィの構え：決めたフレームだけ押し続ける。ラッシュの予定があれば前ステップ ----
-  if (me.state === 'parry') { if (a.plan && a.plan.k === 'rawDR' && me.sf >= 1) { inp.PR = 1; inp.dashF = 1; a.drPlan = a.plan.after; a.plan = null; return inp; } if (a.parryT > 0) { a.parryT--; inp.PR = 1; } return inp; }
+  if (me.state === 'parry') { if (a.plan && a.plan.k === 'rawDR' && me.sf >= 1) { inp.PR = 1; inp.dashF = 1; a.drPlan = a.plan.after; a.plan = null; return inp; } if (a.parryT > 0) { a.parryT--; inp.PR = 1; }
+    // パリィで受けたあと：相手がまだ硬直中ならドライブラッシュで攻めに転じる（パリィラッシュ）
+    if (me.st.parry !== a.parN) { a.parN = me.st.parry; a.parDR = rnd() < C.dr * .6; }
+    if (a.parDR && me.pst <= 0 && me.drive >= 2 && !me.burnout && dx < 2.4 && (op.state === 'attack' || op.state === 'block')) { inp.PR = 1; inp.dashF = 1; a.drPlan = rnd() < .3 ? 'throw' : '5HP'; a.parDR = false; a.parryT = 0; }
+    return inp; }
 
   // ---- 2. 相手のドライブインパクト：見てから返す ----
   if (oDef && oDef.id === 'di' && free && opAtk.f < oEnd) {
@@ -159,6 +163,7 @@ function cpuS(me, op, ai, dv) {
     if (dx < reach) {
       const over = oHits.some(h => h.h === 'over'), low = oHits.some(h => h.h === 'low'), noticed = atkSeen >= C.react;
       if (dv >= 1 && noticed && a.atkRoll < C.pp && oHits[0] && oHits[0].st - opAtk.f >= 1 && oHits[0].st - opAtk.f <= 2 && me.drive >= 1 && !me.burnout) { inp.PR = 1; inp.PRe = 1; a.parryT = 4; return inp; } // パーフェクトパリィ（狙う）
+      if (dv >= 1 && a.prRoll < C.parry * (noticed ? 1 : .5) && !oDef.air && !opAtk.contact && me.drive >= 1.5 && !me.burnout && op.state !== 'drush') { inp.PR = 1; inp.PRe = 1; a.parryT = Math.min(20, oEnd - opAtk.f + 2); return inp; } // ドライブパリィで受ける（ドライブが増える）
       if (a.mv === 'guard' || (noticed && a.atkRoll < C.guard) || a.atkRoll < C.guard * .6) { a.lastStand = over && (noticed ? a.atkRoll < C.stand : a.atkRoll < C.stand * .3); return guard(a.lastStand && !low); }
     }
   }
@@ -177,9 +182,12 @@ function sRoute(me, op, C, a, dv, dx) {
       case '2LP': return n < 3 ? { P: 1, d: 1 } : sp('fkL');
       case '5LP': return { P: 1 };
       case '5LP~MP': return { LK: 1 };
-      case '2MP': return sp('fkL');
+      case '2MP': if (me.drive >= 4 && !me.burnout && n <= 1 && rnd() < C.dr * .5) return { PRe: 1, drPlan: '5HP' }; return sp('fkL');
       case '2MK': if (me.drive >= 4 && !me.burnout && rnd() < C.dr) return { PRe: 1, drPlan: '5HP' }; return sp(dx < 1.45 ? 'fkL' : 'sbL');
-      case '5HP': case '4HP': return sp(dx < 1.9 ? 'fkH' : 'sbM');
+      case '5HP': case '4HP': if (dx < 1.9 && me.drive >= 3 && !me.burnout && n <= 3 && rnd() < C.od) return { SP: 'fkH', OD: 1 }; return sp(dx < 1.9 ? 'fkH' : 'sbM');
+      case 'fkOD': return me.drive >= 1 && !me.burnout && rnd() < C.od + .3 ? sp('fkH') : null; // 2段目のあと DDT
+      case 'upOD': return me.drive >= 1 && !me.burnout ? sp('upL') : null; // スラムダンク
+      case 'sbOD': return me.drive >= 1 && !me.burnout && rnd() < C.od ? sp('sbM') : null; // フェイタルショット
       case '2HP': return op.air ? null : sp('fkM');
       case '5MP': if (me.sa >= 1 && (lethal || (me.sa >= 2 && rnd() < .35)) && rnd() < C.sa) return { X: me.sa >= 2 && dx < sReach('sa2') - .05 ? 2 : 1 }; return { HP: 1 }; // SA2 は届くときだけ（SA1 は遠くまで）
       case '5MP~MP': case '5MP~MP~MP': return { HP: 1 };
@@ -264,7 +272,7 @@ function sNeutral(me, op, a, C, dv, dx) {
   const r = rnd();
   // 遠い：近づく・弾・ラッシュ
   if (dx > 2.7) {
-    if (noProj && r < C.fb * .5) return once('fb', { SP: rnd() < .6 ? 'sbM' : 'sbL' }, 8);
+    if (noProj && r < C.fb * .5) return once('fb', me.drive >= 4 && !me.burnout && rnd() < C.od * .25 ? { SP: 'sbM', OD: 1 } : { SP: rnd() < .6 ? 'sbM' : 'sbL' }, 8);
     if (me.drive >= 4 && rnd() < C.drRaw * 25) { a.plan = { k: 'rawDR', until: a.T + 30, after: rnd() < .5 ? '2MK' : 'throw' }; return { PR: 1, PRe: 1 }; }
     if (r < .2) return set('dash', { dashF: 1 }, 16);
     return set('walkF', { [FW]: 1 }, 8 + (rnd() * 12 | 0));
