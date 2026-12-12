@@ -3912,7 +3912,8 @@ function cpuS(me, op, ai, dv) {
   }
   // ---- 4. 相手の技の硬直：確定反撃・差し返し ----
   if (opAtk && opAtk.f >= oEnd && oRemain > 0 && !(oDef.air && op.y > .1)) {
-    const blockedByMe = opAtk.contact, ok = blockedByMe ? a.punRoll < C.pun : (a.punRoll < C.whiff && opAtk.f - oEnd >= Math.max(0, C.react - 8));
+    const big = oRemain >= 20 ? Math.min(.45, C.whiff) : 0; // 大きな空振り（つかみ・昇龍など）は見てから返しやすい
+    const blockedByMe = opAtk.contact, ok = blockedByMe ? a.punRoll < C.pun : (a.punRoll < C.whiff + big && opAtk.f - oEnd >= Math.max(0, C.react - 8));
     if (ok) { const k = sPunish(me, op, oRemain); if (k) return put(k); }
   }
   if (op.state === 'throw' && op.thr && !op.thr.tgt && op.thr.f > 7) { const k = sPunish(me, op, 32 - op.thr.f); if (k && a.punRoll < C.whiff + .2) return put(k); } // 投げの空振り
@@ -3923,6 +3924,8 @@ function cpuS(me, op, ai, dv) {
   }
   // ガード・起き上がりが終わった最初のフレーム：基本はガード。読みで投げ抜け（投げを入れる）・暴れ・無敵技
   if (wake) { const w = wake, r = rnd();
+    if (w === 'getup' && op.kit && op.kit.S.gbM && dx < 1.6 && dv >= 1) { const g = rnd(); // つかみの相手の起き攻め：読みでバックステップ・無敵技・跳ぶ（しゃがみガードのままだとつかまれる）
+      if (g < .18 + .08 * dv) return put({ dashB: 1 }); if (g < .26 + .1 * dv && me.drive >= 2) return put({ SP: 'upL', OD: 1 }); if (g < .3 + .12 * dv) return put({ u: 1, [BK]: 1 }); }
     if (dx < 1.0 && !(op.state === 'block')) { if (r < C.tech * (w === 'getup' ? .5 : .35)) return put({ T: 1 }); if (r < C.tech * .5 + C.mash * .5) return put({ P: 1, d: 1 }); }
     if (w === 'getup' && dv >= 1 && r > 1 - [0, .04, .08][dv] && me.drive >= 2 && dx < 1.4) return put({ SP: 'upL', OD: 1 });
   }
