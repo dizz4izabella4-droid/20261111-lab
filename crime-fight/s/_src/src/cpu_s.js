@@ -345,10 +345,11 @@ function sNeutral(me, op, a, C, dv, dx) {
   const r = rnd();
   // 遠い：近づく・弾・ラッシュ
   const RUN = !!SK.S.kgS; // ハヤテ：弾がない。遠くからは走って（影走り）・ダッシュで詰める
-  const ZONE = !!SK.S.swM; // ソウマ：弾と対空で待つ。遠くでは弾を多く撃ち、自分からは近づきすぎない
+  // ソウマ：弾と対空で待つ。遠くでは弾を多く撃ち、自分からは近づきすぎない。弾のあるキャラは、つかみの相手（ボルド）にも同じく近づかせない
+  const FB = SK.S.swM ? 'sw' : 'sb', ZONE = !!SK.S.swM || (!RUN && !SK.S.gbM && !!(op.kit && op.kit.S.gbM));
   if (dx > 2.7) {
     if (RUN) { if (dx < 3.6 && r < C.fb * .25) return once('run', { SP: 'kgS' }, 8); if (r < .1) return set('dash', { dashF: 1 }, 16); } // ダッシュしすぎると置き技・弾に当たる
-    if (ZONE && noProj && r < C.fb * 1.3) return once('fb', me.drive >= 4 && !me.burnout && rnd() < C.od * .2 ? { SP: 'swM', OD: 1 } : { SP: rnd() < .5 ? 'swH' : rnd() < .5 ? 'swM' : 'swL' }, 8);
+    if (ZONE && noProj && r < C.fb * 1.3) return once('fb', me.drive >= 4 && !me.burnout && rnd() < C.od * .2 ? { SP: FB + 'M', OD: 1 } : { SP: FB + (rnd() < .5 ? 'H' : rnd() < .5 ? 'M' : 'L') }, 8);
     if (ZONE && r < .5) return set('guard', { [BK]: 1, d: 1 }, T());
     if (!RUN && noProj && r < C.fb * .5) return once('fb', me.drive >= 4 && !me.burnout && rnd() < C.od * .25 ? { SP: 'sbM', OD: 1 } : { SP: rnd() < .6 ? 'sbM' : 'sbL' }, 8);
     if (me.drive >= (sLow(op) ? 3 : 4) && !me.burnout && rnd() < C.drRaw * 25 * (sLow(op) ? 2.5 : 1)) { a.plan = { k: 'rawDR', until: a.T + 30, after: rnd() < .5 ? '2MK' : 'throw' }; return { PR: 1, PRe: 1 }; }
