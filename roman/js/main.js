@@ -262,8 +262,8 @@ async function boot() {
   // [2026-12-12] 敵艦隊（戦場跡の奥で待機）と、僚機のライフル。敵機も標的と同じ形 { pos, r, alive } で武器に渡す
   const fleet = new EnemyFleet(scene, T, world), wingGuns = new WingGuns(scene);
   // [2026-12-12] 敵弾が近くをかすめたら通過音（左右は機体から見た向き）
-  const _pv = V(0, 0, 0), _pq = new THREE.Quaternion();
-  fleet.bolts.onPass = (p, k) => { const x = _pv.copy(p).sub(player.pos).applyQuaternion(_pq.copy(player.quat).invert()).x; audio.flyby(clamp(x / 40, -1, 1), k); };
+  const _fbV = V(0, 0, 0), _fbQ = new THREE.Quaternion();   // 敵弾の通過音の左右（名前の重なりを避ける）
+  fleet.bolts.onPass = (p, k) => { const x = _fbV.copy(p).sub(player.pos).applyQuaternion(_fbQ.copy(player.quat).invert()).x; audio.flyby(clamp(x / 40, -1, 1), k); };
   const fleetOn = () => fleet.active && !S.dest && !inM1();
   const tgtAll = { get list() { return targets.list.concat(drones.list, fleet.list); }, kill: (t) => (t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : targets.kill(t)) };
   const weapons = new Weapons({ scene, particles, explosions, shake, input, targets: tgtAll, obstacle: (o, d, L) => rayObstacle(o, d, L),
