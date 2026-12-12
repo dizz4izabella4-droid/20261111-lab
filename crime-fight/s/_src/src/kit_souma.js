@@ -42,17 +42,17 @@ const SOUMA = (() => {
     di: NORMALS.S.di, rev: NORMALS.S.rev,
   };
   Object.assign(N, { L: N['5LP'], dL: N['2LP'], M: N['5MP'], dM: N['2MK'], H: N['5HP'], dH: N['2HK'], fM: N['6MK'], jL: N['j.LK'], jM: N['j.MP'], jH: N['j.HP'] });
-  // 衝波：全体 42F（ルークのサンドブラストより5F短い）。adv・blk は当たった・ガードされたときの硬直差
-  const T = 42;
+  // 衝波：全体 44F（ルークのサンドブラストより3F短い）。adv・blk は当たった・ガードされたときの硬直差
+  const T = 44;
   const SW = (key, name, F, life, frac, adv, blk, o, po) => Object.assign({ name, pose: 'cross', sp: true, key, total: T, hits: [], anim: { st: F - 1, act: life }, limb: [.15, .45], limbY: [.45, .75], cancel: 'SA3', odKey: 'swOD',
     proj: Object.assign({ at: F - 1, speed: frac * 3.1 * BODY / life * 60, life, name, dmg: 6, h: 'high', hs: adv + T - (F - 1), bs: blk + T - (F - 1), pushH: .20, pushB: .20, box: { spawn: .35, w: .30, y0: .50, y1: .82 },
       dg: .1, ddmg: .3, pcd: .2, sag: .06, kdCH: { kd: 30, air: 28 }, js: 1, ja: 1, jl: 5 }, po || {}) }, o || {});
   const GR = (key, name, F, act, rec, kd, blk, dmg, o) => LK(name, 'upper', F, act, rec, { kd }, blk, dmg, 'high', 1.2, [.40, 1.8], [2000, 4000, 5000, 800], Object.assign({ sp: true, key, cancel: 'SA3', boxAbs: true, odKey: 'grOD', j: [1, 1, 5] }, o || {}));
   const S = {
     // 衝波（←溜め→＋P）：弱は遅い弾（後ろを歩いてついていける）、強は速い弾
-    swL: SW('swL', '弱 衝波', 12, 14, .95, 2, -3),
-    swM: SW('swM', '中 衝波', 12, 10, .95, 2, -3),
-    swH: SW('swH', '強 衝波', 12, 7, .95, 2, -3),
+    swL: SW('swL', '弱 衝波', 12, 14, .95, 1, -5),
+    swM: SW('swM', '中 衝波', 12, 10, .95, 1, -5),
+    swH: SW('swH', '強 衝波', 12, 7, .95, 1, -5),
     swOD: SW('swOD', 'OD 衝波', 10, 6, 1.0, 4, 0, { ex: true, odKey: null, cancel: 'SA2' }, { dmg: 9, hs: 30, down: true, kd: 34, airF: 30 }),
     // 月輪蹴り（↓溜め↑＋K）：対空
     grL: GR('grL', '弱 月輪蹴り', 5, 8, 31, 26, -27, 1000, { airInv: [1, 10], airborne: [8, 32] }),

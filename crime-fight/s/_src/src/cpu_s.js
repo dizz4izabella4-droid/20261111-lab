@@ -197,6 +197,7 @@ function cpuS(me, op, ai, dv) {
 function sRoute(me, op, C, a, dv, dx) {
   if (SK.S.gbM) return sRouteBold(me, op, C, a, dv, dx);
   if (SK.S.kgS) return sRouteHayate(me, op, C, a, dv, dx);
+  if (SK.S.swM) return sRouteSouma(me, op, C, a, dv, dx);
   const at = me.atk, id = at.def.id, hit = at.hitConfirm, n = op.combo, rnd = Math.random, sp = s => ({ SP: s });
   if (hit) {
     if (rnd() > C.confirm) return null; // 見逃し（やさしいほど多い）
@@ -252,6 +253,31 @@ function sRouteHayate(me, op, C, a, dv, dx) {
   if (id === '2LP' && n === 0 && rnd() < .55) return { P: 1, d: 1 };
   { const b = sBlkDR(me, op, C, at); if (b) return b; }
   if ((id === '2MK' || id === '5MP') && rnd() < .2 + .05 * dv) return sp('kgS');
+  return null;
+}
+/* ソウマ：弱の刻み→弱 月輪蹴り、2中K→中 衝波（またはラッシュ→強P）、立ち中P→旋風二連（→SA1）、しゃがみ強P→弱 月輪蹴り。
+   CPU は溜めなしで出す（alias と同じ。人の溜めの手間のぶん、CPU のコンボは少し短め）。ガードされたら 2中K のあとに弱 衝波で間合いを離す */
+function sRouteSouma(me, op, C, a, dv, dx) {
+  const at = me.atk, id = at.def.id, n = op.combo, rnd = Math.random, sp = s => ({ SP: s }), dr = me.drive >= 4 && !me.burnout;
+  if (at.hitConfirm) {
+    if (rnd() > C.confirm) return null;
+    const lethal = op.hp <= 30, sa1 = me.sa >= 1 && (lethal || op.hp <= 18 || rnd() < C.sa * .25) && rnd() < C.sa, sa3 = me.sa >= 3 && (lethal || rnd() < C.sa * .4) && rnd() < C.sa;
+    if (/^(gr|sw)[LMH]$/.test(id) && sa3 && n <= 4) return { X: 3 };
+    switch (id) {
+      case '2LP': case '5LP': case '2LK': return n < 2 ? { P: 1, d: 1 } : sp('grL');
+      case '2MP': if (dr && n <= 1 && rnd() < C.dr * .5) return { PRe: 1, drPlan: '5HP' }; return sp('grL');
+      case '2MK': if (dr && rnd() < C.dr) return { PRe: 1, drPlan: '5HP' }; return sp('swM');
+      case '5MP': return { LK: 1 }; // 旋風二連
+      case '5MP~HK': return sa1 ? { X: 1 } : null;
+      case '5HP': if (dx < 1.6 && me.drive >= 3 && !me.burnout && n <= 3 && rnd() < C.od) return { SP: 'grL', OD: 1 }; return sp(dx < 1.6 ? 'grH' : 'swH');
+      case '2HP': return op.air ? null : sp('grL');
+    }
+    return null;
+  }
+  a.blocked++;
+  if (id === '2LP' && n === 0 && rnd() < .55) return { P: 1, d: 1 };
+  { const b = sBlkDR(me, op, C, at); if (b) return b; }
+  if (id === '2MK' && rnd() < .35) return sp('swL');
   return null;
 }
 function sRouteBold(me, op, C, a, dv, dx) {
