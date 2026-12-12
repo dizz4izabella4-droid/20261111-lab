@@ -3735,7 +3735,10 @@ function drawTraining() {
   const cv = $('fmeter'); if (!cv) return; const g = cv.getContext('2d'), W = cv.width, n = 80, cw = W / n;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, cv.height);
   [[FM.a, 2], [FM.b, 16]].forEach(([arr, y]) => arr.forEach((c, i) => { g.fillStyle = FM_COL[c] || FM_COL['']; g.fillRect(i * cw + .5, y, cw - 1, 12); }));
-  $('fmInfo').textContent = '1P（上）・相手（下）　発生 ' + (FM.startup ? FM.startup + 'F' : '－') + '　緑＝出だし 赤＝攻撃判定 青＝硬直 黄＝食らい・ガード 水色＝ドライブパリィ 紫＝無敵';
+  // 溜めのキャラ（ソウマ）をクラシックで使うとき：後ろ・下の溜めがどこまでたまったか（40F で OK）
+  const chg = w => P1.charged(w) ? 'OK' : Math.min(99, Math.round(((w === 'B' ? P1.chB : P1.chD) || 0) / CH_F * 100)) + '%';
+  const chTx = MODE === 'S' && P1.kit && P1.kit.upCharge && CTRL === 'classic' ? '　溜め ←' + chg('B') + ' ↓' + chg('D') : '';
+  $('fmInfo').textContent = '1P（上）・相手（下）　発生 ' + (FM.startup ? FM.startup + 'F' : '－') + chTx + '　緑＝出だし 赤＝攻撃判定 青＝硬直 黄＝食らい・ガード 水色＝ドライブパリィ 紫＝無敵';
   $('inLog').innerHTML = INLOG.map(e => '<div><b>' + ARROW[e.dir] + '</b>' + (e.btn ? '<i>' + esc(e.btn) + '</i>' : '') + '<small>' + Math.min(99, e.n) + '</small></div>').join('');
 }
 function drawBoxBtn() { $('trBox').textContent = '判定：' + (SHOW_BOX ? 'ON' : 'OFF'); $('trBox').classList.toggle('sel', SHOW_BOX); $('boxBtn').innerHTML = optHtml('判定', SHOW_BOX); $('boxBtn').classList.toggle('sel', SHOW_BOX); }
