@@ -30,8 +30,9 @@ export class HUD {
   show(on) { this.root.classList.toggle('hidden', !on); }
 
   marker(el, worldPos, cam, label, edge = true) {
+    // [2026-12-12] 後ろかどうかはカメラから見た奥行きで決める（遠景の外＝40kmより遠い物は投影の z が 1 を超えるので、正面でも「後ろ」と誤って裏返っていた）
+    const behind = _v.copy(worldPos).applyMatrix4(cam.matrixWorldInverse).z > 0;
     _v.copy(worldPos).project(cam);
-    const behind = _v.z > 1;
     let x = _v.x, y = _v.y;
     if (behind) { x = -x; y = -y; }
     const m = 0.92;
