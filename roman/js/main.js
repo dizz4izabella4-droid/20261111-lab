@@ -20,6 +20,7 @@ import { indexVisuals, destroyBox, restoreAll, beamHitsBox, breakHooks } from '.
 import { Collapse } from './collapse.js';
 import { Drones } from './drones.js';
 import { EnemyFleet, WingGuns } from './enemies.js';   // [2026-12-12] 待機する敵艦隊から3機編隊が発艦／僚機のライフル
+import { PlayerArms } from './playerarms.js';   // [2026-12-12] 自機の追加武器
 import { Targets } from './targets.js';
 import { Bgm } from './bgm.js';
 import { TouchControls } from './touch.js';
@@ -274,6 +275,8 @@ async function boot() {
     onChargeStart: () => seqStart(), onReady: () => seqPlay(seqLine('ready'), false, true),
     onAbort: () => seqPlay(seqLine('abort'), true, true), onFire: () => seqPlay(seqLine('fire'), true, true),
     onFireEnd: () => { seqPlay(seqLine('after'), true, false); if (Math.random() < 0.7) S.afterT = S.time + 2.8; } });
+  // [2026-12-12] 自機の追加武器（拡散ニードル・追尾光弾・光刃）。撃墜は weapons と同じ流れ（得点・爆発・記録）
+  const arms = new PlayerArms({ scene, targets: tgtAll, weapons, audio, shake, input, muzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; } });
   // UI表示: 最小(既定)／フル。F2か一時停止中のボタンで切替
   let uiMin = true, hintT = 0;
   try { uiMin = localStorage.getItem('roman.uiMin') !== '0'; } catch (e) { /* */ }
@@ -350,7 +353,7 @@ async function boot() {
     S.mode = 'prep'; S.t = 0; S.land = null; S.near.clear(); S.wingSched = []; S.flightT = 0;
     pTrails.forEach(t => t.reset());
     radio.clear();
-    placeTargets(); weapons.reset(); weapons.unlimited = !!S.range;   // [2026-12-10] 出撃＝補給。テスト場は弾数無制限
+    placeTargets(); weapons.reset(); arms.reset(); weapons.unlimited = !!S.range;   // [2026-12-10] 出撃＝補給。テスト場は弾数無制限
     drones.setActive(!S.range); drones.reset();
     fleet.setActive(!S.range); fleet.reset(); wingGuns.clear();   // [2026-12-12] 敵艦隊：出撃のたびに艦へ戻す
     cockpit.headPos.set(0, 0, 0); cockpit.headVel.set(0, 0, 0);
@@ -388,7 +391,7 @@ async function boot() {
     let info;
     try { [info] = await Promise.all([warp.ensure(gate.d.id, { lite: quality.level === 'low' || quality.level === 'min' }), new Promise(r => setTimeout(r, 450))]); }
     catch (e) { console.error('warp', e); mlog('WARP FAILED', 'w'); fade(false); S.warping = false; return; }
-    weapons.clearFlying();
+    weapons.clearFlying(); arms.clearFlying();
     for (const w of wing) if (w.state === 'formation' || w.state === 'launching') { w.state = 'hold'; w.vel.set(0, 0, 0); }
     world.setDest(gate.d.id);
     S.dest = Object.assign(info, { gate, dir: dir || -1 });
@@ -403,7 +406,7 @@ async function boot() {
     const g = S.dest.gate, dir = S.dest.dir;
     fade(true); audio.whoosh(0, 1); mlog('WARP > 自由飛行', 'i');
     setTimeout(() => {
-      weapons.clearFlying(); world.setDest(null); S.dest = null;
+      weapons.clearFlying(); arms.clearFlying(); world.setDest(null); S.dest = null;
       field.meshes.forEach(m => (m.visible = true));
       // くぐった輪の向こう側に、くぐった向きのまま出る
       placePlayer(_v.copy(g.c).add(V(0, 0, 300 * dir)), dir < 0 ? 0 : Math.PI, 160);
@@ -778,7 +781,7 @@ async function boot() {
   function gameOver(kind, at, w) {
     if (S.mode === 'over') return;
     S.mode = 'over'; S.t = 0; S.overClick = false;
-    weapons.reset(); radio.clear(); if (AIV) AIV.stop();
+    weapons.reset(); arms.reset(); radio.clear(); if (AIV) AIV.stop();
     explosions.spawn(at, 24, 'blue'); audio.explosion(1.8); shake.add(1); input.rumble(1, 1, 1200); S.glitch = 1;
     if (w) { w.state = 'lost'; w.model.visible = false; }
     const big = kind === 'mother' || kind === 'colony' || kind === 'late';
@@ -976,7 +979,7 @@ async function boot() {
     S.mode = 'flight'; S.t = 0; S.flightT = 0; S.near.clear(); S.score.cc = 0; S.score.chain = 0; S.score.pts = 0; S.score.lastT = -99;
     range.resetGates(); S.rangeLast.copy(player.pos);
     pTrails.forEach(t => t.reset());
-    placeTargets(); weapons.reset(); weapons.unlimited = true; drones.setActive(false);   // [2026-12-10] テスト場：弾数無制限・ドローンなし
+    placeTargets(); weapons.reset(); arms.reset(); weapons.unlimited = true; drones.setActive(false);   // [2026-12-10] テスト場：弾数無制限・ドローンなし
   }
 
   function physicsRange(dt) {
@@ -1499,7 +1502,9 @@ async function boot() {
       if (!inM1()) { weapons.lzLock = !S.range && !m1Cleared(); weapons.lzState = weapons.lzLock ? 'LOCKED' : ''; }
       input.allowLaser = !weapons.lzLock; weapons.sel = input.sel || 'msl';
       if (io.selDenied && fl) { audio.beep(300, 0.15); mlog(inM1() ? 'LASER LOCKED ― リンの給電を待つ' : 'LASER LOCKED ― 初回任務のクリアで解放', 'w'); }
-      weapons.update(dt, player, fl ? { laser: io.laser, msl: io.msl } : null, camera.position);
+      input.allowArms = !inM1();
+      const bladeUsed = arms.update(dt, player, fl ? { atk: io.atk, hit: io.atkHit, sel: input.sel || 'msl' } : null, camera.position);
+      weapons.update(dt, player, fl ? { laser: io.laser, msl: io.msl && !bladeUsed } : null, camera.position);
       if (fl) { updateDirector(dt); seqUpdate(); }
       targets.update(dt);
       drones.update(dt, player, PLAYER_R, fl, (d) => {   // [2026-12-10] 体当たり
@@ -1586,6 +1591,7 @@ async function boot() {
     if (!S.title) {
       radio.update(dt);
       weapons.hud(camera, S.mode === 'flight');
+      arms.hud(input.sel || 'msl');
       hud.update({
         pos: player.pos, vel: player.vel, speed: player.speed, stick: input.stick, g: player.g, throttle: player.throttle,
         boost: player.boost, boostLock: player.boostLock, drift: player.drift, boosting: player.boosting, brake: player.brake,

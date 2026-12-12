@@ -149,9 +149,17 @@ export class Input {
     // 極太が未解放（allowLaser=false）のときは切り替わらない（selDenied で知らせる）
     const modHit = mod && !this.modPrev; this.modPrev = mod; o.selDenied = false;
     if (!this.sel) this.sel = 'msl';
-    if (modHit) { if (this.sel === 'msl' && this.allowLaser === false) o.selDenied = true; else this.sel = this.sel === 'msl' ? 'lz' : 'msl'; }
+    // [2026-12-12] 追加武器：ミサイル → 拡散ニードル → 追尾光弾 → 極太レーザー → ミサイル…の順に回る（allowArms=false の間は追加武器を飛ばす。初回任務）
+    if (modHit) {
+      const order = ['msl', 'ndl', 'orb', 'lz'].filter((k) => !((k === 'ndl' || k === 'orb') && this.allowArms === false));
+      let i = order.indexOf(this.sel); i = (i + 1) % order.length;
+      if (order[i] === 'lz' && this.allowLaser === false) { o.selDenied = true; i = (i + 1) % order.length; }
+      this.sel = order[i];
+    }
     if (this.sel === 'lz' && this.allowLaser === false) this.sel = 'msl';
+    if ((this.sel === 'ndl' || this.sel === 'orb') && this.allowArms === false) this.sel = 'msl';
     o.laser = atk && this.sel === 'lz'; o.msl = atkHit && this.sel === 'msl'; o.mod = mod; o.selHit = modHit; o.sel = this.sel;
+    o.atk = atk; o.atkHit = atkHit;
     o.qb = qb; o.flip = flip; o.barrel = barrel; o.xform = xform; o.drift = drift; o.view = view; o.land = land;
     return o;
   }

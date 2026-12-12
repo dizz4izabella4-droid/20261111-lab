@@ -250,7 +250,7 @@ button,input[type=range]{touch-action:manipulation}
 /* ---------- 武器 ---------- */
 .lockmk{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border:2px solid #ff6a5a;
   box-shadow:0 0 8px rgba(255,90,80,.8);display:none;will-change:transform}
-#wpn{position:absolute;left:50%;top:calc(50% + 150px);transform:translateX(-50%);display:flex;gap:26px;font-size:11px;letter-spacing:.12em}
+#wpn{position:absolute;left:50%;top:calc(50% + 150px);transform:translateX(-50%);display:flex;gap:26px;flex-wrap:wrap;justify-content:center;max-width:92vw;row-gap:6px;font-size:11px;letter-spacing:.12em}
 #wpn .w{display:flex;align-items:center;gap:7px;color:var(--hud-dim)}
 #wpn .w i{display:block;width:70px;height:5px;background:rgba(141,255,214,.12)}
 #wpn .w i b{display:block;height:100%;width:100%;background:var(--hud)}
