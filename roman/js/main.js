@@ -19,6 +19,7 @@ import { Weapons, rayAABB, LASER, MISSILE, visR } from './weapons.js';
 import { indexVisuals, destroyBox, restoreAll, beamHitsBox, breakHooks } from './destruct.js';
 import { Collapse } from './collapse.js';
 import { Drones } from './drones.js';
+import { EnemyFleet, WingGuns } from './enemies.js';   // [2026-12-12] 待機する敵艦隊から3機編隊が発艦／僚機のライフル
 import { Targets } from './targets.js';
 import { Bgm } from './bgm.js';
 import { TouchControls } from './touch.js';
@@ -257,10 +258,13 @@ async function boot() {
   const targets = new Targets(scene);
   // [2026-12-10] 敵ドローン（体当たり型）。武器からは標的と同じに見えるよう、標的とまとめて渡す
   const drones = new Drones(scene);
-  const tgtAll = { get list() { return targets.list.concat(drones.list); }, kill: (t) => (t.drone ? drones.kill(t) : targets.kill(t)) };
+  // [2026-12-12] 敵艦隊（戦場跡の奥で待機）と、僚機のライフル。敵機も標的と同じ形 { pos, r, alive } で武器に渡す
+  const fleet = new EnemyFleet(scene, T, world), wingGuns = new WingGuns(scene);
+  const fleetOn = () => fleet.active && !S.dest && !inM1();
+  const tgtAll = { get list() { return targets.list.concat(drones.list, fleet.list); }, kill: (t) => (t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : targets.kill(t)) };
   const weapons = new Weapons({ scene, particles, explosions, shake, input, targets: tgtAll, obstacle: (o, d, L) => rayObstacle(o, d, L),
     log: (t, k) => mlog(t, k),
-    onKill: (t) => { S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); },
+    onKill: (t) => { S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.enemy ? 'ENEMY DOWN' : t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); },
     onLaser: (k) => { S.glitch = Math.max(S.glitch || 0, 0.35 + 0.3 * k); },
     // MS形態のレーザーは右手の銃の先から出す（[Claude追記] 2026-12-09）
     msMuzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; },
@@ -348,12 +352,13 @@ async function boot() {
     radio.clear();
     placeTargets(); weapons.reset(); weapons.unlimited = !!S.range;   // [2026-12-10] 出撃＝補給。テスト場は弾数無制限
     drones.setActive(!S.range); drones.reset();
+    fleet.setActive(!S.range); fleet.reset(); wingGuns.clear();   // [2026-12-12] 敵艦隊：出撃のたびに艦へ戻す
     cockpit.headPos.set(0, 0, 0); cockpit.headVel.set(0, 0, 0);
     // レーザーで壊した大きな残骸を戻す（[Claude追記] 2026-12-09）
     for (const it of field.items) if (it.kind === 'hulk' && it.dead) { it.dead = false; it.r = it.baseR; }
     if (!S.range) { field.hulks.forEach(h => (h.group.visible = true)); wing.forEach(w => (w.model.visible = true)); }
     collapse.clear(); world.restoreAll(); world.group.visible = !S.range;   // レーザーで壊した構造物を戻す
-    if (inM1()) { drones.setActive(false); mission.begin(); }   // [2026-12-11] 初回任務：甲板から始め直す（敵ドローンは出さない）
+    if (inM1()) { drones.setActive(false); fleet.setActive(false); mission.begin(); }   // [2026-12-11] 初回任務：甲板から始め直す（敵ドローンは出さない）
   }
   /** ワープ：箱庭の名所の手前から、僚機を連れて飛行中の状態で始める [2026-12-09] */
   function warpTo(name) {
@@ -607,6 +612,18 @@ async function boot() {
         const closing = -_v.copy(d.vel).sub(player.vel).dot(_v2.copy(d.pos).sub(player.pos).normalize());
         dThr.push({ d, id: 'drone' + drones.list.indexOf(d), type: 'enemy', dist, bearing, closing, pos: d.pos });
       }
+    }
+    if (fl && fleetOn()) {   // [2026-12-12] 艦隊から出た敵機も、同じ印・接近音・機体AIの読み上げで知らせる
+      _dq.copy(player.quat).invert();
+      fleet.list.forEach((d, i) => {
+        if (!d.alive) return;
+        _dl.copy(d.pos).sub(player.pos); const dist = _dl.length(); if (dist > 5000) return; _dl.applyQuaternion(_dq);
+        const bearing = (Math.atan2(_dl.x, -_dl.z) * 180 / Math.PI + 360) % 360;
+        const closing = -_v.copy(d.vel).sub(player.vel).dot(_v2.copy(d.pos).sub(player.pos).normalize());
+        dThr.push({ d, id: 'enemy' + i, type: 'enemy', label: 'ENEMY', dist, bearing, closing, pos: d.pos });
+      });
+    }
+    if (dThr.length) {
       dThr.sort((a, b) => a.dist - b.dist);
     }
     dState.threats = dThr;
@@ -1307,7 +1324,7 @@ async function boot() {
       if (player.hull < 35) warn = 'HULL CRITICAL';
       else if (player.shield < 25 && player.sinceHit < 6) warn = 'SHIELD LOW';
       else if (player.boostLock) warn = warn || 'BOOST OVERHEAT';
-      if (dThr.length && dThr[0].dist < 1200) warn = warn || `DRONE ${clockJa(dThr[0].bearing)} ${Math.round(dThr[0].dist)}m`;   // [2026-12-11] 向かってくる敵ドローン
+      if (dThr.length && dThr[0].dist < 1200) warn = warn || `${dThr[0].label || 'DRONE'} ${clockJa(dThr[0].bearing)} ${Math.round(dThr[0].dist)}m`;   // [2026-12-11] 向かってくる敵ドローン
       if (S.impactT > 0) warn = warn || 'IMPACT';
     }
     S.impactT -= dt;
@@ -1488,6 +1505,16 @@ async function boot() {
       drones.update(dt, player, PLAYER_R, fl, (d) => {   // [2026-12-10] 体当たり
         explosions.spawn(d.pos.clone(), 12); drones.kill(d); audio.explosion(0.6); mlog('DRONE RAM', 'w'); hitPlayer(22, d.pos.clone(), 'drone');
       });
+      if (fleetOn()) {   // [2026-12-12] 敵艦隊・敵機・敵の弾（当たると揺れと画面の乱れだけ）・僚機のライフル
+        fleet.update(dt, player, PLAYER_R, (p) => hitPlayer(8, p, 'enemy_fire'), () => {
+          mlog('ENEMY LAUNCH', 'w');
+          radio.external({ s: 'AI', ja: '敵艦より発進、3機。', en: 'Launch detected from the enemy fleet. Three bandits.' }, null, true, true);
+        });
+        wingGuns.update(dt, fl ? wing : [], fleet.list, (f, w) => {
+          explosions.spawn(f.pos.clone(), 14); fleet.kill(f); audio.explosion(0.5); mlog(`${w ? w.name : ''} SPLASH`, 'g');
+          if (w) radio.external(w.name === 'L2' ? { s: 'L2', ja: '1機撃墜！', en: 'Splash one!' } : { s: 'L3', ja: '撃墜、確認。', en: 'Kill confirmed.' }, null, false);
+        });
+      }
       droneAlert(dt, fl);
     }
     else if (S.title) { carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }

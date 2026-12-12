@@ -24,6 +24,7 @@ export class HUD {
     this.thrEl.forEach((el, i) => {
       const t = list[i]; if (!t) { el.style.display = 'none'; return; }
       this.marker(el, t.pos, cam, `${Math.round(t.dist)}m`);
+      const sp = el.querySelector('span'), lb = t.label || 'DRONE'; if (sp.textContent !== lb) sp.textContent = lb;   // [2026-12-12] 艦隊の敵機は ENEMY
       el.classList.toggle('close', t.dist < 600);
     });
   }
