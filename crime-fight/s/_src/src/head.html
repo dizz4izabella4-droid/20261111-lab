@@ -130,6 +130,7 @@ body.attract #attract{display:block}body.vlay #attract{top:calc(var(--my) + var(
 @keyframes cutl{0%{transform:translateX(-100%)}14%{transform:none}78%{transform:none;opacity:1}100%{transform:translateX(30%);opacity:0}}@keyframes cutr{0%{transform:translateX(100%)}14%{transform:none}78%{transform:none;opacity:1}100%{transform:translateX(-30%);opacity:0}}
 .combo b{font-size:58px!important;-webkit-text-stroke:2px #2a1a08}.combo em{font-size:20px;font-weight:900;margin-left:4px;color:#fff}
 #ov-pause{background:rgba(10,8,6,.6);z-index:7}#ov-pause .card{text-align:center;max-width:320px}#ov-pause h1{font-size:40px;letter-spacing:.2em;color:var(--gold)}#ov-pause button{display:block;width:100%;margin-top:8px}
+#ov-keys{z-index:9;background:rgba(10,8,6,.7)}#ov-keys .card{max-width:440px}#kyList .kr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0}#kyList .kr span{font-weight:700}#kyList .kr button{min-width:150px;margin:0}#kyList .kr button.wait{background:var(--gold);color:#1a1208}#kyList .kr button.cus{border-color:var(--gold)}#kyClose,#kyReset{display:block;width:100%;margin-top:6px}
 #ov-moves{z-index:8;background:rgba(10,8,6,.6)}#ov-moves .card{max-width:680px;max-height:88vh;overflow:auto;background:#1a1510}#mvBody h2{margin:0 0 4px;font-style:italic;color:var(--gold)}#mvBody h3{margin:12px 0 4px;font-size:14px;border-left:4px solid var(--gold);padding-left:6px}
 #mvBody table{width:100%;border-collapse:collapse;font-size:12.5px}#mvBody th{text-align:left;width:34%;padding:3px 6px;color:#fff;font-weight:800}#mvBody td{padding:3px 6px;color:var(--dim)}#mvBody td:nth-child(2){color:var(--gold);white-space:nowrap}#mvBody tr{border-bottom:1px solid #3a332a}
 /* タッチ */
@@ -653,7 +654,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
  <div class="sub">
   <button id="tManual" onclick="location.href='manual.html'">説明書</button><button id="tMoves">技表</button><button id="tRank">ランキング</button><button data-go="set">設定・操作</button>
  </div>
- <div class="opts"><span class="ol">設定</span><button id="crtBtn">ブラウン管</button><button id="cabBtn">筐体</button><button id="boxBtn">判定</button><button id="bgmBtn">BGM</button><button id="voBtn">実況</button><button id="seBtn">効果音</button></div>
+ <div class="opts"><span class="ol">設定</span><button id="crtBtn">ブラウン管</button><button id="cabBtn">筐体</button><button id="boxBtn">判定</button><button id="bgmBtn">BGM</button><button id="voBtn">実況</button><button id="seBtn">効果音</button><button id="keyBtn">ボタン設定</button></div>
 
  <details class="help"><summary>遊び方・操作</summary>
  <p class="how"><b>くわしいしくみは「説明書」</b>（上のボタン）にまとめています。</p>
@@ -683,7 +684,8 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <div id="ov-clear" class="ov"><h1>ALL CLEAR</h1><p id="clSub"></p></div>
 <div id="ov-chal" class="ov"><h1>HERE COMES A NEW CHALLENGER!</h1><h2>挑戦者あらわる</h2><p>乱入対戦：1P＝WASD・F/G/H・T投げ・R＝RC ／ 2P＝矢印・J/K/L・I投げ・O＝RC</p></div>
 <div id="ov-rank" class="ov"><div class="card"><h1 id="rkHead">RANKING</h1><div id="rkScore"></div><ol id="rkList"></ol><div id="rkEntry"><p style="font-size:13px;color:var(--dim)">ランクイン！ イニシャルを3文字で</p><input id="rkIn" maxlength="3"><button class="big" id="rkOk" style="margin-top:8px">登録</button></div><button id="rkTitle" style="margin-top:10px">タイトルへ</button></div></div>
-<div id="ov-pause" class="ov"><div class="card"><h1>PAUSE</h1><button class="big" id="pzResume">再開</button><button id="pzMoves">技表</button><button id="pzReset">位置リセット</button><button id="pzQuit">タイトルへ</button><p class="how">Esc／ゲームパッドのSTARTでも開閉できます。</p></div></div>
+<div id="ov-pause" class="ov"><div class="card"><h1>PAUSE</h1><button class="big" id="pzResume">再開</button><button id="pzMoves">技表</button><button id="pzKeys">ボタン設定</button><button id="pzReset">位置リセット</button><button id="pzQuit">タイトルへ</button><p class="how">Esc／ゲームパッドのSTARTでも開閉できます。</p></div></div>
+<div id="ov-keys" class="ov"><div class="card"><h1 style="font-size:24px;margin:0 0 4px">ボタン設定</h1><p id="kyMode" class="how" style="margin:0 0 8px"></p><div id="kyList"></div><p id="kyMsg" class="how" style="min-height:1.4em"></p><button id="kyReset">初期設定に戻す</button><button class="big" id="kyClose">閉じる</button></div></div>
 <div id="ov-moves" class="ov"><div class="card"><div id="mvBody"></div><button class="big" id="mvClose">閉じる</button></div></div>
 <div id="crt"></div>
 <div id="ov-exit" class="ov"><div class="card"><h1 style="font-size:24px">トレーニング終了</h1><p id="xMsg" style="font-size:13px;color:var(--dim);line-height:1.7"></p><button class="big" id="xSave">ファイルに書き出す</button><div class="two"><button id="xFight">対戦へ</button><button id="xTitle">タイトルへ</button></div></div></div>

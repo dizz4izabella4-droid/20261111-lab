@@ -109,6 +109,33 @@ drawVo();
 function drawSe() { const b = $('seBtn'); if (b) { b.innerHTML = '効果音<b class="st ' + (seLv ? 'on' : 'off') + '">' + ['OFF', '小', '中', '大'][seLv] + '</b>'; b.classList.toggle('sel', seLv > 0); } }
 $('seBtn').onclick = () => { setSeLv((seLv + 3) % 4); drawSe(); audio(); setTimeout(() => sfx('hit2', 2), 60); }; // 大→中→小→OFF→大。押すたびに今の大きさで打撃音を鳴らす
 drawSe();
+/* ---------- ボタン設定の画面（キーボード・1人用・S） ---------- */
+const KEY_ACT = { modern: [['P', '弱'], ['HP', '中'], ['LK', '強'], ['K', 'SP（必殺技）'], ['T', '投げ'], ['PR', 'ドライブパリィ'], ['RC', 'ドライブインパクト'], ['AS', 'アシスト']],
+  classic: [['c1', '弱パンチ'], ['c2', '中パンチ'], ['c3', '強パンチ'], ['c4', '弱キック'], ['c5', '中キック'], ['c6', '強キック'], ['T', '投げ'], ['PR', 'ドライブパリィ'], ['RC', 'ドライブインパクト']] };
+const KY = { wait: null };
+function keyName(c) { const N = { Space: 'Space', Semicolon: ';', Comma: ',', Period: '.', Slash: '/', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', ShiftLeft: '左Shift', ShiftRight: '右Shift', ControlLeft: '左Ctrl', ControlRight: '右Ctrl', AltLeft: '左Alt', AltRight: '右Alt', Enter: 'Enter', Backspace: 'BS' };
+  return N[c] || c.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'テンキー'); }
+function keysFor(m, act) { const C = KEYC[m]; if (C.act[act]) return [C.act[act]]; const M = m === 'classic' ? KMAP_C : KMAP; return Object.keys(M).filter(c => M[c] === act && !C.code[c]); }
+function drawKeys() {
+  const m = CTRL === 'classic' ? 'classic' : 'modern', C = KEYC[m];
+  $('kyMode').textContent = (m === 'classic' ? 'クラシック操作' : 'モダン操作') + 'のキーボード（1人用）。押したいボタンを選んでから、キーを押してください。方向キー（←↑→↓・WASD）は変えられません。';
+  $('kyList').innerHTML = KEY_ACT[m].map(([a, l]) => '<div class="kr"><span>' + l + '</span><button data-a="' + a + '" class="' + (KY.wait === a ? 'wait' : C.act[a] ? 'cus' : '') + '">' + (KY.wait === a ? 'キーを押す…' : keysFor(m, a).map(keyName).join(' / ') || '（なし）') + '</button></div>').join('');
+  $('kyList').querySelectorAll('button').forEach(b => { b.onclick = () => { KY.wait = KY.wait === b.dataset.a ? null : b.dataset.a; $('kyMsg').textContent = KY.wait ? 'Esc でやめる' : ''; drawKeys(); }; });
+}
+function openKeys() { KY.wait = null; $('kyMsg').textContent = ''; drawKeys(); $('ov-keys').classList.add('on'); }
+function closeKeys() { KY.wait = null; $('ov-keys').classList.remove('on'); }
+$('keyBtn').onclick = openKeys; $('pzKeys').onclick = openKeys; $('kyClose').onclick = closeKeys;
+$('kyReset').onclick = () => { const m = CTRL === 'classic' ? 'classic' : 'modern'; KEYC[m] = { act: {}, code: {} }; saveKeys(); KY.wait = null; $('kyMsg').textContent = '初期設定に戻しました'; drawKeys(); };
+addEventListener('keydown', e => { // 設定画面が開いている間は、ここでキーを受け取って試合の操作に流さない
+  if (!$('ov-keys').classList.contains('on')) return; e.preventDefault(); e.stopImmediatePropagation();
+  if (!KY.wait) { if (e.code === 'Escape') closeKeys(); return; }
+  if (e.code === 'Escape') { KY.wait = null; $('kyMsg').textContent = ''; drawKeys(); return; }
+  const m = CTRL === 'classic' ? 'classic' : 'modern', C = KEYC[m], D = m === 'classic' ? KMAP_C : KMAP;
+  if ('lrud'.includes(D[e.code] || '-') || e.code === 'Tab' || /^(Meta|OS|F\d)/.test(e.code)) { $('kyMsg').textContent = keyName(e.code) + ' は使えません。別のキーを押してください'; return; }
+  const a = KY.wait, old = C.code[e.code]; if (old && old !== a) { delete C.act[old]; } // そのキーを使っていた別の技は初期のキーに戻す
+  if (C.act[a]) delete C.code[C.act[a]]; C.act[a] = e.code; C.code[e.code] = a; saveKeys(); sfx('decide');
+  $('kyMsg').textContent = keyName(e.code) + ' にしました' + (old && old !== a ? '（' + KEY_ACT[m].find(r => r[0] === old)[1] + ' は初期のキーに戻しました）' : ''); KY.wait = null; drawKeys();
+}, true);
 let viewObj = null; // 計量・入場で表示する GLB
 function showView(scene) { if (viewObj) S.remove(viewObj); viewObj = scene; if (scene) { scene.position.set(0, .12, LANE_Z); scene.rotation.y = 0; scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); S.add(scene); } }
 const platform = new THREE.Group(); {
@@ -535,6 +562,7 @@ function backTarget() {
   const XM = extMode(); if (XM) return () => XM.back();
   const on = id => { const e = $(id); return e && e.classList.contains('on'); }, b = document.body;
   if (on('crop')) return () => $('cropNo').click();
+  if (on('ov-keys')) return () => closeKeys();
   if (on('ov-moves')) return () => $('mvClose').click();
   if (on('ov-pause')) return () => $('pzResume').click();
   if (on('smpl')) return () => $('smpl').classList.remove('on');

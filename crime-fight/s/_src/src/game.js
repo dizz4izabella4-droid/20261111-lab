@@ -184,7 +184,16 @@ const KMAP_C = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp:
 // クラシックで2人（同じ端末）：1P＝WASD、R T Y＝P、F G H＝K、C＝投げ、V＝インパクト、E＝パリィ ／ 2P＝矢印、U I O＝P、J K L＝K、M＝投げ、,＝インパクト、.＝パリィ
 const KMAP2_C = { KeyA: [0, 'l'], KeyD: [0, 'r'], KeyW: [0, 'u'], KeyS: [0, 'd'], KeyR: [0, 'c1'], KeyT: [0, 'c2'], KeyY: [0, 'c3'], KeyF: [0, 'c4'], KeyG: [0, 'c5'], KeyH: [0, 'c6'], KeyC: [0, 'T'], KeyV: [0, 'RC'], KeyE: [0, 'PR'],
   ArrowLeft: [1, 'l'], ArrowRight: [1, 'r'], ArrowUp: [1, 'u'], ArrowDown: [1, 'd'], KeyU: [1, 'c1'], KeyI: [1, 'c2'], KeyO: [1, 'c3'], KeyJ: [1, 'c4'], KeyK: [1, 'c5'], KeyL: [1, 'c6'], KeyM: [1, 'T'], Comma: [1, 'RC'], Period: [1, 'PR'] };
-function keyOf(code) { if (CLS()) { if (VS2) return KMAP2_C[code] || null; const k = KMAP_C[code]; return k ? [0, k] : null; } if (VS2) return KMAP2[code] || null; const k = KMAP[code]; return k ? [0, k] : null; }
+/* ボタン設定（2026-12-12、S の1人用キーボードだけ）：KEYC[操作の種類] = { act：技→キー, code：キー→技 }。localStorage crimeFightS.keys（{ modern: {技: キー}, classic: {...} }）。
+   決めた技は、そのキーだけで出る（初期のキーは効かなくなる）。方向キーは変えられない。2人対戦（同じ端末）とほかのモードは初期のまま */
+const KEYC = { modern: { act: {}, code: {} }, classic: { act: {}, code: {} } };
+function loadKeys() { let j = {}; try { j = JSON.parse(localStorage.getItem('crimeFightS.keys') || '{}') || {}; } catch (e) { } for (const m of ['modern', 'classic']) { const a = (j[m] && typeof j[m] === 'object') ? j[m] : {}; KEYC[m].act = {}; KEYC[m].code = {}; for (const k in a) if (typeof a[k] === 'string') { KEYC[m].act[k] = a[k]; KEYC[m].code[a[k]] = k; } } }
+function saveKeys() { try { localStorage.setItem('crimeFightS.keys', JSON.stringify({ modern: KEYC.modern.act, classic: KEYC.classic.act })); } catch (e) { } }
+loadKeys();
+function keyOf(code) {
+  if (MODE === 'S' && !VS2) { const C = KEYC[CTRL === 'classic' ? 'classic' : 'modern']; if (C.code[code]) return [0, C.code[code]]; const k = (CLS() ? KMAP_C : KMAP)[code]; if (k && C.act[k]) return null; }
+  if (CLS()) { if (VS2) return KMAP2_C[code] || null; const k = KMAP_C[code]; return k ? [0, k] : null; } if (VS2) return KMAP2[code] || null; const k = KMAP[code]; return k ? [0, k] : null;
+}
 // S：PR＝ドライブパリィ（押している間）、X＝スーパーアーツ
 const BTN = ['P', 'HP', 'LK', 'K', 'D', 'Q', 'S', 'RC', 'T', 'A', 'B', 'C', 'X', 'PRe', 'BU', 'DS', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6'], SPB = { A: 'hadou', B: 'dp', C: 'tatsu' };
 function mkIN() { return { keys: {}, touch: { l: 0, r: 0, u: 0, d: 0, hold: {}, bh: {} }, buf: { P: 0, HP: 0, LK: 0, K: 0, D: 0, Q: 0, S: 0, RC: 0, T: 0, A: 0, B: 0, C: 0, X: 0, PRe: 0, BU: 0, DS: 0, c1: 0, c2: 0, c3: 0, c4: 0, c5: 0, c6: 0 }, prev: { l: 0, r: 0, u: 0, PR: 0 }, tap: { l: -99, r: -99 }, last: { P: -99, K: -99 }, frame: 0, padPrev: {} }; }
