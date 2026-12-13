@@ -164,9 +164,11 @@ export class Radio {
       // [2026-12-13] 僚機セリフ（ChatGPT台本）。声はまだ無いので字幕だけ（txt）。既にある場面には案を足し、無い場面は新しく作る
       try {
         const wl = await get('wing_lines.json');
+        // 声（Macで作る。tools/build_wing_lines_voice.py）：wing_voice.json に { id: 秒数 } がある行だけ声あり。無い行は字幕だけ
+        let wv = {}; try { wv = await get('wing_voice.json'); } catch (e) { /* まだ無い */ }
         for (const k in wl) {
           if (k === 'ASSUMPTIONS' || !Array.isArray(wl[k])) continue;
-          const add = wl[k].map(v => v.map(l => ({ ...l, txt: true })));
+          const add = wl[k].map((v, vi) => v.map((l, li) => { const id = `w_${k}_${vi + 1}_${li + 1}`; return wv[id] ? { ...l, id, voiced: true, dur: wv[id] } : { ...l, id, txt: true }; }));
           const have = LINES[k] || (builtIn[k] || []).filter(v => v.every(l => l.s !== 'AI')).map(v => v.map(l => ({ ...l, txt: true })));   // 機体AIの警告は残さない（ディレクターが話す）
           LINES[k] = have.concat(add);
         }
