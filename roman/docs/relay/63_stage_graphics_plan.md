@@ -88,3 +88,16 @@ If a Claude Sonnet is useful for a side job (for example checking CREDITS.md aga
 6. Counts: draw calls, triangles, texture bytes and particles at each measurement point stay within 60 §8.1 for each tier.
 7. Speed: the user's `?perf=1` runs on the M4 Mac and the phone (60 §8.3). If PC misses 16.7 ms at the 95th percentile, Claude lowers the PC budget by one step (60 §8.2 order) in code and asks for one more run.
 8. Font rule for any page or image with text that the user reads (check sheets, view pages): standard Japanese system fonts only.
+
+## 7. Ocean stage additions (70, added 2026-12-14)
+
+| # | asset | maker | PC | phone | note |
+|---|---|---|---|---|---|
+| O-A1 | concept art O1 to O6 | Dots (D3, `71`) | — | — | the look to match |
+| O-A2 | sea: 4-direction wave normals, sun glitter, sky reflection from the analytic sky, cloud shadow mask | Gemini (G17) | code + one 512² tiling noise normal made in code | code, 2 directions, no cloud shadows | no reflection render target |
+| O-A3 | cumulus puffs: 8-shape atlas with a normal channel, generated in code | Gemini (G17) | 1024² atlas, 1500 puffs | 512² atlas, 400 puffs, none beyond 6 km | at most 6 layers deep per pixel |
+| O-A4 | barrier shell: hexagon pattern, fresnel, hit ripples, quarter flicker, collapse wave | Gemini (G17) | code | code (no ripples beyond 4 at once) | additive, one draw |
+| O-A5 | carrier hull and fighters | Gemini (G17) | code (boxes + bevel trick), hull steel and oxide paint from T1 (`landship` steel set reused) | same, fewer parts | world style: boxes |
+| O-A6 | contrails, flak puffs, smoke, fire, splash | Gemini (G17 presets on G14 systems) | code | code, half counts | one draw per system |
+
+No new texture files are needed for the ocean: the sea and clouds are generated in code, and the carrier reuses the steel and oxide paint of the landship (T1). The acceptance checks of section 6 apply, with O1 to O6 as the reference images.

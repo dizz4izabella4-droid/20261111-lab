@@ -20,6 +20,7 @@ Each ground stage is an episode on the episode select screen. The player starts 
 |---|---|---|---|---|
 | canyon | WHITE VEIN | [0, 0, 240000] | 9000 | 61_stage_ice_canyon_design.md |
 | landship | IRON TIDE | [240000, 0, 0] | 15000 | 62_stage_land_ship_design.md |
+| ocean | AZURE BREAK | [-240000, 0, 0] | 20000 | 70_stage_ocean_dogfight_design.md (air stage, gravity 0, added 2026-12-14) |
 
 Both bases are far from every existing base (120 km ring) and from each other.
 
@@ -99,6 +100,7 @@ Visual rule: everything the stage owns (terrain, props, the ship, stage foes) is
   mover(name, boxes),       // register boxes that move together; returns { move(dx, dy, dz), vel } (section 7)
   dev,                      // { on, phase } from ?stagephase=<n> and devMode()
   end(kind),                // finish: 'clear' shows the end card, then returns to the episode select
+  push(ax, ay, az),         // add an acceleration (m/s², stage-local axes) to the player for this frame only (ocean: altitude floor, carrier push-out, climb assist)
 }
 
 class StageGame {
@@ -113,6 +115,7 @@ class StageGame {
   groundAt(lx, lz, ly) {}        // extra support surfaces (deck, pads); null if none
   get phase() {}                 // current phase number
   jump(n) {}                     // dev: skip to phase n (put the player at that phase's start)
+  beamClip(P, D, L) {}           // optional: return a shorter length if something (the ocean barrier) stops player lasers first; the host applies it to every player laser before hit tests
   dispose() {}
 }
 ```
