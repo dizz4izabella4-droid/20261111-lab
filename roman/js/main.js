@@ -1719,7 +1719,8 @@ async function boot() {
     if (!S.title && dt > 0) {
       const fl = S.mode === 'flight', io = input.out;
       // [2026-12-11 試遊の手直し] 極太レーザーは、初回任務をクリアするまで使えない（テスト場は使える）。初回任務の中は任務が決める（リンと接続した一撃だけ）
-      if (!inM1()) { weapons.lzLock = !S.range && !m1Cleared(); weapons.lzState = weapons.lzLock ? 'LOCKED' : ''; }
+      // [2026-12-13] 細いレーザーは未クリアでも撃てる（極太だけ止める：lzThinOnly）。以前は細いのまで止まっていた
+      if (!inM1()) { weapons.lzLock = false; weapons.lzThinOnly = !S.range && !m1Cleared(); weapons.lzState = ''; } else weapons.lzThinOnly = false;
       input.allowLaser = !weapons.lzLock; weapons.sel = input.sel || 'msl'; weapons.wset = input.wset || 'A';
       if (io.selDenied && fl) { audio.beep(300, 0.15); mlog(inM1() ? 'LASER LOCKED ― リンの給電を待つ' : 'LASER LOCKED ― 初回任務のクリアで解放', 'w'); }
       if (io.selHit && fl) { weapons.flashSet(input.wset); audio.beep(input.wset === 'B' ? 620 : 980, 0.07, 0.05); }   // [2026-12-12] 武装セットの切替を大きく知らせる

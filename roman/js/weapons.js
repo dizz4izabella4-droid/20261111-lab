@@ -168,7 +168,7 @@ export class Weapons {
     this.ms = []; this.mslCool = 0; this.pending = []; this.locks = [];
     this.lzAmmo = LASER.shots; this.mslAmmo = MISSILE.salvos; this.unlimited = false; this.lzHold = 0;
     this.noThin = false;   // [2026-12-13] 細いレーザーを戻す：押して1秒未満は細いレーザー、1秒以上押し続けて初めて極太の溜めに入る（2026-12-11 に一度 true にしていた）
-    this.lzLock = false; this.lzThickOnly = false; this.linkShot = false; this.sel = 'msl'; this.lzState = '';
+    this.lzLock = false; this.lzThinOnly = false; this.lzThickOnly = false; this.linkShot = false; this.sel = 'msl'; this.lzState = '';
     const head = glowTex([[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,220,160,0.7)'], [1, 'rgba(255,140,60,0)']]);
     for (let i = 0; i < MISSILE.count * 2; i++) {
       const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: head, color: new THREE.Color(4, 3.2, 2.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -270,9 +270,14 @@ export class Weapons {
     if (L.cool > 0) L.cool -= dt;
     // [2026-12-11] 押し続けて1秒で極太の準備（溜め）に入る。1秒未満で離せば細いレーザーだけ。極太を撃ったあとは、一度離すまで再び入らない
     if (held) { if (this.lzHold >= 0) this.lzHold += dt; } else this.lzHold = 0;
-    this._thickNow = held && this.lzHold >= (this.lzThickOnly || this.noThin ? 0 : LASER_NORMAL.holdThick) && (L.state === 'ready' || (L.state === 'fire' && L.thin)) && (this.unlimited || this.linkShot || this.lzAmmo > 0);
+    // [2026-12-13] lzThinOnly＝極太だけ未解放（初回任務のクリア前）。細いレーザーは撃てて、押し続けても溜めに入らず細いのを撃ち続ける
+    if (this.lzThinOnly && held && this.lzHold >= LASER_NORMAL.holdThick && !this._thinOnlySaid) {
+      this._thinOnlySaid = true; this.log && this.log('THICK LOCKED ― 初回任務のクリアで解放', 'w'); if (this.audio) this.audio.beep(300, 0.15);
+    }
+    if (!held) this._thinOnlySaid = false;
+    this._thickNow = held && !this.lzThinOnly && this.lzHold >= (this.lzThickOnly || this.noThin ? 0 : LASER_NORMAL.holdThick) && (L.state === 'ready' || (L.state === 'fire' && L.thin)) && (this.unlimited || this.linkShot || this.lzAmmo > 0);
     if (this._thickNow) { L.state = 'ready'; L.cool = 0; this.lzHold = -1; }
-    if (L.state === 'ready' && held && L.cool <= 0 && !this.unlimited && !this.linkShot && this.lzAmmo <= 0 && (this.noThin || this.lzHold >= LASER_NORMAL.holdThick)) {   // [2026-12-10] 弾切れ（[2026-12-13] 極太の分だけ。細いレーザーは弾数を使わない）
+    if (L.state === 'ready' && held && L.cool <= 0 && !this.lzThinOnly && !this.unlimited && !this.linkShot && this.lzAmmo <= 0 && (this.noThin || this.lzHold >= LASER_NORMAL.holdThick)) {   // [2026-12-10] 弾切れ（[2026-12-13] 極太の分だけ。細いレーザーは弾数を使わない）
       if (!this._lzEmptyT || this._lzEmptyT < performance.now()) { this._lzEmptyT = performance.now() + 2500; this.log && this.log('LASER EMPTY ― 母艦で補給', 'w'); if (this.audio) this.audio.beep(300, 0.15); }
     } else if (L.state === 'ready' && held && L.cool <= 0 && !this._thickNow) {
       // 通常：押している間、溜めなしで撃ち続ける（照射0.5秒＋冷却0.5秒）。機体は止めない・反動なし
@@ -556,12 +561,12 @@ export class Weapons {
     const lzK = L.state === 'charge' ? L.energy / 100 : L.state === 'fire' ? L.t / L.dur : L.cool > 0 ? 1 - L.cool / (L.coolMax || LASER.cool) : 1;
     const lzN = '';   // [2026-12-12] 残りは ■ で出す
     // [2026-12-11] 選んでいる兵装に印（sel）。極太は 未解放（LOCKED）・接続（LINK：初回任務のリンとの一撃）・単独の残り回数（×n）を出す
-    const lzTxt = this.lzLock ? (this.lzState || 'LOCKED') : this.linkShot && L.state === 'ready' ? 'LINK READY' : L.state === 'charge' ? (L.full ? 'RELEASE' : 'SEQUENCE') : L.state === 'fire' ? 'FIRE' : (!this.unlimited && isFinite(this.lzAmmo) && this.lzAmmo <= 0) ? 'EMPTY' : L.cool > 0 ? L.cool.toFixed(1) + 's' + lzN : 'READY' + lzN;
+    const lzTxt = this.lzLock ? (this.lzState || 'LOCKED') : this.lzThinOnly && L.state === 'ready' && L.cool <= 0 ? 'THIN ONLY' : this.linkShot && L.state === 'ready' ? 'LINK READY' : L.state === 'charge' ? (L.full ? 'RELEASE' : 'SEQUENCE') : L.state === 'fire' ? 'FIRE' : (!this.unlimited && isFinite(this.lzAmmo) && this.lzAmmo <= 0) ? 'EMPTY' : L.cool > 0 ? L.cool.toFixed(1) + 's' + lzN : 'READY' + lzN;
     const sl = () => '';   // [2026-12-12] 選択の印は行ではなくセット（.ws.on）で出す
     const on = this.wset === 'B';
     if (this._wsOn !== on) { this._wsOn = on; this.wsA.classList.toggle('on', !on); this.wsB.classList.toggle('on', on); }
     const pips = (el, n, max) => { const t = (this.unlimited || !isFinite(n)) ? '∞' : '■'.repeat(Math.max(0, n)) + '□'.repeat(Math.max(0, max - n)); if (el._p !== t) { el._p = t; el.children[3].textContent = t; el._empty = t !== '∞' && n <= 0; el._c = null; } };
-    pips(this.wMs, this.mslAmmo, MISSILE.salvos); pips(this.wLz, this.lzLock ? 0 : this.linkShot ? 1 : this.lzAmmo, this.linkShot ? 1 : LASER.shots);
+    pips(this.wMs, this.mslAmmo, MISSILE.salvos); pips(this.wLz, this.lzLock || this.lzThinOnly ? 0 : this.linkShot ? 1 : this.lzAmmo, this.linkShot ? 1 : LASER.shots);
     if (this.setFlashT > 0) { this.setFlashT -= 1 / 60; if (this.setFlashT <= 0) this.setFlash.className = ''; }
     this._bar(this.wLz, this.lzLock ? 0 : lzK, lzTxt, (L.state === 'fire' ? 'fire' : L.cool > 0 ? 'cool' : L.state === 'charge' ? 'chg' : '') + (this.lzLock ? ' off' : '') + sl('lz'));
     const mK = this.mslCool > 0 ? 1 - this.mslCool / MISSILE.reload : 1;
