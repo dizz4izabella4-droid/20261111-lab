@@ -464,3 +464,21 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 曲は <audio> で流しながら読む（先読みしない）ので、スマホのメモリは増えない。
 - 残り3曲は未着。届いたら TRACKS に足し、SCENE_TRACK に facility・combat・boss・strong などを足して、その場面で bgm.set を呼ぶ（敵の発艦＝fleet の onLaunch など）。雪原ステージはまだ無い。
 - 確かめたこと：node --check、Node 上で場面と曲の切り替え（タイトル→出撃準備→飛行→出撃準備→飛行）。音は実機で未確認。
+
+## 僚機セリフ（2026-12-13、ブランチ orbital-winglines、未公開）
+- 台本：`conversation/wing_lines.json`（ChatGPT、ユーザー経由。文面そのまま。発注書は project-files の orbital/wingman_lines_prompt.md）。
+- `radio.js` の loadData が lines.json のあとに読み込み、既にある場面（near・razor・chain・roll・landed・down）には案を足し、無い場面は新しく作る。dense と wing_kill は内蔵の台詞も残す（機体AIの行は除く）。
+- 声はまだ無いので、追加分の行は `txt: true` で字幕だけ（名前の欄に［文字のみ］）。英語の声が届いたら、行に id・voiced を付けて lines.json 方式に移す。
+- 鳴らし口は `main.js` の `wingSay(key, pri, p)`：初回任務・チュートリアル・射撃場・僚機が編隊にいないときは鳴らさない。pri 1 の反応は無線が空いているときだけ、前の反応から6秒あける。間隔は radio.js の COOLDOWN。
+- 場面：laser_clear（溜め開始）、laser_after（撃ち終えて約3秒）、wing_kill_haru/rin（僚機のライフル）、player_kill（自機の撃墜、60%）、enemy_launch（敵の発艦、機体AIのあと、70%）、enemy_pass（敵弾のかすめ、50%）、player_hit（敵弾の被弾）、drone_ram（体当たり）、hull_low（装甲35未満に入ったとき1回）、player_dodge（クイック回避、35%）、travel_start（ハル前・リン後ろの隊形に入った）、haru_acro（曲芸、30%・75秒あけ）、haru_dodge（回避ロール、50%・40秒あけ）。
+- 初回任務中は、かすめたときの near・razor・chain も鳴らさないようにした（台本29行だけの方針）。
+
+## 僚機の顔（2026-12-13、ブランチ orbital-winglines、未公開）
+- 絵：ユーザー支給の2枚（4×2）を `ui/faces/*.webp` 16枚（256px、合わせて約180KB）に切り分け。赤髪＝ハル、銀髪＝リンと仮定（逆なら radio.js の `FACE_OF` を入れ替える）。
+- 出し方：`radio.js` の `showFace(line)`。字幕の名前の左に72px（スマホは字幕ごと0.8倍）。僚機（L2/L3）の行だけ。表情は無線の key ごとの `KEY_MOOD`、初回任務は台本番号ごとの `M1_MOOD`、無ければ calm。
+- 通信風：css `#subs .face`。暗く・彩度を落とし、走査線と縁の暗がり、ノイズ（64pxの模様を一度だけ作って動かす）、ちらつき。顔が替わる瞬間だけ0.3秒乱れる。軽い画質（body.lowvis）ではノイズの層を止める。
+- 声（2026-12-13）：`conversation/tools/build_wing_lines_voice.py`（Macのノラ用）が `audio/<話者>/w_<key>_<案>_<行>.mp3` と `conversation/wing_voice.json`（{ id: 秒数 }）を作る。radio.js は wing_voice.json にある id の行だけ声ありにし、残りは字幕だけのまま。ファイルを置くだけで切り替わる。
+
+## 2026-12-13 僚機セリフの声とミオのロボット声
+- 僚機セリフ113本の声（Macで Kokoro、build_wing_lines_voice.py）を conversation/audio/<L2|L3|CTRL>/w_*.mp3 と conversation/wing_voice.json に追加。wing_voice.json にある行は声あり、無い行は［文字のみ］。
+- 機体AIミオの声は js/audio.js の voice() で、URL が ai_voice/・audio/AI/・*_mio.mp3 のものだけ robot() を通す（再生時の加工。ファイルは元のまま）。効き具合は ROBOT の数字。
