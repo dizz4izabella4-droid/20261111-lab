@@ -803,6 +803,16 @@ export class RinSniper {
     return target;
   }
 
+  /** Fire at one given target now (for scripted events such as the miner event): true when fired. Ignores the reload timer; still needs Rin in formation and the target alive. */
+  shoot(rin, player, target, kill) { // [G8 作業側] ランダムイベント（G13）の ctx.rinSnipe 用
+    if (!rin || !target || !target.alive || !target.pos) return false;
+    if (rin.state !== undefined && rin.state !== 'formation') return false;
+    this._getMuzzle(rin, _muzzle);
+    this._fire(rin, player, target, kill);
+    this.cooldown = RIN.reload[0] + Math.random() * (RIN.reload[1] - RIN.reload[0]);
+    return true;
+  }
+
   clear() {
     this.beamActive = false;
     this.beamT = 0;

@@ -320,6 +320,7 @@ async function boot() {
     for (let i = 0; i < world.boxes.length; i++) { if (rayAABB(a, _rinDir, L, world.boxes[i].b) < L) return true; } // [G8]
     return false; // [G8]
   } // [G8]
+  const rinSnipe = (t, kill) => rinSniper.shoot(wing[1], player, t, kill || ((x) => { tgtAll.kill(x); mlog('L3 SNIPE', 'g'); }));   // [G8 作業側] イベントからの狙撃（G13 の ctx.rinSnipe に渡す）
   function collectRinFoes() { // [G8] 毎フレーム配列を再利用し、割り当てゼロでリンの狙撃候補を集める
     _rinFoes.length = 0; // [G8]
     if (S.range || inM1()) return _rinFoes; // [G8]
