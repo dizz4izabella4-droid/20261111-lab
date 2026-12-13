@@ -5,6 +5,10 @@ export const SFX_FILES = ['laser_charge_01', 'laser_fire_01', 'laser_fire_02', '
   'missile_launch_03', 'missile_fly_03', 'needle_shot_01', 'homing_shot_01', 'homing_hit_01', 'blade_swing_01', 'blade_hit_03',
   'enemy_flyby_01', 'player_hit_01', 'explosion_near_04', 'explosion_near_01', 'explosion_far_03',
   'boost_loop_03', 'quick_boost_02', 'transform_01', 'alarm_warning_04', 'proximity_alert_01'];
+// [2026-12-13] 機体AIミオの声のファイル（AIディレクター ai_voice/・会話の中のAI audio/AI/・ミッションの *_mio.mp3）
+const MIO_URL = /(^|\/)ai_voice\/|\/audio\/AI\/|_mio\.mp3$/;
+// ロボット声の効き具合。ringMix を上げるほど機械っぽく、dry を下げるほど元の声が薄くなる
+export const ROBOT = { hp: 260, lp: 5200, peakHz: 1800, peakDb: 4, combMs: 7, combFb: 0.45, combMix: 0.55, ringHz: 55, ringMix: 0.55, dry: 0.75, out: 1.05 };
 export class AudioSys {
   constructor() { this.ctx = null; this.ready = false; }
 
@@ -108,12 +112,34 @@ export class AudioSys {
         return self._buf(url).then((buf) => {
           if (h._stop) return;
           const s = h._src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol;
-          s.buffer = buf; s.connect(g); g.connect(self.master);
+          s.buffer = buf; s.connect(g); g.connect(MIO_URL.test(url) ? self.robot() : self.master);   // [2026-12-13] 機体AIミオの声だけロボット声に
           s.onended = () => { if (h._src === s) { h._src = null; if (h.onended) h.onended(); } };
           s.start(); if (h.onplaying) h.onplaying();
         }).catch((e) => { if (h.onerror) h.onerror(e); throw e; });
       } };
     return h;
+  }
+  /**
+   * [2026-12-13] 機体AIミオの声を、僚機（リンと同じ af_bella が土台）と聞き分けられるロボット声にする。再生時に Web Audio でかけるだけで、音声ファイルは変えない。
+   * 金属の響き（短い遅延の繰り返し）＋機械のうなり（リングモジュレーション、元の声と混ぜて言葉は聞き取れる強さ）＋無線より少し狭い帯域。
+   * 部品は最初の1回だけ作り、ミオの声はすべてここを通る（スマホでも軽い）。効き具合は ROBOT の数字で変える
+   */
+  robot() {
+    if (this._robot) return this._robot;
+    const c = this.ctx, R = ROBOT, inp = c.createGain();
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = R.hp;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = R.lp;
+    const pk = c.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = R.peakHz; pk.Q.value = 1.2; pk.gain.value = R.peakDb;
+    inp.connect(hp); hp.connect(pk); pk.connect(lp);
+    // 金属の響き：数ミリ秒の遅延を少し戻す（くし形の響き）
+    const dl = c.createDelay(0.05); dl.delayTime.value = R.combMs / 1000; const fb = c.createGain(); fb.gain.value = R.combFb;
+    const wet = c.createGain(); wet.gain.value = R.combMix; lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet);
+    // 機械のうなり：声に一定の周波数をかけ合わせる
+    const rm = c.createGain(); rm.gain.value = 0; const osc = c.createOscillator(); osc.type = 'sine'; osc.frequency.value = R.ringHz;
+    const depth = c.createGain(); depth.gain.value = R.ringMix; osc.connect(depth); depth.connect(rm.gain); osc.start(); lp.connect(rm);
+    const dry = c.createGain(); dry.gain.value = R.dry; lp.connect(dry);
+    const out = c.createGain(); out.gain.value = R.out; dry.connect(out); wet.connect(out); rm.connect(out); out.connect(this.master);
+    return (this._robot = inp);
   }
   _buf(url) {
     const c = this._bufs || (this._bufs = new Map());
