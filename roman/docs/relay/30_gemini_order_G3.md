@@ -47,6 +47,7 @@ PROHIBITIONS
 3. Do not change existing numbers (damage, timings, ranges, volumes).
 4. Do not use sounds, names or designs from other games, films or anime. No network loads, no new files.
 5. Do not use `eval`, `new Function`, or global variables.
+6. Do not touch, replace or lower the quality of the existing space scene, sky, stars, planets, lighting, post-processing (bloom, tone mapping), renderer, camera, fog, quality.js settings or the Icarus city stage (roman/js/dest/icarus_stage.js, icarus/index.html), except exactly what this order lists. If something you need seems to require such a change, do not make it; write it in ASSUMPTIONS.md instead.
 
 DELIVERABLES
 1. The four edited files in full, at their original paths.

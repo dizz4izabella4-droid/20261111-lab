@@ -76,6 +76,7 @@ PROHIBITIONS
 3. Do not edit icarus/index.html, other episodes' behaviour, saved-data keys, or numbers of existing weapons/enemies (only use the new APIs).
 4. Do not remove or rename existing exports.
 5. Do not use `eval`, `new Function`, or new globals.
+6. Do not touch, replace or lower the quality of the existing space scene, sky, stars, planets, lighting, post-processing (bloom, tone mapping), renderer, camera, fog, quality.js settings or the Icarus city stage (roman/js/dest/icarus_stage.js, icarus/index.html), except exactly what this order lists. If something you need seems to require such a change, do not make it; write it in ASSUMPTIONS.md instead.
 
 DELIVERABLES
 1. roman/js/ember/ember_line.js and roman/js/main.js in full. If your output limit cannot hold main.js in full, instead deliver roman/docs/relay/G4_main_hooks.md listing each main.js edit as: the exact existing line to search for (must be unique in the file), "insert after" or "replace", and the new lines.

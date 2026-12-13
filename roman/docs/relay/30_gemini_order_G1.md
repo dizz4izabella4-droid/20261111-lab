@@ -78,6 +78,7 @@ PROHIBITIONS
 3. Do not load anything from the network except `three` through the import map.
 4. Do not add npm dependencies to the game. (Tests may install `three@0.187.0` in a temporary folder outside the repository; do not include node_modules in the output.)
 5. Do not use `eval`, `new Function`, or global variables.
+6. Do not touch, replace or lower the quality of the existing space scene, sky, stars, planets, lighting, post-processing (bloom, tone mapping), renderer, camera, fog, quality.js settings or the Icarus city stage (roman/js/dest/icarus_stage.js, icarus/index.html), except exactly what this order lists. If something you need seems to require such a change, do not make it; write it in ASSUMPTIONS.md instead.
 
 TESTS (t_repair_drones.mjs, run with `node roman/tests/ember/t_repair_drones.mjs`; print one line per check and a final line `ALL_PASSED=true` or `ALL_PASSED=false`)
 1. spawn 3 drones → `list.length === 3`, every entry has `lockable === false` and `alive === true`.

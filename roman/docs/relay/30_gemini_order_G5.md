@@ -64,6 +64,7 @@ PROHIBITIONS
 2. Do not use names, designs, fonts or images from other games, films or anime. No network loads except `three` through the import map.
 3. Do not add npm dependencies to the game. Tests may install `three@0.187.0` in a temporary folder outside the repository; do not include node_modules.
 4. Do not use `eval`, `new Function`, or global variables.
+5. Do not touch, replace or lower the quality of the existing space scene, sky, stars, planets, lighting, post-processing (bloom, tone mapping), renderer, camera, fog, quality.js settings or the Icarus city stage (roman/js/dest/icarus_stage.js, icarus/index.html), except exactly what this order lists. If something you need seems to require such a change, do not make it; write it in ASSUMPTIONS.md instead.
 
 TESTS (t_autoflight.mjs; one line per check, final line `ALL_PASSED=true` or `ALL_PASSED=false`)
 1. A fake player at (0,0,0) moving +X at 200 m/s, path [(0,0,-2000),(0,800,-4000),(0,1500,-5000)]: after 60 s simulated at 60 fps, onDone was called exactly once and progress is 1.
