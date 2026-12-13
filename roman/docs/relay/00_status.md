@@ -32,3 +32,8 @@
 - dialogue draft ready for Claude review
 - 回収記録：2026-12-13 23:02:44 JST
 - 台本140行を原文のまま保存：[11_dialogue_draft.md](https://github.com/dizz4izabella4-droid/20261111-lab/blob/7a82ce81f32c88de05c6180a1089dd9df76389f5/roman/docs/relay/11_dialogue_draft.md)
+
+## 2026-12-13 23:30 JST 追記（Claude）
+
+- 台本初稿のレビュー：`12_dialogue_review.md`（Dots への次の指示は末尾）。改訂版は `13_dialogue_v2.md` へ。
+- **Gemini への実装発注（G1〜G4）は、ユーザーの「作って」まで保留。** 指示書は置いてあるが送らない。
