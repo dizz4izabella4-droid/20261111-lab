@@ -602,7 +602,12 @@ async function boot() {
   // 字幕は無線の字幕欄（日本語＋英語）。声は ai_voice（ミオの声のクリップをつなぐ）。無線（僚機・艦長）とは順番に話す。
   let tut = null;   // チュートリアル（下で作る）
   let mission = null;   // [2026-12-11] 初回任務（下で作る）。mission.active のときだけ動く
-  const m1Cleared = () => { try { return localStorage.getItem('roman.m1Cleared') === '1'; } catch (e) { return false; } };   // [2026-12-11] 初回任務をクリアした（自機が改修され、極太を単独で撃てる）
+  // [2026-12-13] 開発者モード：タイトル画面右下の ⚙ で切り替え。オンの間は初回任務のクリア前でも全部解放（クリアの記録 roman.m1Cleared は書き換えない）
+  const devMode = () => { try { return localStorage.getItem('roman.devMode') === '1'; } catch (e) { return false; } };
+  { const b = document.getElementById('devBtn');
+    const sync = () => { const on = devMode(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+    if (b) { sync(); b.addEventListener('click', (e) => { e.stopPropagation(); try { localStorage.setItem('roman.devMode', devMode() ? '0' : '1'); } catch (err) { /* */ } sync(); }); } }
+  const m1Cleared = () => { if (devMode()) return true; try { return localStorage.getItem('roman.m1Cleared') === '1'; } catch (e) { return false; } };   // [2026-12-11] 初回任務をクリアした（自機が改修され、極太を単独で撃てる）
   const inM1 = () => !!(mission && mission.active);
   /** [2026-12-13] 僚機セリフ（conversation/wing_lines.json）の鳴らし口。初回任務・チュートリアル・射撃場・僚機が編隊にいないときは鳴らさない。
    *  pri 1 の反応は無線が空いているときだけ（radio.say）、さらに前の反応から6秒あける。p：鳴らす確率 */
