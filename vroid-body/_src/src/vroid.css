@@ -1,0 +1,31 @@
+[hidden]{display:none!important}
+#bodyModes{height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#142133;color:#e8effb;box-sizing:border-box}
+#bodyModes strong{margin-right:auto;white-space:nowrap}
+#bodyModes button{font:inherit;cursor:pointer;border:1px solid #596d85;border-radius:7px;color:inherit;background:#25354b;padding:5px 10px}
+#bodyModes button[aria-pressed=true]{background:#3865a0;border-color:#90b8f4}
+#app,#vroidApp{height:calc(100dvh - 48px)}
+#vroidApp{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,335px);color:#1c2b3f;background:#f6f8fc}
+#avatarView{position:relative;min-height:0;background:#d9dde5}
+#avatarCanvas{display:block;width:100%;height:100%;touch-action:none}
+#emptyAvatar{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;max-width:35ch;width:83%;text-align:center;color:#283b55;pointer-events:none}
+#avatarViews{position:absolute;top:12px;left:12px;display:flex;gap:6px}
+#avatarPanel{overflow:auto;background:#f6f8fc;padding:16px;line-height:1.5}
+#avatarPanel h1{font-size:21px;margin:0 0 9px}
+#avatarPanel p{margin:10px 0;font-size:14px}
+#avatarPanel fieldset{border:1px solid #adbcd1;border-radius:8px;margin:8px 0 14px;padding:10px}
+#avatarPanel fieldset legend{font-weight:600}
+#avatarFile{width:100%;padding:6px 0}
+#avatarPanel button,#avatarViews button{font:inherit;cursor:pointer;border:1px solid #9cadc3;border-radius:6px;background:#fff;color:#162940;padding:6px 9px}
+#avatarPanel button:disabled{opacity:.5;cursor:default}
+#avatarPanel #avatarExport{background:#234d84;color:#fff;font-weight:600}
+.avatar-range{display:grid;grid-template-columns:6.5em 1fr 3.3em;align-items:center;gap:5px;margin:9px 0;font-size:13px}
+.avatar-range input{min-width:0;width:100%}
+#avatarPanel .avatar-note{font-size:12px;color:#465b76}
+#avatarStatus{min-height:2.8em;font-weight:600}
+.avatar-part{display:grid;gap:3px;margin:8px 0;font-size:11px;overflow-wrap:anywhere}
+#avatarPanel select{max-width:100%;padding:5px;border:1px solid #9cadc3;border-radius:5px;background:white;color:#162940}
+#avatarPartDetails{margin:10px 0}
+#avatarPartDetails summary{cursor:pointer}
+#avatarParts button{margin:3px 0}
+#avatarPartsStatus{font-size:12px!important}
+@media(max-width:680px){#vroidApp{grid-template-columns:1fr;grid-template-rows:minmax(225px,45dvh) minmax(0,1fr)}#bodyModes{padding:0 6px;gap:4px;font-size:12px}#bodyModes button{padding:4px 6px}}
