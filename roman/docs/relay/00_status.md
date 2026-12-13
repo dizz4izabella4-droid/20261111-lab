@@ -45,3 +45,11 @@
 - 台本を字幕データにした：ブランチ `ember/base` の `roman/conversation/ember_lines.json`（台詞は初稿のまま、発火のキーを付けただけ）。
 - Gemini への発注：G1・G2・G3・G5・G6 を今すぐ同時に出せる（ユーザー「geminiはどんどん働かせて」）。G4 は Claude が G1〜G3・G5・G6 を `ember/integration` にまとめてから。
 - 各 zip の中身は各指示書の INPUT FILES（`ember/base` から）。成果は Drive `My Drive/orbital-relay/gemini_G<n>/`。
+
+## 2026-12-14 00:55 JST 追記（Claude）：宇宙のランダムイベント7件
+
+- 本人：「イベント案全部採用　起きる場所はランダム」「この台本で作って」（台本は ChatGPT の `random_event_dialogue_draft.md` d15d264 をそのまま採用）。
+- 字幕データ：ブランチ `rescue/base`（5ff7213）の `roman/conversation/random_event_lines.json`（50行、台詞は原文のまま、trigger キー付き）。助けられる側の話者6人を `speakers.json` に追加。
+- 共通の仕様：`40_rescue_events_spec.md`。Gemini への発注：G10（進行役・main.js へのつなぎ）、G11（貨物船・救命ポッド・ブイ）、G12（作業船・燃料タンク・作業ロボ）、G13（採掘船）。4本は同時に出せる。
+- 各 zip：`rescue/base` から各指示書の INPUT FILES。`roman/docs/relay/` の文書（40・31）は relay/ember-line から同じ zip に入れる。成果は Drive `My Drive/orbital-relay/gemini_G10/`〜`gemini_G13/`。
+- すみ分け：新しいファイルは `roman/js/rescue/` だけ。main.js は G10 の印つきの差し込みだけ。G6〜G9 が触るファイルは書き換えない。G13 のリンの一撃は、G8 ができたら Claude が `ctx.rinSnipe` でつなぐ（それまでは自前のビーム）。
