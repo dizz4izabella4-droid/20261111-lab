@@ -289,6 +289,9 @@ async function boot() {
   const audio = new AudioSys(); audio.voiceMB = MEM0.voiceMB;   // [2026-12-13] 声の作り置きの上限（軽い段階・スマホ）
   const radio = new Radio(audio);   // 会話データの読み込みは下（発射シークエンスの台詞と一緒に）
   const radioEp = new RadioEpisodes(radio); radioEp.load();   // [2026-12-11] 追加無線56話（字幕のみ）
+  // [2026-12-14 試遊] 特別な場面（EMBER LINE の各話・降下・ランダムイベントなど S.evtQuiet）の最中は、普段の会話（僚機の雑談・定型無線・機体AIの実況・追加無線）を流さない。場面の台本（radio.external）だけ
+  const evtQuiet = () => !!(S.evtQuiet || (ember && ember.active));
+  { const _say = radio.say.bind(radio), _ep = radio.episode.bind(radio); radio.say = (k, p, f) => (evtQuiet() ? false : _say(k, p, f)); radio.episode = (e) => (evtQuiet() ? false : _ep(e)); }
   const bgm = new Bgm(audio);
   const input = new Input(canvas);
   const lastInp = input.out;
@@ -573,7 +576,7 @@ async function boot() {
   function dscBurnFx(dt, k) {
     if (shake.trauma < 0.55 * k) shake.add(dt * 3);
     S.dscSnd = (S.dscSnd || 0) - dt;
-    if (S.dscSnd <= 0) { S.dscSnd = 0.28; audio.whoosh((Math.random() - 0.5) * 0.6, 0.3 + 0.9 * k); input.rumble(0.25 + 0.5 * k, 0.4 + 0.5 * k, 300); }
+    if (S.dscSnd <= 0) { S.dscSnd = 0.28; input.rumble(0.25 + 0.5 * k, 0.4 + 0.5 * k, 300); }   // [2026-12-14 試遊] 突入中の「シュッ」という繰り返しの効果音をカット（揺れ・振動は残す）
     _pf.set(0, 0, -1).applyQuaternion(player.quat);
     const n = Math.round((PHONE_TUNE ? 2 : 5) * k);
     if (n > 0) particles.emit(_pp.copy(player.pos).addScaledVector(_pf, 14), _pv.copy(player.vel).addScaledVector(_pf, -140), 6 + 6 * k, n, PLASMA, 1.1, 0.28);
@@ -680,20 +683,19 @@ async function boot() {
     audio.whoosh(pan, razor ? 1.2 : 0.8);
     shake.add(razor ? 0.3 : 0.16); ace.kick(razor ? 'near' : 1.2);
     director.notify('near', { d: `${Math.max(1, Math.round(minGap))}メートル` });
-    if (inM1()) return;   // [2026-12-13] 初回任務の僚機の無線は台本29行だけ
-    if (razor) radio.say('razor', 2);
-    else if (S.score.chain >= 3 && S.score.chain % 3 === 0) radio.say('chain', 2);
-    else if (Math.random() < 0.4) radio.say('near', 1);
+    // [2026-12-14 試遊] ニアミスの僚機の無線（字幕つき）は出さない（衝突の警告がうるさいため）
   }
 
   function hitPlayer(dmg, point, src = 'collision') {
     // [2026-12-09] 接触しても損傷しない（すれすれを攻める遊びのため）。手応え（音・揺れ・画面）だけ
     mlog('CONTACT', 'w'); dmg = Math.min(dmg, 30); S.hitT = S.time;
-    S.dmg = Math.min(1, S.dmg + dmg / 40); S.impactT = 0.7; S.glitch = Math.min(1, (S.glitch || 0) + dmg / 25);
+    // [2026-12-14 試遊] 建物・岩への接触（collision）は画面を乱さない程度にする（街で何度も当たると前が見えなくなっていた）。敵の攻撃は従来どおり
+    const bump = src === 'collision', vk = bump ? 0.25 : 1;
+    S.dmg = Math.min(1, S.dmg + dmg / 40 * vk); S.impactT = 0.7; S.glitch = Math.min(1, (S.glitch || 0) + dmg / 25 * vk);
     // [2026-12-13] 全周スクリーン：当たった向きのタイルが乱れ、損傷が積もると一部が映らなくなる（見た目だけ。1分ほどで戻る）
-    S.scrHit = Math.max(S.scrHit || 0, clamp(dmg / 18, 0.35, 1)); S.scrDmg = Math.min(1, (S.scrDmg || 0) + dmg / 70);
+    S.scrHit = Math.max(S.scrHit || 0, bump ? 0.2 : clamp(dmg / 18, 0.35, 1)); if (!bump) S.scrDmg = Math.min(1, (S.scrDmg || 0) + dmg / 70);
     if (point) _scrDir.copy(point).sub(player.pos).applyQuaternion(_scrQ.copy(player.quat).invert()).normalize();
-    audio.impact(clamp(dmg / 25, 0.3, 1.2)); shake.add(clamp(dmg / 35, 0.25, 0.9)); input.rumble(clamp(dmg / 30, 0.3, 1), 0.5, 220);
+    audio.impact(clamp(dmg / 25, 0.3, 1.2) * 0.45); shake.add(clamp(dmg / 35, 0.25, 0.9)); input.rumble(clamp(dmg / 30, 0.3, 1), 0.5, 220);
     particles.emit(point, _v2.copy(player.vel).multiplyScalar(0.3), 60, 40, new THREE.Color(4, 2.2, 0.8), 0.35, 0.7);
     explosions.sprite('sparks', point, 10 + clamp(dmg, 0, 30) * 0.5, 0.6); explosions.sprite('ripple', point, 30, 0.9, 0.7); // [指示書19] 見た目のみ
     if (point) ace.hit(_thrD.copy(point).sub(camera.position).applyQuaternion(_thrQ.copy(camera.quaternion).invert()), clamp(dmg / 20, 0.4, 1));   // [2026-12-13] 被弾した向きの縁を赤く
@@ -733,12 +735,19 @@ async function boot() {
     return ok;
   }
   const AIV = window.AIVoice || null;
+  const COLLIDE_TOPICS = new Set(['collision', 'impact', 'near', 'zone_enter', 'zone_exit', 'zone_speed', 'zone_form']), COLLIDE_VOL = 0.35;   // [2026-12-14 試遊]
   const director = new AIDirector({
     cfg: { world: {
       rayObstacle: (o, d, L) => { const h = rayObstacle(o, d, L); return h > L ? Infinity : h; },
       losFree: (a, b) => losFree(a, b) } },
     onSay: (m) => {
-      if (tut && tut.active) return;                              // チュートリアル中は機体AIの実況を止める（僚機とミオの台本だけ）
+      if (tut && tut.active) return;
+      if (evtQuiet()) return;   // [2026-12-14 試遊] 特別な場面の最中は機体AIの実況も止める
+      if (COLLIDE_TOPICS.has(m.topic)) {   // [2026-12-14 試遊] 衝突・障害物・ニアミスの警告：字幕は出さない、声は小さく
+        if (AIV && AIV.enabled && radio.voiceOn && !AIV.isBusy() && !(radio.cur || radio.queue.length)) { AIV.volume = COLLIDE_VOL; AIV.say({ ...m, interrupt: false }); AIV.idle().then(() => { AIV.volume = 1; }); }
+        return;
+      }
+      if (AIV) AIV.volume = 1;                              // チュートリアル中は機体AIの実況を止める（僚機とミオの台本だけ）
       const urgent = m.pri <= 1 || m.interrupt;
       if (weapons.locked() && m.pri > 0) return;                 // 発射シークエンス中は、最優先の警告だけ
       if (!urgent && (radio.cur || radio.queue.length)) return;   // 無線が話している間・順番待ちがある間、急がない話は流す [2026-12-09 待ちも追加]
@@ -908,6 +917,7 @@ async function boot() {
     // [2026-12-11] 初回任務中は追加無線（雑談）を流さない。[試遊] ただし往路（5〜7行目のあと、砲に着くまで）は流す
     const m1Cruise = inM1() && mission.phase === 'P1' && mission.said(7);
     if (inM1() && !m1Cruise) { if (radioEp.radio.episodeActive()) radioEp.radio.cutEpisode(); return; }
+    if (evtQuiet()) { if (radioEp.radio.episodeActive()) radioEp.radio.cutEpisode(); return; }   // [2026-12-14 試遊] 特別な場面の最中は追加無線も流さない
     const sc = [], ago = (t) => (t === undefined ? 1e9 : S.time - t);
     let ctx = { scenes: sc, prep: false, wing: false, captain: !S.range, mio: true, calm: true };
     if (S.range || (tut && tut.active)) { ctx.calm = false; }
