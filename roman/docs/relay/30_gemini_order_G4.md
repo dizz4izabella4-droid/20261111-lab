@@ -14,8 +14,8 @@ CONTEXT
 1. roman/js/ember/ember_line.js runs the whole episode: launch → space → descent path → re-entry flames (only dialogue audible) → city sky → swarm assault → calm, green repair drones working → chase one drone → cloud wall (open a hole with the reduced-power heavy laser) → ring inside the clouds → automatic return above the clouds → end card → episode list. The ring can be shot and destroyed; then discovery dialogue stops, the signal stops, the drones switch off, and the return has no see-off.
 2. roman/conversation/ember_lines.json is the adopted script (140 lines, each with a trigger key). It is final.
 3. The real parts are in roman/js/ember/ and already loaded by ember_line.js: repair_drones.js, cloud_wall.js, autoflight.js, endcard.js. roman/js/ember/standins.js is only the fallback. hostiles.js, descent.js, weapons.js, playerarms.js, audio.js and bgm.js already have the new APIs listed in STEP 1.
-5. Other tasks are working at the same time on other parts. Do not edit their files: the descent and re-entry visuals (roman/js/descent.js, space.js, fx.js, acefx.js, audio.js, css/style.css), the return flight (in ember_line.js the methods `_startReturn`, `_return`, `stop`, `camera` and the EMBER return tunables; roman/js/ember/autoflight.js, roman/js/ember/endcard.js, roman/js/ember/return_*.js, roman/js/dest/icarus_stage.js), the wingmen (roman/js/wingmen.js, enemies.js, rin_sniper.js), and anything for random space events.
 4. Some parts of ember_line.js are workarounds that exist only because the new APIs were missing when it was written (listed in STEP 1).
+5. Other tasks are working at the same time on other parts. Do not edit their files: the descent and re-entry visuals (roman/js/descent.js, space.js, fx.js, acefx.js, audio.js, css/style.css), the return flight (in ember_line.js the methods `_startReturn`, `_return`, `stop`, `camera` and the EMBER return tunables; roman/js/ember/autoflight.js, roman/js/ember/endcard.js, roman/js/ember/return_*.js, roman/js/dest/icarus_stage.js), the wingmen (roman/js/wingmen.js, enemies.js, rin_sniper.js), and anything for random space events.
 
 INPUT FILES (in G4_inputs.zip; read them all first)
 - roman/js/ember/ember_line.js, roman/js/ember/standins.js, and every other file in roman/js/ember/
@@ -37,7 +37,7 @@ STEP 2 — visual quality (the existing space scene and the Icarus city are the 
 3. Phone (`PHONE_TUNE` true): keep the added cost of the episode within the current phone budget (no extra full-screen render targets; reduce counts, not features).
 
 STEP 3 — finishing
-1. `?ember=<phase>` in the URL (city, assault, calm, chase, wall, discover, return; return only starts the existing return) starts the episode directly at that phase, for testing.
+1. `?ember=PHASE` in the URL (PHASE is one of: city, assault, calm, chase, wall, discover, return; return only starts the existing return) starts the episode directly at that phase, for testing.
 2. Every trigger key in ember_lines.json must be reachable in normal play; tune the trigger conditions in ember_line.js so situational keys (chase_far, wall_shrink, lock_first, tank_aim ...) can happen naturally.
 3. The city turning hostile (shot_repair_2) is never a failure. Nothing in the episode is a failure.
 
