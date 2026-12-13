@@ -56,6 +56,11 @@ export function assemble(sec, pc) {
     scen = soft(scen, [['new T.IcosahedronGeometry(1,5)', 'new T.IcosahedronGeometry(1,12)']]);   // 浮島の形（面の数 720→3380）
     scen = soft(scen, [['TorusGeometry(RING.R,RING.tube,10,140,5.0)', 'TorusGeometry(RING.R,RING.tube,20,320,5.0)']]);   // 崩れかけた巨大な環をなめらかに
     scen = soft(scen, [['const N=260;', 'const N=520;']]);   // 漂う岩（島と環のまわりの数は同じ。遠くに散らばる岩が増える）
+  } else {
+    // [2026-12-13] スマホ（と PC の画質「中」以下）：本人「スマホ用の品質も合わせて作ってね」。描く面積は増やさず（雲・映り込み・街の範囲は原本のまま）、
+    // 一度作るだけの形だけを細かくする（浮島 720→1620 面、環 10×140→14×220）。毎フレームの重さはほぼ変わらない
+    scen = soft(scen, [['new T.IcosahedronGeometry(1,5)', 'new T.IcosahedronGeometry(1,8)']]);
+    scen = soft(scen, [['TorusGeometry(RING.R,RING.tube,10,140,5.0)', 'TorusGeometry(RING.R,RING.tube,14,220,5.0)']]);
   }
   return [
     'const T=THREE;',
