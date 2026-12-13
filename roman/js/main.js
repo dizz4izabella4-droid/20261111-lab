@@ -18,7 +18,7 @@ import { HeadLook, headLookButtons } from './headlook.js';   // [2026-12-13] 首
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
 import { Radio, LINES as RADIO_LINES } from './radio.js';
-import { Weapons, rayAABB, LASER, MISSILE, visR } from './weapons.js';
+import { Weapons, rayAABB, LASER, MISSILE, visR, AMMO } from './weapons.js';
 import { indexVisuals, destroyBox, restoreAll, beamHitsBox, breakHooks } from './destruct.js';
 import { Collapse } from './collapse.js';
 import { Drones } from './drones.js';
@@ -430,7 +430,7 @@ async function boot() {
     S.mode = 'prep'; S.t = 0; S.land = null; S.near.clear(); S.wingSched = []; S.flightT = 0;
     pTrails.forEach(t => t.reset());
     radio.clear();
-    placeTargets(); weapons.reset(); arms.reset(); weapons.unlimited = !!S.range;   // [2026-12-10] 出撃＝補給。テスト場は弾数無制限
+    placeTargets(); weapons.reset(); arms.reset(); weapons.unlimited = !!S.range || !AMMO.limit;   // [2026-12-13] AMMO.limit=false で常に無制限。[2026-12-10] 出撃＝補給。テスト場は弾数無制限
     drones.setActive(!S.range); drones.reset();
     if (!S.range && !hostiles.placed) hostiles.place(gapAt);   // [2026-12-13] 置き場所は世界ができてから1回だけ決める
     hostiles.setActive(!S.range); hostiles.reset();
@@ -1426,7 +1426,7 @@ async function boot() {
       player.pos.x = damp(player.pos.x, 0, 3, dt); player.pos.y = damp(player.pos.y, CARRIER.deckY + MS_STAND_H, 6, dt);
       player.quat.slerp(_q.identity(), 1 - Math.exp(-4 * dt));
       player.vel.set(0, 0, -L.v); player.pos.addScaledVector(player.vel, dt);
-      if (L.v <= 0) { L.phase = 'stop'; L.t = 0; S.returned = true; if (!inM1()) radio.say('landed', 3, true); mlog(`REARM ― MISSILE ×${MISSILE.salvos}`, 'g'); audio.beep(1200, 0.12); }   // [2026-12-10] 補給（実際の補充は次の setupLaunch の weapons.reset）
+      if (L.v <= 0) { L.phase = 'stop'; L.t = 0; S.returned = true; if (!inM1()) radio.say('landed', 3, true); mlog(`REARM ― MISSILE ×${AMMO.limit ? MISSILE.salvos : '∞'}`, 'g'); audio.beep(1200, 0.12); }   // [2026-12-10] 補給（実際の補充は次の setupLaunch の weapons.reset）
     } else if (L.phase === 'stop') {
       L.t += dt; player.vel.set(0, 0, 0);
       if (L.t > 2.5) fade(true);
