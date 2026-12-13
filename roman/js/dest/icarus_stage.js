@@ -112,14 +112,51 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
   const reflDiv = opts.pc ? 1 : opts.phone ? 4 : 3;   // 水面の映り込み：PC は画面と同じ解像度（原本 1/3）。[2026-12-13] スマホは 1/4（水面の揺らぎでぼけるので違いはほぼ見えない）
   let reflectRT = null, t = 0, mt = 0, mist = 0;
   const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _d = new THREE.Vector3(), _u = new THREE.Vector3();
+  const _retMood = { active: false, seeOff: true, alt: 732, progress: 0, ft: 0 }; // [EMBER G9]
+  const _cColdZen = new THREE.Color(0x0c1424), _cColdMid = new THREE.Color(0x223044), _cColdHor = new THREE.Color(0x46586e), _cColdSun = new THREE.Color(0x88a2be), _cSpaceZen = new THREE.Color(0x03060f); // [EMBER G9]
   const brk = makeBreak(THREE, W);
   let rbT = 0;
+  /** [EMBER G9] 帰還シネマティック用の光・空のトーン制御（seeOff=true: 暖かい低い太陽 / false: 冷たく暗い黄昏） */
+  function setReturnMood(opts) { // [EMBER G9]
+    if (!opts || !opts.active) { _retMood.active = false; return; } // [EMBER G9]
+    if (!_retMood.active) _retMood.ft = G.ft; // [EMBER G9]
+    _retMood.active = true; _retMood.seeOff = !!opts.seeOff; _retMood.alt = opts.alt || 732; _retMood.progress = opts.progress || 0; // [EMBER G9]
+  } // [EMBER G9]
+  /** [EMBER G9] 現在の太陽方向と空の色を呼び出し側の構造体へコピー（毎フレーム割り当てなし） */
+  function getSunState(out) { // [EMBER G9]
+    if (!out) return out; // [EMBER G9]
+    if (out.dir && U.uSunDir) out.dir.copy(U.uSunDir.value); // [EMBER G9]
+    if (out.sunCol && U.uSunCol) out.sunCol.copy(U.uSunCol.value); // [EMBER G9]
+    if (out.zen && U.uZen) out.zen.copy(U.uZen.value); // [EMBER G9]
+    if (out.hor && U.uHor) out.hor.copy(U.uHor.value); // [EMBER G9]
+    if (out.mid && U.uMid) out.mid.copy(U.uMid.value); // [EMBER G9]
+    return out; // [EMBER G9]
+  } // [EMBER G9]
   /** dt：秒。camera：ORBITAL のカメラ。base：行き先の原点（ワールド座標）。H：描画の高さ（画素） */
   function update(dt, camera, base, H) {
     t += dt; mt += dt;
     U.uTime.value = t;
-    G.ft = 135 * (1 - Math.cos(Math.PI * 2 * mt / 600));   // 原本マニュアル飛行の時刻の進み
+    if (_retMood.active) { // [EMBER G9]
+      const targetFt = _retMood.seeOff ? 226 : 254; // [EMBER G9]
+      _retMood.ft += (targetFt - _retMood.ft) * Math.min(1, dt * 1.4); // [EMBER G9]
+      G.ft = _retMood.ft; // [EMBER G9]
+    } else { // [EMBER G9]
+      G.ft = 135 * (1 - Math.cos(Math.PI * 2 * mt / 600));   // 原本マニュアル飛行の時刻の進み
+    } // [EMBER G9]
     W.applyAtmosphere();
+    if (_retMood.active) { // [EMBER G9]
+      const spaceK = Math.max(0, Math.min(1, (_retMood.alt - 1420) / 860)); // [EMBER G9]
+      if (!_retMood.seeOff) { // [EMBER G9]
+        U.uZen.value.lerp(_cColdZen, 0.58); U.uMid.value.lerp(_cColdMid, 0.58); U.uHor.value.lerp(_cColdHor, 0.52); // [EMBER G9]
+        U.uSunCol.value.lerp(_cColdSun, 0.65).multiplyScalar(0.68); // [EMBER G9]
+        U.uFogDen.value *= 1.15; // [EMBER G9]
+      } // [EMBER G9]
+      if (spaceK > 0) { // [EMBER G9]
+        U.uZen.value.lerp(_cSpaceZen, spaceK * 0.92); // [EMBER G9]
+        U.uMid.value.lerp(_cSpaceZen, spaceK * 0.65); // [EMBER G9]
+        U.uFogDen.value *= (1 - spaceK * 0.55); // [EMBER G9]
+      } // [EMBER G9]
+    } // [EMBER G9]
     camera.updateMatrixWorld();
     camera.matrixWorld.decompose(_p, _q, _s);
     cam.position.copy(_p).sub(base); cam.quaternion.copy(_q); cam.scale.set(1, 1, 1);
@@ -141,7 +178,7 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
     W.FXU.uPxScale.value = H / (2 * Math.tan(cam.fov * Math.PI / 360));
     W.motes.material.uniforms.uMote.value = KS.mote;
     W.petals.material.uniforms.uAmt.value = KS.petal;
-    W.shafts.material.uniforms.uAmt.value = KS.shaft;
+    W.shafts.material.uniforms.uAmt.value = _retMood.active ? (KS.shaft * (_retMood.seeOff ? 1.25 : 0.35)) : KS.shaft; // [EMBER G9]
     W.shafts.material.uniforms.uTop.value = Math.min(1200, Math.max(520, y + 250));
     W.birds.update(t, x, y, z);
     W.sceneryUpdate();
@@ -170,7 +207,7 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
     r.setRenderTarget(target); r.clearDepth(); r.render(W.scene, cam);
     r.autoClear = auto;
   }
-  return { W, update, render, cam, targets: brk.targets, breakBeam: brk.breakBeam, restore: brk.restore };
+  return { W, update, render, cam, targets: brk.targets, breakBeam: brk.breakBeam, restore: brk.restore, setReturnMood, getSunState }; // [EMBER G9]
 }
 
 /**

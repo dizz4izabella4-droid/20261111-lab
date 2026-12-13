@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>EMBER LINE — Return Flight Viewer (G9)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #050812; color: #e8eef6; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #ui { position: fixed; top: 12px; left: 12px; z-index: 40; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #ui button { background: rgba(12, 18, 30, 0.82); color: #e8eef6; border: 1px solid rgba(160, 195, 235, 0.38); border-radius: 6px; padding: 7px 13px; font-size: 13px; cursor: pointer; backdrop-filter: blur(6px); }
+  #ui button.active { background: rgba(65, 130, 210, 0.45); border-color: #8cc4ff; color: #fff; }
+  #info { position: fixed; top: 14px; right: 14px; z-index: 40; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: rgba(8, 12, 20, 0.68); padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.14); line-height: 1.5; text-align: right; pointer-events: none; }
+  #subs { position: fixed; left: 50%; bottom: 14vh; transform: translateX(-50%); z-index: 45; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; max-width: 82vw; padding: 10px 18px; border-radius: 8px; background: linear-gradient(180deg, rgba(6,10,18,0.52), rgba(6,10,18,0.72)); text-shadow: 0 2px 8px rgba(0,0,0,0.9); }
+  #subs.on { opacity: 1; }
+  #subs .who { font-size: 11px; letter-spacing: 0.22em; color: #9bc8ff; margin-bottom: 4px; }
+  #subs .ja { font-size: clamp(15px, 2.2vw, 22px); letter-spacing: 0.08em; color: #f6f9ff; }
+  #toast { position: fixed; left: 50%; top: 56px; transform: translateX(-50%); z-index: 45; font-size: 13px; color: #9df7c4; background: rgba(10, 24, 18, 0.78); padding: 6px 14px; border-radius: 6px; border: 1px solid rgba(110, 255, 180, 0.35); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  #toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <button id="btnKept" type="button" class="active">ring kept</button>
+  <button id="btnDestroyed" type="button">ring destroyed</button>
+  <button id="btnQuality" type="button">PC/phone: PC</button>
+</div>
+<div id="info">loading…</div>
+<div id="subs"><div class="who"></div><div class="ja"></div></div>
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EmberLine, EMBER } from '../../js/ember/ember_line.js';
+import { loadIcarusStage } from '../../js/dest/icarus_stage.js';
+
+const canvas = document.getElementById('c');
+const infoEl = document.getElementById('info');
+const subsEl = document.getElementById('subs');
+const subsWho = subsEl.querySelector('.who');
+const subsJa = subsEl.querySelector('.ja');
+const toastEl = document.getElementById('toast');
+const btnKept = document.getElementById('btnKept');
+const btnDestroyed = document.getElementById('btnDestroyed');
+const btnQuality = document.getElementById('btnQuality');
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.5, 40000);
+const sunLight = new THREE.DirectionalLight(0xffddb8, 3.2);
+sunLight.position.set(-400, 220, -600);
+scene.add(sunLight);
+scene.add(new THREE.HemisphereLight(0x6688bb, 0x222634, 0.85));
+
+// Simple sleek standalone lancer mesh (no mothership needed)
+function makeStandaloneCraft() {
+  const g = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0xd8dde4, roughness: 0.42, metalness: 0.55 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x2a323e, roughness: 0.55, metalness: 0.65 });
+  const canopyMat = new THREE.MeshStandardMaterial({ color: 0x16293d, roughness: 0.15, metalness: 0.85 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, 12.5), hullMat);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.4, 5.2, 4), hullMat);
+  nose.rotation.x = -Math.PI / 2; nose.rotation.y = Math.PI / 4; nose.position.z = -8.6;
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.85, 3.6), canopyMat);
+  canopy.position.set(0, 1.05, -2.0);
+  const wingL = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.25, 3.8), hullMat);
+  wingL.position.set(-4.6, -0.1, 1.2); wingL.rotation.y = 0.22;
+  const wingR = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.25, 3.8), hullMat);
+  wingR.position.set(4.6, -0.1, 1.2); wingR.rotation.y = -0.22;
+  const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.2, 2.4), darkMat);
+  tailL.position.set(-2.2, 1.1, 5.0); tailL.rotation.z = 0.22;
+  const tailR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.2, 2.4), darkMat);
+  tailR.position.set(2.2, 1.1, 5.0); tailR.rotation.z = -0.22;
+  g.add(body, nose, canopy, wingL, wingR, tailL, tailR);
+  return g;
+}
+
+const craft = makeStandaloneCraft();
+scene.add(craft);
+
+// Minimal cockpit frame overlay for Shot 1 (when returnExternal === false)
+const cockScene = new THREE.Scene();
+const cockCam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 100);
+{
+  const barMat = new THREE.MeshBasicMaterial({ color: 0x101620 });
+  const topBar = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.08, 0.08), barMat); topBar.position.set(0, 0.68, -1.1);
+  const leftBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.6, 0.08), barMat); leftBar.position.set(-1.15, 0, -1.1); leftBar.rotation.z = -0.18;
+  const rightBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.6, 0.08), barMat); rightBar.position.set(1.15, 0, -1.1); rightBar.rotation.z = 0.18;
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.35, 0.4), barMat); dash.position.set(0, -0.68, -1.1);
+  cockScene.add(topBar, leftBar, rightBar, dash);
+}
+
+// Fallback sky/city if Icarus stage cannot be loaded
+function makeFallbackStage() {
+  const s = new THREE.Scene();
+  const mood = { active: false, seeOff: true, alt: 732 };
+  const cWarm = new THREE.Color(0x526b92);
+  const cCold = new THREE.Color(0x1f2b3d);
+  const cSpace = new THREE.Color(0x03060f);
+  const curBg = new THREE.Color(0x526b92);
+  const cityGeo = new THREE.BoxGeometry(1, 1, 1);
+  const cityMat = new THREE.MeshStandardMaterial({ color: 0x5c616a, roughness: 0.9 });
+  const city = new THREE.InstancedMesh(cityGeo, cityMat, 400);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const p = new THREE.Vector3();
+  const sc = new THREE.Vector3();
+  for (let i = 0; i < 400; i++) {
+    const gx = (i % 20 - 10) * 180;
+    const gz = (Math.floor(i / 20) - 10) * 180 - 1600;
+    const h = 40 + ((i * 73) % 210);
+    p.set(gx, h * 0.5, gz);
+    sc.set(55, h, 55);
+    m.compose(p, q, sc);
+    city.setMatrixAt(i, m);
+  }
+  s.add(city);
+  s.add(new THREE.DirectionalLight(0xffcf96, 2.2));
+  s.add(new THREE.HemisphereLight(0x88aadd, 0x222833, 0.7));
+  const ringMesh = new THREE.Mesh(
+    new THREE.TorusGeometry(EMBER.ringR, 14, 12, 96),
+    new THREE.MeshStandardMaterial({ color: 0x77808a, roughness: 0.75 })
+  );
+  ringMesh.position.set(...EMBER.ring);
+  s.add(ringMesh);
+  return {
+    W: { scene: s },
+    setReturnMood(opts) { if (!opts || !opts.active) mood.active = false; else Object.assign(mood, opts); },
+    getSunState(out) {
+      out.dir.set(-0.55, mood.seeOff ? 0.22 : 0.12, -0.80).normalize();
+      out.sunCol.setHex(mood.seeOff ? 0xffb86c : 0x88a4c2);
+      return out;
+    },
+    update() {
+      const spaceK = Math.max(0, Math.min(1, (mood.alt - 1420) / 860));
+      curBg.copy(mood.seeOff ? cWarm : cCold).lerp(cSpace, spaceK * 0.9);
+      s.background = curBg;
+      ringMesh.visible = mood.seeOff;
+    },
+    render(r) { r.render(s, camera); },
+  };
+}
+
+// Web Audio setup (unlocked on first button click)
+const audio = {
+  ctx: null,
+  world: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.world = this.ctx.createGain();
+    this.world.gain.value = 0.85;
+    this.world.connect(this.ctx.destination);
+  },
+  muteWorld() {},
+  signal() {},
+  signalStop() {},
+  urgentBeep() {},
+  explosion() {},
+};
+
+// Subtitle radio
+let subRem = 0;
+const radio = {
+  busy: () => subRem > 0,
+  external(line) {
+    subsWho.textContent = line.s || '';
+    subsJa.textContent = line.ja || '';
+    subsEl.classList.add('on');
+    subRem = 4.2;
+    return true;
+  },
+  textOnly() {},
+  clear() { subRem = 0; subsEl.classList.remove('on'); },
+  step(dt) {
+    if (subRem > 0) {
+      subRem -= dt;
+      if (subRem <= 0) subsEl.classList.remove('on');
+    }
+  },
+};
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('on');
+  setTimeout(() => toastEl.classList.remove('on'), 2800);
+}
+
+const base = new THREE.Vector3(0, 0, 0);
+const player = {
+  pos: new THREE.Vector3(...EMBER.ring),
+  vel: new THREE.Vector3(0, 0, 100),
+  quat: new THREE.Quaternion(),
+  angVel: new THREE.Vector3(),
+};
+
+let isPC = true;
+let isSeeOff = true;
+let stage = null;
+let ember = null;
+
+async function buildStage() {
+  try {
+    stage = await loadIcarusStage(THREE, renderer, { pc: isPC, phone: !isPC });
+  } catch (e) {
+    console.warn('Falling back to procedural stage:', e);
+    stage = makeFallbackStage();
+  }
+}
+
+async function startSequence(seeOff) {
+  isSeeOff = !!seeOff;
+  btnKept.classList.toggle('active', isSeeOff);
+  btnDestroyed.classList.toggle('active', !isSeeOff);
+  btnQuality.textContent = `PC/phone: ${isPC ? 'PC' : 'phone'}`;
+
+  renderer.setPixelRatio(Math.min(devicePixelRatio, isPC ? 2 : 1));
+  renderer.setSize(innerWidth, innerHeight, false);
+
+  if (ember) { ember.stop(); ember = null; }
+  radio.clear();
+  await buildStage();
+
+  player.pos.set(EMBER.ring[0], EMBER.ring[1], EMBER.ring[2]);
+  player.vel.set(0, 10, 95);
+  player.quat.identity();
+  player.angVel.set(0, 0, 0);
+
+  ember = new EmberLine({
+    scene,
+    player,
+    radio,
+    audio,
+    bgm: { hold() {}, fadeTo() {} },
+    weapons: { setNarrow() {} },
+    hostiles: { swarm: [], wardens: [], propList: [], swGroups: [], setActive() {}, lightsOn() {} },
+    propMux: { add() {}, remove() {} },
+    descent: { phase: 'off', nav: { i: 0 } },
+    explosions: { spawn() {} },
+    shake: { add() {} },
+    pc: isPC,
+    playerR: 6.5,
+    mode: () => 'flight',
+    toEpisodes: () => showToast('EndCard onDone → toEpisodes() called'),
+  });
+
+  // Load lines from relative path (EmberLine fetches 'conversation/ember_lines.json' relative to roman/)
+  try {
+    const res = await fetch('../../conversation/ember_lines.json');
+    if (res.ok) ember.lines = (await res.json()).lines;
+  } catch (_) {
+    ember.lines = [{ id: 'EL_140', trigger: 'return_report', s: 'AI', ja: '住民数、ゼロ。対応不要。' }];
+  }
+  await new Promise((r) => setTimeout(r, 80));
+
+  ember.begin();
+  ember.arrived({ base, stage });
+  ember._startReturn(isSeeOff);
+}
+
+btnKept.addEventListener('click', () => { audio.init(); startSequence(true); });
+btnDestroyed.addEventListener('click', () => { audio.init(); startSequence(false); });
+btnQuality.addEventListener('click', () => {
+  audio.init();
+  isPC = !isPC;
+  startSequence(isSeeOff);
+});
+
+function resize() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, isPC ? 2 : 1));
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  cockCam.aspect = camera.aspect;
+  cockCam.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+let last = performance.now();
+let fpsAvg = 60;
+const dbs = new THREE.Vector2();
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const raw = Math.max(0.0001, (now - last) / 1000);
+  last = now;
+  const dt = Math.min(0.05, raw);
+  fpsAvg += (1 / raw - fpsAvg) * 0.08;
+
+  if (ember) {
+    radio.step(dt);
+    ember.update(dt, '');
+    ember.camera(camera, dt);
+    camera.updateMatrixWorld();
+
+    craft.position.copy(player.pos);
+    craft.quaternion.copy(player.quat);
+    craft.visible = !!ember.returnExternal;
+
+    if (stage) stage.update(dt, camera, base, renderer.getDrawingBufferSize(dbs).y);
+
+    renderer.autoClear = false;
+    renderer.clear(true, true, false);
+    if (stage) stage.render(renderer, null);
+    renderer.clearDepth();
+    renderer.render(scene, camera);
+    if (!ember.returnExternal) {
+      renderer.clearDepth();
+      renderer.render(cockScene, cockCam);
+    }
+    renderer.autoClear = true;
+
+    const shot = ember._retCam ? ember._retCam.shotName : '-';
+    infoEl.innerHTML =
+      `mode: <b>${isSeeOff ? 'ring kept' : 'ring destroyed'}</b> | tier: <b>${isPC ? 'PC' : 'phone'}</b><br>` +
+      `t: ${ember.t.toFixed(1)}s | alt: ${player.pos.y.toFixed(0)}m | shot: ${shot}<br>` +
+      `fps: ${fpsAvg.toFixed(0)} | reported: ${ember.reported ? 'yes' : 'no'} | endCard: ${ember.card ? 'shown' : 'pending'}`;
+  }
+}
+
+startSequence(true);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
