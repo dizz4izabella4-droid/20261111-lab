@@ -155,9 +155,9 @@ export function createSpace(renderer, opts = {}) {
   // ---------- atmosphere shells
   const RA = R + 120;
   const atmMat = new THREE.ShaderMaterial({
-    uniforms: { sunDir: { value: sunDir }, center: { value: earthCenter }, R: { value: R }, RA: { value: RA } },
+    uniforms: { sunDir: { value: sunDir }, center: { value: earthCenter }, R: { value: R }, RA: { value: RA }, reentry: { value: 0 } }, // [EMBER G7]
     vertexShader: `varying vec3 vWP; void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
-    fragmentShader: /* glsl */`uniform vec3 sunDir, center; uniform float R, RA; varying vec3 vWP;
+    fragmentShader: /* glsl */`uniform vec3 sunDir, center; uniform float R, RA, reentry; varying vec3 vWP; // [EMBER G7]
       void main(){
         vec3 ro=cameraPosition-center, rd=normalize(vWP-cameraPosition);
         float b=dot(ro,rd), c=dot(ro,ro)-RA*RA, hh=b*b-c;
@@ -176,7 +176,10 @@ export function createSpace(renderer, opts = {}) {
         float lit=hitE ? smoothstep(-0.04,0.3,s) : smoothstep(-0.28,0.2,s);
         vec3 col=mix(vec3(1.0,0.35,0.1), vec3(0.22,0.48,1.0), hitE ? smoothstep(-0.08,0.12,s) : smoothstep(-0.12,0.3,s));
         col=mix(col, vec3(0.75,0.85,1.0), pow(sc,4.0)*0.4);
-        gl_FragColor=vec4(col*sc*lit*1.5,1.0);
+        // [EMBER G7] 大気圏突入中は大気縁を赤橙〜白熱側へ寄せて強調
+        col=mix(col, vec3(1.25,0.42,0.10), reentry*0.65);
+        float boost=1.5 + reentry*1.35;
+        gl_FragColor=vec4(col*sc*max(lit, reentry*0.45)*boost,1.0);
       }`,
     blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
   });
@@ -397,6 +400,7 @@ export function createSpace(renderer, opts = {}) {
   const tmpV = new THREE.Vector3();
   return {
     scene, camera, sunDir, earthCenter, R, ALT, earth, discs,
+    setReentry(v) { atmMat.uniforms.reentry.value = Math.max(0, Math.min(1, v || 0)); }, // [EMBER G7]
     update(dt, mainCam) {
       t += dt;
       earthMat.uniforms.spin.value = t * 0.0009;

@@ -498,7 +498,20 @@ body.touchmode #pause #destBack{display:inline-block}
 #episodes .epbtn .epn b{min-width:0;letter-spacing:.1em;font-family:var(--mono,monospace)}
 #episodes .epbtn .epn i{font-style:normal;font-size:10px;opacity:.6;letter-spacing:.08em;margin-top:2px}
 @media (max-width:520px){ #episodes .epbtn .epn{min-width:8.5em} #episodes .epbtn .epn b{font-size:15px} }
-/* [2026-12-13] EMBER LINE：大気圏突入の炎（縁から橙、一番明るいときはほぼ白）。HUD の下に置く */
-#entryGlow{position:fixed;inset:0;pointer-events:none;opacity:0;display:none}
-#entryGlow .e{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 56%,rgba(255,170,80,0) 22%,rgba(255,120,40,.45) 62%,rgba(255,70,15,.92) 100%)}
-#entryGlow .w{position:absolute;inset:0;background:#fff4e2;opacity:0}
+/* [EMBER G7] 大気圏突入の炎（縁から深紅〜橙、ピークは温白色）と字幕の可読性保護 */
+#entryGlow{position:fixed;inset:0;pointer-events:none;opacity:0;display:none;z-index:12;mix-blend-mode:screen}
+#entryGlow .e{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 54%,rgba(255,190,110,0) 18%,rgba(255,130,45,.46) 56%,rgba(235,62,14,.86) 84%,rgba(145,22,6,.96) 100%)}
+#entryGlow .w{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#fff7ea 0%,#ffebd2 62%,#ffd8b0 100%);opacity:0}
+body.descent-cine #prompt,
+body.descent-cine #warn,
+body.descent-cine #reticle,
+body.descent-cine #stick,
+body.descent-cine #fpm,
+body.descent-cine #wpn,
+body.descent-cine #padmap,
+body.descent-cine #kick,
+body.descent-cine #touch{opacity:0!important;pointer-events:none!important}
+body.descent-cine #subs{z-index:45}
+body.descent-cine #subs .ja,
+body.descent-cine #subs .en,
+body.descent-cine #subs .who{background:rgba(8,6,12,.84);text-shadow:0 2px 10px rgba(0,0,0,.95),0 0 2px rgba(0,0,0,.95);box-shadow:0 4px 18px rgba(0,0,0,.45)}

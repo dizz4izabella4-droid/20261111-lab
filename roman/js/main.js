@@ -109,15 +109,23 @@ const FinalShader = {
     tWarn: { value: null }, tStatic: { value: null }, tGrain: { value: null }, useOv: { value: 0 },
     // [2026-12-13] 軽い画質の見やすさ（vis 0〜1）：輪郭を立て、暗い所を持ち上げ、周辺減光を弱める。texel は1画素の大きさ
     vis: { value: 0 }, texel: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
+    heatShimmer: { value: 0 }, heatGlow: { value: 0 }, cloudWhite: { value: 0 }, // [EMBER G7]
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform float time, ca, gBlack, dmg, sunVis, blur, aspect, glitch, useOv, speedK, thrK, vis; uniform vec2 texel; uniform vec3 flashC; uniform vec2 thrDir, spdC; uniform vec2 sunPos; uniform sampler2D tWarn, tStatic, tGrain; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float time, ca, gBlack, dmg, sunVis, blur, aspect, glitch, useOv, speedK, thrK, vis, heatShimmer, heatGlow, cloudWhite; uniform vec2 texel; uniform vec3 flashC; uniform vec2 thrDir, spdC; uniform vec2 sunPos; uniform sampler2D tWarn, tStatic, tGrain; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
     vec3 sampleCA(vec2 uv){ vec2 c=uv-0.5; vec2 o=c*ca*(0.3+dot(c,c)*2.0);
       return vec3(texture2D(tDiffuse, uv+o).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv-o).b); }
     void main(){
       vec2 uv=vUv;
+      // [EMBER G7] 大気圏突入時のヒートシマー（熱ゆらぎ歪み）
+      if(heatShimmer>0.005){
+        float edge=smoothstep(0.18,0.88,length((uv-0.5)*vec2(aspect,1.0)));
+        float w1=sin(uv.y*48.0 - time*26.0 + uv.x*9.0);
+        float w2=cos(uv.x*36.0 + time*21.0 - uv.y*12.0);
+        uv+=vec2(w1,w2)*0.0065*heatShimmer*(0.35+0.65*edge);
+      }
       if(glitch>0.01){ float row=floor(uv.y*46.0), fr=floor(time*24.0);
         float gb=step(0.78, hash(vec2(row, fr))); uv.x+=(hash(vec2(row+3.0, fr))-0.5)*0.05*glitch*gb; }
       vec2 c=uv-0.5;
@@ -173,6 +181,15 @@ const FinalShader = {
       col=mix(col, col*vec3(1.4,0.35,0.3)+vec3(0.15,0.0,0.0), dmg*0.55);
       if(useOv>0.5) col+=texture2D(tWarn, uv).rgb*0.6*dmg;
       else col+=vec3(0.5,0.02,0.0)*dmg*smoothstep(0.3,0.9,v);
+      // [EMBER G7] 突入プラズマ縁光と雲層ホワイトアウト
+      if(heatGlow>0.005){
+        float rim=smoothstep(0.28,1.05,v);
+        vec3 pcol=mix(vec3(1.15,0.22,0.03), vec3(1.5,0.88,0.55), clamp(heatGlow,0.0,1.0));
+        col+=pcol*rim*heatGlow*0.52;
+      }
+      if(cloudWhite>0.005){
+        col=mix(col, vec3(0.92,0.95,0.99), clamp(cloudWhite,0.0,0.88));
+      }
       // grain
       if(useOv>0.5) col+=(texture2D(tGrain, uv*vec2(5.0*aspect/1.78,2.8)+vec2(hash(vec2(fract(time),3.0)),hash(vec2(fract(time),4.0)))).r-0.505)*0.08;
       else col+=(hash(uv*vec2(1733.0,977.0)+fract(time)*31.0)-0.5)*0.014;
@@ -559,13 +576,19 @@ async function boot() {
     _df.set(0, 0, -1).applyQuaternion(player.quat);
     _dqA.setFromAxisAngle(V(0, 1, 0), -Math.atan2(-_df.x, -_df.z));
     destSwitch(gate, info, -1, () => {
-      player.quat.premultiply(_dqA); player.angVel.set(0, 0, 0);
-      const sp = player.vel.length();
-      if (sp > 1) player.vel.applyQuaternion(_dqA).setLength(clamp(sp, 140, DSC.arriveSpeed));
-      else player.vel.set(0, 0, -160).applyQuaternion(player.quat);
-      player.prevVel.copy(player.vel);
-      player.pos.set(...DSC.arrive).add(info.base); S.pPrev.copy(player.pos);
-      pTrails.forEach(t => t.reset()); S.near.clear(); S.stick = null; S.gv = 0;
+      if (descent && descent.onArrive) {   // [EMBER G7] 雲海の上空からダイブ→街のお披露目へ
+        descent.onArrive(info, player, wing);
+        S.pPrev.copy(player.pos);
+        pTrails.forEach(t => t.reset()); S.near.clear(); S.stick = null; S.gv = 0;
+      } else {
+        player.quat.premultiply(_dqA); player.angVel.set(0, 0, 0);
+        const sp = player.vel.length();
+        if (sp > 1) player.vel.applyQuaternion(_dqA).setLength(clamp(sp, 140, DSC.arriveSpeed));
+        else player.vel.set(0, 0, -160).applyQuaternion(player.quat);
+        player.prevVel.copy(player.vel);
+        player.pos.set(...DSC.arrive).add(info.base); S.pPrev.copy(player.pos);
+        pTrails.forEach(t => t.reset()); S.near.clear(); S.stick = null; S.gv = 0;
+      }
     });
     if (ember) ember.arrived(info);   // [EMBER 骨組み]
     shake.add(0.5); audio.impact(0.6); input.rumble(0.9, 0.9, 600);
@@ -1434,7 +1457,7 @@ async function boot() {
   const _lockV = V(0, 0, 0), _lockInp = {};
   const _thrR = V(0, 0, 0), _thrP = V(0, 0, 0), _thrV = V(0, 0, 0), THR_COL = new THREE.Color(1.6, 2.4, 3.2);   // [2026-12-12] 姿勢制御の噴射（回避・ターン）
   function pilot(dt, inp, chatty) {
-    if (weapons.locked()) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, qb: false, jump: false }); }
+    if (weapons.locked() || (descent && descent.autoOn)) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, qb: false, jump: false, dodge: null }); } // [EMBER G7]
     input.rangeMode = !!S.range; input.dodgeTap = FLIGHT.dodgeTap; input.dodgeTilt = FLIGHT.dodgeTilt;
     if (inp.dodge && player.form === 'cruise') {   // [2026-12-12] 巡航のクイック回避（機体から見た左右・上下へ横滑り）
       _qd.set(inp.dodge.x, inp.dodge.y, 0).applyQuaternion(player.quat);
@@ -1475,7 +1498,7 @@ async function boot() {
       player.vel.copy(v0).multiplyScalar(Math.exp(-dt * 5)); player.pos.copy(S.pPrev).addScaledVector(player.vel, dt);
     } else
     player.update(dt, inp);
-    if (ember && ember.autoOn) { player.pos.copy(S.pPrev); player.vel.copy(_emV); player.quat.copy(_emQ); S.gv = 0; }   // [EMBER G5] 自動で帰る間は、操作で動かさない（動かすのは autoflight.js だけ）
+    if ((ember && ember.autoOn) || (descent && descent.autoOn)) { player.pos.copy(S.pPrev); player.vel.copy(_emV); player.quat.copy(_emQ); S.gv = 0; }   // [EMBER G5] [EMBER G7] 自動帰還・自動降下の間は、操作で動かさない
     {   // [2026-12-12] 止まる時の逆噴射：ブレーキを踏んだ瞬間に機首の前へ噴き、速いうちは細く噴き続ける
       const spd = player.vel.length(), fw = _thrR.set(0, 0, -1).applyQuaternion(player.quat);
       if (player.brake && !S.brkPrev && spd > 120) {
@@ -1646,6 +1669,7 @@ async function boot() {
         if (r.prompt) prompt = r.prompt;
         if (r.go && !descentArrive()) descent.stop();
         if (r.burn > 0) dscBurnFx(dt, r.burn);
+        if (descent.updateFx) descent.updateFx(dt, player, wing, camera, S.dest); // [EMBER G7]
       }
       if (ember && ember.active) prompt = ember.update(dt, prompt);   // [EMBER 骨組み]
       // boundary
@@ -1700,6 +1724,7 @@ async function boot() {
     const ll = S.mode === 'flight' ? weapons.laserLine() : null;
     for (const w of wing) { w.avoid = ll; w.update(dt, player, field, camera.position, w.role === 'rin' && S.mode === 'flight' ? collectRinFoes() : null); } // [G8]
 
+    if (descent && descent.autoOn) { warn = ''; prompt = ''; } // [EMBER G7]
     S.warn = warn; S.prompt = prompt;
   }
 
@@ -1708,6 +1733,7 @@ async function boot() {
     const sh = shake.update(dt);
     const boostK = player.boosting ? 1 : 0;
     if (window.__camOverride) { window.__camOverride(camera); cockPass.enabled = false; playerModel.visible = true; return; }
+    if (descent && descent.applyCamera && descent.applyCamera(dt, camera, player, wing, sh, cockpit, { cockPass, playerModel, S })) { camera.updateMatrixWorld(); return; } // [EMBER G7]
     if (S.title) {
       const a = S.time * 0.045;
       camera.position.set(Math.sin(a) * 820 - 150, 140 + Math.sin(S.time * 0.11) * 50, Math.cos(a) * 820 + 60);
@@ -1884,8 +1910,9 @@ async function boot() {
       if (io.selDenied && fl) { audio.beep(300, 0.15); mlog(inM1() ? 'LASER LOCKED ― リンの給電を待つ' : 'LASER LOCKED ― 初回任務のクリアで解放', 'w'); }
       if (io.selHit && fl) { weapons.flashSet(input.wset); audio.beep(input.wset === 'B' ? 620 : 980, 0.07, 0.05); }   // [2026-12-12] 武装セットの切替を大きく知らせる
       // [2026-12-12 試遊] セットA（拡散・ホーミング）は初回任務でも使える。攻撃①＝X、攻撃②＝A
-      const bladeUsed = arms.update(dt, player, fl ? { ndl: io.ndl, orb: io.orb, hit: io.atkHit } : null, camera.position);
-      weapons.update(dt, player, fl ? { laser: io.laser, msl: io.msl && !bladeUsed } : null, camera.position);
+      const ctrl = fl && !(descent && descent.autoOn); // [EMBER G7]
+      const bladeUsed = arms.update(dt, player, ctrl ? { ndl: io.ndl, orb: io.orb, hit: io.atkHit } : null, camera.position); // [EMBER G7]
+      weapons.update(dt, player, ctrl ? { laser: io.laser, msl: io.msl && !bladeUsed } : null, camera.position); // [EMBER G7]
       if (fl) { updateDirector(dt); seqUpdate(); }
       targets.update(dt);
       drones.update(dt, player, PLAYER_R, fl, (d) => {   // [2026-12-10] 体当たり
@@ -1926,6 +1953,7 @@ async function boot() {
     camera.updateMatrixWorld();
     if (!S.title) {
       document.body.classList.toggle('ms', player.xf ? player.xf.to === 'ms' : player.form === 'ms');
+      document.body.classList.toggle('descent-cine', !!(descent && descent.autoOn)); // [EMBER G7]
       if ((S.frameN = (S.frameN || 0) + 1) % 4 === 0) S.prox = proxDist();
       let ka = false;
       if (S.mode === 'flight' && player.form === 'ms' && !player.xf) {
@@ -1940,7 +1968,7 @@ async function boot() {
       }
       else ke.style.display = 'none';
       padmap.update(player.form, input.pad, player.form === 'ms');
-    } else document.body.classList.remove('ms');
+    } else { document.body.classList.remove('ms'); document.body.classList.remove('descent-cine'); } // [EMBER G7]
     // models & fx
     playerModel.position.copy(player.pos); playerModel.quaternion.copy(player.quat); playerModel.updateMatrixWorld();
     const pmode = S.title || S.mode === 'prep' ? 'crouch' : S.mode === 'launch' ? 'launch' : (S.mode === 'landing' && S.land && (S.land.phase === 'roll' || S.land.phase === 'stop')) ? 'stand' : 'fly';
@@ -1995,6 +2023,7 @@ async function boot() {
     u.gBlack.value = damp(u.gBlack.value, player.gSustain * 0.9, 5, dt || 0.016);
     u.blur.value = damp(u.blur.value, player.boosting && !S.title ? 1 : S.mode === 'launch' ? 0.8 : 0, 6, dt || 0.016);
     u.ca.value = 0.0012 + u.blur.value * 0.004 + S.dmg * 0.01;
+    if (descent && descent.applyPost) descent.applyPost(u, bloom, space); // [EMBER G7]
     updateSunFlare();
     // audio
     if (audio.ready) audio.engine({ throttle: player.throttle, boost: player.boosting || S.mode === 'launch', brake: player.brake, speed: player.speed, on: !S.title && S.mode !== 'down' });
@@ -2160,7 +2189,7 @@ async function boot() {
     colonyPos: _colony, carrierPos: V(0, 0, 0),
     cascade: (part, at) => collapse.cascade(part.own, at, (x) => { const g = world.destroyBox(x); for (const y of g) S.near.delete(y); return g; }, cascBoom),
     gameOver: (kind, at) => gameOver(kind, at), startLanding: () => startLanding('auto') });
-  descent = new Descent({ scene, hud });   // [2026-12-13] EMBER LINE の降下の航路・突入の炎
+  descent = new Descent({ scene, hud, audio, phone: PHONE_TUNE });   // [2026-12-13] [EMBER G7] EMBER LINE の降下の航路・突入の炎
   ember = new EmberLine({ scene, player, radio, audio, bgm, weapons, hostiles, propMux, descent, explosions, shake, pc: !PHONE_TUNE, playerR: PLAYER_R,
     mode: () => S.mode, toEpisodes: () => { const db = $('destBack'); if (db) db.click(); } });   // [EMBER 骨組み]
   function startM1() {   // SPEARPOINT＝初回任務
