@@ -27,18 +27,10 @@ BUILD
 STEPS (do them in this order; finish and self-check each step before the next. The BUILD list says WHAT; these steps say HOW and in which order)
 Step 1. Read every input file. In ASSUMPTIONS.md write the real names you found for: the kit exports you use (createStageRenderer, Clipmap, TerrainMaterial, loadSet, makeFogUniforms, applyStageFog, Streaks, Curtains, Burst, Sparkles, SwarmGroup, GunPod), the StageGame interface of 60 §6, the ctx members of 60 §6, Hakuro's build() return fields (group, boxes, ground, HK.H or its real name) and its exit ring numbers. If a name differs from this order, use the real one and write the mapping.
 Step 2. canyon_shape.js (pure functions; no THREE objects, no allocation; everything below in stage-local metres).
-   export const S_END = 12500, RIM = 260, PORT_Z = -11200, FINISH_Z = -11900;
-   export function cx(z)  { return 380 * Math.sin(z / 1700) + 160 * Math.sin(z / 530 + 1.3); }
-   export function sOfZ(z) -> s: precompute once a table of 2501 entries for z = 0, -5, -10, ... -12500 with s += hypot(5, cx(z) - cx(z + 5)); sOfZ interpolates; zOfS is the inverse by binary search in the same table. (s is the arc length, which is what the design table uses.)
-   export function width(s): S0: s < 0 -> 0; 0 <= s < 300 -> 60 + 240 * s / 300; S1 (300..3000): 330 + 70 * sin(s / 400) (blend from the S0 value at s = 300 over 100 m with smoothstep); S2: 3000..4200 lerp 280 -> 120; 4200..5200 120; 5200..6000 lerp 120 -> 220; S3: 220 + 40 * (0.5 + 0.5 * sin(s / 600)); S4: 9000..9600 smoothstep from width(9000) to 1600; > 9600 1600.
-   export function wallH(s): S1, S2 220; S3, S4 edge 240; inside the basin (s > 9600) the wall height lowers to 60 at s = 12500 linearly.
-   export function floorAt(lx, lz): s = sOfZ(lz); d = |lx - cx(lz)|; inside (d < width(s) / 2): 40 + 6 * noise1(s / 90). Outside the canyon: the plateau RIM + 6 * noise2(lx / 120, lz / 120). In the Hakuro footprint return Hakuro's ground (Step 6) and blend to 40 over 150 m outside it with smoothstep. Use one small value-noise function in this file (seeded 6101); same function for mesh and collision.
-   export function wallDist(lx, ly, lz) -> signed distance from the open air to the wall (positive = inside rock). Profile at height t = ly - floor: half = width(s) / 2 + (t > 150 ? (t - 150) * tan(3 deg) : 0) - overhang(s, t) + 8 * noise2(s / 40, t / 30) + crack(s); dist = |lx - cx(lz)| - half.
-     overhang(s, t): per 200 m cell k = floor(s / 200): height hk = 60 + 140 * hash(k), depth dk = 5 + 20 * hash(k + 0.5); value = dk * max(0, 1 - |t - hk| / 12). Clamp so that half >= width(s) / 2 - 25 (never closer to the centreline than the design allows).
-     crack(s): every 40 to 80 m (spacing from hash) a notch 2 m deep and 3 m wide (negative, opens the wall).
-     strata(t): bands at 60, 130, 185 (each ±10 by hash of the 200 m cell); used only for colour.
-   export function wallBoxesAt(lx, lz, out) -> fills the array `out` (preallocated, length 64 boxes of 6 numbers) and returns the count. Cells of 24 m along s for s0 - 48 .. s0 + 48 (5 cells); for each cell and each side (left, right): a box from x = edge to edge ± 60 m (into the rock), y from floor - 10 to floor + wallH, z over the cell; edge = cx ± (min over the cell of the open half at t in [0, wallH]) + 2 (2 m inside the visible surface). Plus one box per overhang in the cell (x from the overhang face + 2 into the rock, y hk - 12 .. hk + 12).
-   Self-check: tests (1), (2), (3).
+   canyon_shape.js is made separately (Tessa order S2 in 93_tessa_orders.md, checked by Claude). If the zip already holds roman/js/stage/canyon/canyon_shape.js, use it as it is, do not rewrite it, and skip to Step 3. Otherwise build it exactly from the S2 text in 93_tessa_orders.md.
+   Names you use from it: S_END, RIM, PORT_Z, FINISH_Z, FLOOR_Y, Z_END, cx, sOfZ, zOfS, width, wallH, rimAt (the rim height at s; use it wherever this order says "rim" or RIM inside the canyon, RIM is only the plateau before the mouth), canyonFloor (the floor at s), overhang, overhangH, crack, halfBase, halfOpen, wallDist, icefallH, setPortGround, floorAt, BOX_MAX (192), wallBoxesAt (out = a Float64Array of BOX_MAX * 6 you allocate once).
+   The port: in Step 6 call setPortGround((lx, lz) => h.ground(-(lz - PORT_Z), lx), x0, z0, x1, z1) with the port footprint turned into canyon coordinates; floorAt then blends to it over 150 m. Step 4j uses icefallH from this file (floorAt already includes it).
+   Self-check: the S2 test file prints ALL_PASSED=true.
 Step 3. canyon_materials.js. export function makeMaterials(THREE, tex, pc) -> { ice, iceClear, snow, rock, metal, lamp, decal }.
    ice (walls): TerrainMaterial with 3 layers (rock where slope > 0.9 and in strata bands, blue ice elsewhere, snow on flat tops: normal.y > 0.8), triplanar scale 12 m (ice), 6 m (rock), 8 m (snow); subsurface fake: colour += vec3(0.05, 0.12, 0.2) * (1 - shadow) * 0.6 (PC only).
    iceClear (arches, seracs, icicles): MeshPhysicalMaterial transmission 0 (too costly), color #9ccfff, roughness 0.15, clearcoat 1, envMapIntensity 1.2, emissive #0b2a44 * 0.25. Phone: MeshStandardMaterial same colour, roughness 0.25.
@@ -90,8 +82,8 @@ PROHIBITIONS
 DELIVERABLES
 1. Every new file in full at its path.
 2. Tests in roman/tests/stage/canyon/ (Node, real `three`, fakes; PASS/FAIL lines; last line ALL_PASSED=true|false):
-   (1) wall boxes from wallBoxesAt never intersect the clear corridor (centreline, w(s)/2 - 25 wide, floor+15 to rim) at 2000 samples;
-   (2) every wall box lies inside the visible wall surface (sampled distance function) within 2 m;
+   (1) roman/tests/stage/canyon/canyon_shape.test.mjs (from S2) prints ALL_PASSED=true;
+   (2) the wall mesh surface matches halfOpen within 0.5 m at 500 samples;
    (3) floorAt matches the wall mesh floor vertices within 0.5 m;
    (4) the Hakuro port boxes after the 90-degree turn equal the original boxes turned by hand (5 boxes checked);
    (5) the phase machine goes 0 to 5 with a scripted fake player path, each trigger key said once in the right phase;

@@ -17,6 +17,7 @@ The rest is the build spec for Gemini order G15 and Claude. English on purpose.
 - Centreline: x(z) = 380·sin(z/1700) + 160·sin(z/530 + 1.3) for z in [−12 500, 0]; the floor follows it. Bends are gentle enough to fly at 250 m/s.
 - Plateau (outside the canyon): y_rim = 260, with low snow dunes ±6 m. The plateau extends 3 km to each side and 1.5 km before the mouth (z up to +1500), then the terrain rises into far ice mountains (horizon only, no collision).
 - Floor height: y_floor(s) = 40 + 6·noise(s/90) (snow drifts), so the trench of Hakuro (floor 0, surface 40) meets it in the basin.
+- (2026-12-14, S2) The rim and the plateau beside the canyon sit at 40 + wall height (rimAt), so they lower with the basin walls; the section widths blend over 200 m at s = 3000 and 6000 instead of jumping; the basin floor (s > 9600) is a flat 40. The exact formulas are in the S2 text of 93_tessa_orders.md.
 
 ## 2. Sections (route, width, depth, what is there)
 

@@ -123,3 +123,150 @@ ACCEPTANCE (Claude checks; all must be true)
 
 END OF TASK S1
 ```
+
+## S2 貼り付け文（2026-12-14）
+- 宛先：Claude テッサ（新しい Sonnet）。前提：なし（S1 は確認済み）。
+- 入力：Drive `My Drive/orbital-relay/tessa_S2/S2_inputs.zip`（61、68、S1 の完成品2本、はじめに.md）。
+- 成果：`tessa_S2/S2_output.zip`。G15 はこれがあれば Step 2 を作らずにこのファイルを使う。
+- 式は Claude が先に手元で組んで全試験を確かめた（廊下への食い込み0、壁の面のずれ最大4.8 m・盆地の開口7.3 m、箱は最大182個、穴なし）。G15 の元の式から直した点：幅が s=3000 と 6000 で段になっていたのをなめらかに、縁の高さは rimAt(s)=40+wallH(s)、盆地の床は平らな40、張り出しの限度を w/2−18 に、当たり箱は 8 m 区切り×高さ40 m の帯で面は中央値、表は読み込み時に一度だけ作る、z の表を −14500 まで延長（氷瀑が s 12800〜14000 にあるため）。
+
+```
+Claude テッサ TASK S2: canyon_shape.js for the game ORBITAL
+
+This text is complete by itself. Do only what it asks. The attached zip S2_inputs.zip holds design documents and one finished example for reference; this text wins where they differ.
+
+WHAT YOU MAKE
+A pure JavaScript module that describes the shape of an ice canyon for a browser flight game (Three.js r187, plain ES modules, no build step), plus a Node test file. No 3D objects, no Three.js import, no drawing. Two files:
+1. roman/js/stage/canyon/canyon_shape.js
+2. roman/tests/stage/canyon/canyon_shape.test.mjs
+Plus S2_REPORT.md.
+
+INPUT (read first)
+1. S2_inputs.zip, attached by the user. It holds:
+   - roman/docs/relay/61_stage_ice_canyon_design.md (the stage design; sections 1 and 6 matter here)
+   - roman/docs/relay/68_gemini_order_G15_canyon.md (the larger order this module belongs to; read only its "Step 2" for context; this text replaces that step)
+   - roman/js/stage/landship/desert_shape.js and roman/tests/stage/landship/desert_shape.test.mjs (a finished module of the same kind for another stage; copy its style: the noise helpers, the test layout, PASS/FAIL lines)
+2. If the zip is not attached or a file is missing, search for it (sub-folders, parent folders). If you still cannot find it, continue with this text alone and write that in S2_REPORT.md under ASSUMPTIONS. Do not stop and do not ask.
+3. The same files are also on GitHub: repository dizz4izabella4-droid/20261111-lab, branch relay/ember-line (docs) and branch stage/base (the desert module). Use that only if you can read it and the zip is missing.
+
+RULES FOR THE MODULE
+1. ES module, `export` only. No imports. No globals. No Math.random (everything is seeded and repeatable). No eval, no new Function.
+2. Units are metres in stage-local space: Z runs along the canyon (the player flies toward -Z), X is across, Y is up. s is the distance travelled along the canyon centreline (arc length), s = 0 at z = 0.
+3. No allocation in the per-call functions (sOfZ, zOfS, width, wallH, rimAt, canyonFloor, overhang, halfBase, halfOpen, wallDist, icefallH, floorAt, wallBoxesAt): no new arrays or objects inside them. Tables are built once at module load.
+4. All numbers below are exact. Write them as given.
+
+STEPS (do them in this order; check each step before the next)
+Step 1. Noise helpers, the same as desert_shape.js but with SEED = 6101:
+   export const SEED = 6101;
+   function fract(v) { return v - Math.floor(v); }
+   export function hash1(i) { return fract(Math.sin(i * 127.1 + SEED * 311.7) * 43758.5453); }
+   export function hash2(i, j) { return fract(Math.sin(i * 127.1 + j * 311.7 + SEED * 74.7) * 43758.5453); }
+   export function smoothstep(a, b, v) { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
+   export function noise(a, b): value noise in [0, 1], 1D when b is undefined, else 2D (exactly as in desert_shape.js).
+Step 2. Constants:
+   export const S_END = 12500, RIM = 260, PORT_Z = -11200, FINISH_Z = -11900, FLOOR_Y = 40, Z_END = -14500;
+Step 3. Centreline and arc length:
+   export function cx(z) { return 380 * Math.sin(z / 1700) + 160 * Math.sin(z / 530 + 1.3); }
+   Table ST: a Float64Array of 2901 entries for z = 0, -5, -10, ..., -14500. ST[0] = 0; for i = 1..2900: z = -5 * i; ST[i] = ST[i - 1] + Math.hypot(5, cx(z) - cx(z + 5)).
+   export function sOfZ(z):
+     if z >= 0: return -z (the plateau before the canyon, straight).
+     u = -z / 5; if u >= 2900: return ST[2900] + (u - 2900) * 5.
+     else k = Math.floor(u); return ST[k] + (ST[k + 1] - ST[k]) * (u - k).
+   export function zOfS(s): the inverse. if s <= 0: return -s. if s >= ST[2900]: return -14500 - (s - ST[2900]). Else binary search for k with ST[k] <= s < ST[k + 1] and return -5 * (k + (s - ST[k]) / (ST[k + 1] - ST[k])).
+   Check: zOfS(sOfZ(z)) equals z within 1e-6 for 2000 values of z in [-14500, 0].
+Step 4. Width, wall height, rim, floor:
+   export function width(s):
+     s < 0: 0
+     s < 300: 60 + 240 * s / 300
+     s < 3000: w1 = 330 + 70 * sin(s / 400); a = 300 + (w1 - 300) * smoothstep(300, 400, s); return a + (280 - a) * smoothstep(2800, 3000, s)
+     s < 4200: 280 + (120 - 280) * (s - 3000) / 1200
+     s < 5200: 120
+     s < 6000: 120 + 100 * (s - 5200) / 800
+     s < 9000: w3 = 220 + 40 * (0.5 + 0.5 * sin(s / 600)); return 220 + (w3 - 220) * smoothstep(6000, 6200, s)
+     s < 9600: w9 = 220 + 40 * (0.5 + 0.5 * sin(9000 / 600)); return w9 + (1600 - w9) * smoothstep(9000, 9600, s)
+     else: 1600
+   export function wallH(s): s < 6000: 220; s < 9600: 220 + 20 * smoothstep(6000, 6200, s); else: Math.max(60, 240 - 180 * (s - 9600) / 2900).
+   export function rimAt(s): s < 0 ? RIM : FLOOR_Y + wallH(s).   (the plateau height beside the canyon)
+   export function canyonFloor(s): FLOOR_Y + 6 * noise(s / 90) * (1 - smoothstep(9000, 9600, s)).   (snow drifts; flat 40 in the basin, which is a frozen lake)
+   Check: width, wallH and rimAt never jump: |f(s + 0.5) - f(s)| * 2 <= 1.5 for s in [0, 15000], except width in s 8990..9610 (the basin opening) where the limit is 4.
+Step 5. Wall profile (t = height above the canyon floor):
+   export function overhang(s, t): k = Math.floor(s / 200); hk = 60 + 140 * hash1(k); dk = 5 + 20 * hash1(k + 0.5); return dk * Math.max(0, 1 - Math.abs(t - hk) / 12).
+   export function overhangH(s): return 60 + 140 * hash1(Math.floor(s / 200)).
+   export function crack(s): c = Math.floor(s / 60); center = c * 60 + 10 + 40 * hash1(c + 0.25); return Math.abs(s - center) < 1.5 ? -2 : 0.   (a narrow notch; negative = the wall opens 2 m; visual and wallDist only, not in collision boxes)
+   const TAN3 = Math.tan(3 * Math.PI / 180);
+   export function halfBase(s, t): width(s) / 2 + (t > 150 ? (t - 150) * TAN3 : 0) + 8 * noise(s / 40, t / 30).
+   export function halfOpen(s, t): Math.max(width(s) / 2 - 18, halfBase(s, t) - overhang(s, t)) - crack(s).
+   export function wallDist(lx, ly, lz): signed distance across X from the open air to the wall (positive = inside rock).
+     s = sOfZ(lz); if s < 0: return ly <= RIM ? 1 : -1 (before the canyon mouth everything below the plateau is rock).
+     t = ly - canyonFloor(s); return Math.abs(lx - cx(lz)) - halfOpen(s, t).
+Step 6. Glacier icefall (the backdrop wall behind the basin):
+   export function icefallH(lx, lz): s = sOfZ(lz); if s < 12800 return 0. u = Math.min(1, (s - 12800) / 1200); e = smoothstep(0, 0.15, u);
+     return 700 * smoothstep(0, 1, u) + e * (60 * noise(lx / 90, lz / 90) + 25 * noise(lx / 25, lz / 25) + 80 * Math.max(0, noise(lx / 60, lz / 60) - 0.3)).
+Step 7. The port hook (another file places an existing port model in the basin later; this module only offers the hook):
+   Module variables: PORT_FN = null and PX0, PZ0, PX1, PZ1 = 0.
+   export function setPortGround(fn, x0, z0, x1, z1): stores them (fn(lx, lz) returns the port's ground height; the rectangle is its footprint). setPortGround(null, 0, 0, 0, 0) removes it.
+Step 8. Floor:
+   export function floorAt(lx, lz):
+     s = sOfZ(lz);
+     if s < 0: f = RIM + 6 * noise(lx / 120, lz / 120).
+     else: d = Math.abs(lx - cx(lz)); f = d < width(s) / 2 ? canyonFloor(s) : rimAt(s) + 6 * noise(lx / 120, lz / 120).
+     if PORT_FN: dx = Math.max(PX0 - lx, 0, lx - PX1); dz = Math.max(PZ0 - lz, 0, lz - PZ1); dist = Math.hypot(dx, dz);
+       if dist < 150: p = PORT_FN(lx, lz); f = p + (f - p) * smoothstep(0, 150, dist).
+     ice = icefallH(lx, lz); return ice > 0 ? Math.max(f, FLOOR_Y + ice) : f.
+Step 9. Collision boxes for the walls. A box is 6 numbers [x0, y0, z0, x1, y1, z1] (min corner, max corner).
+   a. export const BOX_MAX = 192.
+   b. Cells are 8 m long in z: cell ci (ci = 0, 1, 2, ...) covers z from za = -8 * (ci + 1) to zb = za + 8. CELLS = Math.ceil(-Z_END / 8) + 1. At module load, fill a Float64Array FACE of CELLS * 16 entries:
+      for each cell: sm = sOfZ(za + 4); H = wallH(sm);
+        bands b = 0, 1, 2, ... with t0 = 40 * b while t0 < H; t1 = Math.min(H, t0 + 40):
+          over the samples z = za, za + 2, za + 4, za + 6, za + 8 and t = t0, t0 + 5, ..., t1 (include t1 within 1e-9):
+            r = cx(z) + halfBase(s, t) and l = cx(z) - halfBase(s, t) with s = sOfZ(z);
+          FACE[ci * 16 + 2 * b] = (min r + max r) / 2 (the right wall face); FACE[ci * 16 + 2 * b + 1] = (min l + max l) / 2 (the left wall face).
+        the overhang ledge: hk = overhangH(sm); over the same z samples and t = hk - 8, hk - 4, ..., hk + 8: h = Math.max(width(s) / 2 - 18, halfBase(s, t) - overhang(s, t)); r = cx(z) + h; l = cx(z) - h;
+          FACE[ci * 16 + 14] = (min r + max r) / 2; FACE[ci * 16 + 15] = (min l + max l) / 2.
+      (At most 6 bands, so entries 0..11 are bands and 14, 15 the ledge. Filling all cells takes about 0.1 s; that is fine at load.)
+   c. export function wallBoxesAt(lx, lz, out): out is a Float64Array of BOX_MAX * 6 numbers owned by the caller. Return the number of boxes written.
+      n = 0; z0 = Math.floor(lz / 8) * 8;
+      for c = -6 .. 6: za = z0 + 8 * c; zb = za + 8; if za + 4 > 0 skip (no canyon there); ci = -za / 8 - 1; if ci >= CELLS skip.
+        sm = sOfZ(za + 4); H = wallH(sm); fl = canyonFloor(sm);
+        for each band b as in 9b: fr = FACE[ci * 16 + 2 * b]; fL = FACE[ci * 16 + 2 * b + 1]; ya = (t0 === 0) ? fl - 10 : fl + t0; yb = fl + t1;
+          write [fr, ya, za, fr + 60, yb, zb] (right wall, 60 m deep into rock) and [fL - 60, ya, za, fL, yb, zb] (left wall).
+        if hk + 8 <= H (hk = overhangH(sm)): write [FACE[ci*16+14], fl + hk - 8, za, FACE[ci*16+14] + 60, fl + hk + 8, zb] and [FACE[ci*16+15] - 60, fl + hk - 8, za, FACE[ci*16+15], fl + hk + 8, zb].
+        Before writing two boxes, if n + 2 > BOX_MAX return n.
+      return n.
+   Check: the largest count is 182 or less.
+Step 10. The test file roman/tests/stage/canyon/canyon_shape.test.mjs (same layout as desert_shape.test.mjs; a fixed simple LCG for random numbers, never Math.random). Each test prints "PASS name" or "FAIL name: reason"; the last line is exactly ALL_PASSED=true or ALL_PASSED=false. Tests:
+   (1) noise range and repeatability (1000 points).
+   (2) zOfS(sOfZ(z)) round trip within 1e-6 (2000 values); sOfZ(500) === -500; sOfZ is increasing as z decreases.
+   (3) continuity of width, wallH and rimAt (Step 4 check); print the largest step of each.
+   (4) clear corridor: 3000 random points with s in [0, 12500], z = zOfS(s), x = cx(z) + (random in -1..1) * (width(s) / 2 - 25), y from canyonFloor(s) + 15 to rimAt(s); no point is strictly inside any box from wallBoxesAt(x, z, out). Print the largest box count seen.
+   (5) wall faces: 2000 random wall points: s in [0, 12400], z = zOfS(s), t in [0, wallH(s) - 1], side = +1 or -1, surface x sx = cx(z) + side * halfBase(s, t), y = canyonFloor(sOfZ(Math.floor(z / 8) * 8 + 4)) + t. Among the boxes from wallBoxesAt(sx, z, out) that contain y and z and lie on that side (right: x0 < sx + 60; left: x1 > sx - 60), take the face (right: x0; left: x1) closest to sx. There must always be one (no holes), and |face - sx| <= 6 outside s 8950..9650 and <= 9 inside it. Print the worst of each.
+   (6) floor: canyonFloor is within 40..46 for s < 9000 and exactly 40 for s > 9600; floorAt on the centreline equals canyonFloor(s); floorAt 200 m beyond the edge (x = cx + width / 2 + 200) is within rimAt(s) .. rimAt(s) + 6 for s in 0..12000.
+   (7) port hook: setPortGround((x, z) => 0, -200, -11400, 200, -11000); floorAt(0, -11200) === 0; floorAt(360, -11200) equals what it was without the hook (within 1e-9); walking x from 200 to 400 in 1 m steps never changes floorAt by more than 2 m per step. Then setPortGround(null, 0, 0, 0, 0).
+   (8) icefall: floorAt(cx(zOfS(12700)), zOfS(12700)) === 40; floorAt(cx(zOfS(14000)), zOfS(14000)) >= 740.
+   (9) no allocation and speed: 100000 calls each of floorAt, wallDist and wallBoxesAt (one reused out array); heap growth (after global.gc() if available) under 2 MB; print the ms of each (expected roughly 30, 90, 700 on a laptop).
+   (10) determinism: the sum of floorAt over a 41 x 41 grid (x -1000..1000, z 1000..-14000) printed, equal on a second run in the same process.
+Step 11. If you can run Node (node 22 or newer), run the test and copy its full output into S2_REPORT.md. If you cannot run Node, write "NOT RUN" there. Do not install anything.
+
+PROHIBITIONS
+1. Do not create, edit or delete any file other than the two files and S2_REPORT.md.
+2. No npm install, no packages, no network access in the code.
+3. Do not change any number given in this text. If a number seems wrong, keep it and write your doubt in S2_REPORT.md.
+4. No names, designs or data from other games or films.
+
+DELIVERY
+1. Make one zip named S2_output.zip with the two files at their full paths (roman/js/..., roman/tests/...) and S2_REPORT.md at the top. Offer it for download.
+2. Also print each file in full in its own code block headed by its path (never partial files or diffs), so it can be copied if the zip fails.
+3. The user saves S2_output.zip to Google Drive: My Drive/orbital-relay/tessa_S2/.
+4. Do not commit or push anything to GitHub.
+
+S2_REPORT.md must have: the files, the test output (or NOT RUN), the largest steps of test (3), the largest box count, the worst face errors of test (5), ASSUMPTIONS, doubts.
+
+ACCEPTANCE (Claude checks; all must be true)
+1. node --check passes for both files.
+2. node roman/tests/stage/canyon/canyon_shape.test.mjs prints ALL_PASSED=true.
+3. The module has no import line, no Math.random, and allocates nothing in the per-call functions of rule 3.
+4. Every exported name of Steps 1 to 9 exists with exactly that name.
+
+END OF TASK S2
+```
+
