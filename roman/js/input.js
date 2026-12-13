@@ -157,7 +157,8 @@ export class Input {
       if (P.bt(BTN.x)) atk = true; if (P.bt(BTN.down)) mod = true;
       // [2026-12-12] A＝攻撃②。[2026-12-13] Xbox の MS 形態は A がメインスラスターになったので、攻撃②は B（巡航は A・B どちらでも）
       if (ms && !P.virtual) { if (P.bt(BTN.b)) atk2 = true; } else if (P.bt(BTN.a) || (!ms && !P.virtual && P.bt(BTN.b))) atk2 = true;
-      if (g.y) xform = true; if (g.l3) drift = true; if (g.up) land = true;
+      if (g.y) xform = true; if (g.up) land = true;
+      if (g.l3 && P.virtual) drift = true;   // [2026-12-13] Xbox の L3（ドリフト切替）はなくした。スマホの画面の「ドリフト」ボタンは残す
     }
     o.pitch = clamp(pitch, -1, 1); o.yaw = clamp(yaw, -1, 1); o.roll = clamp(roll, -1, 1);
     o.throttleDelta = thr; o.boost = boost; o.brake = brake; o.thrust = !ms && (ka('up') || (P && P.val(BTN.rt) > 0.3));
