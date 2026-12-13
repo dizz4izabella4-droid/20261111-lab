@@ -27,6 +27,7 @@ import { indexVisuals, destroyBox, restoreAll, beamHitsBox, breakHooks } from '.
 import { Collapse } from './collapse.js';
 import { Drones } from './drones.js';
 import { EnemyFleet, WingGuns, CB, ENEMY_MARK } from './enemies.js';   // [2026-12-12] 待機する敵艦隊から3機編隊が発艦／僚機のライフル
+import { RinSniper } from './rin_sniper.js'; // [G8]
 import { MON } from './monitor.js';   // [2026-12-13] 軽い画質で計器の文字を太く
 import { PlayerArms } from './playerarms.js';
 import { EdgeArrows } from './edgearrows.js';   // [2026-12-12] 画面外の敵の方向   // [2026-12-12] 自機の追加武器
@@ -310,6 +311,27 @@ async function boot() {
   const drones = new Drones(scene);
   // [2026-12-12] 敵艦隊（戦場跡の奥で待機）と、僚機のライフル。敵機も標的と同じ形 { pos, r, alive } で武器に渡す
   const fleet = new EnemyFleet(scene, T, world), wingGuns = new WingGuns(scene);
+  const rinSniper = new RinSniper(scene, { pc: !PHONE_TUNE, audio }); // [G8]
+  const _haruOnly = [wing[0]], _rinFoes = [], _rinDir = V(0, 0, 0); // [G8]
+  function rinBlocked(a, b) { // [G8] 行き先（イカロスの街など）の建物箱で射線が遮られるか判定
+    if (!S.dest || !world.boxes.length) return false; // [G8]
+    _rinDir.copy(b).sub(a); const L = _rinDir.length(); if (L < 1) return false; // [G8]
+    _rinDir.multiplyScalar(1 / L); // [G8]
+    for (let i = 0; i < world.boxes.length; i++) { if (rayAABB(a, _rinDir, L, world.boxes[i].b) < L) return true; } // [G8]
+    return false; // [G8]
+  } // [G8]
+  function collectRinFoes() { // [G8] 毎フレーム配列を再利用し、割り当てゼロでリンの狙撃候補を集める
+    _rinFoes.length = 0; // [G8]
+    if (S.range || inM1()) return _rinFoes; // [G8]
+    if (S.dest) { // [G8]
+      if (hostiles.active && hostiles._lights !== false) for (let i = 0; i < hostiles.swarm.length; i++) _rinFoes.push(hostiles.swarm[i]); // [G8] 赤い灯が消えて眠っている群れ（EMBER LINE の襲撃前）は撃たない
+    } else { // [G8]
+      if (fleetOn()) { for (let i = 0; i < fleet.squads.length; i++) { const us = fleet.squads[i].units; for (let j = 0; j < us.length; j++) _rinFoes.push(us[j]); } } // [G8]
+      if (drones.active) { for (let i = 0; i < drones.list.length; i++) _rinFoes.push(drones.list[i]); } // [G8]
+      if (hostiles.active) { for (let i = 0; i < hostiles.swarm.length; i++) _rinFoes.push(hostiles.swarm[i]); } // [G8]
+    } // [G8]
+    return _rinFoes; // [G8]
+  } // [G8]
   // [2026-12-13] 敵艦を極太レーザーで壊し切った（箱が4割を切った）：大きな爆発を艦首から艦尾へ並べる。その艦からは発艦しなくなる
   fleet.onSunk = (i, port) => {
     mlog(`ENEMY SHIP ${i + 1} DOWN`, 'g'); audio.explosion(1.5); shake.add(0.5); input.rumble(0.8, 0.8, 500);
@@ -441,7 +463,7 @@ async function boot() {
     drones.setActive(!S.range); drones.reset();
     if (!S.range && !hostiles.placed) hostiles.place(gapAt);   // [2026-12-13] 置き場所は世界ができてから1回だけ決める
     hostiles.setActive(!S.range); hostiles.reset();
-    fleet.setActive(!S.range); fleet.reset(); wingGuns.clear(); edgeArrows.hide();   // [2026-12-12] 敵艦隊：出撃のたびに艦へ戻す
+    fleet.setActive(!S.range); fleet.reset(); wingGuns.clear(); rinSniper.clear(); edgeArrows.hide();   // [G8] 敵艦隊・僚機武器を初期化
     cockpit.headPos.set(0, 0, 0); cockpit.headVel.set(0, 0, 0); headLook.reset();
     // レーザーで壊した大きな残骸を戻す（[Claude追記] 2026-12-09）
     for (const it of field.items) if (it.kind === 'hulk' && it.dead) { it.dead = false; it.r = it.baseR; }
@@ -489,6 +511,7 @@ async function boot() {
   }
   /** [2026-12-13] 行き先の中へ切り替える（暗転の中から／EMBER LINE は突入の炎の中から）。place()：自機を置く */
   function destSwitch(gate, info, dir, place) {
+    rinSniper.clear(); // [G8]
     weapons.clearFlying(); arms.clearFlying();
     if (!info.wingFollow) for (const w of wing) if (w.state === 'formation' || w.state === 'launching') { w.state = 'hold'; w.vel.set(0, 0, 0); }
     world.setDest(gate.d.id);
@@ -555,6 +578,7 @@ async function boot() {
     if (n > 0) particles.emit(_pp.copy(player.pos).addScaledVector(_pf, 14), _pv.copy(player.vel).addScaledVector(_pf, -140), 6 + 6 * k, n, PLASMA, 1.1, 0.28);
   }
   function leaveDest() {
+    rinSniper.clear(); // [G8]
     if (!S.dest || S.warping) return; S.warping = true;
     const g = S.dest.gate, dir = S.dest.dir;
     fade(true); audio.whoosh(0, 1);
@@ -1663,7 +1687,7 @@ async function boot() {
 
     // wingmen（レーザーのチャージ中・照射中は射線から退避）
     const ll = S.mode === 'flight' ? weapons.laserLine() : null;
-    for (const w of wing) { w.avoid = ll; w.update(dt, player, field, camera.position); }
+    for (const w of wing) { w.avoid = ll; w.update(dt, player, field, camera.position, w.role === 'rin' && S.mode === 'flight' ? collectRinFoes() : null); } // [G8]
 
     S.warn = warn; S.prompt = prompt;
   }
@@ -1866,12 +1890,19 @@ async function boot() {
           radio.external({ s: 'AI', ja: '敵艦より発進、3機。', en: 'Launch detected from the enemy fleet. Three bandits.' }, null, true, true);
           wingSay('enemy_launch', 2, 0.7);   // [2026-12-13] 機体AIのあとに僚機が返す
         });
-        wingGuns.update(dt, fl ? wing : [], fleet.list, (f, w) => {
+        wingGuns.update(dt, fl ? _haruOnly : [], fleet.list, (f, w) => { // [G8] ハル（L2）のみ従来のライフル
           explosions.spawn(f.pos.clone(), 14); fleet.kill(f); audio.explosion(0.5); mlog(`${w ? w.name : ''} SPLASH`, 'g');
           if (w) wingSay(w.name === 'L2' ? 'wing_kill_haru' : 'wing_kill_rin', 1);   // [2026-12-13] 前の1本ずつは radio.js の内蔵の台詞に移し、案の1つとして残した
         });
       }
       droneAlert(dt, fl);
+      // [G8] リン（L3）の狙撃ビーム：宇宙空間（敵機・ドローン・群れ）および行き先（イカロスの街の群れ）で稼働
+      const rinActive = fl && wing[1].state === 'formation' && !S.range && !inM1(); // [G8]
+      rinSniper.update(dt, rinActive ? wing[1] : null, player, rinActive ? collectRinFoes() : null, (t) => { // [G8]
+        tgtAll.kill(t); // [G8]
+        mlog('L3 SNIPE', 'g'); // [G8]
+        wingSay('wing_kill_rin', 1); // [G8]
+      }, camera, S.dest ? rinBlocked : null); // [G8]
       if (fleetOn()) edgeArrows.update(camera, fleet.list, player.pos); else edgeArrows.hide();
       if (fleetOn() && fl) {   // [2026-12-13] 撃つ予告をしている敵のうち一番進んでいる1機の向きを、画面の縁の赤と警告音で知らせる（acefx.js）
         _thrQ.copy(camera.quaternion).invert();

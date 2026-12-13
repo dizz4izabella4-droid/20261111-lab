@@ -96,8 +96,9 @@ export class Bolts {
   }
   fire(from, dir) {
     const b = this.list.find(x => !x.on); if (!b) return null;
-    b.on = true; b.passed = false; b.m.visible = true; b.life = E.boltLife; b.p.copy(from); b.v.copy(dir).multiplyScalar(this.speed); return b;
-    b.m.quaternion.setFromUnitVectors(_v.set(0, 0, 1), dir);
+    b.on = true; b.passed = false; b.m.visible = true; b.life = E.boltLife; b.p.copy(from); b.v.copy(dir).multiplyScalar(this.speed);
+    b.m.quaternion.setFromUnitVectors(_v.set(0, 0, 1), dir); // [G8] 弾の向きを進行方向へ合わせる（return の前に移動）
+    return b; // [G8]
   }
   clear() { for (const b of this.list) { b.on = false; b.m.visible = false; } }
   /** 自機に当たったら onHit(位置) */
@@ -404,7 +405,7 @@ export class EnemyFleet {
 // 当たると敵の hp を1減らし、0で撃墜（onKill(敵, 撃った僚機)）。自機の弾と違い、4発で1機。
 const _s = new THREE.Vector3();
 function segDist2(p, a, b) { _s.copy(b).sub(a); const l2 = _s.lengthSq() || 1; const t = clamp(_v.copy(p).sub(a).dot(_s) / l2, 0, 1); return _v.copy(a).addScaledVector(_s, t).distanceToSquared(p); }
-export const WG = { range: 1800, reload: [2.4, 3.4], spread: 0.012, speed: 1500, hitR: ENEMY_R + 4, colors: { L2: new THREE.Color(0.6, 1.4, 4.5), L3: new THREE.Color(4.5, 0.7, 0.8) } };
+export const WG = { range: 1800, reload: [2.4, 3.4], spread: 0.012, speed: 1500, hitR: ENEMY_R + 4, colors: { L2: new THREE.Color(0.6, 1.4, 4.5) } }; // [G8] L3（リン）は狙撃ビームへ移行
 export class WingGuns {
   constructor(scene) {
     this.pools = {}; for (const k in WG.colors) this.pools[k] = new Bolts(scene, 16, WG.colors[k], WG.speed);
@@ -414,6 +415,7 @@ export class WingGuns {
   /** wing：Wingman の配列、foes：敵機（alive のもの）、onKill(敵, 僚機) */
   update(dt, wing, foes, onKill) {
     for (const w of wing) {
+      if (w.role === 'rin') continue; // [G8] リンは RinSniper が担当
       const pool = this.pools[w.name]; if (!pool) continue;
       this.t[w.name] = (this.t[w.name] ?? 1) - dt;
       if (w.state !== 'formation' || w.avoid || this.t[w.name] > 0) continue;

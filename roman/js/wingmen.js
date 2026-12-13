@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp } from './util.js';
 import { Trail } from './fx.js';
 import { poseMS } from './ms.js';
+import { RIN } from './rin_sniper.js'; // [G8]
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _a = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _up = new THREE.Vector3();
 const _cp = new THREE.Vector3(), _sl = new THREE.Vector3(), _off = new THREE.Vector3(), _mq = new THREE.Quaternion(), _ax = new THREE.Vector3();
@@ -28,7 +29,7 @@ export class Wingman {
     scene.add(model);
     this.trails = model.userData.nozzles.main.map(() => new Trail(scene, 20, 0.3, trailColor));
     this.thr = 0.5; this.prevQ = new THREE.Quaternion(); this.av = new THREE.Vector3(); this.accel = 0;
-    this.role = null; this.travelK = 0; this.baseQ = new THREE.Quaternion(); this.acro = null; this.acroT = 4; this.wasDodge = false;
+    this.role = null; this.travelK = 0; this.snipeK = 0; this.baseQ = new THREE.Quaternion(); this.acro = null; this.acroT = 4; this.wasDodge = false; // [G8]
   }
   /** [2026-12-13] ハルの曲芸を始める。kind：'roll'・'loop'・'swim'、dir：向き（±1） */
   startAcro(kind, dir = Math.random() < 0.5 ? -1 : 1, why = 'acro') { this.acro = { kind, t: 0, T: WING[kind].T, dir }; if (this.onAcro) this.onAcro(kind, why); }   // [2026-12-13] why：'acro'（気まぐれ）・'dodge'（射線をよけた）。無線は main.js が間引いて鳴らす
@@ -48,10 +49,10 @@ export class Wingman {
     }
     if (u >= 1) { this.acro = null; this.acroT = WING.acroGap[0] + Math.random() * (WING.acroGap[1] - WING.acroGap[0]); }
   }
-  dock(x, z, y) { this.state = 'docked'; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.quat.identity(); this.t = 0; this.trails.forEach(t => t.reset()); }
+  dock(x, z, y) { this.state = 'docked'; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.quat.identity(); this.t = 0; this.snipeK = 0; this.trails.forEach(t => t.reset()); } // [G8]
   launch() { this.state = 'launching'; this.t = 0; }
 
-  update(dt, player, field, camPos) {
+  update(dt, player, field, camPos, foes = null) { // [G8]
     this.t += dt;
     if (this.state === 'launching') {
       const a = 165; this.vel.set(0, 0, -a * this.t); this.pos.z -= a * this.t * dt;
@@ -65,12 +66,23 @@ export class Wingman {
       // [2026-12-13] 移動中は、ハルは少し前・リンは後ろの並びへなめらかに移る
       const ts = this.role && WING.travelSlot[this.role];
       this.travelK = damp(this.travelK, ts && (this.fast || player.vel.length() > WING.travelSpeed) && !A ? 1 : 0, 1.2, dt);
+      // [G8] リンは射程内に敵がいる間、自機の後方500〜1000m（少し横・上）の狙撃位置へ滑らかに下がる
+      let hasSnipeFoe = false; // [G8]
+      if (this.role === 'rin' && foes && foes.length > 0) { // [G8]
+        const r2 = RIN.range * RIN.range; // [G8]
+        for (let i = 0; i < foes.length; i++) { // [G8]
+          const f = foes[i]; // [G8]
+          if (f && f.alive && !f.warden && f.state !== 'launch' && f.pos && f.pos.distanceToSquared(this.pos) <= r2) { hasSnipeFoe = true; break; } // [G8]
+        } // [G8]
+      } // [G8]
+      this.snipeK = this.role === 'rin' ? damp(this.snipeK, hasSnipeFoe && !A ? 1 : 0, RIN.hangBackRate, dt) : 0; // [G8]
       _sl.copy(this.slot); if (ts && this.travelK > 0.001) _sl.lerp(_v2.fromArray(ts), this.travelK);
+      if (this.snipeK > 0.001) _sl.lerp(_v2.fromArray(RIN.hangBack), this.snipeK); // [G8]
       _sl.x *= 1 + 1.8 * this.brk; _sl.y += 25 * this.brk * Math.sign(this.slot.x || 1); _sl.z += 60 * this.brk;
       // [2026-12-13] ハルの曲芸：位置のずれを隊形の位置に足す（姿勢は下で重ねる）
       const haru = this.role === 'haru';
       if (haru) { if (!this.acro && !A && (this.acroT -= dt) <= 0) this.startAcro(['roll', 'loop', 'swim', 'roll'][Math.floor(Math.random() * 4)]); this._acroStep(dt); _sl.add(_off); }
-      const tgt = _v.copy(_sl).applyQuaternion(player.quat).add(player.pos).addScaledVector(player.vel, 0.2 * (1 - this.travelK));   // [2026-12-13] 移動中は先回りを消す（リンが自機より前へ出ないように）
+      const tgt = _v.copy(_sl).applyQuaternion(player.quat).add(player.pos).addScaledVector(player.vel, 0.2 * (1 - Math.max(this.travelK, this.snipeK)));   // [G8] 移動中・狙撃待機中は先回りを消す
       const d = tgt.distanceTo(this.pos);
       const k = 2.2 + clamp(d / 150, 0, 6), c = 2 * Math.sqrt(k) * 0.95;
       _a.copy(tgt).sub(this.pos).multiplyScalar(k).addScaledVector(_v2.copy(this.vel).sub(player.vel), -c);
@@ -94,10 +106,10 @@ export class Wingman {
       // [2026-12-13] ハルは射線から逃げるとき、逃げる向きへ横転しながらかわす
       if (haru && dodge && !this.wasDodge && (!this.acro || this.acro.kind !== 'roll')) this.startAcro('roll', Math.sign(_v2.dot(_ax.set(1, 0, 0).applyQuaternion(player.quat))) || 1, 'dodge');
       this.wasDodge = dodge;
-      const cap = dodge ? 2600 : (A || this.fast) ? 1100 : 700;
+      const cap = dodge ? 2600 : (A || this.fast || this.snipeK > 0.01) ? 1100 : 700; // [G8]
       const al = _a.length(); if (al > cap) _a.multiplyScalar(cap / al);
       this.vel.addScaledVector(_a, dt);
-      const s = this.vel.length(), vmax = this.fast ? 1000 : A ? 900 : 640;   // [2026-12-11] fast：初回任務の往路（自機のブースト 800m/s に遅れない）
+      const s = this.vel.length(), vmax = (this.fast || this.snipeK > 0.01) ? 1000 : A ? 900 : 640;   // [G8] 狙撃位置への出入りでも遅れない
       // [2026-12-13] 上の行のコメントに入り込んで効いていなかった速さの上限を戻す。自機がもっと速いときは、それより少し速くまで出せる（置いていかれない）
       const vlim = Math.max(vmax, player.vel.length() * 1.2 + 60); if (s > vlim) this.vel.multiplyScalar(vlim / s);
       this.pos.addScaledVector(this.vel, dt);
