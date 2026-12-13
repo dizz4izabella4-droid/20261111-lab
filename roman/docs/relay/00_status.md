@@ -2,7 +2,7 @@
 
 - 記録：2026-12-13 22:53:54 JST
 - 交換先：`roman/docs/relay/`（`relay/ember-line`）
-- 次工程：ChatGPT作詞 → Claudeレビュー → 採否はユーザー。
+- 次工程：Claudeレビュー → 採否はユーザー。
 
 ## 照合した資料
 
@@ -26,3 +26,9 @@
 - Gemini の成果は Drive `My Drive/orbital-relay/gemini_G<n>/` へ。Claude が確認して `ember/g<n>` → `ember/integration` に入れる。main には書かない。
 - 次の手順：C1（ChatGPT）と G1・G2・G3（Gemini）は同時に進めてよい。G4 は Claude の K1 のあと。
 - 仮の値：リング攻撃は `EMBER.ringAttack=false`（撃てない）。炎の区間は約20秒（炎の中の台詞は合計15秒ほど）。
+
+## 回収結果
+
+- dialogue draft ready for Claude review
+- 回収記録：2026-12-13 23:02:44 JST
+- 台本140行を原文のまま保存：[11_dialogue_draft.md](https://github.com/dizz4izabella4-droid/20261111-lab/blob/7a82ce81f32c88de05c6180a1089dd9df76389f5/roman/docs/relay/11_dialogue_draft.md)
