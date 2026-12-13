@@ -4,7 +4,21 @@ import { Trail } from './fx.js';
 import { poseMS } from './ms.js';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _a = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _up = new THREE.Vector3();
-const _cp = new THREE.Vector3(), _sl = new THREE.Vector3();
+const _cp = new THREE.Vector3(), _sl = new THREE.Vector3(), _off = new THREE.Vector3(), _mq = new THREE.Quaternion(), _ax = new THREE.Vector3();
+
+// [2026-12-13] 僚機の性格（main.js で role を付ける）
+//   移動中（初回任務のように目的地へ向かうとき＝任務中か、自機が速いとき）：ハルは自機の少し前、リンは後ろに付く
+//   ハル：回避が得意。空中を泳ぐように、横転・宙返り・背面のひねりを多用する（見た目と隊形の位置の揺らぎだけ。当たり判定や任務の動きは変えない）
+export const WING = {
+  travelSpeed: 450,                        // 自機がこれより速い（または任務中）と「移動中」の並びにする
+  travelSlot: { haru: [-30, 6, -85], rin: [28, -8, 75] },   // 移動中の位置（自機基準。-Z が前）
+  acroGap: [3.5, 7.5],                     // ハルが次の曲芸を始めるまでの秒（この範囲でばらつく）
+  roll: { T: 1.3, r: 9 },                  // 横転（バレルロール）：時間・ねじれの半径(m)
+  loop: { T: 2.4, r: 28 },                 // 小さな宙返り：時間・半径(m)
+  swim: { T: 2.8, sway: 16 },              // 背面へひねって戻る（泳ぐような揺れ）：時間・横の揺れ(m)
+  swayRoll: 0.22,                          // ハルが普段からゆらゆら揺れる傾き(rad)
+};
+const ease = (t) => t - Math.sin(2 * Math.PI * t) / (2 * Math.PI);   // 0→1、始めと終わりがゆっくり
 
 export class Wingman {
   constructor(scene, model, slot, name, trailColor) {
@@ -14,6 +28,25 @@ export class Wingman {
     scene.add(model);
     this.trails = model.userData.nozzles.main.map(() => new Trail(scene, 20, 0.3, trailColor));
     this.thr = 0.5; this.prevQ = new THREE.Quaternion(); this.av = new THREE.Vector3(); this.accel = 0;
+    this.role = null; this.travelK = 0; this.baseQ = new THREE.Quaternion(); this.acro = null; this.acroT = 4; this.wasDodge = false;
+  }
+  /** [2026-12-13] ハルの曲芸を始める。kind：'roll'・'loop'・'swim'、dir：向き（±1） */
+  startAcro(kind, dir = Math.random() < 0.5 ? -1 : 1) { this.acro = { kind, t: 0, T: WING[kind].T, dir }; }
+  /** 曲芸の今の姿勢（自機の向きに対する回転）と位置のずれ（自機基準）。終われば null に戻す */
+  _acroStep(dt) {
+    const a = this.acro; if (!a) { _mq.identity(); _off.set(0, 0, 0); return; }
+    a.t += dt; const u = Math.min(1, a.t / a.T), e = ease(u), th = 2 * Math.PI * e;
+    if (a.kind === 'roll') {        // 進む向きを軸に1回転しながら、小さく螺旋を描く
+      _mq.setFromAxisAngle(_ax.set(0, 0, -1), a.dir * th); const r = WING.roll.r;
+      _off.set(a.dir * r * Math.sin(th), r * (1 - Math.cos(th)), 0);
+    } else if (a.kind === 'loop') { // 機首を上げて小さく1回転（隊形の位置を中心に上へ・後ろへ回って戻る）
+      _mq.setFromAxisAngle(_ax.set(1, 0, 0), th); const r = WING.loop.r;
+      _off.set(0, r * (1 - Math.cos(th)), -r * Math.sin(th));
+    } else {                        // 背面までひねって、横へ泳ぐように揺れて戻る
+      const s = Math.sin(Math.PI * u);
+      _mq.setFromAxisAngle(_ax.set(0, 0, -1), a.dir * Math.PI * s * s); _off.set(a.dir * WING.swim.sway * Math.sin(2 * Math.PI * u), 4 * s, 0);
+    }
+    if (u >= 1) { this.acro = null; this.acroT = WING.acroGap[0] + Math.random() * (WING.acroGap[1] - WING.acroGap[0]); }
   }
   dock(x, z, y) { this.state = 'docked'; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.quat.identity(); this.t = 0; this.trails.forEach(t => t.reset()); }
   launch() { this.state = 'launching'; this.t = 0; }
@@ -25,11 +58,19 @@ export class Wingman {
       this.thr = 1;
       if (this.t > 2.9) { this.state = "formation"; }
     } else if (this.state === 'formation') {
+      if (!this._fm) { this.baseQ.copy(this.quat); this.acro = null; }   // [2026-12-13] 任務の動きなどから隊形に戻ったとき、向きを引き継ぐ
       // [Claude追記 2026-12-09] レーザーのチャージ中・照射中は、隊形を大きく横・後ろへ開いて射線から退避する
       const A = this.avoid;
       this.brk = damp(this.brk || 0, A ? 1 : 0, A ? 3 : 0.8, dt);
-      _sl.copy(this.slot); _sl.x *= 1 + 1.8 * this.brk; _sl.y += 25 * this.brk * Math.sign(this.slot.x || 1); _sl.z += 60 * this.brk;
-      const tgt = _v.copy(_sl).applyQuaternion(player.quat).add(player.pos).addScaledVector(player.vel, 0.2);
+      // [2026-12-13] 移動中は、ハルは少し前・リンは後ろの並びへなめらかに移る
+      const ts = this.role && WING.travelSlot[this.role];
+      this.travelK = damp(this.travelK, ts && (this.fast || player.vel.length() > WING.travelSpeed) && !A ? 1 : 0, 1.2, dt);
+      _sl.copy(this.slot); if (ts && this.travelK > 0.001) _sl.lerp(_v2.fromArray(ts), this.travelK);
+      _sl.x *= 1 + 1.8 * this.brk; _sl.y += 25 * this.brk * Math.sign(this.slot.x || 1); _sl.z += 60 * this.brk;
+      // [2026-12-13] ハルの曲芸：位置のずれを隊形の位置に足す（姿勢は下で重ねる）
+      const haru = this.role === 'haru';
+      if (haru) { if (!this.acro && !A && (this.acroT -= dt) <= 0) this.startAcro(['roll', 'loop', 'swim', 'roll'][Math.floor(Math.random() * 4)]); this._acroStep(dt); _sl.add(_off); }
+      const tgt = _v.copy(_sl).applyQuaternion(player.quat).add(player.pos).addScaledVector(player.vel, 0.2 * (1 - this.travelK));   // [2026-12-13] 移動中は先回りを消す（リンが自機より前へ出ないように）
       const d = tgt.distanceTo(this.pos);
       const k = 2.2 + clamp(d / 150, 0, 6), c = 2 * Math.sqrt(k) * 0.95;
       _a.copy(tgt).sub(this.pos).multiplyScalar(k).addScaledVector(_v2.copy(this.vel).sub(player.vel), -c);
@@ -50,10 +91,15 @@ export class Wingman {
           if (d < need) { if (d < 1e-3) { _v2.set(Math.sign(this.slot.x || 1), 0, 0).applyQuaternion(player.quat); d = 1; } _a.addScaledVector(_v2, 2600 * (1 - d / need) / d); dodge = true; }
         }
       }
+      // [2026-12-13] ハルは射線から逃げるとき、逃げる向きへ横転しながらかわす
+      if (haru && dodge && !this.wasDodge && (!this.acro || this.acro.kind !== 'roll')) this.startAcro('roll', Math.sign(_v2.dot(_ax.set(1, 0, 0).applyQuaternion(player.quat))) || 1);
+      this.wasDodge = dodge;
       const cap = dodge ? 2600 : (A || this.fast) ? 1100 : 700;
       const al = _a.length(); if (al > cap) _a.multiplyScalar(cap / al);
       this.vel.addScaledVector(_a, dt);
-      const s = this.vel.length(), vmax = this.fast ? 1000 : A ? 900 : 640;   // [2026-12-11] fast：初回任務の往路（自機のブースト 800m/s に遅れない） if (s > vmax) this.vel.multiplyScalar(vmax / s);
+      const s = this.vel.length(), vmax = this.fast ? 1000 : A ? 900 : 640;   // [2026-12-11] fast：初回任務の往路（自機のブースト 800m/s に遅れない）
+      // [2026-12-13] 上の行のコメントに入り込んで効いていなかった速さの上限を戻す。自機がもっと速いときは、それより少し速くまで出せる（置いていかれない）
+      const vlim = Math.max(vmax, player.vel.length() * 1.2 + 60); if (s > vlim) this.vel.multiplyScalar(vlim / s);
       this.pos.addScaledVector(this.vel, dt);
       // orientation: player heading + bank into lateral accel
       const fwd = _v.set(0, 0, -1).applyQuaternion(player.quat);
@@ -61,9 +107,11 @@ export class Wingman {
       const right = _v2.set(1, 0, 0).applyQuaternion(this.quat);
       const lat = _a.dot(right);
       this.bank = damp(this.bank, clamp(-lat / 220, -1.1, 1.1), 3, dt);
-      _up.set(0, 1, 0).applyQuaternion(player.quat).applyAxisAngle(fwd, this.bank);
+      const sway = haru ? WING.swayRoll * Math.sin(this.t * 0.9) : 0;   // [2026-12-13] ハルは普段からゆらゆら
+      _up.set(0, 1, 0).applyQuaternion(player.quat).applyAxisAngle(fwd, this.bank + sway);
       _m.lookAt(new THREE.Vector3(), fwd, _up); _q.setFromRotationMatrix(_m);
-      this.quat.slerp(_q, 1 - Math.exp(-5 * dt));
+      this.baseQ.slerp(_q, 1 - Math.exp(-5 * dt));
+      this.quat.copy(this.baseQ); if (haru && this.acro) this.quat.multiply(_mq);   // 曲芸の回転を機体の向きに重ねる
       this.thr = damp(this.thr, clamp(0.35 + _a.dot(fwd) / 300, 0.2, 1.3), 4, dt);
     }
     // [2026-12-11] 初回任務（mission_m1.js）：state が 'decoy'（囮）・'disabled'（止まった）・'towed'（曳航中）のときは、位置と向きを任務の側が動かす
@@ -76,6 +124,7 @@ export class Wingman {
       this.prevQ.copy(this.quat);
     }
     this.accel = this.state === 'formation' ? _a.length() : 0;
+    this._fm = this.state === 'formation';
     const mode = this.state === 'docked' ? 'crouch' : this.state === 'launching' ? 'launch' : (this.state === 'disabled' || this.state === 'towed') ? 'limp' : 'fly';
     poseMS(this.model, dt || 0.016, { mode, angVel: this.av, boost: this.thr > 1.05, brake: this.thr < 0.25, throttle: clamp(this.thr, 0, 1), speed: this.vel.length() });
     this.model.updateMatrixWorld();
