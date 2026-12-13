@@ -5,6 +5,8 @@
 // 座標：街（イカロス）の中の座標＝local。世界の座標＝base（行き先の原点）＋local。
 import * as THREE from 'three';
 import * as SI from './standins.js';
+import { ReturnCam } from './return_cam.js'; // [EMBER G9]
+import { ReturnFx } from './return_fx.js'; // [EMBER G9]
 
 export const EMBER = {
   ring: [100, 732, -3790], ringR: 230,
@@ -15,8 +17,11 @@ export const EMBER = {
   guidePath: [[-60, 450, -1000], [20, 600, -1700], [90, 720, -2300], [100, 732, -2560], [100, 732, -2900]],
   guardAt: [180, 820, -2450],          // 雲の入口の番機
   wreckAt: [100, 330, -3790], wreckR: 320, wreckN: 300,
-  returnPath: [[100, 900, -2300], [100, 1400, -900], [100, 1900, 600], [100, 2100, 2400]],
-  cloudsOnly: 4,                       // 帰還のあと雲だけを見せる秒数
+  returnPath: [[100, 780, -3420], [140, 920, -2450], [160, 1180, -1450], [110, 1520, -450], [80, 1860, 650], [90, 2140, 1900], [100, 2380, 3300]], // [EMBER G9]
+  cloudsOnly: 22,                      // [EMBER G9] 帰還のあと雲海・暗くなる空を見せる秒数（リング維持）
+  cloudsOnlyDestroyed: 30,             // [EMBER G9] リング破壊時はより長い静寂のホールド
+  returnSpeed: 112,                    // [EMBER G9] 帰還飛行の巡航速度（リング維持）
+  returnSpeedDestroyed: 104,           // [EMBER G9] 帰還飛行の巡航速度（リング破壊）
   calmWatchMax: 20,
 };
 const loadOr = async (p, fb) => { try { return await import(p); } catch (_) { return fb; } };
@@ -68,6 +73,9 @@ export class EmberLine {
     if (this.droneProps) { this.c.propMux.remove(this.droneProps); this.droneProps = null; }
     if (this.ringMesh) this.ringMesh.visible = true;
     if (this.card) { this.card.dispose(); this.card = null; }
+    if (this._retFx) { this._retFx.dispose(); this._retFx = null; } // [EMBER G9]
+    this._retCam = null; // [EMBER G9]
+    if (this.info && this.info.stage && this.info.stage.setReturnMood) this.info.stage.setReturnMood({ active: false }); // [EMBER G9]
     this.auto = null; if (!keepWhite) this.white.style.opacity = '0';
   }
   /** 突入の炎を街へ移してよいか（炎の会話が終わるまで炎を続ける） */
@@ -344,29 +352,69 @@ export class EmberLine {
   // ---------------------------------------------------------------- 帰還
   _startReturn(seeOff) {
     const M = this.mods || SI, c = this.c;
-    this.auto = new M.AutoFlight(); this.seeOff = seeOff; this.reported = false; this.endT = -1;
-    this.auto.start(c.player, EMBER.returnPath.map(p => this.W(p, new THREE.Vector3()).toArray()), { onDone: () => { this.autoDone = true; } });
+    this.active = true; this.phase = 'return'; this.t = 0; // [EMBER G9]
+    this.auto = new M.AutoFlight(); this.seeOff = !!seeOff; this.reported = false; this.endT = -1; // [EMBER G9]
+    const spd = this.seeOff ? EMBER.returnSpeed : EMBER.returnSpeedDestroyed; // [EMBER G9]
+    this.auto.start(c.player, EMBER.returnPath.map(p => this.W(p, new THREE.Vector3()).toArray()), { speed: spd, onDone: () => { this.autoDone = true; } }); // [EMBER G9]
     this.autoDone = false;
     c.weapons.setNarrow?.(false);
-    if (seeOff) { this.drones.spawn([{ id: 'seeoff', pos: [EMBER.ring[0] + 40, EMBER.ring[1] - 40, EMBER.ring[2] + 300], job: 'mend', at: [EMBER.ring[0], EMBER.ring[1], EMBER.ring[2] + 300] }]); }
+    if (this._retFx) { this._retFx.dispose(); this._retFx = null; } // [EMBER G9]
+    this._retCam = new ReturnCam(); this._retCam.reset(this.seeOff); // [EMBER G9]
+    this._retCamCtx = { t: 0, playerPos: c.player.pos, playerQuat: c.player.quat, dronePos: null, ringPos: this.W(EMBER.ring, new THREE.Vector3()) }; // [EMBER G9]
+    this._retDroneW = new THREE.Vector3(); this._retCamL = new THREE.Vector3(); // [EMBER G9]
+    this._retFxState = { pl: this._e, quat: c.player.quat, camLocal: this._retCamL, stage: this.info ? this.info.stage : null, external: false, t: 0 }; // [EMBER G9]
+    if (this.root) this._retFx = new ReturnFx(this.root, { pc: c.pc, seeOff: this.seeOff, audio: c.audio }); // [EMBER G9]
+    if (this.info && this.info.stage && this.info.stage.setReturnMood) this.info.stage.setReturnMood({ active: true, seeOff: this.seeOff, alt: EMBER.ring[1], progress: 0 }); // [EMBER G9]
+    if (this.seeOff) { // [EMBER G9]
+      if (this.drones) this.drones.spawn([{ id: 'seeoff', pos: [EMBER.ring[0] + 40, EMBER.ring[1] - 40, EMBER.ring[2] + 300], job: 'mend', at: [EMBER.ring[0], EMBER.ring[1], EMBER.ring[2] + 300] }]); // [EMBER G9]
+      c.audio.signal?.(0.18); // [EMBER G9] 救難信号がかすかに残る
+    } else {
+      c.audio.signalStop?.(); // [EMBER G9] リング破壊時は無音
+    }
   }
   _return(dt, pl, prompt) {
     const c = this.c;
     if (this.auto) this.auto.update(dt);
-    if (this.seeOff && this.drones) {
+    if (this.seeOff && this.drones) { // [EMBER G9]
       const t = this.t;
-      if (t < 9) this.drones.moveTo('seeoff', [pl.x, pl.y - 30, pl.z + 120], 150);
-      else if (t < 13) { this.drones.moveTo('seeoff', [pl.x, pl.y - 30, pl.z + 400], 0.01); this.drones.lookAt('seeoff', pl); }
+      if (t < 13) this.drones.moveTo('seeoff', [pl.x + 26, pl.y - 12, pl.z + 42], 180); // [EMBER G9] 約13秒併走
+      else if (t < 17.5) { this.drones.moveTo('seeoff', [pl.x + 26, pl.y - 12, pl.z + 400], 0.01); this.drones.lookAt('seeoff', pl); } // [EMBER G9] 止まって見送る
       else this.drones.moveTo('seeoff', EMBER.ring, 120);
+      const altK = Math.max(0, Math.min(1, (pl.y - 900) / 1100)); // [EMBER G9]
+      c.audio.signal?.(Math.max(0.02, 0.18 * (1 - altK * 0.88))); // [EMBER G9]
+    }
+    if (this.info && this.info.stage && this.info.stage.setReturnMood) { // [EMBER G9]
+      this.info.stage.setReturnMood({ active: true, seeOff: this.seeOff, alt: pl.y, progress: this.auto ? this.auto.progress : 0 }); // [EMBER G9]
+    }
+    if (this._retFx) { // [EMBER G9]
+      const fs = this._retFxState;
+      fs.pl = pl; fs.quat = c.player.quat; fs.stage = this.info ? this.info.stage : null; fs.external = !!(this._retCam && this._retCam.external); fs.t = this.t;
+      this._retFx.update(dt, fs); // [EMBER G9]
     }
     if (pl.y > 1300 && !this.reported) { this.reported = true; this.say('return_report'); }
     if (this.reported && this.idle() && this.endT < 0) this.endT = this.t;
-    if (this.endT >= 0 && this.t - this.endT > EMBER.cloudsOnly && !this.card) {
+    const holdSec = this.seeOff ? EMBER.cloudsOnly : EMBER.cloudsOnlyDestroyed; // [EMBER G9]
+    if (this.endT >= 0 && this.t - this.endT > holdSec && !this.card) {
       const M = this.mods || SI; this.card = new M.EndCard(document.body);
       this.card.show('EMBER LINE', 'END', { fadeIn: 2.5, hold: 4, fadeOut: 1.5, onDone: () => c.toEpisodes() });
     }
     return '';
   }
+  /** [EMBER G9] 帰還シネマティックカメラを配置したら true を返す */
+  camera(cam, dt) { // [EMBER G9]
+    if (!this.active || this.phase !== 'return' || !this._retCam) return false; // [EMBER G9]
+    const ctx = this._retCamCtx;
+    ctx.t = this.t; ctx.playerPos = this.c.player.pos; ctx.playerQuat = this.c.player.quat; ctx.dronePos = null;
+    if (this.seeOff && this.drones) {
+      const d = this.drones.list.find(x => x.id === 'seeoff');
+      if (d) { this._retDroneW.copy(d.pos).add(this.info.base); ctx.dronePos = this._retDroneW; }
+    }
+    const placed = this._retCam.update(cam, dt, ctx);
+    if (placed && this.info) this._retCamL.copy(cam.position).sub(this.info.base);
+    return placed;
+  }
+  /** [EMBER G9] 帰還カメラが機外ショット中か */
+  get returnExternal() { return !!(this.active && this.phase === 'return' && this._retCam && this._retCam.external); } // [EMBER G9]
   /** 自動飛行中か（main.js：入力を止める目安） */
   get autoOn() { return !!(this.auto && this.phase === 'return'); }
 }

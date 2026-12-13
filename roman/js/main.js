@@ -1950,6 +1950,7 @@ async function boot() {
     else if (S.title) { edgeArrows.hide(); carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }
     field.update(dt);
     updateCamera(dt);
+    if (ember && ember.camera(camera, dt)) { const ext = !!ember.returnExternal; cockPass.enabled = !ext; playerModel.visible = ext; } // [EMBER G9]
     camera.updateMatrixWorld();
     if (!S.title) {
       document.body.classList.toggle('ms', player.xf ? player.xf.to === 'ms' : player.form === 'ms');
