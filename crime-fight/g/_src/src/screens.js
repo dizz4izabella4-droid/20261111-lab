@@ -20,20 +20,23 @@ async function entryFromAB(ab, fallbackName) {
   const g = GLB.parse(ab), fd = GLB.getFighter(g), P = propFromJSON(g.json), scene = await parseScene(ab);
   return { name: fd ? fd.name : fallbackName, P, scene, moves: fd ? (fd.moves || []).concat([null, null, null]).slice(0, 3) : [null, null, null], specials: fd ? (fd.specials || []).concat([null, null, null]).slice(0, 3) : [null, null, null], fighter: fd, ab, weight: ab.byteLength };
 }
+const AVATAR = { p1: '../assets/avatar-a.glb', p2: '../assets/avatar-i.glb' }; // 1P・2P の見本キャラ（VRoid のアバター）。敵・雑魚はスペアボディのまま
+const avatarAB = {};
 let sampleAB = null, maleAB = null, sampleMoveJSON = {};
 async function loadSampleMoves() { for (const [id] of SAMPLE_MOVES) if (!sampleMoveJSON[id]) sampleMoveJSON[id] = await (await fetch('../assets/moves/' + id + '.json')).json(); }
-async function sampleEntry(name, kind, face) {
+async function sampleEntry(name, kind, face, slot) {
   const male = kind === 'male';
   if (male) { if (!maleAB) maleAB = await (await fetch(MALE_GLB)).arrayBuffer(); }
+  else if (slot) { if (!avatarAB[slot]) avatarAB[slot] = await (await fetch(AVATAR[slot])).arrayBuffer(); }
   else if (!sampleAB) sampleAB = await (await fetch(SAMPLE_GLB)).arrayBuffer();
   await loadSampleMoves();
-  const e = await entryFromAB(male ? maleAB : sampleAB, name || (male ? '男性素体' : 'スペアボディ')); e.sample = true; e.kind = male ? 'male' : 'nohead'; e.face = male ? face || null : null; e.specials = [null, null, null];
+  const e = await entryFromAB(male ? maleAB : slot ? avatarAB[slot] : sampleAB, name || (male ? '男性素体' : 'スペアボディ')); e.sample = true; e.slot = slot; e.kind = male ? 'male' : 'nohead'; e.face = male ? face || null : null; e.specials = [null, null, null];
   if (male) addFacePlate(e.scene, e.face);
   e.moves = SAMPLE_MOVES.slice(0, 3).map(([id, n]) => ({ name: n, speed: 1, clip: sampleMoveJSON[id] }));
   return e;
 }
 async function freshEntry(e) { // 同じキャラを別の場面でも使えるよう、表示用の scene を作り直す
-  if (e.sample) { const n = await sampleEntry(e.name, e.kind, e.face); n.moves = e.moves; n.specials = e.specials; n.style = e.style; return n; }
+  if (e.sample) { const n = await sampleEntry(e.name, e.kind, e.face, e.slot); n.moves = e.moves; n.specials = e.specials; n.style = e.style; return n; }
   const n = await entryFromAB(e.ab, e.name); n.moves = e.moves; n.specials = e.specials; n.name = e.name; n.fighter = e.fighter; n.style = e.style; return n;
 }
 /* 顔の板：男性素体の四角い頭の正面に、顔写真を貼る板を付ける（頭の骨の子。layer 2＝高解像度の重ね描きだけに出る）。
@@ -159,8 +162,8 @@ document.querySelectorAll('#diff button').forEach((b, i) => b.onclick = () => { 
 $('start').onclick = async () => { audio(); if (!ENT.p1 || !ENT.p2) return; screen('play'); startMatch(await freshEntry(ENT.p1), await freshEntry(ENT.p2)); };
 $('train').onclick = async () => { audio(); if (!ENT.p1) return; SCREENS.training(); };
 /* キャラ選び：作ったキャラを読み込む／見本（首なし・男性素体）／動きの系統（赤青緑）／男性素体の顔写真 */
-const SAMPLE_NAME = { p1: { nohead: 'スペアボディ（見本）', male: '男性素体' }, p2: { nohead: 'スペアボディ', male: '男性素体' } };
-async function pickSample(k) { const pk = PICK[k]; ENT[k] = await sampleEntry(SAMPLE_NAME[k][pk.kind === 'male' ? 'male' : 'nohead'], pk.kind, pk.face); ENT[k].style = pk.style; }
+const SAMPLE_NAME = { p1: { nohead: 'アバターA', male: '男性素体' }, p2: { nohead: 'アバターI', male: '男性素体' } };
+async function pickSample(k) { const pk = PICK[k]; ENT[k] = await sampleEntry(SAMPLE_NAME[k][pk.kind === 'male' ? 'male' : 'nohead'], pk.kind, pk.face, k); ENT[k].style = pk.style; }
 document.querySelectorAll('.pk button').forEach(b => b.onclick = async () => {
   audio(); const k = b.closest('.pk').dataset.p, pk = PICK[k];
   if (b.dataset.k === 'file') { $(k === 'p1' ? 'f1' : 'f2').click(); return; }
@@ -297,7 +300,7 @@ $('eTrain').onclick = () => SCREENS.training();
 /* ---------- トレーニング ---------- */
 let REG = null;
 SCREENS.training = async () => {
-  const e1 = await freshEntry(ENT.p1), e2 = await sampleEntry('練習相手'); e2.moves = [null, null, null].map((_, i) => ENT.p2 ? ENT.p2.moves[i] : null);
+  const e1 = await freshEntry(ENT.p1), e2 = await sampleEntry('練習相手', 'nohead', null, 'p2'); e2.moves = [null, null, null].map((_, i) => ENT.p2 ? ENT.p2.moves[i] : null);
   clearPlay(); screen('play'); startTraining(e1, e2); document.body.classList.add('training'); drawDummy(); drawSlots(); $('trInfo').textContent = '技を当てると、ここにダメージが出ます';
 };
 function drawRev() { $('dummyRev').innerHTML = 'ガード後・起き上がりに：' + Object.entries(DUMMY_REV).filter(([k]) => k !== 'parry' || MODE === 'S').map(([k, v]) => '<button data-k="' + k + '" class="' + (k === dummyRev ? 'sel' : '') + '">' + v + '</button>').join(''); $('dummyRev').querySelectorAll('button').forEach(b => b.onclick = () => { dummyRev = b.dataset.k; drawRev(); }); }
