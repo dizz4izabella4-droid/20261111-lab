@@ -13,6 +13,23 @@ function add(j, mat, geo, x, y, z, rx = 0, ry = 0, rz = 0) {
   m.castShadow = m.receiveShadow = mat.type !== 'MeshBasicMaterial'; j.add(m); return m;
 }
 
+// [2026-12-13] 軽い画質（低・最軽量）の見やすさ：敵機に画面上で一定の大きさの赤い角括弧を重ねて、背景に埋もれないようにする。
+//   on は main.js が画質に合わせて切り替える。画像は 64px の小さな canvas 1枚を全機で使い回す
+export const ENEMY_MARK = { on: false, size: 0.075 };
+let _markMat = null;
+function markMat() {
+  if (_markMat) return _markMat;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const corners = () => { g.beginPath();
+    for (const [x, y, sx, sy] of [[6, 6, 1, 1], [58, 6, -1, 1], [6, 58, 1, -1], [58, 58, -1, -1]]) { g.moveTo(x + sx * 16, y); g.lineTo(x, y); g.lineTo(x, y + sy * 16); }
+    g.stroke(); };
+  g.lineCap = 'square'; g.strokeStyle = 'rgba(0,0,0,0.85)'; g.lineWidth = 9; corners();   // 暗い縁取り（明るい背景でも見える）
+  g.strokeStyle = '#ff4a3a'; g.lineWidth = 4.5; corners();
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  _markMat = new THREE.SpriteMaterial({ map: tx, sizeAttenuation: false, depthTest: false, depthWrite: false, transparent: true, toneMapped: false, fog: false });
+  return _markMat;
+}
+
 /** 敵機の模型（約16m、原点は腰、前は -Z）。ms.js の poseMS でそのまま動かせる */
 export function buildEnemySuit(T) {
   const ms = buildMobileSuit(T, 'enemy');
@@ -111,6 +128,9 @@ export class EnemyUnit {
     this.line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: new THREE.Color(3, 0.35, 0.3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.line.visible = false; this.line.frustumCulled = false; scene.add(this.line);
     this.warnT = 0; this.dodge = null; this.dodgeCool = 0;
+    // [2026-12-13] 軽い画質の目印（模型の子なので、模型が消えれば一緒に消える）
+    this.mk = new THREE.Sprite(markMat()); this.mk.scale.setScalar(ENEMY_MARK.size); this.mk.renderOrder = 999; this.mk.frustumCulled = false;
+    this.mk.visible = false; this.model.add(this.mk);
   }
   /** 予告の見た目。k：0〜1（0で消す）、aim：狙う点 */
   setWarn(k, aim) {
@@ -170,6 +190,7 @@ export class Squad {
     this.t += dt;
     const lead = this.units.find(u => u.alive);
     for (const u of this.units) {
+      u.mk.visible = ENEMY_MARK.on;
       if (u.state === 'off' && this.state === 'launch' && u.launchAt !== undefined && this.t >= u.launchAt) { u.spawn(this.port, this.dir); u.launchAt = undefined; }
       if (!u.alive) continue;
       u.t += dt;

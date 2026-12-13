@@ -39,6 +39,8 @@ export function memFor(level) {
   return { texMax: lo(m.texMax, PHONE_CAP.texMax), skyMax: lo(m.skyMax, PHONE_CAP.skyMax), discMax: lo(m.discMax, PHONE_CAP.discMax),
     discSkip: [...new Set([...m.discSkip, ...PHONE_CAP.discSkip])], voiceMB: lo(m.voiceMB, PHONE_CAP.voiceMB), voicePreload: m.voicePreload && PHONE_CAP.voicePreload };
 }
+// [2026-12-13] 見やすさの補い（明るさ・輪郭・敵の目印・太いHUD）を入れる段階。画像を小さくした段階だけ
+export const LOWVIS = { low: true, min: true };
 const SKY = /tex_(milkyway|nebula_)/, DISC = /\/(disc2?_|neb_|sb_|st_|tex_planet_|tex_comet)/;
 /** 画像を長い辺 max(px) 以下に縮める（canvas に描き直す）。縮めたら新しい画像、そのままなら null */
 export function shrinkImage(img, max) {

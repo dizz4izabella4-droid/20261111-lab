@@ -21,13 +21,14 @@ import { Weapons, rayAABB, LASER, MISSILE, visR } from './weapons.js';
 import { indexVisuals, destroyBox, restoreAll, beamHitsBox, breakHooks } from './destruct.js';
 import { Collapse } from './collapse.js';
 import { Drones } from './drones.js';
-import { EnemyFleet, WingGuns, CB } from './enemies.js';   // [2026-12-12] 待機する敵艦隊から3機編隊が発艦／僚機のライフル
+import { EnemyFleet, WingGuns, CB, ENEMY_MARK } from './enemies.js';   // [2026-12-12] 待機する敵艦隊から3機編隊が発艦／僚機のライフル
+import { MON } from './monitor.js';   // [2026-12-13] 軽い画質で計器の文字を太く
 import { PlayerArms } from './playerarms.js';
 import { EdgeArrows } from './edgearrows.js';   // [2026-12-12] 画面外の敵の方向   // [2026-12-12] 自機の追加武器
 import { Targets } from './targets.js';
 import { Bgm } from './bgm.js';
 import { TouchControls } from './touch.js';
-import { Quality, LEVELS, chooseQuality, qualityButtons, memFor, installTextureCap } from './quality.js';
+import { Quality, LEVELS, chooseQuality, qualityButtons, memFor, installTextureCap, LOWVIS, IS_PHONE } from './quality.js';
 import { Input } from './input.js';
 import { Player, FLIGHT, FLIGHT_DEFAULT, dashFull } from './player.js';
 import { Range, RANGE_Z0 } from './range.js';
@@ -99,10 +100,12 @@ const FinalShader = {
     sunPos: { value: new THREE.Vector2(0.5, 0.5) }, sunVis: { value: 0 }, blur: { value: 0 }, aspect: { value: 1.7 }, glitch: { value: 0 },
     // [2026-12-10] 画面の実写素材（Gemini 指示書22）。読めたら useOv を 1 にして、被弾の赤い縁・通信乱れのノイズ・フィルムの粒を画像に差し替える（読めなければ従来の手続き）
     tWarn: { value: null }, tStatic: { value: null }, tGrain: { value: null }, useOv: { value: 0 },
+    // [2026-12-13] 軽い画質の見やすさ（vis 0〜1）：輪郭を立て、暗い所を持ち上げ、周辺減光を弱める。texel は1画素の大きさ
+    vis: { value: 0 }, texel: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform float time, ca, gBlack, dmg, sunVis, blur, aspect, glitch, useOv, speedK, thrK; uniform vec3 flashC; uniform vec2 thrDir, spdC; uniform vec2 sunPos; uniform sampler2D tWarn, tStatic, tGrain; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float time, ca, gBlack, dmg, sunVis, blur, aspect, glitch, useOv, speedK, thrK, vis; uniform vec2 texel; uniform vec3 flashC; uniform vec2 thrDir, spdC; uniform vec2 sunPos; uniform sampler2D tWarn, tStatic, tGrain; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
     vec3 sampleCA(vec2 uv){ vec2 c=uv-0.5; vec2 o=c*ca*(0.3+dot(c,c)*2.0);
       return vec3(texture2D(tDiffuse, uv+o).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv-o).b); }
@@ -112,6 +115,10 @@ const FinalShader = {
         float gb=step(0.78, hash(vec2(row, fr))); uv.x+=(hash(vec2(row+3.0, fr))-0.5)*0.05*glitch*gb; }
       vec2 c=uv-0.5;
       vec3 col=sampleCA(uv);
+      // [2026-12-13] 軽い画質：周り4画素との差を足して輪郭を立てる（小さくした画像のぼやけを補う）
+      if(vis>0.01){ vec3 nb=texture2D(tDiffuse,uv+vec2(texel.x,0.0)).rgb+texture2D(tDiffuse,uv-vec2(texel.x,0.0)).rgb
+          +texture2D(tDiffuse,uv+vec2(0.0,texel.y)).rgb+texture2D(tDiffuse,uv-vec2(0.0,texel.y)).rgb;
+        col=max(col+(col-nb*0.25)*0.65*vis, 0.0); }
       if(glitch>0.01){ if(useOv>0.5){ vec2 so=vec2(hash(vec2(floor(time*24.0),1.0)), hash(vec2(floor(time*24.0),2.0)));
           col+=(texture2D(tStatic, uv*vec2(5.0*aspect/1.78,2.8)+so).r-0.354)*0.22*glitch; }
         else col+=(hash(uv*vec2(731.0,377.0)+time)-0.5)*0.12*glitch; }
@@ -148,7 +155,9 @@ const FinalShader = {
         col+=vec3(1.0,0.07,0.03)*gw*thrK*0.42*(0.55+0.45*sin(time*(10.0+14.0*thrK))); }
       // vignette
       float v=length(c*vec2(aspect*0.75,1.0));
-      col*=mix(1.0, smoothstep(1.05,0.25,v), 0.5);
+      col*=mix(1.0, smoothstep(1.05,0.25,v), 0.5*(1.0-0.7*vis));
+      // [2026-12-13] 軽い画質：暗い所を持ち上げて全体を少し明るく（真っ黒な宇宙は黒のまま）
+      if(vis>0.01) col=pow(max(col,vec3(0.0)), vec3(1.0-0.2*vis))*(1.0+0.15*vis);
       // G blackout tunnel
       float gl=dot(col,vec3(0.299,0.587,0.114));
       col=mix(col, vec3(gl)*0.6, gBlack*0.7);
@@ -365,12 +374,19 @@ async function boot() {
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     cockpit.camera.aspect = camera.aspect; cockpit.camera.updateProjectionMatrix();
     finalPass.uniforms.aspect.value = camera.aspect;
+    { const pr = renderer.getPixelRatio(); finalPass.uniforms.texel.value.set(1 / Math.max(1, innerWidth * pr), 1 / Math.max(1, innerHeight * pr)); }
     space.setPixelRatio(renderer.getPixelRatio());
     particles.mat.uniforms.scale.value = innerHeight * renderer.getPixelRatio() * 0.9;
   }
   addEventListener('resize', resize); resize();
   const quality = new Quality(qLevel, { renderer, composer, bloom, sun, resize });
   quality.apply();
+  // [2026-12-13] 軽い画質（低・最軽量）の見やすさ：画面の輪郭と明るさ、敵の目印、太いHUD。HUDの太さはスマホでも入れる（画面が小さいので）
+  const applyVis = (lv) => {
+    const on = !!LOWVIS[lv]; finalPass.uniforms.vis.value = on ? 1 : 0; ENEMY_MARK.on = on;
+    MON.bold = on || IS_PHONE; document.body.classList.toggle('lowvis', on || IS_PHONE);
+  };
+  quality.onChange(applyVis); applyVis(quality.level);
 
   // ---------------------------------------------------------------- game state
   const S = {

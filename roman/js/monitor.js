@@ -5,7 +5,9 @@ import * as THREE from 'three';
 // 飾り値: REACTOR / COOLANT / CPU / データ流（本物の計測ではなく、雰囲気用に揺らしている）
 
 const G = '#7dffc8', GD = 'rgba(125,255,200,0.40)', AMB = '#ffc15a', AMBD = 'rgba(255,193,90,0.40)', RED = '#ff5a5a', CY = '#7fd3ff';
-const FONT = (px) => `${px}px "Share Tech Mono", ui-monospace, Menlo, monospace`;
+// [2026-12-13] 軽い画質（低・最軽量）とスマホでは文字を太くし、パネルを不透明にする（解像度が下がっても読めるように）。main.js が切り替える
+export const MON = { bold: false };
+const FONT = (px) => `${MON.bold ? 'bold ' : ''}${px}px "Share Tech Mono", ui-monospace, Menlo, monospace`;
 const R = 2.0;
 const D2R = Math.PI / 180;
 

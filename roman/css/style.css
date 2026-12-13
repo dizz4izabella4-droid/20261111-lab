@@ -440,3 +440,9 @@ body.touchmode.inrange #pause .kcfgP.rangeOnly{display:inline-block}
 body.headlook #visor::before,body.headlook #visor::after{content:'';position:absolute;left:6%;right:6%;height:34%;border:1px solid rgba(141,255,214,.10);pointer-events:none}
 body.headlook #visor::before{top:-26%;border-radius:0 0 50% 50%/0 0 100% 100%;border-top:none}
 body.headlook #visor::after{bottom:-26%;border-radius:50% 50% 0 0/100% 100% 0 0;border-bottom:none}
+/* [2026-12-13] 軽い画質（低・最軽量）とスマホ：HUDの文字と線を太く、暗い縁取りで背景から浮かせる */
+body.lowvis #hud{font-weight:700;text-shadow:0 0 2px #000,0 0 3px #000,0 0 6px rgba(120,255,210,.55)}
+body.lowvis #hud svg .ln{stroke-width:2.6}
+body.lowvis #hud svg .ln2{stroke-width:2.8}
+body.lowvis .mk{font-size:12px}
+body.lowvis .mk .d{border-width:2.5px}

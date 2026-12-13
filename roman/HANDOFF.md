@@ -431,3 +431,11 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - space.js addDisc：discSkip で読まない、discMax で縮めてから透明度を作る。
 - audio.js _buf：voiceMB があれば、古く使った声から捨てる（sfx/ は残す）。
 - 確かめたこと：node --check、声の作り置きの捨て方を Node で確認。実機・ブラウザでは未確認。
+
+## 2026-12-13 軽い画質の見やすさ（ブランチ orbital-visibility、未公開）
+- 低・最軽量で「見づらい」との感想を受けて。どれも重さはほぼ増えない（大きな画像や合成の段を足さない）。G で視界が狭まる演出は入れない。
+- quality.js：LOWVIS（low・min）。main.js の applyVis が画質を変えるたびに切り替える。
+- 画面の仕上げ（FinalShader の vis・texel）：周り4画素との差で輪郭を立てる、暗い所を持ち上げて少し明るく、周辺減光を弱める。
+- 敵の目印（enemies.js ENEMY_MARK）：敵機に画面上で一定の大きさの赤い角括弧（暗い縁取りつき、64px の canvas 1枚を共用）。
+- HUD（style.css body.lowvis）：文字を太く、暗い縁取り、線を太く。計器パネル（monitor.js MON.bold）も太字。HUDの太さだけはスマホなら画質に関係なく入れる。
+- 確かめたこと：node --check のみ。シェーダーと見た目は実機・ブラウザで未確認。
