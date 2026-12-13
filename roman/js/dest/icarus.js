@@ -44,7 +44,7 @@ export async function build(THREE, opts = {}) {
   group.add(new THREE.HemisphereLight(0x8aa6e0, 0x3a2a20, 1.1));
   return {
     group, boxes, spawn, yaw: 0,   // 原本の飛行ルート（x=−50 の通り）の手前の空から −Z へ。浮島は z −2900〜−4950
-    exit: { c: [-180, 400, -4800], axis: 'z' }, exitR: 140,   // 帰りの輪：浮島を抜けた先
+    exit: { c: [100, 732, -3790], axis: 'z' }, exitR: 140,   // 帰りの輪：原本の飛行ルートの目的の門（崩れかけた巨大な環 RING、半径230）の中。本人「イカロスの目的地あたりに置いておくだけでいい」
     ground: () => 0, gravity: 3.0, wingFollow: true, keep: true,
     stage, boxesAt,
     stats: { boxes: boxes.length },

@@ -455,7 +455,7 @@ async function boot() {
   }
   async function enterDest(gate, dir) {
     if (S.warping || S.dest) return; S.warping = true;
-    fade(true); audio.whoosh(0, 1); shake.add(0.3); mlog(`WARP > ${gate.d.label}`, 'i');
+    fade(true); audio.whoosh(0, 1); shake.add(0.3);   // [2026-12-13] ワープの案内（ログ・画面の案内文）は出さない
     let info;
     try { [info] = await Promise.all([warp.ensure(gate.d.id, { lite: quality.level === 'low' || quality.level === 'min', renderer, pc: !IS_PHONE && quality.level === 'high' }), new Promise(r => setTimeout(r, 450))]); }
     catch (e) { console.error('warp', e); mlog('WARP FAILED', 'w'); fade(false); S.warping = false; return; }
@@ -475,7 +475,7 @@ async function boot() {
   function leaveDest() {
     if (!S.dest || S.warping) return; S.warping = true;
     const g = S.dest.gate, dir = S.dest.dir;
-    fade(true); audio.whoosh(0, 1); mlog('WARP > 自由飛行', 'i');
+    fade(true); audio.whoosh(0, 1);
     setTimeout(() => {
       const follow = S.dest.wingFollow, hadFog = !!S.dest.fog;
       weapons.clearFlying(); arms.clearFlying(); world.setDest(null); S.dest = null;
@@ -1416,7 +1416,7 @@ async function boot() {
       // [2026-12-11] ワープ：自由飛行では輪、行き先では帰りの輪を、自機がくぐったか
       warp.update(dt);
       let destWarn = '';
-      if (S.dest) { destWarn = destPhysics(dt); if (!S.warping && warp.checkReturn(S.dest, S.pPrev, player.pos)) leaveDest(); prompt = prompt || `${S.dest.label}（帰りの輪で戻る）`; }
+      if (S.dest) { destWarn = destPhysics(dt); if (!S.warping && warp.checkReturn(S.dest, S.pPrev, player.pos)) leaveDest(); }
       else if (!inM1() && !S.warping) { const hit = warp.check(S.pPrev, player.pos); if (hit) enterDest(hit.g, hit.dir); }
       const dHome = player.pos.distanceTo(V(0, 0, 0));
       // manual deck capture

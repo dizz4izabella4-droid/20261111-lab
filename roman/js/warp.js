@@ -56,7 +56,7 @@ export function makeRing(R, tube, color, axis, label, sub) {
   const disc = new THREE.Mesh(new THREE.CircleGeometry(R - tube, 48), portalMat(color));
   const g = new THREE.Group(); g.add(torus, disc); if (axis === 'x') g.rotation.y = Math.PI / 2;
   own.group.add(g); own.portal = disc.material; own.ringMat = mat;
-  if (label) { const sp = labelSprite(label, sub || '', color); sp.position.set(0, R + 90, 0); own.group.add(sp); own.sprite = sp; }
+  // [2026-12-13] 本人「ワープポイントの案内がうざすぎるので消していい」：輪の上の文字（行き先名・説明）は出さない
   const N = 32, t = tube + 1;
   for (let k = 0; k < N; k++) {
     const a0 = k / N * Math.PI * 2, a1 = (k + 1) / N * Math.PI * 2;
