@@ -464,3 +464,11 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 曲は <audio> で流しながら読む（先読みしない）ので、スマホのメモリは増えない。
 - 残り3曲は未着。届いたら TRACKS に足し、SCENE_TRACK に facility・combat・boss・strong などを足して、その場面で bgm.set を呼ぶ（敵の発艦＝fleet の onLaunch など）。雪原ステージはまだ無い。
 - 確かめたこと：node --check、Node 上で場面と曲の切り替え（タイトル→出撃準備→飛行→出撃準備→飛行）。音は実機で未確認。
+
+## 僚機セリフ（2026-12-13、ブランチ orbital-winglines、未公開）
+- 台本：`conversation/wing_lines.json`（ChatGPT、ユーザー経由。文面そのまま。発注書は project-files の orbital/wingman_lines_prompt.md）。
+- `radio.js` の loadData が lines.json のあとに読み込み、既にある場面（near・razor・chain・roll・landed・down）には案を足し、無い場面は新しく作る。dense と wing_kill は内蔵の台詞も残す（機体AIの行は除く）。
+- 声はまだ無いので、追加分の行は `txt: true` で字幕だけ（名前の欄に［文字のみ］）。英語の声が届いたら、行に id・voiced を付けて lines.json 方式に移す。
+- 鳴らし口は `main.js` の `wingSay(key, pri, p)`：初回任務・チュートリアル・射撃場・僚機が編隊にいないときは鳴らさない。pri 1 の反応は無線が空いているときだけ、前の反応から6秒あける。間隔は radio.js の COOLDOWN。
+- 場面：laser_clear（溜め開始）、laser_after（撃ち終えて約3秒）、wing_kill_haru/rin（僚機のライフル）、player_kill（自機の撃墜、60%）、enemy_launch（敵の発艦、機体AIのあと、70%）、enemy_pass（敵弾のかすめ、50%）、player_hit（敵弾の被弾）、drone_ram（体当たり）、hull_low（装甲35未満に入ったとき1回）、player_dodge（クイック回避、35%）、travel_start（ハル前・リン後ろの隊形に入った）、haru_acro（曲芸、30%・75秒あけ）、haru_dodge（回避ロール、50%・40秒あけ）。
+- 初回任務中は、かすめたときの near・razor・chain も鳴らさないようにした（台本29行だけの方針）。

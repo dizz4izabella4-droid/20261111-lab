@@ -268,6 +268,7 @@ async function boot() {
     new Wingman(scene, buildMobileSuit(T, 'three'), V(42, -6, 34), 'L3', new THREE.Color(1.4, 0.6, 1.5)),
   ];
   wing[0].role = 'haru'; wing[1].role = 'rin';   // [2026-12-13] 僚機の性格（wingmen.js の WING）
+  wing[0].onAcro = (kind, why) => (why === 'dodge' ? wingSay('haru_dodge', 1, 0.5) : wingSay('haru_acro', 1, 0.3));   // [2026-12-13] ハルの曲芸・回避ロールの無線（間引いて鳴らす）
 
   let range = new Range(scene); range.group.visible = false; const baseRange = range; let courseName = null;
   let tune = null;
@@ -307,12 +308,12 @@ async function boot() {
   const _fbV = V(0, 0, 0), _fbQ = new THREE.Quaternion();
   const _scrDir = V(0, 0, -1), _scrQ = new THREE.Quaternion();   // [2026-12-13] 全周スクリーンの乱れ：当たった向き（機体基準）
   const _thrD = V(0, 0, 0), _thrQ = new THREE.Quaternion();   // [2026-12-13] 狙われている向き   // 敵弾の通過音の左右（名前の重なりを避ける）
-  fleet.bolts.onPass = (p, k) => { const x = _fbV.copy(p).sub(player.pos).applyQuaternion(_fbQ.copy(player.quat).invert()).x; audio.flyby(clamp(x / 40, -1, 1), k); ace.pass(k); shake.add(0.1 * k); };
+  fleet.bolts.onPass = (p, k) => { const x = _fbV.copy(p).sub(player.pos).applyQuaternion(_fbQ.copy(player.quat).invert()).x; audio.flyby(clamp(x / 40, -1, 1), k); ace.pass(k); shake.add(0.1 * k); wingSay('enemy_pass', 1, 0.5); };
   const fleetOn = () => fleet.active && !S.dest && !inM1();
   const tgtAll = { get list() { return targets.list.concat(drones.list, fleet.list); }, kill: (t) => (t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : targets.kill(t)) };
   const weapons = new Weapons({ scene, particles, explosions, shake, input, targets: tgtAll, obstacle: (o, d, L) => rayObstacle(o, d, L),
     log: (t, k) => mlog(t, k),
-    onKill: (t) => { ace.kill(t, camera, camera.position); S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.enemy ? 'ENEMY DOWN' : t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); },
+    onKill: (t) => { ace.kill(t, camera, camera.position); S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.enemy ? 'ENEMY DOWN' : t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); wingSay('player_kill', 1, 0.6); },
     onLaser: (k) => { S.glitch = Math.max(S.glitch || 0, 0.35 + 0.3 * k); },
     // MS形態のレーザーは右手の銃の先から出す（[Claude追記] 2026-12-09）
     msMuzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; },
@@ -518,6 +519,7 @@ async function boot() {
     audio.whoosh(pan, razor ? 1.2 : 0.8);
     shake.add(razor ? 0.3 : 0.16); ace.kick(razor ? 'near' : 1.2);
     director.notify('near', { d: `${Math.max(1, Math.round(minGap))}メートル` });
+    if (inM1()) return;   // [2026-12-13] 初回任務の僚機の無線は台本29行だけ
     if (razor) radio.say('razor', 2);
     else if (S.score.chain >= 3 && S.score.chain % 3 === 0) radio.say('chain', 2);
     else if (Math.random() < 0.4) radio.say('near', 1);
@@ -535,6 +537,7 @@ async function boot() {
     explosions.sprite('sparks', point, 10 + clamp(dmg, 0, 30) * 0.5, 0.6); explosions.sprite('ripple', point, 30, 0.9, 0.7); // [指示書19] 見た目のみ
     if (point) ace.hit(_thrD.copy(point).sub(camera.position).applyQuaternion(_thrQ.copy(camera.quaternion).invert()), clamp(dmg / 20, 0.4, 1));   // [2026-12-13] 被弾した向きの縁を赤く
     director.notify('hit', { src, dmg }); // 被弾・船体・シールドの報告は機体AI（ディレクター）が話す [2026-12-09]
+    if (src === 'enemy_fire') wingSay('player_hit', 1); else if (src === 'drone') wingSay('drone_ram', 2);   // [2026-12-13] 僚機の反応
   }
 
   function respawnItem(it) {
@@ -551,6 +554,15 @@ async function boot() {
   let mission = null;   // [2026-12-11] 初回任務（下で作る）。mission.active のときだけ動く
   const m1Cleared = () => { try { return localStorage.getItem('roman.m1Cleared') === '1'; } catch (e) { return false; } };   // [2026-12-11] 初回任務をクリアした（自機が改修され、極太を単独で撃てる）
   const inM1 = () => !!(mission && mission.active);
+  /** [2026-12-13] 僚機セリフ（conversation/wing_lines.json）の鳴らし口。初回任務・チュートリアル・射撃場・僚機が編隊にいないときは鳴らさない。
+   *  pri 1 の反応は無線が空いているときだけ（radio.say）、さらに前の反応から6秒あける。p：鳴らす確率 */
+  function wingSay(key, pri = 1, p = 1) {
+    if (inM1() || S.range || (tut && tut.active) || S.mode !== 'flight' || !withWing()) return false;
+    if (Math.random() > p || (pri <= 1 && S.time < (S.wingReactT || 0))) return false;
+    const ok = radio.say(key, pri);
+    if (ok && pri <= 1) S.wingReactT = S.time + 6;
+    return ok;
+  }
   const AIV = window.AIVoice || null;
   const director = new AIDirector({
     cfg: { world: {
@@ -609,10 +621,10 @@ async function boot() {
   function seqStart() {
     seqStop(); seqIdx = 0; seqWaitUntil = 0; weapons.seqSay('');
     if (AIV) AIV.stop();
-    if (withWing()) { radio.say('laser_clear', 3, true); mlog('LANCER 2/3 : BREAK ― CLEAR OF BEAM', 'i'); }
+    if (withWing()) { wingSay('laser_clear', 3); mlog('LANCER 2/3 : BREAK ― CLEAR OF BEAM', 'i'); }   // [2026-12-13] wingSay：初回任務では鳴らさない
   }
   function seqUpdate() {
-    if (S.afterT && S.time >= S.afterT) { S.afterT = 0; if (withWing()) radio.say('laser_after', 2, true); }
+    if (S.afterT && S.time >= S.afterT) { S.afterT = 0; wingSay('laser_after', 2); }
     const L = weapons.lz; if (!SEQ.ok || L.state !== 'charge' || L.full) return;
     if (S.time < seqWaitUntil || seqIdx >= SEQ_ORDER.length) return;
     const cue = SEQ_ORDER[seqIdx++];
@@ -1181,7 +1193,7 @@ async function boot() {
     input.rangeMode = !!S.range; input.dodgeTap = FLIGHT.dodgeTap; input.dodgeTilt = FLIGHT.dodgeTilt;
     if (inp.dodge && player.form === 'cruise') {   // [2026-12-12] 巡航のクイック回避（機体から見た左右・上下へ横滑り）
       _qd.set(inp.dodge.x, inp.dodge.y, 0).applyQuaternion(player.quat);
-      if (player.dodge(_qd)) { ace.kick('dodge'); particles.emit(_thrP.copy(player.pos).addScaledVector(_qd, -6), _thrV.copy(_qd).multiplyScalar(-70).add(player.vel), 12, 26, THR_COL, 0.8, 0.4); audio.whoosh(clamp(inp.dodge.x, -1, 1), 0.8); input.rumble(0.25, 0.5, 160); shake.add(0.15); }
+      if (player.dodge(_qd)) { ace.kick('dodge'); particles.emit(_thrP.copy(player.pos).addScaledVector(_qd, -6), _thrV.copy(_qd).multiplyScalar(-70).add(player.vel), 12, 26, THR_COL, 0.8, 0.4); audio.whoosh(clamp(inp.dodge.x, -1, 1), 0.8); wingSay('player_dodge', 1, 0.35); input.rumble(0.25, 0.5, 160); shake.add(0.15); }
     }
     if (inp.drift) { player.drift = !player.drift; audio.beep(player.drift ? 700 : 1100, 0.09); }
     if (inp.barrel && player.startRoll(inp.barrel)) { audio.whoosh(-0.6 * inp.barrel, 0.5); input.rumble(0.1, 0.4, 200); if (chatty && Math.random() < 0.25) radio.say('roll', 1); }
@@ -1385,6 +1397,8 @@ async function boot() {
       if (cl && !cl.announced && !inM1()) { cl.announced = true; S.denseT = S.time; radio.say('dense', 2); setTimeout(() => (cl.announced = false), 180000); }
       if (!inM1()) field.hulks.forEach((h, i) => { if (!S.hulkSaid.has(i) && h.group.position.distanceTo(player.pos) < 700) { S.hulkSaid.add(i); S.hulkT = S.time; if (i === 0 || S.hulkSaid.size === 1) radio.say('hulk', 2); } });
       // chatter
+      { const tk = wing[0].travelK; if (tk > 0.6 && !S.travelSaid) { S.travelSaid = true; wingSay('travel_start', 1); } else if (tk < 0.2) S.travelSaid = false; }   // [2026-12-13] 移動の隊形（ハル前・リン後ろ）に入った
+      if (player.hull < 35) { if (!S.hullLowSaid) { S.hullLowSaid = true; wingSay('hull_low', 2); } } else if (player.hull > 50) S.hullLowSaid = false;
       if (!radio.busy() && !inM1()) { S.chatT -= dt; if (S.chatT <= 0) { S.chatT = 45 + Math.random() * 40; radio.say('chatter', 1); } }
       if (player.hull <= 0) {
         S.mode = 'down'; S.t = 0; explosions.spawn(player.pos.clone(), 14, 'blue'); audio.explosion(1.3); shake.add(1);
@@ -1606,10 +1620,11 @@ async function boot() {
         fleet.update(dt, player, PLAYER_R, (p) => hitPlayer(8, p, 'enemy_fire'), () => {
           mlog('ENEMY LAUNCH', 'w');
           radio.external({ s: 'AI', ja: '敵艦より発進、3機。', en: 'Launch detected from the enemy fleet. Three bandits.' }, null, true, true);
+          wingSay('enemy_launch', 2, 0.7);   // [2026-12-13] 機体AIのあとに僚機が返す
         });
         wingGuns.update(dt, fl ? wing : [], fleet.list, (f, w) => {
           explosions.spawn(f.pos.clone(), 14); fleet.kill(f); audio.explosion(0.5); mlog(`${w ? w.name : ''} SPLASH`, 'g');
-          if (w) radio.external(w.name === 'L2' ? { s: 'L2', ja: '1機撃墜！', en: 'Splash one!' } : { s: 'L3', ja: '撃墜、確認。', en: 'Kill confirmed.' }, null, false);
+          if (w) wingSay(w.name === 'L2' ? 'wing_kill_haru' : 'wing_kill_rin', 1);   // [2026-12-13] 前の1本ずつは radio.js の内蔵の台詞に移し、案の1つとして残した
         });
       }
       droneAlert(dt, fl);

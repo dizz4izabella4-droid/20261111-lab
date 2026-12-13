@@ -31,7 +31,7 @@ export class Wingman {
     this.role = null; this.travelK = 0; this.baseQ = new THREE.Quaternion(); this.acro = null; this.acroT = 4; this.wasDodge = false;
   }
   /** [2026-12-13] ハルの曲芸を始める。kind：'roll'・'loop'・'swim'、dir：向き（±1） */
-  startAcro(kind, dir = Math.random() < 0.5 ? -1 : 1) { this.acro = { kind, t: 0, T: WING[kind].T, dir }; }
+  startAcro(kind, dir = Math.random() < 0.5 ? -1 : 1, why = 'acro') { this.acro = { kind, t: 0, T: WING[kind].T, dir }; if (this.onAcro) this.onAcro(kind, why); }   // [2026-12-13] why：'acro'（気まぐれ）・'dodge'（射線をよけた）。無線は main.js が間引いて鳴らす
   /** 曲芸の今の姿勢（自機の向きに対する回転）と位置のずれ（自機基準）。終われば null に戻す */
   _acroStep(dt) {
     const a = this.acro; if (!a) { _mq.identity(); _off.set(0, 0, 0); return; }
@@ -92,7 +92,7 @@ export class Wingman {
         }
       }
       // [2026-12-13] ハルは射線から逃げるとき、逃げる向きへ横転しながらかわす
-      if (haru && dodge && !this.wasDodge && (!this.acro || this.acro.kind !== 'roll')) this.startAcro('roll', Math.sign(_v2.dot(_ax.set(1, 0, 0).applyQuaternion(player.quat))) || 1);
+      if (haru && dodge && !this.wasDodge && (!this.acro || this.acro.kind !== 'roll')) this.startAcro('roll', Math.sign(_v2.dot(_ax.set(1, 0, 0).applyQuaternion(player.quat))) || 1, 'dodge');
       this.wasDodge = dodge;
       const cap = dodge ? 2600 : (A || this.fast) ? 1100 : 700;
       const al = _a.length(); if (al > cap) _a.multiplyScalar(cap / al);

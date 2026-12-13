@@ -1,0 +1,178 @@
+{
+  "laser_clear": [
+    [{ "s": "L2", "ja": "大物だな、横に避けるぞ！", "en": "Big one. I'm moving aside!" }],
+    [{ "s": "L3", "ja": "射線を空けます。", "en": "Clearing your line of fire." }],
+    [{ "s": "L2", "ja": "おっと、私も焼く気か？", "en": "Whoa, trying to roast me too?" }],
+    [{ "s": "L3", "ja": "こちらは退避済みです。", "en": "I'm clear of your firing line." }],
+    [{ "s": "L2", "ja": "リン、真ん中は譲ろうな。", "en": "Rin, let's leave the middle open." }],
+    [{ "s": "L3", "ja": "リード、照準に集中してください。", "en": "Lead, focus on your aim, please." }]
+  ],
+  "laser_after": [
+    [{ "s": "L2", "ja": "映画なら今ので終幕だな。", "en": "That would end the movie." }],
+    [{ "s": "L3", "ja": "眩しさだけは慣れません。", "en": "I never get used to that glare." }],
+    [{ "s": "L2", "ja": "あれでパン焼いたら炭だぞ。", "en": "That would burn toast to charcoal." }],
+    [{ "s": "L3", "ja": "射線の確認を続けます。", "en": "I'll keep watching the firing line." }],
+    [{ "s": "L2", "ja": "いやあ、景気のいい一発だ！", "en": "Now that's a satisfying shot!" }],
+    [{ "s": "L3", "ja": "次は目を細めておきましょう。", "en": "I'll squint next time." }]
+  ],
+  "wing_kill_haru": [
+    [{ "s": "L2", "ja": "よし、私の一機だ！", "en": "Yes! That one's mine!" }],
+    [{ "s": "L2", "ja": "逃げ足が足りないな。", "en": "Not quite fast enough." }],
+    [{ "s": "L2", "ja": "回ってても当てるぞ。", "en": "I can shoot while spinning." }],
+    [{ "s": "L2", "ja": "ほらね、射撃もいける。", "en": "See? I can shoot too." }],
+    [{ "s": "L2", "ja": "リン、今の見てたか？", "en": "Rin, did you see that?" }],
+    [{ "s": "L2", "ja": "一丁あがりっと。", "en": "That's one taken care of." }]
+  ],
+  "wing_kill_rin": [
+    [{ "s": "L3", "ja": "一機、落としました。", "en": "One down." }],
+    [{ "s": "L3", "ja": "狙いどおりです。", "en": "Right where I aimed." }],
+    [{ "s": "L3", "ja": "次を狙います。", "en": "Moving to the next target." }],
+    [{ "s": "L3", "ja": "今のは外しません。", "en": "I don't miss shots like that." }],
+    [{ "s": "L3", "ja": "ハル、前を見てください。", "en": "Haru, eyes forward, please." }],
+    [{ "s": "L3", "ja": "少しは減りましたね。", "en": "That's thinned them out a little." }]
+  ],
+  "player_kill": [
+    [{ "s": "L2", "ja": "いい腕だ、リード！", "en": "Nice shooting, Lead!" }],
+    [{ "s": "L3", "ja": "きれいな命中でした。", "en": "That was a clean hit." }],
+    [{ "s": "L2", "ja": "私も負けてられないな。", "en": "I'd better keep up." }],
+    [{ "s": "L3", "ja": "次もお願いします。", "en": "Another like that, please." }],
+    [{ "s": "L2", "ja": "その調子で頼むぞ。", "en": "Keep it up." }],
+    [{ "s": "L3", "ja": "無駄のない射撃ですね。", "en": "Very efficient shooting." }],
+    [{ "s": "L2", "ja": "映画より決まってるじゃん。", "en": "Better than the movies." }],
+    [{ "s": "L3", "ja": "私の出番がありません。", "en": "You're leaving nothing for me." }]
+  ],
+  "enemy_launch": [
+    [{ "s": "L2", "ja": "三機か。私にも残しとけ。", "en": "Three? Save some for me." }],
+    [{ "s": "L3", "ja": "まとまっているうちに狙います。", "en": "I'll engage while they're grouped." }],
+    [{ "s": "L2", "ja": "ぞろぞろ来たな、歓迎するぞ。", "en": "Here they come. Let's welcome them." }],
+    [{ "s": "L3", "ja": "リード、発進直後が好機です。", "en": "Lead, they're vulnerable just after launch." }],
+    [{ "s": "L2", "ja": "おかわりか。腹いっぱいだな。", "en": "More? I've had my fill." }],
+    [{ "s": "L3", "ja": "ハル、前にも注意ですよ。", "en": "Haru, watch ahead too." }]
+  ],
+  "enemy_pass": [
+    [{ "s": "L2", "ja": "うわ、今の近いぞ！", "en": "Whoa, that was close!" }],
+    [{ "s": "L3", "ja": "かすめただけです。", "en": "It only grazed past." }],
+    [{ "s": "L2", "ja": "リード、ひやっとしたな。", "en": "Lead, that was a scare." }],
+    [{ "s": "L3", "ja": "動き続けてください。", "en": "Please keep moving." }],
+    [{ "s": "L2", "ja": "今のは心臓に悪いって。", "en": "That nearly stopped my heart." }],
+    [{ "s": "L3", "ja": "次の弾も来ます。", "en": "More shots are coming." }]
+  ],
+  "player_hit": [
+    [{ "s": "L2", "ja": "リード、平気か？", "en": "Lead, you okay?" }],
+    [{ "s": "L3", "ja": "被弾箇所を確認します。", "en": "Checking where you were hit." }],
+    [{ "s": "L2", "ja": "くそ、当ててきたな。", "en": "Damn, they got you." }],
+    [{ "s": "L3", "ja": "まだ動けますか？", "en": "Can you still move?" }],
+    [{ "s": "L2", "ja": "次は一緒によけるぞ。", "en": "We'll dodge the next one together." }],
+    [{ "s": "L3", "ja": "無理はしないでください。", "en": "Please don't push yourself." }]
+  ],
+  "drone_ram": [
+    [{ "s": "L2", "ja": "おい、体当たりは反則だ！", "en": "Hey! Ramming's cheating!" }],
+    [{ "s": "L3", "ja": "次は近づけさせません。", "en": "I won't let another get that close." }],
+    [{ "s": "L2", "ja": "距離感どうなってるんだよ。", "en": "Ever heard of personal space?" }],
+    [{ "s": "L3", "ja": "姿勢を戻してください。", "en": "Stabilize your craft, please." }]
+  ],
+  "hull_low": [
+    [{ "s": "L2", "ja": "リード、生きて帰るぞ。", "en": "Lead, we're getting home alive." }],
+    [{ "s": "L3", "ja": "私の近くまで下がれますか？", "en": "Can you pull back toward me?" }],
+    [{ "s": "L2", "ja": "私がつく。無茶はなしだ。", "en": "I'm with you. No reckless moves." }],
+    [{ "s": "L3", "ja": "攻撃より回避を優先してください。", "en": "Please prioritize evasion over attacking." }]
+  ],
+  "player_dodge": [
+    [{ "s": "L2", "ja": "いい滑りだ、リード！", "en": "Nice slide, Lead!" }],
+    [{ "s": "L3", "ja": "回避を確認しました。", "en": "Evasion confirmed." }],
+    [{ "s": "L2", "ja": "そう、その横っ飛びだぞ。", "en": "Yes, that's the sidestep." }],
+    [{ "s": "L3", "ja": "滑らかな切り返しですね。", "en": "Smooth change of direction." }],
+    [{ "s": "L2", "ja": "私の動きに似てきたな。", "en": "You're starting to move like me." }],
+    [{ "s": "L3", "ja": "間合いを保ってください。", "en": "Keep that spacing, please." }]
+  ],
+  "travel_start": [
+    [
+      { "s": "L2", "ja": "私が先に出るぞ。ついてこい！", "en": "I'll move ahead. Follow me!" },
+      { "s": "L3", "ja": "リード、私は後方につきます。", "en": "Lead, I'll take the rear." }
+    ],
+    [
+      { "s": "L2", "ja": "先頭は私だ。夕飯の店も選ぶか。", "en": "I'll go first. Shall I pick dinner too?" },
+      { "s": "L3", "ja": "ハル、選ぶのは進路です。", "en": "Haru, you're choosing our course." }
+    ],
+    [
+      { "s": "L3", "ja": "私は後ろです。ハル、速すぎません？", "en": "I'm behind. Haru, aren't you going too fast?" },
+      { "s": "L2", "ja": "わかってる。置いてかないさ。", "en": "I know. I won't leave you behind." }
+    ],
+    [
+      { "s": "L2", "ja": "前は任せとけ。映画みたいだな。", "en": "I'll take the front. Just like a movie." },
+      { "s": "L3", "ja": "後ろから撮影はしませんよ。", "en": "I won't be filming from behind." }
+    ]
+  ],
+  "haru_acro": [
+    [{ "s": "L2", "ja": "ひと回り、気分転換だ。", "en": "One spin to clear my head." }],
+    [{ "s": "L2", "ja": "ほら、宇宙って泳げるだろ？", "en": "See? You can swim in space." }],
+    [{ "s": "L2", "ja": "逆さでも景色はいいな。", "en": "Still a nice view upside down." }],
+    [
+      { "s": "L2", "ja": "映画ならここで拍手だぞ。", "en": "In a movie, this gets applause." },
+      { "s": "L3", "ja": "拍手は操縦後にお願いします。", "en": "Please save the applause for after the flight." }
+    ],
+    [
+      { "s": "L2", "ja": "体が勝手に動くんだって。", "en": "I just can't help moving." },
+      { "s": "L3", "ja": "機体は巻き込まないでください。", "en": "Please leave your craft out of it." }
+    ],
+    [
+      { "s": "L2", "ja": "リンも一周どうだい？", "en": "Rin, fancy a spin?" },
+      { "s": "L3", "ja": "私は回りたくありません。", "en": "I'd rather not spin." }
+    ],
+    [{ "s": "L2", "ja": "おっと、星まで回った！", "en": "Whoa, even the stars spun!" }],
+    [{ "s": "L2", "ja": "退屈するよりいいさ。", "en": "Beats getting bored." }]
+  ],
+  "haru_dodge": [
+    [{ "s": "L2", "ja": "そっちにいると思ったか？", "en": "Thought I'd stay there?" }],
+    [{ "s": "L2", "ja": "もう痛いのはごめんだな。", "en": "I've had enough pain, thanks." }],
+    [{ "s": "L2", "ja": "ほら、するっと抜けた。", "en": "See? Slipped right past." }],
+    [{ "s": "L2", "ja": "私を焼くには早いぞ。", "en": "Too soon to roast me." }],
+    [{ "s": "L2", "ja": "このひねりが効くんだ。", "en": "That twist does the trick." }],
+    [
+      { "s": "L2", "ja": "よっと、危ない危ない！", "en": "Whoops! That was close!" },
+      { "s": "L3", "ja": "避けてから騒いでください。", "en": "Please finish dodging before making a fuss." }
+    ]
+  ],
+  "near": [
+    [{ "s": "L2", "ja": "リード、肩すくめたぞ！", "en": "Lead, you made me flinch!" }],
+    [{ "s": "L3", "ja": "次はもう少し離れてください。", "en": "Leave a little more room next time, please." }],
+    [{ "s": "L2", "ja": "今の隙間、よく通したな。", "en": "Nice work fitting through that gap." }],
+    [{ "s": "L3", "ja": "見ている側も緊張します。", "en": "It's stressful just watching." }]
+  ],
+  "razor": [
+    [{ "s": "L2", "ja": "うわ、息するの忘れた！", "en": "Whoa, I forgot to breathe!" }],
+    [{ "s": "L3", "ja": "接触寸前でしたよ。", "en": "You nearly made contact." }],
+    [{ "s": "L2", "ja": "今ので寿命が縮んだな。", "en": "That took years off my life." }]
+  ],
+  "chain": [
+    [{ "s": "L2", "ja": "また抜けた！まだやる気か？", "en": "Through again! Going for another?" }],
+    [{ "s": "L3", "ja": "私の肩が凝ってきました。", "en": "My shoulders are getting tense." }],
+    [{ "s": "L2", "ja": "この連続技、映画に売れるぞ。", "en": "We could sell that stunt to a movie." }]
+  ],
+  "roll": [
+    [{ "s": "L2", "ja": "景色ごとひっくり返したな！", "en": "You flipped the whole view!" }],
+    [{ "s": "L3", "ja": "私の目まで回りそうです。", "en": "You're making me dizzy too." }],
+    [{ "s": "L2", "ja": "いいね、私も回るぞ。", "en": "Nice! I'll spin too." }]
+  ],
+  "dense": [
+    [{ "s": "L3", "ja": "前方の隙間を選んでください。", "en": "Please pick a gap ahead." }],
+    [{ "s": "L2", "ja": "石だらけか。隙間を選ぼうな。", "en": "All rocks. Let's pick our way through." }],
+    [{ "s": "L3", "ja": "ここは速度を落としましょう。", "en": "Let's slow down here." }],
+    [{ "s": "L2", "ja": "リード、急に狭くなるぞ。", "en": "Lead, it's about to get tight." }]
+  ],
+  "landed": [
+    [{ "s": "L2", "ja": "ただいま！腹ぺこだぞ。", "en": "We're back! I'm starving." }],
+    [{ "s": "L3", "ja": "ハル、先に機体点検です。", "en": "Haru, inspect your craft first." }],
+    [{ "s": "L2", "ja": "リード、お疲れ。飯にしような。", "en": "Good work, Lead. Let's get something to eat." }]
+  ],
+  "down": [
+    [{ "s": "L2", "ja": "リード！返事しろって！", "en": "Lead! Answer me!" }],
+    [{ "s": "L3", "ja": "リード、応答してください。", "en": "Lead, please respond." }],
+    [{ "s": "CTRL", "ja": "全機、ランサー１を見失うな。", "en": "All units, keep Lancer One in sight." }]
+  ],
+  "ASSUMPTIONS": [
+    "Bの各keyは既存案を含めず、追加案のみとした。",
+    "haru_acroの回転に言及する案はロールか宙返りに合わせる。",
+    "downでは脱出や救助の成否を確定しない。"
+  ]
+}

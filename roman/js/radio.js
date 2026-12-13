@@ -54,6 +54,8 @@ export const LINES = {
     [L('AI', 'Flight assist, off.', 'フライトアシスト、オフ。'), L('L3', 'Going manual? Bold.', '手動ですか。大胆ですね。')],
   ],
   drift_off: [[L('AI', 'Flight assist, on.', 'フライトアシスト、オン。')]],
+  wing_kill_haru: [[L('L2', 'Splash one!', '1機撃墜！')]],   // [2026-12-13] main.js にあった1本（wing_lines.json の案に足される）
+  wing_kill_rin: [[L('L3', 'Kill confirmed.', '撃墜、確認。')]],
   roll: [[L('L2', 'Nice roll!', 'いいロールだ！')], [L('L3', 'Pretty.', 'きれい。')]],
   dense: [
     [L('L3', 'Heavy debris ahead. Watch your spacing.', '前方、デブリ密集。間隔に注意。')],
@@ -75,7 +77,8 @@ export const LINES = {
   down: [[L('L2', 'Lead! LEAD!', '隊長！隊長！'), L('CTRL', 'Ejection confirmed. Recovery team is moving. Spare unit to catapult one.', '脱出を確認。回収班が向かう。予備機を第1カタパルトへ。')]],
 };
 
-const COOLDOWN = { near: 9, razor: 14, chain: 25, hit: 6, roll: 30, drift_on: 4, drift_off: 4, boost_heat: 10, xform_ms: 1, xform_cruise: 1, shield_low: 15, hull_low: 25, dense: 30, leave: 15, chatter: 1, rtb_offer: 60 };
+const COOLDOWN = { laser_clear: 6, laser_after: 20, wing_kill_haru: 8, wing_kill_rin: 8, player_kill: 12, enemy_launch: 20, enemy_pass: 12, player_hit: 10, drone_ram: 10, player_dodge: 20, travel_start: 90, haru_acro: 75, haru_dodge: 40,   // [2026-12-13] 僚機セリフ（wing_lines.json）
+  near: 9, razor: 14, chain: 25, hit: 6, roll: 30, drift_on: 4, drift_off: 4, boost_heat: 10, xform_ms: 1, xform_cruise: 1, shield_low: 15, hull_low: 25, dense: 30, leave: 15, chatter: 1, rtb_offer: 60 };
 
 export class Radio {
   constructor(audio) {
@@ -104,8 +107,19 @@ export class Radio {
       const [sp, ln] = await Promise.all([get('speakers.json'), get('lines.json')]);
       for (const x of sp) SPK[x.id] = { voice: 'm', pitch: 1, rate: 1, ...(SPK[x.id] || {}), tag: x.tag ?? SPK[x.id]?.tag, ja: x.ja ?? SPK[x.id]?.ja, color: x.color ?? SPK[x.id]?.color ?? '#fff' };
       // [Claude 2026-12-09] 会話モジュールの台詞で丸ごと置き換える（無い場面は話さない。被弾・変形などは機体AI＝ディレクターが話す）
+      const builtIn = { ...LINES };   // [2026-12-13] 僚機セリフの追加分（wing_lines.json）で、消える前の内蔵の台詞も残すため
       for (const k in LINES) if (!(Array.isArray(ln[k]) && ln[k].length)) delete LINES[k];
       for (const k in ln) if (Array.isArray(ln[k]) && ln[k].length) LINES[k] = ln[k];
+      // [2026-12-13] 僚機セリフ（ChatGPT台本）。声はまだ無いので字幕だけ（txt）。既にある場面には案を足し、無い場面は新しく作る
+      try {
+        const wl = await get('wing_lines.json');
+        for (const k in wl) {
+          if (k === 'ASSUMPTIONS' || !Array.isArray(wl[k])) continue;
+          const add = wl[k].map(v => v.map(l => ({ ...l, txt: true })));
+          const have = LINES[k] || (builtIn[k] || []).filter(v => v.every(l => l.s !== 'AI')).map(v => v.map(l => ({ ...l, txt: true })));   // 機体AIの警告は残さない（ディレクターが話す）
+          LINES[k] = have.concat(add);
+        }
+      } catch (e) { /* 無ければ従来どおり */ }
       this.base = base; this.data = Object.keys(ln).length; return true;
     } catch (e) { return false; }
   }
@@ -208,7 +222,10 @@ export class Radio {
       u.onerror = () => { cur.speaking = false; };
       setTimeout(() => this.synth.speak(u), 90);
     };
-    if (line.s === 'AI' && this.data && !line.file) {
+    if (line.txt) {   // [2026-12-13] 僚機セリフの追加分：声が届くまでは字幕だけ（合成音声は鳴らさない）
+      cur.dur = Math.max(1.8, line.ja.length * 0.16 + 0.6);
+      this.textOnly();
+    } else if (line.s === 'AI' && this.data && !line.file) {
       // 機体AIの声は AIディレクター（ai_voice）だけ。会話の中のAIの行は字幕だけ出す
       cur.dur = Math.max(1.8, line.ja.length * 0.16);
       this.textOnly();
