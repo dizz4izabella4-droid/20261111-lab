@@ -529,4 +529,4 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - [2026-12-13] 本人「映像品質をmacM4レベルまで引き上げていい」。PC（画質「高」）だけ、M4 の Mac を目安に：街の範囲 34 区画（MAXI も比例）、水面の映り込みを画面と同じ解像度、雲 12 枚（厚みと濃さは同じ、1枚の濃さ×0.46）、光の粒 1400・花びら 700、浮島の分割 12、環の分割 20×320、漂う岩 520。rebuildCity は Node で 1 回 1.7ms。M4 での実際の滑らかさは未確認。
 - 素材（高解像度テクスチャ）：原本の7枚（蔦・苔・石・廃ビルの外壁・屋根・土2種）は 256px。無料サイト（ambientCG・Poly Haven）は作業環境から接続拒否（403）。本人がドライブに置く方式で差し替える予定。
 - [2026-12-13] 本人「高画質版も大事だけど、スマホ用の品質も合わせて作ってね」。イカロスステージの改良は毎回 PC 用とスマホ用の2段でそろえる。スマホ：一度作るだけの形を細かく（浮島の分割 5→8、環 14×220）。雲・映り込み・街の範囲・粒の数はスマホでは原本のまま（毎フレームの重さを増やさない）。
-- テクスチャ（予定）：本人がドライブ My Drive/orbital-icarus-textures/icarus_textures.zip に置く（7種、Color と NormalGL の 2K JPG＋LICENSES.md）。PC は 2K、スマホは縮小版（重くならない範囲で今より精細に）。今の色に合わせて見た目を保つ。
+- テクスチャ（2026-12-13 済）：本人がドライブ My Drive/orbital-icarus-textures/ に置いた CC0 の Color 画像 7 枚（各 2048）を、`textures/icarus/pc/`（2048）と `textures/icarus/sp/`（512）に webp で置いた。色は原本 256px の平均・ばらつきに合わせ（Lab）、facade の明るい窓 10 か所は暗い窓に置き換え。`icarus_stage.js` の swapTextures が U.uIvy ほかの value を新しい Texture に替える（PC の画質「高」は pc、それ以外は sp。読めなければ原本のまま）。出典・加工は `textures/icarus/CREDITS.md`。ivy（Leafy Grass）と facade（Facade018A）は代用品。凹凸画像は未使用。実機の見え方は未確認。

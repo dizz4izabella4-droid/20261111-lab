@@ -80,11 +80,33 @@ export function assemble(sec, pc) {
   ].join('\n');
 }
 
+// 質感 7 種を無料素材（CC0）に差し替える。色は原本の平均・ばらつきに合わせてある（出典は textures/icarus/CREDITS.md）
+//  ・PC（opts.pc）は 2048 画素、それ以外（スマホ・PC の中以下）は 512 画素（原本は 256 前後）
+//  ・読めなかった質感は原本のまま
+const TEX_FILES = { uIvy: 'ivy', uMoss: 'moss', uStone: 'stone', uFacade: 'facade', uRoof: 'roof', uSoil: 'soil', uSoil2: 'soil2' };
+function swapTextures(THREE, renderer, U, pc) {
+  const dir = `textures/icarus/${pc ? 'pc' : 'sp'}/`;
+  const aniso = Math.min(pc ? 16 : 4, renderer.capabilities.getMaxAnisotropy());
+  for (const [k, f] of Object.entries(TEX_FILES)) {
+    if (!U[k]) continue;
+    const im = new Image();
+    im.onload = () => {
+      const t = new THREE.Texture(im);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+      t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true;
+      U[k].value = t;   // 材質は U の同じ入れ物を共有しているので、ここを替えれば全部に効く
+    };
+    im.onerror = () => console.warn('[icarus] 質感を読めず原本のまま:', f);
+    im.src = dir + f + '.webp';
+  }
+}
+
 /** 舞台を作る。返り値の update() を毎フレーム、render() を描画のときに呼ぶ */
 export async function loadIcarusStage(THREE, renderer, opts = {}) {
   const sec = opts.sec || await loadIcarusSource();
   const W = new Function('THREE', 'renderer', assemble(sec, !!opts.pc))(THREE, renderer);
   const { U, KS, G } = W;
+  swapTextures(THREE, renderer, U, !!opts.pc);
   const cam = new THREE.PerspectiveCamera(); cam.matrixAutoUpdate = false;
   const reflectCam = new THREE.PerspectiveCamera();
   const reflDiv = opts.pc ? 1 : 3;   // 水面の映り込み：PC は画面と同じ解像度（原本 1/3）
