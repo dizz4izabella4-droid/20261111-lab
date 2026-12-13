@@ -493,3 +493,12 @@ body.touchmode #subs{transform:translateX(-50%) scale(calc(.8 * var(--subS,1)))}
 /* [2026-12-13] スマホでも一時停止の「各話選択へ」を出す（キー設定などの .kcfgP はスマホで隠しているため）。行が増えて縦が足りない横向きスマホは上から並べてスクロール */
 body.touchmode #pause #destBack{display:inline-block}
 @media (max-height:560px){ #pause{justify-content:flex-start;overflow-y:auto;padding:2vh 0} }
+/* [2026-12-13] 各話はコード名（js/episodes.js）。名前の下に読み */
+#episodes .epbtn .epn{display:flex;flex-direction:column;min-width:10.5em;flex:none}
+#episodes .epbtn .epn b{min-width:0;letter-spacing:.1em;font-family:var(--mono,monospace)}
+#episodes .epbtn .epn i{font-style:normal;font-size:10px;opacity:.6;letter-spacing:.08em;margin-top:2px}
+@media (max-width:520px){ #episodes .epbtn .epn{min-width:8.5em} #episodes .epbtn .epn b{font-size:15px} }
+/* [2026-12-13] EMBER LINE：大気圏突入の炎（縁から橙、一番明るいときはほぼ白）。HUD の下に置く */
+#entryGlow{position:fixed;inset:0;pointer-events:none;opacity:0;display:none}
+#entryGlow .e{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 56%,rgba(255,170,80,0) 22%,rgba(255,120,40,.45) 62%,rgba(255,70,15,.92) 100%)}
+#entryGlow .w{position:absolute;inset:0;background:#fff4e2;opacity:0}
