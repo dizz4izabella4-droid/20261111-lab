@@ -3,7 +3,7 @@
 - やる人：このプロジェクトの Claude（作業のスレッド）。始めるのは D1 を本人が受け入れたあと。
 - 何を：`63_stage_graphics_plan.md` §2 の A02・A03・A04・A08・A09・A10・A11・A12（雪・氷・岩・砂2種・砂漠の岩・塗装鋼板・錆びた金属）。
 - どこから：Poly Haven（polyhaven.com）と ambientCG（ambientcg.com）。どちらも CC0。素材の名前は見て選ぶ（この文書では決めない）。
-- 2026-12-14：Claude の作業環境から両サイトにつながらない（接続拒否）。手順 1〜2 は Dots が行う（`91_dots_order_T1_cc0_download.md`、Drive `stage_art/T1_cc0/<名前>/` と T1_SOURCES.md）。Claude は手順 3〜7。フォルダ名と質感の名前：snow・ice・rock（峡谷）、sand_dune・sand_packed・desert_rock・steel_paint・rust_metal（砂漠）。
+- 2026-12-14：Claude の作業環境から両サイトにつながらない（接続拒否）。手順 1〜2 はデスクトップ版ノラが行う（2026-12-14、`94_desktop_orders.md` の N1。元は Dots の `91`、Drive `stage_art/T1_cc0/<名前>/` と T1_SOURCES.md）。Claude は手順 3〜7。フォルダ名と質感の名前：snow・ice・rock（峡谷）、sand_dune・sand_packed・desert_rock・steel_paint・rust_metal（砂漠）。
 
 ## 手順（Claude 用、英語）
 

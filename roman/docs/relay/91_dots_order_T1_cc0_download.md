@@ -1,5 +1,7 @@
 # Dots（ChatGPT）指示書 T1-DL：CC0 の写真の質感8種をダウンロードして Drive に置く
 
+- 2026-12-14：本人の指示で、ダウンロードはデスクトップ版ノラが行う（`94_desktop_orders.md` の N1）。この文書は使わない。
+
 - なぜ Dots か：T1（`66`）の素材サイト Poly Haven と ambientCG に、Claude の作業環境からはつながらない（2026-12-14 確認、接続拒否）。Dots が取ってきて Drive に置き、変換・色合わせ・登録は Claude が `66` の手順 3〜7 で行う。
 - 何を：`63_stage_graphics_plan.md` §2 の A02・A03・A04・A08・A09・A10・A11・A12。見本は D1 の素材シート A5（峡谷）と B5（砂漠）。
 - 結果：Drive `My Drive/orbital-relay/stage_art/T1_cc0/`（1ファイル10MB以下）と `T1_SOURCES.md`。

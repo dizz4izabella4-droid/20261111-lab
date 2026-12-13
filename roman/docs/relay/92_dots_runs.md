@@ -10,7 +10,7 @@
 
 | 回 | 中身 | 保存先（My Drive/orbital-relay/） | 前提 |
 |---|---|---|---|
-| RUN 1 | T1 写真の質感8種のダウンロード | stage_art/T1_cc0/ | なし |
+| RUN 1 | （2026-12-14 デスクトップ版ノラの N1 に移した。Dots では出さない） | stage_art/T1_cc0/ | — |
 | RUN 2 | D2 前半 峡谷の画像素材6枚 | stage_art/D2_images/ | D1（届いている） |
 | RUN 3 | D2 後半 砂漠の画像素材6枚 | stage_art/D2_images/ | D1 |
 | RUN 4 | D3 明るい洋上の空中戦の絵6枚 | stage_art/D3_ocean/ | なし |
