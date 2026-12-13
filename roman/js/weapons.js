@@ -35,6 +35,8 @@ export const LASER = {
   // 一撃必殺 [2026-12-09]：的・敵機は耐久力を無視して1発で落とす。構造物（箱）・デブリも当たれば壊れる。
   // 母艦・僚機に当てたらゲームオーバー（判定は main.js の laserDestroy）。敵機を作るときもこの値を使う。
   kill: Infinity,
+  narrowScale: 0.12, // [EMBER G3]
+  narrowPower: 0.6, // [EMBER G3]
 };
 export const MISSILE = {
   // [2026-12-09] 8→24発の一斉射。ロックは最大8つ（1つの的に3発ずつ）。
@@ -96,8 +98,9 @@ function ringTex() {
 }
 
 const SOLO_COLOR = new THREE.Color(2.6, 0.55, 1.9), LINK_COLOR = new THREE.Color(0.7, 1.9, 2.8);   // [2026-12-11] 単独（ふだん）／リンと接続（初回任務）
+let _narrow = false; // [EMBER G3]
 /** [2026-12-11] 極太のビームの、銃口から s(m) の所の見た目の半径（シェーダーと同じ式）。当たりもこの太さにする */
-export function visR(s) { const k = Math.min(1, Math.max(0, s / LASER.taperLen)); const sm = k * k * (3 - 2 * k); return LASER.width * LASER.visScale * (LASER.tipRatio + (1 - LASER.tipRatio) * sm); }
+export function visR(s) { const k = Math.min(1, Math.max(0, s / LASER.taperLen)); const sm = k * k * (3 - 2 * k); return LASER.width * LASER.visScale * (LASER.tipRatio + (1 - LASER.tipRatio) * sm) * (_narrow ? LASER.narrowScale : 1); } // [EMBER G3]
 // 太いビーム：円柱を機首方向(-Z)に伸ばし、根元を細く絞る。中心が明るく縁が淡い。
 function beamMat(color, core) {
   return new THREE.ShaderMaterial({
@@ -211,7 +214,16 @@ export class Weapons {
     this.wsA = this.stat.querySelector('#wsA'); this.wsB = this.stat.querySelector('#wsB');
     this.setFlash = mk('wsetFlash', '<b></b><small></small>'); this.setFlashT = 0; this.wset = 'A';
     this.kills = 0;
+    this._narrow = _narrow = false; // [EMBER G3]
+    this.onBeam = null; // [EMBER G3]
+    this._beamOrigin = new THREE.Vector3(); // [EMBER G3]
+    this._beamDir = new THREE.Vector3(); // [EMBER G3]
+    this._extraProps = []; // [EMBER G3]
   }
+  setNarrow(on) { this._narrow = _narrow = !!on; } // [EMBER G3]
+  get narrow() { return this._narrow; } // [EMBER G3]
+  addProps(set) { if (set && !this._extraProps.includes(set)) this._extraProps.push(set); } // [EMBER G3]
+  removeProps(set) { const i = this._extraProps.indexOf(set); if (i >= 0) this._extraProps.splice(i, 1); } // [EMBER G3]
 
   reset() {
     Object.assign(this.lz, { state: 'ready', charge: 0, t: 0, cool: 0, full: false, ph: 0, energy: 0, eTo: 0, eFrom: 0, eDur: 0 });
@@ -349,6 +361,11 @@ export class Weapons {
     // [2026-12-11] 極太：見えているビームの長さ・太さのまま壊す（手前の物で止めない）
     const thick = !L.thin, bLen = thick ? LASER.thickRange : LASER_NORMAL.range;
     if (L.state === 'fire' && this.destroy) this.destroy(P, D, bLen);
+    if (L.state === 'fire' && thick && this.onBeam) { // [EMBER G3]
+      this._beamOrigin.copy(P); // [EMBER G3]
+      this._beamDir.copy(D).normalize(); // [EMBER G3]
+      this.onBeam(this._beamOrigin, this._beamDir, this._narrow ? LASER.narrowPower : 1); // [EMBER G3]
+    } // [EMBER G3]
     const hitD = thick ? bLen : Math.min(bLen, this.obstacle(P, D, bLen));
     L.hitD = hitD;
     const end = _v3.copy(P).addScaledVector(D, hitD);
@@ -378,6 +395,18 @@ export class Weapons {
       const px = P.x + D.x * s - p.pos.x, py = P.y + D.y * s - p.pos.y, pz = P.z + D.z * s - p.pos.z;
       if (px * px + py * py + pz * pz < (p.r + (thick ? visR(s) : LASER.radius * 0.5)) ** 2) this.props.hit(p, 99, p.pos);
     }
+    if (L.state === 'fire' && this._extraProps.length) { // [EMBER G3]
+      for (let ei = 0; ei < this._extraProps.length; ei++) { // [EMBER G3]
+        const ps = this._extraProps[ei]; // [EMBER G3]
+        for (const p of ps.list) { // [EMBER G3]
+          if (!p.alive) continue; // [EMBER G3]
+          const s = (p.pos.x - P.x) * D.x + (p.pos.y - P.y) * D.y + (p.pos.z - P.z) * D.z; // [EMBER G3]
+          if (s < 0 || s > hitD) continue; // [EMBER G3]
+          const px = P.x + D.x * s - p.pos.x, py = P.y + D.y * s - p.pos.y, pz = P.z + D.z * s - p.pos.z; // [EMBER G3]
+          if (px * px + py * py + pz * pz < (p.r + (thick ? visR(s) : LASER.radius * 0.5)) ** 2) ps.hit(p, 99, p.pos); // [EMBER G3]
+        } // [EMBER G3]
+      } // [EMBER G3]
+    } // [EMBER G3]
     // 印：的を捉えていれば的の上、そうでなければ届く先
     this.mark.visible = true;
     if (aimT) this.mark.position.copy(aimT.pos); else this.mark.position.copy(end);
@@ -411,7 +440,7 @@ export class Weapons {
     this.beamOuter.visible = this.beamCore.visible = on;
     if (on) {
       const fade = clamp(L.t / 0.25, 0, 1) * clamp((L.dur - L.t) / 0.06, 0, 1);
-      const w = LASER.width * LASER.visScale * L.power * (L.thin ? LASER_NORMAL.vis : 1);
+      const w = LASER.width * LASER.visScale * L.power * (L.thin ? LASER_NORMAL.vis : (this._narrow ? LASER.narrowScale : 1)); // [EMBER G3]
       for (const [m, r] of [[this.beamOuter, w], [this.beamCore, w * 0.38]]) {
         m.position.copy(P); m.quaternion.copy(player.quat); m.scale.set(r, r, hitD);
         m.material.uniforms.len.value = hitD; m.material.uniforms.k.value = fade; m.material.uniforms.time.value += dt;
@@ -530,6 +559,19 @@ export class Weapons {
         }
         if (pHit) { this.props.hit(pHit, MISSILE.dmg, m.pos); this._end(m, true); continue; }
       }
+      if (this._extraProps.length) { // [EMBER G3]
+        let pHit = null, pSet = null; // [EMBER G3]
+        for (let ei = 0; ei < this._extraProps.length && !pHit; ei++) { // [EMBER G3]
+          const ps = this._extraProps[ei]; // [EMBER G3]
+          for (const p of ps.list) { // [EMBER G3]
+            if (!p.alive) continue; // [EMBER G3]
+            const s = clamp((p.pos.x - m.pos.x) * dir.x + (p.pos.y - m.pos.y) * dir.y + (p.pos.z - m.pos.z) * dir.z, 0, step); // [EMBER G3]
+            const dx = m.pos.x + dir.x * s - p.pos.x, dy = m.pos.y + dir.y * s - p.pos.y, dz = m.pos.z + dir.z * s - p.pos.z; // [EMBER G3]
+            if (dx * dx + dy * dy + dz * dz < (p.r + 2) ** 2) { pHit = p; pSet = ps; break; } // [EMBER G3]
+          } // [EMBER G3]
+        } // [EMBER G3]
+        if (pHit) { pSet.hit(pHit, MISSILE.dmg, m.pos); this._end(m, true); continue; } // [EMBER G3]
+      } // [EMBER G3]
       const od = step > 0 ? this.obstacle(m.pos, dir, step) : Infinity;
       if (od < step) { m.pos.addScaledVector(dir, od); this._end(m, true); continue; }
       m.pos.addScaledVector(m.vel, dt);

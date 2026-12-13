@@ -60,7 +60,7 @@ export class EmberLine {
   stop(keepWhite) {
     if (!this.active && this.phase === 'off') return;
     this.active = false; this.phase = 'off'; this.q = [];
-    this.c.audio.muteWorld?.(false); this.c.audio.signal?.(0); this.c.audio.urgentBeep?.(null); this.c.bgm.hold?.(false); this.c.bgm.fadeTo?.(1, 1);
+    this.c.audio.muteWorld?.(false); this.c.audio.signalStop?.(); this.c.audio.urgentBeep?.(null); this.c.bgm.hold?.(false); this.c.bgm.fadeTo?.(1, 1);
     this.c.weapons.setNarrow?.(false);
     if (this.drones) { this.drones.dispose(); this.drones = null; }
     if (this.wall) { this.wall.dispose(); this.wall = null; }
