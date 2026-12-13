@@ -1,0 +1,1325 @@
+{
+ "_note": "EMBER LINE の台詞。ChatGPT の初稿 roman/docs/relay/11_dialogue_draft.md（7a82ce8）をそのまま採用（2026-12-13 ユーザー）。台詞は変えない。trigger は場面の出来事のキー（意味は keys）。同じ trigger の行は表の順に流す。when は台本の発火条件の原文。字幕のみ（voiced:false）。",
+ "source": "roman/docs/relay/11_dialogue_draft.md@7a82ce8",
+ "keys": {
+  "launch": "発艦の直後",
+  "space": "宇宙を飛行中（救難信号の検出と会話）",
+  "space_dive": "降下の航路に入った（最初の航路点の手前）",
+  "shake": "突入の直前、機体が揺れ始めた",
+  "fire": "炎の中（表の順に、炎の区間に均等に）",
+  "fire_exit": "炎を抜けて音が戻った",
+  "city_seen": "眼下に無人の街が見えた",
+  "cloud_seen": "遠くの雲の塊が見えた",
+  "green_light": "緑の光が一瞬動いた",
+  "descent_end": "降下の終わり",
+  "assault_start": "自爆ドローンが現れ、赤い光が一斉に灯った",
+  "assault_charge": "自爆ドローンが突っ込み始めた",
+  "assault_close": "群れが600m以内に入った",
+  "lock_first": "初めてロックオンした",
+  "tank_aim": "燃料タンクに照準を合わせた（機首の前方3度以内・1500m以内）",
+  "crate_aim": "コンテナに照準を合わせた（同上）",
+  "tank_blast": "燃料タンクが誘爆した（1回目）",
+  "assault_half": "敵が半分になった",
+  "assault_clear": "敵が全滅した",
+  "calm_start": "静けさに入った",
+  "repair_seen": "修復ドローンを初めて900m以内で見た",
+  "repair_vines": "ツタを刈るドローンを見た",
+  "repair_carry": "部材を運ぶドローンを見た",
+  "repair_mend": "修理しているドローンを見た",
+  "repair_watch": "3種類の作業を見終えた（または静けさに入って20秒）",
+  "shot_repair_1": "修復ドローンを初めて撃った",
+  "shot_repair_1b": "撃たれたドローンが作業を続けた（初回の2秒後）",
+  "shot_repair_stop": "初めて撃ってから5秒、追加の攻撃が無い",
+  "shot_repair_2": "さらに撃ち続け、番機が起きて街が敵に回った",
+  "chase_start": "修復ドローンが作業を終えて移動を始めた",
+  "chase_mid": "追跡が始まって15秒",
+  "chase_close": "ドローンに250m以内まで近づいた",
+  "chase_far": "ドローンから離れすぎた（待つ距離に近づいた）",
+  "chase_wait": "ドローンが止まって待った",
+  "chase_resume": "追いついて、ドローンが動き出した",
+  "wall_approach": "ドローンが雲へ向かった",
+  "wall_drones_in": "ドローンが雲に入った",
+  "wall_guard": "入口の番機を見た",
+  "wall_thin_fail": "細い攻撃が雲に効かなかった",
+  "wall_consult": "極太を絞れるか相談する",
+  "wall_ready": "絞った極太が撃てるようになった",
+  "wall_open": "雲に穴が開いた",
+  "wall_hurry": "修復ドローンが穴を塞ぎ始めた",
+  "wall_shrink": "穴が縮んでいる（開いて4秒後）",
+  "wall_near_hole": "穴まで600m以内",
+  "wall_passed": "穴を通り抜け、後ろが閉じた",
+  "wall_inside": "雲の中で視界が白い",
+  "discover_exit": "雲を抜けた瞬間",
+  "discover": "巨大リングが見えた",
+  "discover_source": "信号の出どころがリングの中心と分かった",
+  "discover_empty": "リング周辺に生命反応が無いと分かった",
+  "discover_repair": "リングを直すドローンを見た",
+  "retire_first": "1機目の光が消えて落ちた",
+  "wreck_seen": "残骸が同じ機体の殻だと分かった",
+  "discover_work": "残ったドローンが作業を続けている",
+  "discover_end": "発見の場面の終わり（帰る直前）",
+  "return_report": "雲の上での最終報告"
+ },
+ "lines": [
+  {
+   "id": "EL_001",
+   "scene": 1,
+   "s": "AI",
+   "ja": "調査対象、イカロス。降下を開始します。",
+   "trigger": "launch",
+   "when": "発艦後、調査対象の表示時",
+   "voiced": false
+  },
+  {
+   "id": "EL_002",
+   "scene": 1,
+   "s": "AI",
+   "ja": "記録上の居住者数、ゼロ。",
+   "trigger": "launch",
+   "when": "イカロスの記録情報表示時",
+   "voiced": false
+  },
+  {
+   "id": "EL_003",
+   "scene": 1,
+   "s": "AI",
+   "ja": "救難信号を検出。受信状態は不安定です。",
+   "trigger": "space",
+   "when": "宇宙空間で救難信号を初検出",
+   "voiced": false
+  },
+  {
+   "id": "EL_004",
+   "scene": 1,
+   "s": "L2",
+   "ja": "住民ゼロの街から救難信号？",
+   "trigger": "space",
+   "when": "救難信号の検出後",
+   "voiced": false
+  },
+  {
+   "id": "EL_005",
+   "scene": 1,
+   "s": "L3",
+   "ja": "記録と信号が一致していません。",
+   "trigger": "space",
+   "when": "EL_004の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_006",
+   "scene": 1,
+   "s": "AI",
+   "ja": "信号の発信元は特定できません。",
+   "trigger": "space",
+   "when": "信号解析結果の表示時",
+   "voiced": false
+  },
+  {
+   "id": "EL_007",
+   "scene": 1,
+   "s": "L2",
+   "ja": "まあ、行けばわかるでしょ！",
+   "trigger": "space_dive",
+   "when": "降下開始時",
+   "voiced": false
+  },
+  {
+   "id": "EL_008",
+   "scene": 1,
+   "s": "L3",
+   "ja": "先走らないでください。",
+   "trigger": "space_dive",
+   "when": "降下開始後",
+   "voiced": false
+  },
+  {
+   "id": "EL_009",
+   "scene": 1,
+   "s": "AI",
+   "ja": "大気圏突入。機体振動を検出。",
+   "trigger": "shake",
+   "when": "突入直前、機体が揺れ始めた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_010",
+   "scene": 1,
+   "s": "L2",
+   "ja": "おっと！ なかなか荒っぽいね！",
+   "trigger": "shake",
+   "when": "突入直前、機体の揺れ発生時",
+   "voiced": false
+  },
+  {
+   "id": "EL_011",
+   "scene": 1,
+   "s": "L3",
+   "ja": "姿勢を維持してください。",
+   "trigger": "shake",
+   "when": "EL_010の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_012",
+   "scene": 1,
+   "s": "L2",
+   "ja": "わかってるって！",
+   "trigger": "shake",
+   "when": "EL_011の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_013",
+   "scene": 1,
+   "s": "AI",
+   "ja": "熱反応、急上昇。",
+   "trigger": "fire",
+   "when": "炎への突入時",
+   "voiced": false
+  },
+  {
+   "id": "EL_014",
+   "scene": 1,
+   "s": "L2",
+   "ja": "うわ、前が真っ赤！",
+   "trigger": "fire",
+   "when": "炎の中、視界が炎に覆われた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_015",
+   "scene": 1,
+   "s": "L3",
+   "ja": "計器を確認。姿勢は保っています。",
+   "trigger": "fire",
+   "when": "炎の中、計器確認時",
+   "voiced": false
+  },
+  {
+   "id": "EL_016",
+   "scene": 1,
+   "s": "L2",
+   "ja": "こんな街に、人が住んでたのかな。",
+   "trigger": "fire",
+   "when": "炎の中、会話可能区間",
+   "voiced": false
+  },
+  {
+   "id": "EL_017",
+   "scene": 1,
+   "s": "L3",
+   "ja": "記録では、誰も住んでいません。",
+   "trigger": "fire",
+   "when": "EL_016の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_018",
+   "scene": 1,
+   "s": "L2",
+   "ja": "じゃあ、誰が助けを呼んでるんだろ。",
+   "trigger": "fire",
+   "when": "EL_017の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_019",
+   "scene": 1,
+   "s": "L3",
+   "ja": "それを確かめるのが今回の任務です。",
+   "trigger": "fire",
+   "when": "EL_018の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_020",
+   "scene": 1,
+   "s": "AI",
+   "ja": "救難信号、継続しています。",
+   "trigger": "fire",
+   "when": "炎の中、信号継続を確認時",
+   "voiced": false
+  },
+  {
+   "id": "EL_021",
+   "scene": 1,
+   "s": "L2",
+   "ja": "こんなに遠くまで届いてるんだね。",
+   "trigger": "fire",
+   "when": "EL_020の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_022",
+   "scene": 1,
+   "s": "L3",
+   "ja": "だからこそ、発信元を確認します。",
+   "trigger": "fire",
+   "when": "EL_021の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_023",
+   "scene": 1,
+   "s": "AI",
+   "ja": "大気圏通過。音声通信を復旧。",
+   "trigger": "fire_exit",
+   "when": "炎を抜け、音が戻った時",
+   "voiced": false
+  },
+  {
+   "id": "EL_024",
+   "scene": 1,
+   "s": "L2",
+   "ja": "……街だ。",
+   "trigger": "city_seen",
+   "when": "眼下に街が現れた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_025",
+   "scene": 1,
+   "s": "L3",
+   "ja": "人影は確認できません。",
+   "trigger": "city_seen",
+   "when": "無人の街を視認した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_026",
+   "scene": 1,
+   "s": "AI",
+   "ja": "地上に生命反応はありません。",
+   "trigger": "city_seen",
+   "when": "生命反応の確認完了時",
+   "voiced": false
+  },
+  {
+   "id": "EL_027",
+   "scene": 1,
+   "s": "L2",
+   "ja": "静かすぎるよ、ここ。",
+   "trigger": "city_seen",
+   "when": "無人の街を見渡した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_028",
+   "scene": 1,
+   "s": "AI",
+   "ja": "遠方に高密度の雲を確認。",
+   "trigger": "cloud_seen",
+   "when": "降下終盤、雲の塊を視認した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_029",
+   "scene": 1,
+   "s": "L3",
+   "ja": "雲の中で何かが動きました。",
+   "trigger": "green_light",
+   "when": "雲付近で緑の光が動いた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_030",
+   "scene": 1,
+   "s": "L2",
+   "ja": "今の、見えた？ 緑色の光！",
+   "trigger": "green_light",
+   "when": "EL_029の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_031",
+   "scene": 1,
+   "s": "AI",
+   "ja": "救難信号、依然として継続中。",
+   "trigger": "descent_end",
+   "when": "降下完了時",
+   "voiced": false
+  },
+  {
+   "id": "EL_032",
+   "scene": 2,
+   "s": "AI",
+   "ja": "複数の反応を検出。",
+   "trigger": "assault_start",
+   "when": "敵ドローン出現時",
+   "voiced": false
+  },
+  {
+   "id": "EL_033",
+   "scene": 2,
+   "s": "L3",
+   "ja": "赤い光です。敵性反応を確認。",
+   "trigger": "assault_start",
+   "when": "赤い光が一斉に灯った時",
+   "voiced": false
+  },
+  {
+   "id": "EL_034",
+   "scene": 2,
+   "s": "L2",
+   "ja": "うわっ、こっちに来る！",
+   "trigger": "assault_charge",
+   "when": "自爆ドローンが突進を開始した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_035",
+   "scene": 2,
+   "s": "AI",
+   "ja": "自爆型ドローン、接近中。",
+   "trigger": "assault_charge",
+   "when": "自爆ドローンの接近検出時",
+   "voiced": false
+  },
+  {
+   "id": "EL_036",
+   "scene": 2,
+   "s": "L2",
+   "ja": "まとめて相手してあげる！",
+   "trigger": "assault_charge",
+   "when": "敵との交戦開始時",
+   "voiced": false
+  },
+  {
+   "id": "EL_037",
+   "scene": 2,
+   "s": "L3",
+   "ja": "無理に囲まれないでください。",
+   "trigger": "assault_close",
+   "when": "敵の包囲が始まった時",
+   "voiced": false
+  },
+  {
+   "id": "EL_038",
+   "scene": 2,
+   "s": "AI",
+   "ja": "武装反応をロックオンしました。",
+   "trigger": "lock_first",
+   "when": "武装した敵を初ロック時",
+   "voiced": false
+  },
+  {
+   "id": "EL_039",
+   "scene": 2,
+   "s": "L3",
+   "ja": "燃料タンクはロックできません。",
+   "trigger": "tank_aim",
+   "when": "燃料タンクへの照準操作時",
+   "voiced": false
+  },
+  {
+   "id": "EL_040",
+   "scene": 2,
+   "s": "L2",
+   "ja": "あれは自分で狙えってことね！",
+   "trigger": "tank_aim",
+   "when": "EL_039の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_041",
+   "scene": 2,
+   "s": "L3",
+   "ja": "コンテナも手動照準が必要です。",
+   "trigger": "crate_aim",
+   "when": "コンテナへの照準操作時",
+   "voiced": false
+  },
+  {
+   "id": "EL_042",
+   "scene": 2,
+   "s": "AI",
+   "ja": "燃料タンクに高い誘爆反応。",
+   "trigger": "tank_blast",
+   "when": "燃料タンクへの命中時",
+   "voiced": false
+  },
+  {
+   "id": "EL_043",
+   "scene": 2,
+   "s": "L2",
+   "ja": "おおっ、まとめて吹き飛んだ！",
+   "trigger": "tank_blast",
+   "when": "燃料タンクの誘爆発生時",
+   "voiced": false
+  },
+  {
+   "id": "EL_044",
+   "scene": 2,
+   "s": "L3",
+   "ja": "爆発範囲から離れてください。",
+   "trigger": "tank_blast",
+   "when": "タンク誘爆発生時",
+   "voiced": false
+  },
+  {
+   "id": "EL_045",
+   "scene": 2,
+   "s": "AI",
+   "ja": "敵性反応、残存しています。",
+   "trigger": "assault_half",
+   "when": "敵の一部が残っている時",
+   "voiced": false
+  },
+  {
+   "id": "EL_046",
+   "scene": 2,
+   "s": "L2",
+   "ja": "まだいる！ 見逃さないよ！",
+   "trigger": "assault_half",
+   "when": "敵残存時",
+   "voiced": false
+  },
+  {
+   "id": "EL_047",
+   "scene": 2,
+   "s": "L3",
+   "ja": "最後まで確認してください。",
+   "trigger": "assault_half",
+   "when": "敵残存時",
+   "voiced": false
+  },
+  {
+   "id": "EL_048",
+   "scene": 2,
+   "s": "AI",
+   "ja": "敵性反応、すべて消失。",
+   "trigger": "assault_clear",
+   "when": "敵全滅時",
+   "voiced": false
+  },
+  {
+   "id": "EL_049",
+   "scene": 2,
+   "s": "L2",
+   "ja": "よし、終わった！",
+   "trigger": "assault_clear",
+   "when": "敵全滅時",
+   "voiced": false
+  },
+  {
+   "id": "EL_050",
+   "scene": 2,
+   "s": "L3",
+   "ja": "周囲を確認します。",
+   "trigger": "assault_clear",
+   "when": "敵全滅後",
+   "voiced": false
+  },
+  {
+   "id": "EL_051",
+   "scene": 3,
+   "s": "AI",
+   "ja": "周辺に新たな敵性反応なし。",
+   "trigger": "calm_start",
+   "when": "敵全滅後、静けさへの移行時",
+   "voiced": false
+  },
+  {
+   "id": "EL_052",
+   "scene": 3,
+   "s": "L2",
+   "ja": "あれ？ 今度は何が動いてるの？",
+   "trigger": "repair_seen",
+   "when": "修復ドローンを初めて視認した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_053",
+   "scene": 3,
+   "s": "L3",
+   "ja": "緑色の光。先ほどの反応と同じです。",
+   "trigger": "repair_seen",
+   "when": "修復ドローンの光を確認した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_054",
+   "scene": 3,
+   "s": "AI",
+   "ja": "対象はツタを切断しています。",
+   "trigger": "repair_vines",
+   "when": "修復ドローンのツタ刈り開始時",
+   "voiced": false
+  },
+  {
+   "id": "EL_055",
+   "scene": 3,
+   "s": "L2",
+   "ja": "戦ってるんじゃなくて、片付けてる？",
+   "trigger": "repair_vines",
+   "when": "ツタを刈る様子を確認した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_056",
+   "scene": 3,
+   "s": "L3",
+   "ja": "部材を運んでいます。重量があるようです。",
+   "trigger": "repair_carry",
+   "when": "部材を運ぶ様子を確認した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_057",
+   "scene": 3,
+   "s": "L2",
+   "ja": "あんなに小さいのに、頑張るね。",
+   "trigger": "repair_carry",
+   "when": "部材運搬を目撃した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_058",
+   "scene": 3,
+   "s": "AI",
+   "ja": "損傷箇所の修復作業を確認。",
+   "trigger": "repair_mend",
+   "when": "壊れた箇所の修復開始時",
+   "voiced": false
+  },
+  {
+   "id": "EL_059",
+   "scene": 3,
+   "s": "L3",
+   "ja": "攻撃行動は確認できません。",
+   "trigger": "repair_watch",
+   "when": "修復ドローンの非攻撃状態を確認時",
+   "voiced": false
+  },
+  {
+   "id": "EL_060",
+   "scene": 3,
+   "s": "L2",
+   "ja": "ねえ、これって敵じゃないんじゃない？",
+   "trigger": "repair_watch",
+   "when": "修復ドローンの作業を観察した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_061",
+   "scene": 3,
+   "s": "L3",
+   "ja": "まだ断定はできません。",
+   "trigger": "repair_watch",
+   "when": "EL_060の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_062",
+   "scene": 3,
+   "s": "L2",
+   "ja": "ちょっとだけ、撃ってみたら……",
+   "trigger": "shot_repair_1",
+   "when": "プレイヤーが初めて修復ドローンを攻撃した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_063",
+   "scene": 3,
+   "s": "L3",
+   "ja": "撃たないでください！",
+   "trigger": "shot_repair_1",
+   "when": "プレイヤーの初回攻撃直後",
+   "voiced": false
+  },
+  {
+   "id": "EL_064",
+   "scene": 3,
+   "s": "L2",
+   "ja": "えっ、でも、反応を見るだけだよ。",
+   "trigger": "shot_repair_1",
+   "when": "EL_063の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_065",
+   "scene": 3,
+   "s": "L3",
+   "ja": "反撃していません。作業を続けています。",
+   "trigger": "shot_repair_1b",
+   "when": "初回攻撃後、修復ドローンが作業を続けた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_066",
+   "scene": 3,
+   "s": "AI",
+   "ja": "対象に敵対行動はありません。",
+   "trigger": "shot_repair_1b",
+   "when": "初回攻撃後、対象の行動確認時",
+   "voiced": false
+  },
+  {
+   "id": "EL_067",
+   "scene": 3,
+   "s": "L2",
+   "ja": "……ごめん。もう撃たない。",
+   "trigger": "shot_repair_stop",
+   "when": "初回攻撃後、プレイヤーが攻撃を停止した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_068",
+   "scene": 3,
+   "s": "L3",
+   "ja": "それでお願いします。",
+   "trigger": "shot_repair_stop",
+   "when": "EL_067の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_069",
+   "scene": 3,
+   "s": "AI",
+   "ja": "新たな大型反応を検出。",
+   "trigger": "shot_repair_2",
+   "when": "プレイヤーが初回攻撃後も続けて撃った時",
+   "voiced": false
+  },
+  {
+   "id": "EL_070",
+   "scene": 3,
+   "s": "L3",
+   "ja": "待ってください。何かが起きます。",
+   "trigger": "shot_repair_2",
+   "when": "番機が起動を始めた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_071",
+   "scene": 3,
+   "s": "L2",
+   "ja": "えっ、街の奥から？",
+   "trigger": "shot_repair_2",
+   "when": "番機が起動した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_072",
+   "scene": 3,
+   "s": "AI",
+   "ja": "敵性反応、周辺に拡大。",
+   "trigger": "shot_repair_2",
+   "when": "番機起動後、街が敵対状態になった時",
+   "voiced": false
+  },
+  {
+   "id": "EL_073",
+   "scene": 4,
+   "s": "AI",
+   "ja": "修復対象の移動を確認。",
+   "trigger": "chase_start",
+   "when": "修復ドローンが作業を終え移動開始時",
+   "voiced": false
+  },
+  {
+   "id": "EL_074",
+   "scene": 4,
+   "s": "L2",
+   "ja": "あの子たち、どこへ行くんだろう。",
+   "trigger": "chase_start",
+   "when": "修復ドローンの移動開始時",
+   "voiced": false
+  },
+  {
+   "id": "EL_075",
+   "scene": 4,
+   "s": "L3",
+   "ja": "追跡します。距離を保ってください。",
+   "trigger": "chase_start",
+   "when": "追跡開始時",
+   "voiced": false
+  },
+  {
+   "id": "EL_076",
+   "scene": 4,
+   "s": "AI",
+   "ja": "移動反応、複数。",
+   "trigger": "chase_start",
+   "when": "修復ドローン2〜3機の追跡開始時",
+   "voiced": false
+  },
+  {
+   "id": "EL_077",
+   "scene": 4,
+   "s": "L2",
+   "ja": "置いていかれないようにしないと！",
+   "trigger": "chase_mid",
+   "when": "追跡中",
+   "voiced": false
+  },
+  {
+   "id": "EL_078",
+   "scene": 4,
+   "s": "L3",
+   "ja": "接近しすぎないように。",
+   "trigger": "chase_close",
+   "when": "追跡中、距離が縮まった時",
+   "voiced": false
+  },
+  {
+   "id": "EL_079",
+   "scene": 4,
+   "s": "AI",
+   "ja": "対象との距離が拡大しています。",
+   "trigger": "chase_far",
+   "when": "プレイヤーが対象から離れすぎた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_080",
+   "scene": 4,
+   "s": "L3",
+   "ja": "離れすぎです。距離を詰めてください。",
+   "trigger": "chase_far",
+   "when": "対象から離れすぎた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_081",
+   "scene": 4,
+   "s": "L2",
+   "ja": "あっ、ごめん！ すぐ戻る！",
+   "trigger": "chase_far",
+   "when": "離れすぎた後、追跡再開時",
+   "voiced": false
+  },
+  {
+   "id": "EL_082",
+   "scene": 4,
+   "s": "AI",
+   "ja": "対象、移動を停止。",
+   "trigger": "chase_wait",
+   "when": "離れすぎた対象が待機した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_083",
+   "scene": 4,
+   "s": "L3",
+   "ja": "待ってくれているようです。",
+   "trigger": "chase_wait",
+   "when": "対象が停止した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_084",
+   "scene": 4,
+   "s": "L2",
+   "ja": "なんだか、急かせないね。",
+   "trigger": "chase_wait",
+   "when": "対象が待機している時",
+   "voiced": false
+  },
+  {
+   "id": "EL_085",
+   "scene": 4,
+   "s": "AI",
+   "ja": "対象との距離、安定。",
+   "trigger": "chase_resume",
+   "when": "プレイヤーが追いついた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_086",
+   "scene": 4,
+   "s": "L3",
+   "ja": "再び追跡を続けます。",
+   "trigger": "chase_resume",
+   "when": "対象が移動を再開した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_087",
+   "scene": 5,
+   "s": "AI",
+   "ja": "前方に高密度の雲を確認。",
+   "trigger": "wall_approach",
+   "when": "修復ドローンが雲へ向かった時",
+   "voiced": false
+  },
+  {
+   "id": "EL_088",
+   "scene": 5,
+   "s": "L2",
+   "ja": "あの中に入るつもり？",
+   "trigger": "wall_drones_in",
+   "when": "修復ドローンが雲へ進入した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_089",
+   "scene": 5,
+   "s": "L3",
+   "ja": "雲の入口に大型機がいます。",
+   "trigger": "wall_guard",
+   "when": "番機を初めて視認した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_090",
+   "scene": 5,
+   "s": "AI",
+   "ja": "武装反応を確認。敵性対象です。",
+   "trigger": "wall_guard",
+   "when": "番機の武装反応検出時",
+   "voiced": false
+  },
+  {
+   "id": "EL_091",
+   "scene": 5,
+   "s": "L2",
+   "ja": "あれが入口を守ってるんだ！",
+   "trigger": "wall_guard",
+   "when": "番機が入口を塞いでいる時",
+   "voiced": false
+  },
+  {
+   "id": "EL_092",
+   "scene": 5,
+   "s": "L3",
+   "ja": "通常出力では突破できません。",
+   "trigger": "wall_thin_fail",
+   "when": "細いレーザーで雲の壁を突破できなかった時",
+   "voiced": false
+  },
+  {
+   "id": "EL_093",
+   "scene": 5,
+   "s": "L2",
+   "ja": "じゃあ、極太で一気に！",
+   "trigger": "wall_thin_fail",
+   "when": "通常攻撃で突破できない時",
+   "voiced": false
+  },
+  {
+   "id": "EL_094",
+   "scene": 5,
+   "s": "L3",
+   "ja": "それでは雲まで壊してしまいます。",
+   "trigger": "wall_thin_fail",
+   "when": "EL_093の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_095",
+   "scene": 5,
+   "s": "L2",
+   "ja": "うーん、加減できないかな。",
+   "trigger": "wall_thin_fail",
+   "when": "EL_094の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_096",
+   "scene": 5,
+   "s": "AI",
+   "ja": "出力制御による調整は可能です。",
+   "trigger": "wall_consult",
+   "when": "出力調整の可否を確認した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_097",
+   "scene": 5,
+   "s": "L3",
+   "ja": "出力を絞れば、通路を作れます。",
+   "trigger": "wall_consult",
+   "when": "出力制御が可能と判断した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_098",
+   "scene": 5,
+   "s": "L2",
+   "ja": "それなら、細く撃とう！",
+   "trigger": "wall_consult",
+   "when": "出力制御の判断後",
+   "voiced": false
+  },
+  {
+   "id": "EL_099",
+   "scene": 5,
+   "s": "AI",
+   "ja": "低出力レーザー、発射可能。",
+   "trigger": "wall_ready",
+   "when": "出力を絞った発射準備完了時",
+   "voiced": false
+  },
+  {
+   "id": "EL_100",
+   "scene": 5,
+   "s": "L3",
+   "ja": "狙いを定めてください。",
+   "trigger": "wall_ready",
+   "when": "発射直前",
+   "voiced": false
+  },
+  {
+   "id": "EL_101",
+   "scene": 5,
+   "s": "L2",
+   "ja": "よし、道が開いた！",
+   "trigger": "wall_open",
+   "when": "雲に穴が開いた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_102",
+   "scene": 5,
+   "s": "AI",
+   "ja": "通過可能な空間を確認。",
+   "trigger": "wall_open",
+   "when": "穴の形成完了時",
+   "voiced": false
+  },
+  {
+   "id": "EL_103",
+   "scene": 5,
+   "s": "L3",
+   "ja": "修復機が穴を塞ぎ始めました。",
+   "trigger": "wall_hurry",
+   "when": "修復ドローンが穴の修復を開始した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_104",
+   "scene": 5,
+   "s": "L2",
+   "ja": "えっ、せっかく開けたのに！",
+   "trigger": "wall_hurry",
+   "when": "穴が縮み始めた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_105",
+   "scene": 5,
+   "s": "AI",
+   "ja": "穴の縮小を確認。",
+   "trigger": "wall_shrink",
+   "when": "穴が縮小している時",
+   "voiced": false
+  },
+  {
+   "id": "EL_106",
+   "scene": 5,
+   "s": "L3",
+   "ja": "直進してください。通過できます。",
+   "trigger": "wall_shrink",
+   "when": "穴が縮小中、通過可能な時",
+   "voiced": false
+  },
+  {
+   "id": "EL_107",
+   "scene": 5,
+   "s": "L2",
+   "ja": "間に合う！ 行くよ！",
+   "trigger": "wall_near_hole",
+   "when": "穴への接近時",
+   "voiced": false
+  },
+  {
+   "id": "EL_108",
+   "scene": 5,
+   "s": "AI",
+   "ja": "通過経路、確保。",
+   "trigger": "wall_passed",
+   "when": "プレイヤーが穴を通過した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_109",
+   "scene": 5,
+   "s": "L3",
+   "ja": "後方、閉じました。",
+   "trigger": "wall_passed",
+   "when": "プレイヤーが通過した直後",
+   "voiced": false
+  },
+  {
+   "id": "EL_110",
+   "scene": 5,
+   "s": "L2",
+   "ja": "ふう……ぎりぎりだった！",
+   "trigger": "wall_passed",
+   "when": "通過直後",
+   "voiced": false
+  },
+  {
+   "id": "EL_111",
+   "scene": 5,
+   "s": "L3",
+   "ja": "無事に抜けられました。",
+   "trigger": "wall_passed",
+   "when": "通過直後",
+   "voiced": false
+  },
+  {
+   "id": "EL_112",
+   "scene": 5,
+   "s": "AI",
+   "ja": "前方視界、白色化。",
+   "trigger": "wall_inside",
+   "when": "雲の内部へ進入した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_113",
+   "scene": 6,
+   "s": "AI",
+   "ja": "視界回復。",
+   "trigger": "discover_exit",
+   "when": "雲を抜けた瞬間",
+   "voiced": false
+  },
+  {
+   "id": "EL_114",
+   "scene": 6,
+   "s": "L2",
+   "ja": "……なに、あれ。",
+   "trigger": "discover",
+   "when": "巨大リングが視界に現れた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_115",
+   "scene": 6,
+   "s": "L3",
+   "ja": "巨大構造物を確認。",
+   "trigger": "discover",
+   "when": "巨大リングを視認した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_116",
+   "scene": 6,
+   "s": "L2",
+   "ja": "こんなものが、ここにあったんだ。",
+   "trigger": "discover",
+   "when": "巨大リングの全景が見えた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_117",
+   "scene": 6,
+   "s": "AI",
+   "ja": "構造物内部に信号源を検出。",
+   "trigger": "discover_source",
+   "when": "リング内部の信号源を検出した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_118",
+   "scene": 6,
+   "s": "L3",
+   "ja": "信号は、中心から発信されています。",
+   "trigger": "discover_source",
+   "when": "発信位置を特定した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_119",
+   "scene": 6,
+   "s": "L2",
+   "ja": "あの信号、ずっとここから？",
+   "trigger": "discover_source",
+   "when": "信号源がリング中心と判明した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_120",
+   "scene": 6,
+   "s": "AI",
+   "ja": "住民の生命反応はありません。",
+   "trigger": "discover_empty",
+   "when": "リング周辺の生命反応確認時",
+   "voiced": false
+  },
+  {
+   "id": "EL_121",
+   "scene": 6,
+   "s": "L3",
+   "ja": "ここにも、人はいないんですね。",
+   "trigger": "discover_empty",
+   "when": "無人であることを確認した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_122",
+   "scene": 6,
+   "s": "L2",
+   "ja": "それでも、信号は鳴ってる。",
+   "trigger": "discover_empty",
+   "when": "救難信号の継続を確認した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_123",
+   "scene": 6,
+   "s": "AI",
+   "ja": "修復反応、複数を確認。",
+   "trigger": "discover_repair",
+   "when": "リング周辺の修復機を確認した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_124",
+   "scene": 6,
+   "s": "L3",
+   "ja": "まだ修復を続けています。",
+   "trigger": "discover_repair",
+   "when": "修復ドローンの作業を確認した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_125",
+   "scene": 6,
+   "s": "L2",
+   "ja": "あんなに大きなものを、直してる。",
+   "trigger": "discover_repair",
+   "when": "巨大リングの修復作業を見た時",
+   "voiced": false
+  },
+  {
+   "id": "EL_126",
+   "scene": 6,
+   "s": "AI",
+   "ja": "一機の発光を確認。",
+   "trigger": "retire_first",
+   "when": "作業中の修復機の光が消えた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_127",
+   "scene": 6,
+   "s": "L2",
+   "ja": "あっ、光が消えた！",
+   "trigger": "retire_first",
+   "when": "修復機の光が消えた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_128",
+   "scene": 6,
+   "s": "L3",
+   "ja": "機体が落下しています。",
+   "trigger": "retire_first",
+   "when": "修復機が落下し始めた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_129",
+   "scene": 6,
+   "s": "L2",
+   "ja": "……あの子も、ずっと働いてたんだ。",
+   "trigger": "retire_first",
+   "when": "落下した修復機が残骸に混じった時",
+   "voiced": false
+  },
+  {
+   "id": "EL_130",
+   "scene": 6,
+   "s": "AI",
+   "ja": "同型機の残骸を複数確認。",
+   "trigger": "wreck_seen",
+   "when": "周辺の同型機の殻を確認した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_131",
+   "scene": 6,
+   "s": "L3",
+   "ja": "残った機体は作業を続けています。",
+   "trigger": "discover_work",
+   "when": "残存する修復機の作業確認時",
+   "voiced": false
+  },
+  {
+   "id": "EL_132",
+   "scene": 6,
+   "s": "L2",
+   "ja": "まだ、直してるんだね。",
+   "trigger": "discover_work",
+   "when": "修復作業の継続を見た時",
+   "voiced": false
+  },
+  {
+   "id": "EL_133",
+   "scene": 6,
+   "s": "L3",
+   "ja": "中心から信号が届いています。",
+   "trigger": "discover_end",
+   "when": "リング中心の信号を再確認した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_134",
+   "scene": 6,
+   "s": "L2",
+   "ja": "あそこに、何があるんだろう。",
+   "trigger": "discover_end",
+   "when": "リング中心を見つめた時",
+   "voiced": false
+  },
+  {
+   "id": "EL_135",
+   "scene": 6,
+   "s": "L3",
+   "ja": "まだ、わかりません。",
+   "trigger": "discover_end",
+   "when": "EL_134の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_136",
+   "scene": 6,
+   "s": "AI",
+   "ja": "信号強度、安定しています。",
+   "trigger": "discover_end",
+   "when": "リング中心の信号を観測した時",
+   "voiced": false
+  },
+  {
+   "id": "EL_137",
+   "scene": 6,
+   "s": "L2",
+   "ja": "私たちに、何か伝えたいのかな。",
+   "trigger": "discover_end",
+   "when": "信号が継続している時",
+   "voiced": false
+  },
+  {
+   "id": "EL_138",
+   "scene": 6,
+   "s": "L3",
+   "ja": "確認できるのは、ここまでです。",
+   "trigger": "discover_end",
+   "when": "EL_137の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_139",
+   "scene": 6,
+   "s": "L2",
+   "ja": "……そっか。",
+   "trigger": "discover_end",
+   "when": "EL_138の後",
+   "voiced": false
+  },
+  {
+   "id": "EL_140",
+   "scene": 7,
+   "s": "AI",
+   "ja": "住民数、ゼロ。対応不要。",
+   "trigger": "return_report",
+   "when": "雲上で帰還経路に入り、最終報告を行う時",
+   "voiced": false
+  }
+ ]
+}
