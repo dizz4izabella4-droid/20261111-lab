@@ -97,14 +97,15 @@ export class Warp {
     const mod = await d.load();
     const r = await mod.build(THREE, opts);
     const own = { boxes: r.boxes.map(b => ({ b: b.slice(), graze: Math.min(b[3] - b[0], b[4] - b[1], b[5] - b[2]) <= 30 })), group: r.group, label: d.label, spawn: new THREE.Vector3(...r.spawn), yaw: r.yaw || 0 };
-    const part = this.world.addPart('dest_' + id, own, { origin: d.base }, { dest: id, nowarp: true });
+    const part = this.world.addPart('dest_' + id, own, { origin: d.base }, { dest: id, nowarp: true, keep: !!r.keep });   // [2026-12-13] keep：壊れない（イカロスの街は原本の描き方なので、箱を消しても見た目が消えない）
     // 帰りの輪（航路の出口）。壊れない
     const ex = r.exit, ro = makeRing(r.exitR || 120, 8, d.color, ex.axis, '帰りの輪', 'くぐると自由飛行へ戻る');
     const rp = this.world.addPart('dest_' + id + '_ret', ro, { origin: [d.base[0] + ex.c[0], d.base[1] + ex.c[1], d.base[2] + ex.c[2]] }, { dest: id, keep: true, nowarp: true });
     const base = new THREE.Vector3(...d.base);
     const info = { d, part, ret: { part: rp, own: ro, c: new THREE.Vector3(...ex.c).add(base), axis: ex.axis, rin: (r.exitR || 120) - 16 }, base, spawn: own.spawn.clone().add(base), yaw: own.yaw,
       ground: r.ground || null, gravity: r.gravity != null ? r.gravity : GRAVITY, stats: r.stats || null, label: d.label,
-      fog: r.fog || null, wingFollow: !!(d.wingFollow || r.wingFollow) };
+      fog: r.fog || null, wingFollow: !!(d.wingFollow || r.wingFollow),
+      stage: r.stage || null, boxesAt: r.boxesAt || null };   // [2026-12-13] stage：自前の描き方を持つ行き先（イカロス）。boxesAt：自機のまわりの当たり判定を入れ替える
     this.dests.set(id, info);
     return info;
   }
