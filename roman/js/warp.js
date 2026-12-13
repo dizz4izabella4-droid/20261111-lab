@@ -19,6 +19,9 @@ export const DESTS = [
     gate: [2200, 650, -2300], base: [0, 0, 120000] },
   { id: 'hakuro', label: 'ハクロ氷精製港', credit: 'ノラ（Opus）', color: 0x90ffb0, load: () => import('./dest/hakuro.js'),
     gate: [2800, 650, -2300], base: [-120000, 0, 0] },
+  // [2026-12-13] イカロスの舞台（icarus/ の夕暮れの崩れた街）。僚機も一緒にワープする。名所をお蔵入りにしている間も、この輪だけは置く（always）
+  { id: 'icarus', label: 'イカロスの街', credit: '僚機と一緒に', color: 0xffa060, load: () => import('./dest/icarus.js'),
+    gate: [700, 250, -2200], base: [0, 0, -120000], wingFollow: true, always: true },
 ];
 const GATE_R = 140;       // 輪の半径（太さの中心）
 const GATE_TUBE = 9;      // 輪の太さ（半径）
@@ -76,8 +79,9 @@ export class Warp {
   /** world：Hakoniwa。輪を自由飛行の部品として足す（初回任務の間は隠れる。壊れない） */
   constructor(world, opts = {}) {
     this.world = world; this.gates = []; this.dests = new Map(); this.t = 0;
-    if (opts.off) return;   // [2026-12-12] ワープはお蔵入り（輪を置かない。?full のときだけ置く）。コードと行き先のデータは残す
+    // [2026-12-12] ワープはお蔵入り（輪を置かない。?full のときだけ置く）。コードと行き先のデータは残す。[2026-12-13] always の輪（イカロスの街）だけは置く
     for (const d of DESTS) {
+      if (opts.off && !d.always) continue;
       const own = makeRing(GATE_R, GATE_TUBE, d.color, 'z', d.label, `ワープ（${d.credit}）`);
       const part = world.addPart('warp_' + d.id, own, d.gate, { free: true, keep: true, nowarp: true });
       this.gates.push({ d, part, own, c: new THREE.Vector3(...d.gate), axis: 'z' });
@@ -93,13 +97,15 @@ export class Warp {
     const mod = await d.load();
     const r = await mod.build(THREE, opts);
     const own = { boxes: r.boxes.map(b => ({ b: b.slice(), graze: Math.min(b[3] - b[0], b[4] - b[1], b[5] - b[2]) <= 30 })), group: r.group, label: d.label, spawn: new THREE.Vector3(...r.spawn), yaw: r.yaw || 0 };
-    const part = this.world.addPart('dest_' + id, own, { origin: d.base }, { dest: id, nowarp: true });
+    const part = this.world.addPart('dest_' + id, own, { origin: d.base }, { dest: id, nowarp: true, keep: !!r.keep });   // [2026-12-13] keep：壊れない（イカロスの街は原本の描き方なので、箱を消しても見た目が消えない）
     // 帰りの輪（航路の出口）。壊れない
     const ex = r.exit, ro = makeRing(r.exitR || 120, 8, d.color, ex.axis, '帰りの輪', 'くぐると自由飛行へ戻る');
     const rp = this.world.addPart('dest_' + id + '_ret', ro, { origin: [d.base[0] + ex.c[0], d.base[1] + ex.c[1], d.base[2] + ex.c[2]] }, { dest: id, keep: true, nowarp: true });
     const base = new THREE.Vector3(...d.base);
     const info = { d, part, ret: { part: rp, own: ro, c: new THREE.Vector3(...ex.c).add(base), axis: ex.axis, rin: (r.exitR || 120) - 16 }, base, spawn: own.spawn.clone().add(base), yaw: own.yaw,
-      ground: r.ground || null, gravity: r.gravity != null ? r.gravity : GRAVITY, stats: r.stats || null, label: d.label };
+      ground: r.ground || null, gravity: r.gravity != null ? r.gravity : GRAVITY, stats: r.stats || null, label: d.label,
+      fog: r.fog || null, wingFollow: !!(d.wingFollow || r.wingFollow),
+      stage: r.stage || null, boxesAt: r.boxesAt || null };   // [2026-12-13] stage：自前の描き方を持つ行き先（イカロス）。boxesAt：自機のまわりの当たり判定を入れ替える
     this.dests.set(id, info);
     return info;
   }

@@ -482,3 +482,15 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 ## 2026-12-13 僚機セリフの声とミオのロボット声
 - 僚機セリフ113本の声（Macで Kokoro、build_wing_lines_voice.py）を conversation/audio/<L2|L3|CTRL>/w_*.mp3 と conversation/wing_voice.json に追加。wing_voice.json にある行は声あり、無い行は［文字のみ］。
 - 機体AIミオの声は js/audio.js の voice() で、URL が ai_voice/・audio/AI/・*_mio.mp3 のものだけ robot() を通す（再生時の加工。ファイルは元のまま）。効き具合は ROBOT の数字。
+
+## 2026-12-13 イカロスの街（ワープの行き先）
+- 本人の依頼「イカロスの舞台に、オービタルの主人公機及び僚機を登場させたい。別ページ可。ワープポイントでいい」。
+- [作り直し] 本人「なんで省いたの？そのまま使ってよかったのに」「もともとスマホで動いていたんだから問題ないでしょ」。見た目は原本そのものに。
+- js/dest/icarus_stage.js：公開中の icarus/index.html を読み、原本コード（00-core の共有部分・00a 素材・01 街/空/水/雲・04 光の粒/花びら/光の梯子/鳥・04b 浮島/滝/環の遺構・80-game の時刻の空）を書き換えずに new Function で動かす。毎フレーム update（原本 update/updateView の街の入れ替え・雲・水面・もや・演出）、描画は render（原本 renderFrame の水面の映り込み→本体）。時刻は原本マニュアル飛行の式（600秒周期）。原本の画面効果（ブルーム・光芒・ACES）は ORBITAL 側の画面効果で代わり。
+- PC（スマホでなく画質「高」）だけ：街の範囲 19→26 区画（MAXI も比例）、映り込み 1/3→1/2 解像度、質感の異方性 4→16。スマホは原本のまま。
+- js/main.js：StagePass（宇宙の背景の次に舞台を描き、本編は深度を消さずに重ねる）、destBoxes（自機の区画が変わるたび、まわり5区画の街＋浮島・根の輪を当たり判定に入れ替え）。
+- js/dest/icarus.js：当たり判定（原本 collide と同じ扱い：水の下からの棟は−8m から、半壊は上10m 削る、傾きは高さに比例）と僚機を照らす光。出発 [-50,260,600]、帰りの輪 [-180,400,-4800]（浮島を抜けた先）。壊れない（keep）。
+- 旧版（色分けした箱）は捨てた。
+- js/warp.js：DESTS に icarus（always：名所をお蔵入りにしている間もこの輪だけ置く、wingFollow：僚機も一緒にワープ）。輪は母艦の右前 [700,250,-2200]。
+- js/main.js：wingAlong（僚機を隊形の位置へ移す）、wingLift（僚機が建物にめり込まないよう上へ逃がす）、行き先の霧（scene.fog を出入りで切り替え。イカロスは原本の霧を使うので使わない）。
+- 直接入る URL：roman/index.html?dest=icarus

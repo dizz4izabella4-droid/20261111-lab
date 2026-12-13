@@ -4,6 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { Pass } from 'three/addons/postprocessing/Pass.js';
 
 import { clamp, damp, smoothstep } from './util.js';
 import { panelTextures, rockTexture, solarTexture, containerTexture, setAniso } from './textures.js';
@@ -356,6 +357,10 @@ async function boot() {
   const bgPass = new RenderPass(space.scene, space.camera);
   const mainPass = new RenderPass(scene, camera); mainPass.clear = false; mainPass.clearDepth = true;
   const cockPass = new RenderPass(cockpit.scene, cockpit.camera); cockPass.clear = false; cockPass.clearDepth = true;
+  // [2026-12-13] 自前の描き方を持つ行き先（イカロスの舞台）：宇宙の背景のあとに舞台を描き、その深度のまま本編（僚機・帰りの輪）を重ねる
+  class StagePass extends Pass { constructor() { super(); this.needsSwap = false; this.enabled = false; this.stage = null; }
+    render(r, writeBuffer, readBuffer) { if (this.stage) this.stage.render(r, this.renderToScreen ? null : readBuffer); } }
+  const stagePass = new StagePass();
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.42, 0.4, 1.3);
   const finalPass = new ShaderPass(FinalShader);
   { // 画面の実写素材（指示書22）。3枚そろって読めたときだけ切り替える
@@ -368,7 +373,7 @@ async function boot() {
     vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
     fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv);
       if(any(isnan(c))||any(isinf(c))) c=vec4(0.0,0.0,0.0,1.0); gl_FragColor=vec4(min(c.rgb,vec3(80.0)),1.0); }` });
-  composer.addPass(bgPass); composer.addPass(mainPass); composer.addPass(cockPass); composer.addPass(scrubPass);
+  composer.addPass(bgPass); composer.addPass(stagePass); composer.addPass(mainPass); composer.addPass(cockPass); composer.addPass(scrubPass);
   composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(finalPass);
 
   function resize() {
@@ -452,15 +457,18 @@ async function boot() {
     if (S.warping || S.dest) return; S.warping = true;
     fade(true); audio.whoosh(0, 1); shake.add(0.3); mlog(`WARP > ${gate.d.label}`, 'i');
     let info;
-    try { [info] = await Promise.all([warp.ensure(gate.d.id, { lite: quality.level === 'low' || quality.level === 'min' }), new Promise(r => setTimeout(r, 450))]); }
+    try { [info] = await Promise.all([warp.ensure(gate.d.id, { lite: quality.level === 'low' || quality.level === 'min', renderer, pc: !IS_PHONE && quality.level === 'high' }), new Promise(r => setTimeout(r, 450))]); }
     catch (e) { console.error('warp', e); mlog('WARP FAILED', 'w'); fade(false); S.warping = false; return; }
     weapons.clearFlying(); arms.clearFlying();
-    for (const w of wing) if (w.state === 'formation' || w.state === 'launching') { w.state = 'hold'; w.vel.set(0, 0, 0); }
+    if (!info.wingFollow) for (const w of wing) if (w.state === 'formation' || w.state === 'launching') { w.state = 'hold'; w.vel.set(0, 0, 0); }
     world.setDest(gate.d.id);
-    S.dest = Object.assign(info, { gate, dir: dir || -1 });
+    S.dest = Object.assign(info, { gate, dir: dir || -1, _bk: null });
     // 本編は120km先でカメラの遠景40kmより外。常時描画のデブリも送らない。
     field.meshes.forEach(m => (m.visible = false));
     placePlayer(info.spawn, info.yaw, 160);
+    // [2026-12-13] 僚機も一緒に来る行き先（イカロスの街）：隊形の位置へ並べる。霧もその行き先の間だけ
+    if (info.wingFollow) wingAlong();
+    if (info.fog) { S.fogPrev = scene.fog; scene.fog = new THREE.Fog(info.fog.color, info.fog.near, info.fog.far); }
     world.update(player.pos, true);
     showDestUi(); S.warping = false; fade(false);
   }
@@ -469,17 +477,53 @@ async function boot() {
     const g = S.dest.gate, dir = S.dest.dir;
     fade(true); audio.whoosh(0, 1); mlog('WARP > 自由飛行', 'i');
     setTimeout(() => {
+      const follow = S.dest.wingFollow, hadFog = !!S.dest.fog;
       weapons.clearFlying(); arms.clearFlying(); world.setDest(null); S.dest = null;
+      if (hadFog) { scene.fog = S.fogPrev || null; S.fogPrev = null; }
       field.meshes.forEach(m => (m.visible = true));
       // くぐった輪の向こう側に、くぐった向きのまま出る
       placePlayer(_v.copy(g.c).add(V(0, 0, 300 * dir)), dir < 0 ? 0 : Math.PI, 160);
       for (const w of wing) if (w.state === 'hold') w.state = 'formation';
+      if (follow) wingAlong();
       world.update(player.pos, true); showDestUi(); S.warping = false; fade(false);
     }, 450);
+  }
+  /** [2026-12-13] 隊形にいる僚機を、自機の隊形の位置へ移す（一緒にワープする行き先の出入り） */
+  function wingAlong() {
+    for (const w of wing) if (w.state === 'formation' || w.state === 'launching') {
+      w.state = 'formation'; w.pos.copy(w.slot).applyQuaternion(player.quat).add(player.pos); w.vel.copy(player.vel); w.quat.copy(player.quat); w.trails.forEach(t => t.reset());
+    }
+  }
+  /** [2026-12-13] 一緒に来た僚機が建物にめり込まないよう、近くの箱の上へ逃がす（僚機の動きは障害物の街を想定していないため） */
+  function wingLift(dt) {
+    const B = world.boxes, m = 14;
+    for (const w of wing) {
+      if (w.state !== 'formation') continue;
+      const p = w.pos;
+      if (p.y < 1 + m) { p.y += (1 + m - p.y) * Math.min(1, dt * 6); if (w.vel.y < 0) w.vel.y = 0; }
+      for (let i = 0; i < B.length; i++) {
+        const b = B[i].b;
+        if (p.x < b[0] - m || p.x > b[3] + m || p.z < b[2] - m || p.z > b[5] + m || p.y < b[1] - m || p.y > b[4] + m) continue;
+        const top = b[4] + m; p.y += (top - p.y) * Math.min(1, dt * 6); if (w.vel.y < 0) w.vel.y = 0;
+      }
+    }
+  }
+  /** [2026-12-13] 街が自機のまわりに続く行き先（イカロス）：区画が変わったら、まわりの当たり判定を入れ替える */
+  function destBoxes(D) {
+    const lx = player.pos.x - D.base.x, lz = player.pos.z - D.base.z, key = Math.round(lx / 100) + ',' + Math.round(lz / 100);
+    if (key === D._bk) return; D._bk = key;
+    const part = D.part, own = part.own, o = D.base;
+    for (const bx of own.boxes) world.partOf.delete(bx);
+    own.boxes = D.boxesAt(lx, lz).map(b => { b[0] += o.x; b[1] += o.y; b[2] += o.z; b[3] += o.x; b[4] += o.y; b[5] += o.z; return { b, graze: Math.min(b[3] - b[0], b[4] - b[1], b[5] - b[2]) <= 30 }; });
+    const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+    for (const bx of own.boxes) { world.partOf.set(bx, part); for (let i = 0; i < 3; i++) { bb[i] = Math.min(bb[i], bx.b[i]); bb[i + 3] = Math.max(bb[i + 3], bx.b[i + 3]); } }
+    part.bb = bb; world.update(player.pos, true);
   }
   /** 行き先の中だけ：弱い重力・地面・空域の端 */
   function destPhysics(dt) {
     const D = S.dest; if (!D) return '';
+    if (D.boxesAt) destBoxes(D);
+    if (D.wingFollow) wingLift(dt);
     // 機体の姿勢制御（MS の停止・巡航の速度の向きそろえ）に消されないよう、重力で落ちる速さ S.gv は別に持って位置に足す。
     // 上昇しているとき（自分の上向きの速さ 8m/s 以上）は打ち消されていく。落ちる速さの上限は 45m/s
     if (!S.stick) {
@@ -1554,6 +1598,7 @@ async function boot() {
   let last = performance.now();
   const TEST = new URLSearchParams(location.search).has('test');
   if (TEST) { renderer.setPixelRatio(0.5); resize(); }
+  const _dbs = new THREE.Vector2();
   function frame(now) {
     requestAnimationFrame(frame);
     const raw = (now - last) / 1000; let dt = Math.min(0.05, raw); last = now;
@@ -1574,6 +1619,9 @@ async function boot() {
     if (protoCityG) protoCityG.userData.tick(S.time);
     simulate(dt);
     input.endFrame();
+    { const st = (S.dest && S.dest.stage) || null;   // [2026-12-13] イカロスの舞台
+      stagePass.stage = st; stagePass.enabled = !!st; mainPass.clearDepth = !st;
+      if (st && !window.__noRender) st.update(dt, camera, S.dest.base, renderer.getDrawingBufferSize(_dbs).y); }
     if (!window.__noRender) composer.render();
     S.perf.calls = renderer.info.render.calls; S.perf.tris = renderer.info.render.triangles;
     S.perfT = (S.perfT || 0) + raw; if (S.perfT > 0.5) { S.perfT = 0; $('perf').textContent = `FPS ${S.perf.fps.toFixed(0)}  ${S.perf.ms.toFixed(1)}ms  draw ${S.perf.calls}  tri ${(S.perf.tris / 1000).toFixed(0)}k  px×${renderer.getPixelRatio()}   [F3]`; }
