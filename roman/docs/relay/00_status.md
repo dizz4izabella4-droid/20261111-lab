@@ -33,7 +33,9 @@
 - 回収記録：2026-12-13 23:02:44 JST
 - 台本140行を原文のまま保存：[11_dialogue_draft.md](https://github.com/dizz4izabella4-droid/20261111-lab/blob/7a82ce81f32c88de05c6180a1089dd9df76389f5/roman/docs/relay/11_dialogue_draft.md)
 
-## 2026-12-13 23:30 JST 追記（Claude）
+## 2026-12-13 23:20 JST 決定（ユーザー）
 
-- 台本初稿のレビュー：`12_dialogue_review.md`（Dots への次の指示は末尾）。改訂版は `13_dialogue_v2.md` へ。
-- **Gemini への実装発注（G1〜G4）は、ユーザーの「作って」まで保留。** 指示書は置いてあるが送らない。
+- 台本：ChatGPT の初稿 `11_dialogue_draft.md`（7a82ce8）を**そのまま採用**。台本の修正は、必ず先にユーザーに判断してもらう。
+- リング（ユーザーの言葉）：「リングは撃てるし壊せるがそれで終わり。何もわからないまま帰還。」
+- 実装：ユーザー「作っていってどんどん」→ Gemini への発注（G1〜G3）を解禁。G4 は Claude の K1 のあと。
+- main への反映・公開は、ユーザーの「公開」のあとだけ。
