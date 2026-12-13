@@ -18,7 +18,7 @@ Each ground stage is an episode on the episode select screen. The player starts 
 
 | id | episode code (provisional) | destination base (world, m) | radius (m) | design doc |
 |---|---|---|---|---|
-| canyon | WHITE VEIN | [0, 0, 240000] | 9000 | 61_stage_ice_canyon_design.md |
+| canyon | WHITE VEIN | [0, 0, 240000] | 14000 | 61_stage_ice_canyon_design.md |
 | landship | IRON TIDE | [240000, 0, 0] | 15000 | 62_stage_land_ship_design.md |
 | ocean | AZURE BREAK | [-240000, 0, 0] | 20000 | 70_stage_ocean_dogfight_design.md (air stage, gravity 0, added 2026-12-14) |
 
