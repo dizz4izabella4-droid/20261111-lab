@@ -417,3 +417,16 @@ body.touchmode.inrange #pause .kcfgP.rangeOnly{display:inline-block}
 @media (max-height:480px){ #qsel .qh{font-size:17px} #qsel button{padding:6px 12px} #qsel button b{font-size:15px} }
 /* [2026-12-12] 効果音の作者表記（タイトル画面の下） */
 #title .sfxcredit{margin-top:10px;opacity:.55;font-size:10px;line-height:1.4;max-width:46em}
+
+/* [2026-12-13] 撃墜の確認（acefx.js）：画面の中央より少し上に DESTROYED、撃った物の位置に×印 */
+#acefx{position:absolute;inset:0;pointer-events:none}
+#aceCall{position:absolute;left:50%;top:30%;transform:translateX(-50%);text-align:center;opacity:0;white-space:nowrap}
+#aceCall b{display:block;font-size:30px;letter-spacing:.32em;font-weight:700;color:#fff;text-shadow:0 0 14px rgba(255,120,80,.95),0 0 3px #ff6a4a}
+#aceCall i{font-style:normal;font-size:22px;margin-left:.4em;color:#ffe28a;text-shadow:0 0 10px rgba(255,200,80,.9)}
+#aceCall small{display:block;margin-top:2px;font-size:12px;letter-spacing:.4em;color:var(--hud)}
+#aceCall.on{animation:aceCall 1.6s ease-out forwards}
+@keyframes aceCall{0%{opacity:0;transform:translateX(-50%) scale(1.5)}10%{opacity:1;transform:translateX(-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-10px)}}
+.aceX{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;animation:aceX .8s ease-out forwards}
+.aceX::before,.aceX::after{content:'';position:absolute;left:50%;top:0;width:2px;height:100%;margin-left:-1px;background:#ffd27a;box-shadow:0 0 6px rgba(255,190,90,.95)}
+.aceX::before{transform:rotate(45deg)}.aceX::after{transform:rotate(-45deg)}
+@keyframes aceX{0%{opacity:0;transform:scale(1.8)}15%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(.8)}}

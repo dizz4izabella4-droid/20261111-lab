@@ -12,6 +12,7 @@ import { buildCarrier, CARRIER } from './models.js';
 import { buildMobileSuit, poseMS, MS_CROUCH_H, MS_STAND_H } from './ms.js';
 import { DebrisField } from './debris.js';
 import { Cockpit } from './cockpit.js';
+import { AceFx } from './acefx.js';   // [2026-12-13] 操縦席から見えるエース感の演出
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
 import { Radio, LINES as RADIO_LINES } from './radio.js';
@@ -92,13 +93,14 @@ const FIELD_R = 16000;   // [2026-12-10] 人工惑星（中心 z=-10500、外形
 const FinalShader = {
   uniforms: {
     tDiffuse: { value: null }, time: { value: 0 }, ca: { value: 0.004 }, gBlack: { value: 0 }, dmg: { value: 0 },
+    speedK: { value: 0 }, flashC: { value: new THREE.Vector3() },   // [2026-12-13] 速さの線・風防への閃き（acefx.js）
     sunPos: { value: new THREE.Vector2(0.5, 0.5) }, sunVis: { value: 0 }, blur: { value: 0 }, aspect: { value: 1.7 }, glitch: { value: 0 },
     // [2026-12-10] 画面の実写素材（Gemini 指示書22）。読めたら useOv を 1 にして、被弾の赤い縁・通信乱れのノイズ・フィルムの粒を画像に差し替える（読めなければ従来の手続き）
     tWarn: { value: null }, tStatic: { value: null }, tGrain: { value: null }, useOv: { value: 0 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform float time, ca, gBlack, dmg, sunVis, blur, aspect, glitch, useOv; uniform vec2 sunPos; uniform sampler2D tWarn, tStatic, tGrain; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float time, ca, gBlack, dmg, sunVis, blur, aspect, glitch, useOv, speedK; uniform vec3 flashC; uniform vec2 sunPos; uniform sampler2D tWarn, tStatic, tGrain; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
     vec3 sampleCA(vec2 uv){ vec2 c=uv-0.5; vec2 o=c*ca*(0.3+dot(c,c)*2.0);
       return vec3(texture2D(tDiffuse, uv+o).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv-o).b); }
@@ -128,6 +130,16 @@ const FinalShader = {
         for(int i=0;i<5;i++){ vec2 gp=sunPos+axis*ts[i]; float l=length(vec2((uv.x-gp.x)*aspect, uv.y-gp.y));
           col+=cs[i]*smoothstep(rs[i], rs[i]*0.55, l)*0.05*sunVis; }
       }
+      // [2026-12-13] 速さの線：画面の外周に放射状の細い線が外へ流れる（中央はあけて照準を邪魔しない）
+      if(speedK>0.01){ vec2 pc=vec2(c.x*aspect, c.y); float rr=length(pc);
+        float an=atan(pc.y, pc.x)*(90.0/6.2831853); float id=floor(an), fa=fract(an)-0.5;
+        float on=step(0.55, hash(vec2(id, 7.0)));
+        float sp=1.2+hash(vec2(id, 3.0))*2.2;
+        float seg=fract(rr*1.6 - time*sp + hash(vec2(id, 11.0)));
+        float ln=exp(-fa*fa*900.0)*smoothstep(0.0,0.08,seg)*(1.0-smoothstep(0.12,0.45,seg));
+        col+=vec3(0.62,0.82,1.0)*ln*on*smoothstep(0.32,0.85,rr)*0.32*speedK; }
+      // [2026-12-13] 風防への閃き：自分の武器の光・近くの爆発（外周ほど少し強い）
+      col+=flashC*(0.55+0.45*smoothstep(0.0,0.9,length(c*2.0)));
       // vignette
       float v=length(c*vec2(aspect*0.75,1.0));
       col*=mix(1.0, smoothstep(1.05,0.25,v), 0.5);
@@ -256,6 +268,12 @@ async function boot() {
   const lastInp = input.out;
   const hud = new HUD();
   const padmap = new PadMap($('hud'));
+  // [2026-12-13] エース感の演出（acefx.js）。武器の音が鳴る所で風防に光を入れる（音の関数を包むだけ。音そのものは変えない）
+  const ace = new AceFx({ hudEl: $('hud'), audio });
+  for (const [m, kind] of [['missileLaunch', 'missile'], ['needle', 'needle'], ['orb', 'orb'], ['bladeSwing', 'blade']]) {
+    if (typeof audio[m] !== 'function') continue; const f = audio[m].bind(audio); audio[m] = (...a) => { ace.flash(kind); return f(...a); };
+  }
+  if (typeof audio.laserFire === 'function') { const f = audio.laserFire.bind(audio); audio.laserFire = (thick, ...a) => { ace.flash(thick ? 'laserThick' : 'laser'); return f(thick, ...a); }; }
   // ---- 武器と標的
   const targets = new Targets(scene);
   // [2026-12-10] 敵ドローン（体当たり型）。武器からは標的と同じに見えるよう、標的とまとめて渡す
@@ -269,7 +287,7 @@ async function boot() {
   const tgtAll = { get list() { return targets.list.concat(drones.list, fleet.list); }, kill: (t) => (t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : targets.kill(t)) };
   const weapons = new Weapons({ scene, particles, explosions, shake, input, targets: tgtAll, obstacle: (o, d, L) => rayObstacle(o, d, L),
     log: (t, k) => mlog(t, k),
-    onKill: (t) => { S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.enemy ? 'ENEMY DOWN' : t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); },
+    onKill: (t) => { ace.kill(t, camera, camera.position); S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.enemy ? 'ENEMY DOWN' : t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); },
     onLaser: (k) => { S.glitch = Math.max(S.glitch || 0, 0.35 + 0.3 * k); },
     // MS形態のレーザーは右手の銃の先から出す（[Claude追記] 2026-12-09）
     msMuzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; },
@@ -460,7 +478,7 @@ async function boot() {
     S.score.pts += Math.round((thresh - minGap) * 12 * S.score.chain * (player.speed / 200)) + (razor ? 200 : 0);
     hud.nearMiss(minGap, S.score.chain, razor); mlog(`${razor ? 'RAZOR' : 'GRAZE'} ${minGap.toFixed(1)}m`, 'g');
     audio.whoosh(pan, razor ? 1.2 : 0.8);
-    shake.add(razor ? 0.3 : 0.16);
+    shake.add(razor ? 0.3 : 0.16); ace.kick(razor ? 'near' : 1.2);
     director.notify('near', { d: `${Math.max(1, Math.round(minGap))}メートル` });
     if (razor) radio.say('razor', 2);
     else if (S.score.chain >= 3 && S.score.chain % 3 === 0) radio.say('chain', 2);
@@ -1121,7 +1139,7 @@ async function boot() {
     input.rangeMode = !!S.range; input.dodgeTap = FLIGHT.dodgeTap; input.dodgeTilt = FLIGHT.dodgeTilt;
     if (inp.dodge && player.form === 'cruise') {   // [2026-12-12] 巡航のクイック回避（機体から見た左右・上下へ横滑り）
       _qd.set(inp.dodge.x, inp.dodge.y, 0).applyQuaternion(player.quat);
-      if (player.dodge(_qd)) { particles.emit(_thrP.copy(player.pos).addScaledVector(_qd, -6), _thrV.copy(_qd).multiplyScalar(-70).add(player.vel), 12, 26, THR_COL, 0.8, 0.4); audio.whoosh(clamp(inp.dodge.x, -1, 1), 0.8); input.rumble(0.25, 0.5, 160); shake.add(0.15); }
+      if (player.dodge(_qd)) { ace.kick('dodge'); particles.emit(_thrP.copy(player.pos).addScaledVector(_qd, -6), _thrV.copy(_qd).multiplyScalar(-70).add(player.vel), 12, 26, THR_COL, 0.8, 0.4); audio.whoosh(clamp(inp.dodge.x, -1, 1), 0.8); input.rumble(0.25, 0.5, 160); shake.add(0.15); }
     }
     if (inp.drift) { player.drift = !player.drift; audio.beep(player.drift ? 700 : 1100, 0.09); }
     if (inp.barrel && player.startRoll(inp.barrel)) { audio.whoosh(-0.6 * inp.barrel, 0.5); input.rumble(0.1, 0.4, 200); if (chatty && Math.random() < 0.25) radio.say('roll', 1); }
@@ -1133,12 +1151,12 @@ async function boot() {
       const r = player.quickBoost(_qd, kick ? { n: kickN } : null);
       if (r && tut) tut.event(r);
       if (r === 'kick') {
-        mlog('WALL KICK', 'k');
+        ace.kick('kick'); mlog('WALL KICK', 'k');
         audio.impact(0.75); audio.qbJet(0); shake.add(0.55); input.rumble(1, 0.6, 220);   // [2026-12-12] QB の音を差し替え
         particles.emit(kickP, _v.copy(kickN).multiplyScalar(18), 26, 70, dustCol, 1.6, 1.1);
         particles.emit(kickP, _v.set(0, 0, 0), 60, 30, new THREE.Color(3, 2, 1), 0.4, 0.35);
       } else if (r === 'qb') {
-        mlog('QUICK BOOST');
+        ace.kick('qb'); mlog('QUICK BOOST');
         audio.qbJet(-0.6 * clamp(_v.copy(_qd).applyQuaternion(_q.copy(player.quat).invert()).x, -1, 1)); shake.add(0.3); input.rumble(0.55, 0.5, 140);   // [2026-12-12 試遊] うるさい点火音→ガスの噴射音
       } else audio.beep(380, 0.08, 0.04);
     }
@@ -1162,12 +1180,12 @@ async function boot() {
       S.brkPrev = player.brake;
     }
     for (const e of player.events) {
-      if (e === 'boostStart') { mlog('BOOST ON'); audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
+      if (e === 'boostStart') { ace.kick('boost'); mlog('BOOST ON'); audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
       if (e === 'overheat') { mlog('BOOST OVERHEAT', 'w'); } // AIの節約助言・枯渇の発話は出さない（ゲージ切れは大事ではない）
       if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to.toUpperCase()}`, 'k'); }
-      if (e === 'xformEnd') { mlog('XFORM LOCK', 'k'); audio.impact(0.45); shake.add(0.35); input.rumble(0.8, 0.3, 160); }
+      if (e === 'xformEnd') { ace.kick('xform'); mlog('XFORM LOCK', 'k'); audio.impact(0.45); shake.add(0.35); input.rumble(0.8, 0.3, 160); }
       if (e === 'flip') {   // [2026-12-12] クイックターン：左右の姿勢制御スラスターが逆向きに噴く
-        mlog('QUICK TURN'); const rt = _thrR.set(1, 0, 0).applyQuaternion(player.quat);
+        ace.kick('flip'); mlog('QUICK TURN'); const rt = _thrR.set(1, 0, 0).applyQuaternion(player.quat);
         for (const sgn of [1, -1]) particles.emit(_thrP.copy(player.pos).addScaledVector(rt, sgn * 6), _thrV.copy(rt).multiplyScalar(sgn * 55).add(player.vel), 14, 22, THR_COL, 0.7, 0.45);
         audio.whoosh(0, 0.7); audio.impact(0.25); shake.add(0.25); input.rumble(0.35, 0.6, 300); }
     }
@@ -1388,8 +1406,8 @@ async function boot() {
     const msK = player.xf ? (player.xf.to === 'ms' ? player.xf.t / FLIGHT.transformTime : 1 - player.xf.t / FLIGHT.transformTime) : player.form === 'ms' ? 1 : 0;
     const targetFov = (S.view === 'cockpit' ? 72 : 65) - msK * 6 + boostK * 7 + (player.qb ? 5 : 0) + (S.mode === 'launch' ? 6 : 0);
     S.fov = damp(S.fov, targetFov, 4, dt);
-    camera.fov = S.fov; camera.updateProjectionMatrix();
-    cockpit.camera.fov = S.fov; cockpit.camera.updateProjectionMatrix();
+    camera.fov = S.fov + ace.fovKick; camera.updateProjectionMatrix();   // [2026-12-13] 押し出し（acefx.js）
+    cockpit.camera.fov = S.fov + ace.fovKick; cockpit.camera.updateProjectionMatrix();
     if (S.view === 'cockpit') {
       cockpit.updateHead(dt, player, sh);
       camera.position.copy(EYE).add(cockpit.headPos).applyQuaternion(player.quat).add(player.pos);
@@ -1608,6 +1626,8 @@ async function boot() {
     // post uniforms
     const u = finalPass.uniforms;
     u.time.value = S.time; u.glitch.value = S.glitch;
+    ace.update(dt, player.speed, player.boosting, !S.title && S.mode === 'flight');   // [2026-12-13]
+    u.speedK.value = ace.speedK; u.flashC.value.copy(ace.flashC);
     S.dmg = Math.max(0, S.dmg - dt * 1.6); u.dmg.value = S.dmg;
     u.gBlack.value = damp(u.gBlack.value, player.gSustain * 0.9, 5, dt || 0.016);
     u.blur.value = damp(u.blur.value, player.boosting && !S.title ? 1 : S.mode === 'launch' ? 0.8 : 0, 6, dt || 0.016);
