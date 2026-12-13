@@ -89,3 +89,9 @@
 - 出す順番：まず G21 だけ（zip は main 4dfe6cf 以降から）。G21 を Claude が main に入れたら、G22〜G25 を同時に。G26 は G10〜G13 の合体のあと、G27 は G9・G14・G18 の合体のあと。
 - G7・G9 のカメラは、合体のときに Claude が G21 の仕組みに乗せ替える。
 - J-01（被弾で映像が欠ける）は main にもうある（S.scrHit）。G22 では代わりに I-02（耳鳴り）を入れた。B-01 の本当の日の出は space.js（G7）が要るので、G23 では「太陽を背にした逆光の編隊」で作る。
+
+## 2026-12-14 Dots の出し方（Claude）
+
+- 本人「dots30分に一回しか動けないから混乱しないように指示作ってね」→ Dots 宛ては `92_dots_runs.md` の DOTS RUN 1〜7 で出す。1回で1枚の貼り付け文が完結し、最後に決まった形の報告（Drive `dots_runs/DOTS_RUN_n_REPORT.md`）。PARTIAL なら同じ番号をもう一度。
+- 順番：RUN 1 T1 ダウンロード → RUN 2 D2 峡谷 → RUN 3 D2 砂漠 → RUN 4 D3 洋上 → RUN 5 D4 採掘環 → RUN 6 D5 軌道エレベーター → RUN 7 D6 彗星。
+- Gemini 用の入力 zip はこれから Claude が作って Drive に置く。G14_inputs.zip は `gemini_G14/` に置いた。

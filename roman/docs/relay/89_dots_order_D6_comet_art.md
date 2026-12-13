@@ -3,6 +3,8 @@
 - 設計：`88_stage_comet_design.md`。今すぐ出せる（D1・D3〜D5 と同時でもよい）。
 - 結果：Drive `My Drive/orbital-relay/stage_art/D6_comet/`。1ファイル10MB以下。
 
+- 2026-12-14：実際に出すのは `92_dots_runs.md` の RUN 7（同じ中身に、やることの一覧・やり直し方・決まった形の完了報告を付けたもの）。
+
 ## 貼り付け文
 
 ```

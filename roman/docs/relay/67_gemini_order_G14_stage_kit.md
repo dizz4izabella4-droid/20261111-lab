@@ -2,6 +2,7 @@
 
 - 出すのは D1 のコンセプトアートを本人が受け入れたあと（絵を zip に入れる）。
 - 入力の zip（G14_inputs.zip）：`stage/base`（2026-12-14 に main 6991253 から切った）から、下の INPUT FILES。relay/ember-line の 60〜63 と 70 も入れる。D1 の絵10枚は `art/` に入れる。zip の先頭に はじめに.md（63 §4 の一文）。
+- 2026-12-14：G14_inputs.zip は Claude が作って Drive `My Drive/orbital-relay/gemini_G14/G14_inputs.zip` に置いた（stage/base 6991253、relay 96e820c、D1 の絵10枚は JPG にして `art/`、4.4MB、46ファイル）。
 - 結果：Drive `My Drive/orbital-relay/gemini_G14/`。
 - 本人「モデルが低いAIでも作れるように丁寧に」→ 2026-12-14 に手順（STEPS：順番・式・main.js の差し込みの書き方・確かめ方）を足した。
 

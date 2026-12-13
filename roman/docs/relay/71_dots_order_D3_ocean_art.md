@@ -4,6 +4,8 @@
 - 設計：`70_stage_ocean_dogfight_design.md`。D1 と同時に出してよい。
 - 結果：Drive `My Drive/orbital-relay/stage_art/D3_ocean/`。1ファイル10MB以下。
 
+- 2026-12-14：実際に出すのは `92_dots_runs.md` の RUN 4（同じ中身に、やることの一覧・やり直し方・決まった形の完了報告を付けたもの）。
+
 ## 貼り付け文
 
 ```
