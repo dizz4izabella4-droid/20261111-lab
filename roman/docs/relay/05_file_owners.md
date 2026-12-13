@@ -19,6 +19,7 @@
 | G17 | 明るい洋上の空中戦 | 新規 roman/js/stage/ocean/ と roman/tests/stage/ocean/ だけ |
 | G18 | 宇宙ステージの土台（G14 のあと） | roman/js/stage/stage_host.js・stage_test.js（G14 の成果に足す）、新規 stage_space.js・stage_collide.js・stage_rocks.js・stage_dust.js・stage_outline.js、roman/tests/stage/space/、main.js・warp.js は [STAGE G18] の小さな差し込み |
 | G19 | 回る採掘環 | 新規 roman/js/stage/millring/ と roman/tests/stage/millring/ だけ |
+| G20 | 軌道エレベーター | 新規 roman/js/stage/tether/ と roman/tests/stage/tether/ だけ |
 
 - 地上ステージ（G14〜G16、2026-12-14 追記）：設計は 60〜63、指示書は 64〜69。G14 は hostiles.js・enemies.js・wingmen.js・fx.js・audio.js・space.js・descent.js・dest/*・ember/*・rescue/* を書き換えない（読むだけ）。
 - audio.js と fx.js は G7 と G8 が両方さわる。どちらも「足すだけ」なら Claude が合体する。
