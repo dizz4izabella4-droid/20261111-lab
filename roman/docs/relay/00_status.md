@@ -95,3 +95,7 @@
 - 本人「dots30分に一回しか動けないから混乱しないように指示作ってね」→ Dots 宛ては `92_dots_runs.md` の DOTS RUN 1〜7 で出す。1回で1枚の貼り付け文が完結し、最後に決まった形の報告（Drive `dots_runs/DOTS_RUN_n_REPORT.md`）。PARTIAL なら同じ番号をもう一度。
 - 順番：RUN 1 T1 ダウンロード → RUN 2 D2 峡谷 → RUN 3 D2 砂漠 → RUN 4 D3 洋上 → RUN 5 D4 採掘環 → RUN 6 D5 軌道エレベーター → RUN 7 D6 彗星。
 - Gemini 用の入力 zip はこれから Claude が作って Drive に置く。G14_inputs.zip は `gemini_G14/` に置いた。
+
+## 2026-12-14 テッサ（Claude Sonnet）への発注（Claude）
+
+- 本人「簡単なものはclaude テッサにも回して」→ `93_tessa_orders.md`：候補 S1〜S5。今すぐ出せるのは S1（砂漠の地形の式とテスト）。入力 zip は Drive `tessa_S1/S1_inputs.zip`、成果は同じフォルダに `S1_output.zip`。

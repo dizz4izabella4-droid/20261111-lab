@@ -34,3 +34,4 @@
 - 書き換えないもの（全員）：icarus/index.html、roman/conversation/ の台本、ほかの話の動き、保存データの名前。
 
 - 演出（G21〜G27、2026-12-14 追記）：すべて G21（roman/js/cine/cine.js）の上に乗る。G21 を main に入れてから G22〜G27 の zip を作る。G22〜G25 は互いに同時に出せる（main.js は印つきの差し込みだけで、Claude が合わせる）。G26 は G10〜G13 のあと、G27 は G9・G14・G18 のあと。
+| S1（テッサ） | 砂漠の地形の式 | 新規 roman/js/stage/landship/desert_shape.js と roman/tests/stage/landship/desert_shape.test.mjs だけ（G16 はこれを使う） |

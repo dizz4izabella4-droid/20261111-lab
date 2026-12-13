@@ -5,6 +5,8 @@
 - 結果：Drive `My Drive/orbital-relay/gemini_G16/`。
 - 本人「モデルが低いAIでも作れるように丁寧に」→ 2026-12-14 に手順（STEPS：順番・式・決まった名前・確かめ方）を足した。
 
+- 2026-12-14：Step 2 の desert_shape.js はテッサ（S1、`93_tessa_orders.md`）に回した。届いていれば G16 の zip に入れる。
+
 ## 貼り付け文
 
 ```
@@ -25,7 +27,7 @@ BUILD
 
 STEPS (do them in this order; finish and self-check each step before the next. The BUILD list says WHAT; these steps say HOW and in which order)
 Step 1. Read every input file. In ASSUMPTIONS.md write the real names you found for: the kit exports you use (createStageRenderer, Clipmap, TerrainMaterial, loadSet, applyStageFog, Plume, Streaks, Burst, HeatHaze, SwarmGroup, Turret), the StageGame interface and ctx members of 60 §6, the mover API of 60 §7, enemies.js `Squad` and `EnemyUnit` constructors and update signatures, the MS-form flag and the "grounded" flag in main.js, and the existing acro start for a wingman. If a name differs from this order, use the real one and write the mapping.
-Step 2. desert_shape.js (pure functions, seeded value noise, no allocation; stage-local metres).
+Step 2. desert_shape.js (pure functions, seeded value noise, no allocation; stage-local metres). If the zip already holds roman/js/stage/landship/desert_shape.js (made earlier by another worker), use it as it is, do not rewrite it, and skip to Step 3; if it lacks a name you need, add it in a new small file in the same folder.
    export const SHIP_X0 = -5200, SHIP_X1 = 6000, V0 = 30, DECK_Y_ABOVE = 110, PATH_W = 300;
    export function swell(x, z) { return 35 * (0.5 + 0.5 * Math.sin(2 * Math.PI * (x + 40 * noise(z / 900)) / 1800)); }   (crests along Z)
    export function dunes(x, z): wl = 260 + 160 * noise(z / 2000, x / 3000) (wavelength 260..420); p = fract((x + 60 * noise(z / 500)) / wl); shape = p < 0.75 ? smoothstep(0, 0.75, p) : 1 - smoothstep(0.75, 1, p) * 1.0 (long windward slope from -X, short sharp lee facing +X); return 18 * shape.
