@@ -548,17 +548,17 @@ async function boot() {
     }
     return rayObstacle(a, _pa, L) >= L;
   }
-  const _dq = new THREE.Quaternion(), _df = V(0, 0, 0);
+  const _dqA = new THREE.Quaternion(), _df = V(0, 0, 0);
   /** 突入の炎が一番明るいときに、イカロスの街の上空へ移す。上下の向き・傾き・速さはそのまま（進む向きだけ街の方 −Z へそろえる。白い炎の中で回す） */
   function descentArrive() {
     const gate = warp.gates.find(g => g.d.id === 'icarus'), info = S.dscInfo;
     if (!gate || !info || S.dest) return false;
     _df.set(0, 0, -1).applyQuaternion(player.quat);
-    _dq.setFromAxisAngle(V(0, 1, 0), -Math.atan2(-_df.x, -_df.z));
+    _dqA.setFromAxisAngle(V(0, 1, 0), -Math.atan2(-_df.x, -_df.z));
     destSwitch(gate, info, -1, () => {
-      player.quat.premultiply(_dq); player.angVel.set(0, 0, 0);
+      player.quat.premultiply(_dqA); player.angVel.set(0, 0, 0);
       const sp = player.vel.length();
-      if (sp > 1) player.vel.applyQuaternion(_dq).setLength(clamp(sp, 140, DSC.arriveSpeed));
+      if (sp > 1) player.vel.applyQuaternion(_dqA).setLength(clamp(sp, 140, DSC.arriveSpeed));
       else player.vel.set(0, 0, -160).applyQuaternion(player.quat);
       player.prevVel.copy(player.vel);
       player.pos.set(...DSC.arrive).add(info.base); S.pPrev.copy(player.pos);
