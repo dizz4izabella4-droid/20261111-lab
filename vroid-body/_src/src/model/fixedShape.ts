@@ -119,13 +119,14 @@ function heightWarp(source: number[], target: number[], y: number): number {
   return y + lerp(startDelta, endDelta, easing);
 }
 
-function legTransform(source: ShapeRig, p: BodyParams, base: BodyParams, side: 'l' | 'r', mapY: (y: number) => number): Leg {
+function legTransform(source: ShapeRig, p: BodyParams, base: BodyParams, side: 'l' | 'r', mapY: (y: number) => number, imported: boolean): Leg {
   const sign = side === 'l' ? 1 : -1;
   const hip = source.bones[index(`thigh_${side}`)].head;
   const knee = source.bones[index(`shin_${side}`)].head;
   const ankle = source.bones[index(`foot_${side}`)].head;
   const spacing = sign * (p.hipJointSpacing - base.hipJointSpacing) / 2;
-  const kneeInset = sign * (p.kneeInset - base.kneeInset);
+  const units = imported ? .001 : 1;
+  const kneeInset = sign * (p.kneeInset - base.kneeInset) * units;
   const thighScale = p.thighCirc / base.thighCirc, kneeScale = p.kneeCirc / base.kneeCirc;
   const calfScale = p.calfCirc / base.calfCirc, ankleScale = p.ankleCirc / base.ankleCirc;
   return {
@@ -137,8 +138,8 @@ function legTransform(source: ShapeRig, p: BodyParams, base: BodyParams, side: '
       const scale = thigh ? lerp(kneeScale, thighScale, smoothstep(0, 0.82, t))
         : t < 0.70 ? lerp(ankleScale, calfScale, smoothstep(0, 0.7, t)) : lerp(calfScale, kneeScale, smoothstep(0.7, 1, t));
       const dx = spacing - kneeInset * (thigh ? 1 - t : 1);
-      const hipZ = p.hipJointForward - base.hipJointForward, kneeZ = p.kneeForward - base.kneeForward;
-      const ankleZ = p.ankleForward - base.ankleForward;
+      const hipZ = (p.hipJointForward - base.hipJointForward) * units, kneeZ = (p.kneeForward - base.kneeForward) * units;
+      const ankleZ = (p.ankleForward - base.ankleForward) * units;
       const dz = thigh ? lerp(kneeZ, hipZ, t) : lerp(ankleZ, kneeZ, t);
       const foot = 1 - smoothstep(ankle[1] * 0.35, ankle[1], Math.max(y, 0));
       const width = lerp(scale, p.footWidth / base.footWidth, foot);
@@ -148,7 +149,7 @@ function legTransform(source: ShapeRig, p: BodyParams, base: BodyParams, side: '
         mapY(y),
         z + dz + (z - centerZ) * (depth - 1)
           + band(t, 0.68, 0.48) * smoothstep(0, 0.055, thigh ? z - centerZ : centerZ - z)
-          * (thigh ? p.thighFront - base.thighFront : base.calfBack - p.calfBack),
+          * (thigh ? p.thighFront - base.thighFront : base.calfBack - p.calfBack) * units,
       ];
     },
   };
@@ -223,7 +224,7 @@ export function createFixedShapeWarp(source: ShapeRig, p: BodyParams, base = def
   for (let i = 1; i < heights.length; i++) heights[i] = Math.max(heights[i], heights[i - 1] + 0.012);
   const mapY = (y: number) => heightWarp(oldY, heights, y);
   const leftArm = armTransform(source, p, base, 'l', mapY), rightArm = armTransform(source, p, base, 'r', mapY);
-  const leftLeg = legTransform(source, p, base, 'l', mapY), rightLeg = legTransform(source, p, base, 'r', mapY);
+  const leftLeg = legTransform(source, p, base, 'l', mapY, imported), rightLeg = legTransform(source, p, base, 'r', mapY, imported);
   const torso = torsoTransform(source, p, base, mapY, imported);
   const armActive = ['armAngle', 'shoulderWidth', 'shoulderDrop', 'shoulderForward', 'upperArmLength', 'upperArmCirc', 'elbowCirc', 'forearmLength', 'forearmCirc', 'wristCirc'].some(key => d(key))
     || neckLift !== 0;

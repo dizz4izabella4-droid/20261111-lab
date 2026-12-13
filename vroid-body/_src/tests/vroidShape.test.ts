@@ -28,6 +28,20 @@ describe('VRoid detailed shape controls',()=>{
  it('uses the imported shape as the exact default',()=>{
   expect(normalizeVroidDetail(vroidShapeDefaults,normalizeFixedChest()).active).toBe(false);
  });
+ for(const key of ['hipJointForward','kneeInset','kneeForward','ankleForward','thighFront','calfBack']){
+  it(`keeps millimeter movement in meters for ${key}`,()=>{
+   const warped=createDetailedVroidWarp(bone,normalizeVroidDetail({[key]:.01},undefined));
+   const normal=createDetailedVroidWarp(bone,normalizeVroidDetail(undefined,undefined));
+   let maximum=0;
+   for(const name of Object.keys(rest) as BoneName[]){
+    const p=bone(name)!;
+    maximum=Math.max(maximum,warped.joint(p.clone(),name).distanceTo(normal.joint(p.clone(),name)));
+   }
+   for(const {p,arm,leg} of samples)maximum=Math.max(maximum,warped.point(p.clone(),arm,leg,false,true).distanceTo(normal.point(p.clone(),arm,leg,false,true)));
+   expect(maximum).toBeGreaterThan(.00001);
+   expect(maximum).toBeLessThan(.02);
+  });
+ }
  const definitions=vroidShapeGroups.flatMap(group=>group.sections.flatMap(section=>section.params));
  for(const def of definitions.filter(item=>!['seamWidth','seamCorrection','jointBlend'].includes(item.key))){
   it(`changes the model with ${def.key}`,()=>{
