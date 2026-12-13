@@ -304,6 +304,7 @@ async function boot() {
   const fleet = new EnemyFleet(scene, T, world), wingGuns = new WingGuns(scene);
   // [2026-12-12] 敵弾が近くをかすめたら通過音（左右は機体から見た向き）
   const _fbV = V(0, 0, 0), _fbQ = new THREE.Quaternion();
+  const _scrDir = V(0, 0, -1), _scrQ = new THREE.Quaternion();   // [2026-12-13] 全周スクリーンの乱れ：当たった向き（機体基準）
   const _thrD = V(0, 0, 0), _thrQ = new THREE.Quaternion();   // [2026-12-13] 狙われている向き   // 敵弾の通過音の左右（名前の重なりを避ける）
   fleet.bolts.onPass = (p, k) => { const x = _fbV.copy(p).sub(player.pos).applyQuaternion(_fbQ.copy(player.quat).invert()).x; audio.flyby(clamp(x / 40, -1, 1), k); ace.pass(k); shake.add(0.1 * k); };
   const fleetOn = () => fleet.active && !S.dest && !inM1();
@@ -407,7 +408,7 @@ async function boot() {
     player.pos.set(CARRIER.catX[0], DECK_POS_Y, CARRIER.catStartZ); player.quat.identity();
     wing[0].dock(CARRIER.catX[1], CARRIER.catStartZ, DECK_POS_Y);
     wing[1].dock(CARRIER.catX[1], CARRIER.catStartZ + 55, DECK_POS_Y);
-    cockpit.setBoot(0); S.glitch = 0;
+    cockpit.setBoot(0); S.glitch = 0; S.scrHit = 0; S.scrDmg = 0;
     carrier.shuttle.position.z = CARRIER.catStartZ;
     S.mode = 'prep'; S.t = 0; S.land = null; S.near.clear(); S.wingSched = []; S.flightT = 0;
     pTrails.forEach(t => t.reset());
@@ -524,6 +525,9 @@ async function boot() {
     // [2026-12-09] 接触しても損傷しない（すれすれを攻める遊びのため）。手応え（音・揺れ・画面）だけ
     mlog('CONTACT', 'w'); dmg = Math.min(dmg, 30); S.hitT = S.time;
     S.dmg = Math.min(1, S.dmg + dmg / 40); S.impactT = 0.7; S.glitch = Math.min(1, (S.glitch || 0) + dmg / 25);
+    // [2026-12-13] 全周スクリーン：当たった向きのタイルが乱れ、損傷が積もると一部が映らなくなる（見た目だけ。1分ほどで戻る）
+    S.scrHit = Math.max(S.scrHit || 0, clamp(dmg / 18, 0.35, 1)); S.scrDmg = Math.min(1, (S.scrDmg || 0) + dmg / 70);
+    if (point) _scrDir.copy(point).sub(player.pos).applyQuaternion(_scrQ.copy(player.quat).invert()).normalize();
     audio.impact(clamp(dmg / 25, 0.3, 1.2)); shake.add(clamp(dmg / 35, 0.25, 0.9)); input.rumble(clamp(dmg / 30, 0.3, 1), 0.5, 220);
     particles.emit(point, _v2.copy(player.vel).multiplyScalar(0.3), 60, 40, new THREE.Color(4, 2.2, 0.8), 0.35, 0.7);
     explosions.sprite('sparks', point, 10 + clamp(dmg, 0, 30) * 0.5, 0.6); explosions.sprite('ripple', point, 30, 0.9, 0.7); // [指示書19] 見た目のみ
@@ -1031,7 +1035,7 @@ async function boot() {
       if (!tune) tune = new TunePanel(FLIGHT, FLIGHT_DEFAULT);   // [2026-12-10] チュートリアル→テスト場で2つ作らない
     }
     collapse.clear(); if (range.restoreAll) range.restoreAll(); else restoreAll(range); // レーザーで壊した箱を戻す（[Claude追記] 2026-12-09）
-    cockpit.setBoot(1.1); S.glitch = 0;
+    cockpit.setBoot(1.1); S.glitch = 0; S.scrHit = 0; S.scrDmg = 0;
     player.reset(); player.throttle = 0.65;
     if (courseName) { player.pos.copy(range.spawn); player.quat.setFromAxisAngle(V(0, 1, 0), range.yaw); }
     else { player.pos.set(0, 0, RANGE_Z0 + 150); player.quat.identity(); }
@@ -1666,6 +1670,8 @@ async function boot() {
     if (S.dest) { camera.position.sub(S.dest.base); space.update(dt, camera); camera.position.add(S.dest.base); } else space.update(dt, camera);   // [2026-12-11] 行き先でも宇宙の背景は本編と同じ見え方
     S.glitch = Math.max(0, (S.glitch || 0) - dt * 1.5);
     cockpit.updateLighting(player.quat, SUN_DIR, S.mode === 'flight' && player.hull < 35, S.glitch);
+    S.scrHit = Math.max(0, (S.scrHit || 0) - dt * 2.2); S.scrDmg = Math.max(0, (S.scrDmg || 0) - dt * 0.016);
+    cockpit.screenFx(S.scrHit, _scrDir, S.scrDmg);
     cockpit.updateControls(lastInp, player.throttle);
 
     if (!S.title && S.view === 'cockpit') cockpit.updateMFD(dt, mfdData());

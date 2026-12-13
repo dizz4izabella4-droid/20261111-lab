@@ -52,10 +52,12 @@ export class Cockpit {
 
     // ---------- panoramic monitor (sphere of screen tiles around the seat)
     this.monitor = new THREE.ShaderMaterial({
-      uniforms: { boot: { value: 1 }, time: { value: 0 }, glitch: { value: 0 }, tint: { value: new THREE.Color(0.35, 0.42, 0.45) } },
+      uniforms: { boot: { value: 1 }, time: { value: 0 }, glitch: { value: 0 }, tint: { value: new THREE.Color(0.35, 0.42, 0.45) },
+        // [2026-12-13] 全周スクリーンの映像の乱れ：hitK 被弾の瞬間（0〜1）、hitDir 当たった向き（機体基準）、scrDmg 積もった損傷（0〜1、時間で戻る）
+        hitK: { value: 0 }, hitDir: { value: new THREE.Vector3(0, 0, -1) }, scrDmg: { value: 0 } },
       vertexShader: `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
       fragmentShader: /* glsl */`
-        uniform float boot, time, glitch; uniform vec3 tint; varying vec3 vD;
+        uniform float boot, time, glitch, hitK, scrDmg; uniform vec3 tint, hitDir; varying vec3 vD;
         float h1(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
         void main(){
           vec3 d=normalize(vD);
@@ -78,6 +80,19 @@ export class Cockpit {
           // interference after hits
           float band=step(0.75,h1(vec2(floor(d.y*60.0+time*30.0),floor(time*20.0))));
           a=max(a, glitch*band*0.35*h1(gl_FragCoord.xy+time)); col=mix(col, vec3(0.6,0.9,0.85), glitch*band*0.5);
+          // [2026-12-13] 被弾：当たった向きほど、タイルが一瞬ノイズに化け、タイルのつなぎ目が光って見える
+          float hk=hitK*(0.3+0.7*smoothstep(0.1,0.85,dot(d,hitDir)));
+          if(hk>0.01){ float tf=floor(time*14.0);
+            float br=step(1.0-hk*0.6, h1(vec2(ci+tf*3.1, ri+tf*1.7)));
+            vec3 nz=vec3(0.55,0.95,0.85)*(0.4+0.6*h1(floor(gl_FragCoord.xy*0.25)+tf));
+            col=mix(col, nz, br); a=max(a, br*hk*(0.3+0.35*h1(vec2(ri, tf+5.0))));
+            col=mix(col, vec3(0.75,1.0,0.92), rim*hk); a=max(a, rim*0.9*hk); }
+          // [2026-12-13] 損傷が積もると、一部のタイルが映らなくなる（たまに一瞬戻る）。照準の周り（正面）は残す
+          if(scrDmg>0.01){
+            float dead=step(h1(vec2(ci+31.0, ri+7.0)), scrDmg*0.3)*(1.0-smoothstep(0.72,0.88,-d.z));
+            dead*=1.0-step(0.93, h1(vec2(ci+ri*5.0, floor(time*8.0))));
+            col=mix(col, vec3(0.0), dead); a=max(a, dead*0.9);
+            col=mix(col, vec3(0.5,0.12,0.08), rim*dead); }
           gl_FragColor=vec4(col,a);
         }`,
       transparent: true, depthWrite: false, side: THREE.BackSide,
@@ -182,6 +197,11 @@ export class Cockpit {
     this.scene.environmentRotation.setFromQuaternion(_q);
     this.warnL.intensity = warn ? (Math.sin(this.time * 12) > 0 ? 0.9 : 0.05) : 0;
     this.monitor.uniforms.glitch.value = glitch || 0;
+  }
+
+  /** [2026-12-13] 全周スクリーンの映像の乱れ（main.js が毎フレーム渡す）。dir は機体基準の単位ベクトル */
+  screenFx(hitK, dir, dmg) {
+    const u = this.monitor.uniforms; u.hitK.value = hitK || 0; u.scrDmg.value = dmg || 0; if (dir) u.hitDir.value.copy(dir);
   }
 
   updateMFD(dt, data) {
