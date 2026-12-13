@@ -9,6 +9,11 @@ import { Trail } from './fx.js';
 // [2026-12-12 試遊] 拡散レーザー（ニードル）はもっと連射：冷却 1.2→0.2秒、1回 15→10本。ホーミングレーザー（光弾）は約2倍の大きさ（見た目・当たり）
 export const NEEDLE = { count: 10, cone: 0.04, speed: 1400, life: 1.0, cool: 0.2, dmg: 2, hitR: 6, len: 14, assist: 0.96, assistRange: 1700 };   // assist：前方この内積以内の標的へ、先回りして中心を向ける
 export const ORB = { speed0: 520, speedMax: 950, accel: 900, turn: 3.6, life: 6, cool: 4, range: 3200, aim: 0.55, hitR: 12, twinGap: 12, size: 18, trailW: 2.8 };
+// [2026-12-13] 本人の希望で役割を分けた。
+//   拡散（NEEDLE）：散弾。近いほど強く（1本 4）、遠いほど弱い（1本 1）。遠いほど当たりの幅が広がる（6→22m）。耐久1の群れは遠くからでも落とせ、硬い番機は近くで当てる
+//   ホーミング（ORB）：威力が高く、当たると爆発する（半径 110m の相手と浮遊物を巻き込む。巻き込みの威力 14）
+Object.assign(NEEDLE, { cone: 0.065, life: 1.2, dmgNear: 4, dmgFar: 1, near: 200, far: 1400, hitRFar: 22 });
+Object.assign(ORB, { blast: 110, splash: 14 });
 export const BLADE = { reach: 240, cone: 0.55, lunge: 900, swing: 0.32, cool: 0.9, cutR: 45 };   // reach＝踏み込める距離。踏み込みの間は標的へ寄せ続け、cutR まで寄れば斬る
 
 const _pv = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
@@ -31,7 +36,7 @@ export class PlayerArms {
     Object.assign(this, o);
     // ---- 拡散ニードル（1本の線分ジオメトリにまとめて描く）
     const N = NEEDLE.count * 8;
-    this.nd = []; for (let i = 0; i < N; i++) this.nd.push({ on: false, p: new THREE.Vector3(), q: new THREE.Vector3(), v: new THREE.Vector3(), t: 0 });
+    this.nd = []; for (let i = 0; i < N; i++) this.nd.push({ on: false, p: new THREE.Vector3(), q: new THREE.Vector3(), v: new THREE.Vector3(), o: new THREE.Vector3(), t: 0 });
     this.ndPos = new Float32Array(N * 6);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.ndPos, 3).setUsage(THREE.DynamicDrawUsage));
     this.ndMesh = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: new THREE.Color(1.6, 3.2, 3.0), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -68,6 +73,11 @@ export class PlayerArms {
   _nose(player, P, D) {
     D.copy(FWD).applyQuaternion(player.quat);
     if (!(player.form === 'ms' && this.muzzle && this.muzzle(P))) P.set(0, -2.6, -9).applyQuaternion(player.quat).add(player.pos);
+  }
+  /** [2026-12-13] 爆発：半径 R の相手（耐久を dmg 削る）と浮遊物を巻き込む。燃料タンクの誘爆もここを通る */
+  blast(at, R, dmg) {
+    for (const t of this.targets.list) { if (t.alive && t.pos.distanceTo(at) < R + (t.r || 0)) this._hit(t, dmg, t.pos); }
+    if (this.props) for (const p of this.props.list) { if (p.alive && p.pos.distanceTo(at) < R + p.r) this.props.hit(p, dmg, p.pos); }
   }
   _hit(t, dmg, at) {
     if (!t.alive) return;
@@ -126,7 +136,7 @@ export class PlayerArms {
       const a = Math.random() * Math.PI * 2, r = NEEDLE.cone * Math.sqrt(Math.random()) * (k === 0 ? 0 : 1);
       _v.set(Math.cos(a) * r, Math.sin(a) * r, -1).normalize().applyQuaternion(_q);
       n.on = true; n.t = NEEDLE.life * (0.85 + Math.random() * 0.15);
-      n.p.copy(P).addScaledVector(_v, Math.random() * 6); n.q.copy(n.p);
+      n.p.copy(P).addScaledVector(_v, Math.random() * 6); n.q.copy(n.p); n.o.copy(n.p);
       n.v.copy(_v).multiplyScalar(NEEDLE.speed * (0.94 + Math.random() * 0.12)).add(player.vel);
       if (++k >= NEEDLE.count) break;
     }
@@ -140,9 +150,16 @@ export class PlayerArms {
       const n = this.nd[i];
       if (n.on) {
         n.q.copy(n.p); n.p.addScaledVector(n.v, dt); n.t -= dt;
+        // [2026-12-13] 散弾：飛んだ距離で威力と当たりの幅が変わる
+        const k = Math.max(0, Math.min(1, (n.p.distanceTo(n.o) - NEEDLE.near) / (NEEDLE.far - NEEDLE.near)));
+        const hr = NEEDLE.hitR + (NEEDLE.hitRFar - NEEDLE.hitR) * k, dmg = NEEDLE.dmgNear + (NEEDLE.dmgFar - NEEDLE.dmgNear) * k;
         for (const t of list) {
-          if (!t.alive) continue; const R = (t.r || 0) + NEEDLE.hitR;
-          if (segD2(n.q, n.p, t.pos) < R * R) { this._hit(t, NEEDLE.dmg, n.p); n.on = false; break; }
+          if (!t.alive) continue; const R = (t.r || 0) + hr;
+          if (segD2(n.q, n.p, t.pos) < R * R) { this._hit(t, dmg, n.p); n.on = false; break; }
+        }
+        if (n.on && this.props) for (const p of this.props.list) {
+          if (!p.alive) continue; const R = p.r + hr * 0.5;
+          if (segD2(n.q, n.p, p.pos) < R * R) { this.props.hit(p, dmg, n.p); n.on = false; break; }
         }
         if (n.t <= 0) n.on = false;
       }
@@ -198,12 +215,23 @@ export class PlayerArms {
         b.vel.copy(_d).multiplyScalar(sp);
       } else b.vel.setLength(sp);
       _pv.copy(b.pos); b.pos.addScaledVector(b.vel, dt);
+      let boom = false;
       for (const t of this.targets.list) {
         if (!t.alive) continue; const R = (t.r || 0) + ORB.hitR;
-        if (segD2(_pv, b.pos, t.pos) < R * R) { this._hit(t, 99, b.pos); b.on = false; this.audio && this.audio.orbHit && this.audio.orbHit(); break; }
+        if (segD2(_pv, b.pos, t.pos) < R * R) { this._hit(t, 99, b.pos); b.on = false; boom = true; this.audio && this.audio.orbHit && this.audio.orbHit(); break; }
+      }
+      if (b.on && this.props) for (const p of this.props.list) {
+        if (!p.alive) continue; const R = p.r + ORB.hitR;
+        if (segD2(_pv, b.pos, p.pos) < R * R) { this.props.hit(p, 99, b.pos); b.on = false; boom = true; break; }
       }
       if (b.t <= 0) b.on = false;
-      if (!b.on) { b.spr.visible = false; this.weapons.explosions.spawn(b.pos.clone(), 2); }
+      if (!b.on) {
+        b.spr.visible = false;
+        if (boom) {   // [2026-12-13] 当たると爆発：まわりを巻き込む
+          const at = b.pos.clone(); this.weapons.explosions.spawn(at, 9); this.audio && this.audio.explosion && this.audio.explosion(0.45);
+          this.shake && this.shake.add(0.08); this.blast(at, ORB.blast, ORB.splash);
+        } else this.weapons.explosions.spawn(b.pos.clone(), 2);
+      }
       b.spr.position.copy(b.pos); b.spr.scale.setScalar(ORB.size * (1 + Math.sin(b.t * 40) * 0.15));
       b.trail.update(dt, b.pos, camPos);
     }

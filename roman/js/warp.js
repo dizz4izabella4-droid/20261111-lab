@@ -21,7 +21,7 @@ export const DESTS = [
     gate: [2800, 650, -2300], base: [-120000, 0, 0] },
   // [2026-12-13] イカロスの舞台（icarus/ の夕暮れの崩れた街）。僚機も一緒にワープする。名所をお蔵入りにしている間も、この輪だけは置く（always）
   { id: 'icarus', label: 'イカロスの街', credit: '僚機と一緒に', color: 0xffa060, load: () => import('./dest/icarus.js'),
-    gate: [700, 250, -2200], base: [0, 0, -120000], wingFollow: true, always: true },
+    gate: [700, 250, -2200], base: [0, 0, -120000], wingFollow: true, episode: true },   // [2026-12-13] 本人「イカロスは第二話。だからワープなくして」：輪は置かず、各話選択の「第二話」から直接入る
 ];
 const GATE_R = 140;       // 輪の半径（太さの中心）
 const GATE_TUBE = 9;      // 輪の太さ（半径）
@@ -81,6 +81,7 @@ export class Warp {
     this.world = world; this.gates = []; this.dests = new Map(); this.t = 0;
     // [2026-12-12] ワープはお蔵入り（輪を置かない。?full のときだけ置く）。コードと行き先のデータは残す。[2026-12-13] always の輪（イカロスの街）だけは置く
     for (const d of DESTS) {
+      if (d.episode) { const c = new THREE.Vector3(...d.gate); this.gates.push({ d, part: null, own: null, c, axis: 'z', bb: [c.x - GATE_R, c.y - GATE_R, c.z - 20, c.x + GATE_R, c.y + GATE_R, c.z + 20] }); continue; }   // [2026-12-13] 輪なし（各話から入る）。練習構造物の配置が変わらないよう、避ける外形だけ残す
       if (opts.off && !d.always) continue;
       const own = makeRing(GATE_R, GATE_TUBE, d.color, 'z', d.label, `ワープ（${d.credit}）`);
       const part = world.addPart('warp_' + d.id, own, d.gate, { free: true, keep: true, nowarp: true });
@@ -88,7 +89,7 @@ export class Warp {
     }
   }
   /** 避けたい外形（練習構造物の配置用）：輪のまわり */
-  avoidBoxes() { return this.gates.map(g => g.part.bb); }
+  avoidBoxes() { return this.gates.map(g => g.part ? g.part.bb : g.bb); }
   get(id) { return DESTS.find(d => d.id === id) || null; }
   /** 行き先を組み立てる（初回だけ。読み込みに時間がかかるので Promise） */
   async ensure(id, opts = {}) {
@@ -98,11 +99,15 @@ export class Warp {
     const r = await mod.build(THREE, opts);
     const own = { boxes: r.boxes.map(b => ({ b: b.slice(), graze: Math.min(b[3] - b[0], b[4] - b[1], b[5] - b[2]) <= 30 })), group: r.group, label: d.label, spawn: new THREE.Vector3(...r.spawn), yaw: r.yaw || 0 };
     const part = this.world.addPart('dest_' + id, own, { origin: d.base }, { dest: id, nowarp: true, keep: !!r.keep });   // [2026-12-13] keep：壊れない（イカロスの街は原本の描き方なので、箱を消しても見た目が消えない）
-    // 帰りの輪（航路の出口）。壊れない
-    const ex = r.exit, ro = makeRing(r.exitR || 120, 8, d.color, ex.axis, '帰りの輪', 'くぐると自由飛行へ戻る');
-    const rp = this.world.addPart('dest_' + id + '_ret', ro, { origin: [d.base[0] + ex.c[0], d.base[1] + ex.c[1], d.base[2] + ex.c[2]] }, { dest: id, keep: true, nowarp: true });
+    // 帰りの輪（航路の出口）。壊れない。[2026-12-13] 各話から入る行き先（イカロス）は置かない（戻るのは一時停止の「各話選択へ」）
     const base = new THREE.Vector3(...d.base);
-    const info = { d, part, ret: { part: rp, own: ro, c: new THREE.Vector3(...ex.c).add(base), axis: ex.axis, rin: (r.exitR || 120) - 16 }, base, spawn: own.spawn.clone().add(base), yaw: own.yaw,
+    let ret = null;
+    if (!d.episode) {
+      const ex = r.exit, ro = makeRing(r.exitR || 120, 8, d.color, ex.axis, '帰りの輪', 'くぐると自由飛行へ戻る');
+      const rp = this.world.addPart('dest_' + id + '_ret', ro, { origin: [d.base[0] + ex.c[0], d.base[1] + ex.c[1], d.base[2] + ex.c[2]] }, { dest: id, keep: true, nowarp: true });
+      ret = { part: rp, own: ro, c: new THREE.Vector3(...ex.c).add(base), axis: ex.axis, rin: (r.exitR || 120) - 16 };
+    }
+    const info = { d, part, ret, base, spawn: own.spawn.clone().add(base), yaw: own.yaw,
       ground: r.ground || null, gravity: r.gravity != null ? r.gravity : GRAVITY, stats: r.stats || null, label: d.label,
       fog: r.fog || null, wingFollow: !!(d.wingFollow || r.wingFollow),
       stage: r.stage || null, boxesAt: r.boxesAt || null };   // [2026-12-13] stage：自前の描き方を持つ行き先（イカロス）。boxesAt：自機のまわりの当たり判定を入れ替える
@@ -111,14 +116,14 @@ export class Warp {
   }
   /** 自由飛行：自機がくぐった輪 { g, dir }（dir：くぐった向き −1＝−Z へ／+1＝+Z へ）。無ければ null */
   check(prev, cur) {
-    for (const g of this.gates) { const dir = crossed(prev, cur, g.c, g.axis, GATE_IN); if (dir) return { g, dir }; }
+    for (const g of this.gates) { if (!g.part) continue; const dir = crossed(prev, cur, g.c, g.axis, GATE_IN); if (dir) return { g, dir }; }
     return null;
   }
   /** 行き先：帰りの輪をくぐったか */
-  checkReturn(info, prev, cur) { return !!crossed(prev, cur, info.ret.c, info.ret.axis, info.ret.rin); }
+  checkReturn(info, prev, cur) { return !!info.ret && !!crossed(prev, cur, info.ret.c, info.ret.axis, info.ret.rin); }
   update(dt) {
     this.t += dt;
-    for (const g of this.gates) g.own.portal.uniforms.t.value = this.t;
-    for (const v of this.dests.values()) v.ret.own.portal.uniforms.t.value = this.t;
+    for (const g of this.gates) if (g.own) g.own.portal.uniforms.t.value = this.t;
+    for (const v of this.dests.values()) if (v.ret) v.ret.own.portal.uniforms.t.value = this.t;
   }
 }

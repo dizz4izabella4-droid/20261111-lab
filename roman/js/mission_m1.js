@@ -30,7 +30,8 @@ export const M1 = {
   belt0: -16000, belt1: -94000, beltN: 11, beltR: 3600, beltLayers: 4, layerGap: 1300, beltDepth: 120, beltRocks: 120, rockMin: 220, rockMax: 520, gapMin: 200, seed: 4101,
   beltShow: 11000,   // 帯の見た目は、自機からこの距離（z）以内の帯だけ出す（軽さのため）
   skipHome: 8000,    // 帰り道の会話（19〜25行目）が終わったら、母艦から この距離の所まで暗転で帰投する（約100kmを曳航速度で飛ぶと5分以上かかるため。仮）
-  lateBeam: 1.5,     // 時間切れ：砲がコロニーへ撃つ光（秒）
+  lateBeam: 1.5,
+  afterglow: 30,     // [2026-12-13] 本人「帰り道、自動帰還までが早すぎる。もう少し余韻を楽しみたい」：帰り道の会話が終わってから暗転で帰投するまでの秒（以前は約2秒）     // 時間切れ：砲がコロニーへ撃つ光（秒）
 };
 const SPK = { 'タカモリ': 'CTRL', 'ハル': 'L2', 'リン': 'L3', 'ミオ': 'AI' };
 const GAP = 0.65;    // 台詞と台詞の間（radio.js の gap ＋ 余裕。速さの上限の計算に使う）
@@ -162,7 +163,8 @@ export class MissionM1 {
     } else if (this.phase === 'P4') {
       this.p4T += dt;
       // 19〜25行目が終わったら、暗転して母艦の近くまで帰投する（仮）
-      if (this.said(25) && !this.skipped && dHome > M1.skipHome) { if (this.skipT < 0) this.skipT = 0; }
+      if (this.said(25)) this.quietT += dt;
+      if (this.said(25) && !this.skipped && dHome > M1.skipHome && this.quietT > M1.afterglow) { if (this.skipT < 0) this.skipT = 0; }
       if (this.skipT >= 0) { this.skipT += dt; if (this.skipT > 1.2 && this.d.fade) this.d.fade(true); if (this.skipT > 2.0) this._skipHome(); }
       if (this.said(25) && dHome < M1.homeLine) this.say(26);
       if (dHome < M1.dockDist && mode === 'flight') { this.say(26, 27, 28, 29); this.phase = 'P5'; this.speedCap = 0; this.noBoost = true; d.startLanding(); }
@@ -266,7 +268,7 @@ export class MissionM1 {
   }
   _enterP4() {
     const d = this.d;
-    this.phase = 'P4'; this.p4T = 0; this.noBoost = true; this.speedCap = M1.capMax;
+    this.phase = 'P4'; this.p4T = 0; this.quietT = 0; this.noBoost = true; this.speedCap = M1.capMax;
     d.bgm.silent = true;   // 帰り道はBGMなし（決定7）
     this.say(19, 20, 21, 22, 23, 24, 25);
   }
