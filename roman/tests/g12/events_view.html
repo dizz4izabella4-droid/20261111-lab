@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORBITAL LANCER — G12 Rescue Events Viewer</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #04070f; color: #e6edf7; font-family: system-ui, -apple-system, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #ui {
+    position: fixed; top: 10px; left: 10px; z-index: 10;
+    width: 310px; max-height: calc(100vh - 20px); overflow-y: auto;
+    background: rgba(8, 14, 26, 0.86); border: 1px solid rgba(110, 180, 255, 0.3);
+    border-radius: 8px; padding: 10px 12px; font-size: 12px; backdrop-filter: blur(6px);
+  }
+  #ui h1 { margin: 0 0 8px; font-size: 14px; letter-spacing: 0.06em; color: #8fd4ff; }
+  .sec { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+  .sec-title { font-weight: 700; font-size: 11px; color: #b7c8e0; margin-bottom: 5px; letter-spacing: 0.04em; }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; }
+  button {
+    background: #172740; color: #e8f1ff; border: 1px solid #355785; border-radius: 4px;
+    padding: 5px 8px; font-size: 11px; cursor: pointer;
+  }
+  button:hover { background: #223b61; }
+  button.active { background: #2c6da8; border-color: #82d0ff; font-weight: 700; }
+  #stats { margin-top: 8px; font-family: ui-monospace, monospace; font-size: 11px; color: #9fc4e8; line-height: 1.5; }
+  #log {
+    margin-top: 8px; max-height: 130px; overflow-y: auto; padding: 6px;
+    background: rgba(0, 0, 0, 0.45); border-radius: 4px;
+    font-family: ui-monospace, monospace; font-size: 11px; line-height: 1.45; color: #ffd98a;
+  }
+  #hint { margin-top: 6px; font-size: 10px; color: #8da0b8; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="ui">
+  <h1>G12 RESCUE EVENTS VIEWER</h1>
+  <div class="row">
+    <button id="btnPC" class="active" type="button">PC Quality</button>
+    <button id="btnPhone" type="button">Phone Quality</button>
+    <button id="btnCancel" type="button">Cancel (Fade)</button>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">1. TUG (ev_tug.js)</div>
+    <div class="row">
+      <button id="tugStart" type="button">Start Tug</button>
+      <button id="tugPush" type="button">Auto-Push (MS)</button>
+      <button id="tugSteer" type="button">Steer Off-Course</button>
+      <button id="tugCruise" type="button">Cruise Bump</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">2. TANKS (ev_tanks.js)</div>
+    <div class="row">
+      <button id="tanksStart" type="button">Start Tanks</button>
+      <button id="tanksHit" type="button">Hit a Tank</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">3. ROBOT (ev_robot.js)</div>
+    <div class="row">
+      <button id="robotStart" type="button">Start Robot</button>
+      <button id="robotLead" type="button">Lead the Robot</button>
+      <button id="robotFar" type="button">Pull Ahead (&gt;400m)</button>
+    </div>
+  </div>
+
+  <div id="stats">Event: none | Draw calls: 0</div>
+  <div id="log"></div>
+  <div id="hint">Drag: Orbit | Right-drag: Pan | Scroll: Zoom</div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TugEvent } from '../../js/rescue/ev_tug.js';
+import { TanksEvent } from '../../js/rescue/ev_tanks.js';
+import { RobotEvent } from '../../js/rescue/ev_robot.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x040710);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 40000);
+camera.position.set(80, 55, 130);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+
+// Space-like lighting matching ORBITAL LANCER
+const sun = new THREE.DirectionalLight(0xfff4e0, 2.4);
+sun.position.set(500, 150, 850);
+scene.add(sun);
+const hemi = new THREE.HemisphereLight(0x6b90c8, 0x182030, 0.55);
+scene.add(hemi);
+
+// Simple starfield backdrop
+{
+  const n = 1200;
+  const pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const th = Math.random() * Math.PI * 2;
+    const ph = Math.acos(2 * Math.random() - 1);
+    const r = 8000;
+    pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    pos[i * 3 + 1] = r * Math.cos(ph);
+    pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfdfff, size: 1.5, sizeAttenuation: false })));
+}
+
+// Fake player & Haru proxy meshes for visual clarity
+const playerMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(5, 10, 5),
+  new THREE.MeshStandardMaterial({ color: 0x3b78e7, emissive: 0x102855, roughness: 0.4 })
+);
+scene.add(playerMesh);
+
+const haruMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(4.5, 9, 4.5),
+  new THREE.MeshStandardMaterial({ color: 0x4fa868, emissive: 0x103820, roughness: 0.4 })
+);
+scene.add(haruMesh);
+
+// Transient viewer FX (explosions + wingShot bolts)
+const fxExplosions = [];
+const fxBolts = [];
+const expGeo = new THREE.SphereGeometry(1, 10, 8);
+
+function spawnViewerExplosion(pos, size) {
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0xffaa44,
+    transparent: true,
+    opacity: 0.9,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const m = new THREE.Mesh(expGeo, mat);
+  m.position.copy(pos);
+  scene.add(m);
+  fxExplosions.push({ m, t: 0, dur: 0.75, size });
+}
+
+function spawnViewerBolt(from, to) {
+  const g = new THREE.BufferGeometry().setFromPoints([from.clone(), to.clone()]);
+  const mat = new THREE.LineBasicMaterial({ color: 0x66e0ff, transparent: true, opacity: 1 });
+  const l = new THREE.Line(g, mat);
+  scene.add(l);
+  fxBolts.push({ l, t: 0, dur: 0.28 });
+}
+
+let usePC = true;
+let activeEvent = null;
+let activeCtx = null;
+let autoMode = 'none'; // 'none' | 'tug_push' | 'tug_steer' | 'tug_cruise' | 'robot_lead'
+let robotLeadPhase = 0;
+
+const logEl = document.getElementById('log');
+const statsEl = document.getElementById('stats');
+
+function addLog(msg) {
+  const div = document.createElement('div');
+  div.textContent = msg;
+  logEl.prepend(div);
+}
+
+function createFakeCtx() {
+  const player = {
+    pos: new THREE.Vector3(0, 0, 260),
+    vel: new THREE.Vector3(),
+    quat: new THREE.Quaternion(),
+    form: 'ms',
+    get speed() { return this.vel.length(); },
+  };
+  const wing = [
+    { pos: new THREE.Vector3(-45, 10, 240), vel: new THREE.Vector3(), quat: new THREE.Quaternion(), model: haruMesh },
+    { pos: new THREE.Vector3(45, -10, 240), vel: new THREE.Vector3(), quat: new THREE.Quaternion(), model: new THREE.Group() },
+  ];
+  const marker = {
+    pos: new THREE.Vector3(),
+    label: '',
+    set(p, l) { if (p) this.pos.copy(p); this.label = l || ''; },
+    clear() { this.label = ''; },
+  };
+  const bar = { value: 0, label: '', set(v, l) { this.value = v; this.label = l || ''; }, clear() { this.label = ''; } };
+
+  let talkUntil = 0;
+  let nowT = 0;
+
+  return {
+    THREE,
+    scene,
+    camera,
+    player,
+    wing,
+    pc: usePC,
+    at: new THREE.Vector3(0, 0, 0),
+    dir: new THREE.Vector3(0, 0, -1),
+    _tick(dt) { nowT += dt; },
+    say(trigger) {
+      talkUntil = nowT + 1.0;
+      addLog(`[${activeEvent ? activeEvent.constructor.id : '?'}] say('${trigger}')`);
+    },
+    talking() {
+      return nowT < talkUntil;
+    },
+    explode(pos, size) {
+      spawnViewerExplosion(pos, size);
+    },
+    shake(_k) {},
+    sfx: { explosion() {}, beep() {}, impact() {} },
+    hitPlayer() {},
+    holdWing(i, goal, _look) {
+      if (goal && wing[i]) wing[i].pos.lerp(goal, 0.12);
+    },
+    wingShot(i, from, to) {
+      spawnViewerBolt(from, to);
+      addLog(`[wing ${i}] wingShot -> (${to.x.toFixed(0)}, ${to.y.toFixed(0)}, ${to.z.toFixed(0)})`);
+    },
+    rinSnipe() { return false; },
+    marker,
+    bar,
+  };
+}
+
+function startEvent(Cls) {
+  if (activeEvent) {
+    activeEvent.dispose();
+    activeEvent = null;
+  }
+  autoMode = 'none';
+  logEl.innerHTML = '';
+  activeCtx = createFakeCtx();
+  activeEvent = new Cls(activeCtx);
+  activeEvent.start();
+
+  if (Cls === TugEvent) {
+    activeCtx.player.pos.set(0, 0, 70);
+    camera.position.set(85, 50, 120);
+    controls.target.set(0, 0, -40);
+  } else if (Cls === TanksEvent) {
+    activeCtx.player.pos.set(0, 40, 380);
+    camera.position.set(220, 260, 620);
+    controls.target.set(0, 0, 0);
+  } else if (Cls === RobotEvent) {
+    activeCtx.player.pos.set(0, 0, 360);
+    camera.position.set(22, 14, 34);
+    controls.target.set(0, 0, 0);
+  }
+  controls.update();
+}
+
+document.getElementById('btnPC').onclick = () => {
+  usePC = true;
+  document.getElementById('btnPC').classList.add('active');
+  document.getElementById('btnPhone').classList.remove('active');
+  if (activeEvent) startEvent(activeEvent.constructor);
+};
+document.getElementById('btnPhone').onclick = () => {
+  usePC = false;
+  document.getElementById('btnPhone').classList.add('active');
+  document.getElementById('btnPC').classList.remove('active');
+  if (activeEvent) startEvent(activeEvent.constructor);
+};
+document.getElementById('btnCancel').onclick = () => {
+  if (activeEvent) { activeEvent.cancel(); addLog('cancel() called'); }
+};
+
+document.getElementById('tugStart').onclick = () => startEvent(TugEvent);
+document.getElementById('tugPush').onclick = () => {
+  if (!(activeEvent instanceof TugEvent)) startEvent(TugEvent);
+  autoMode = 'tug_push';
+  activeCtx.player.form = 'ms';
+  activeCtx.player.pos.copy(activeEvent.shipPos).add(new THREE.Vector3(0, 0, 35));
+  activeCtx.player.vel.set(0, 0, -38);
+};
+document.getElementById('tugSteer').onclick = () => {
+  if (!(activeEvent instanceof TugEvent)) startEvent(TugEvent);
+  autoMode = 'tug_steer';
+  activeCtx.player.form = 'ms';
+  activeCtx.player.pos.copy(activeEvent.shipPos).add(new THREE.Vector3(-16, 0, 12));
+  activeCtx.player.vel.set(30, 0, -10);
+};
+document.getElementById('tugCruise').onclick = () => {
+  if (!(activeEvent instanceof TugEvent)) startEvent(TugEvent);
+  autoMode = 'tug_cruise';
+  activeCtx.player.form = 'cruise';
+  activeCtx.player.pos.copy(activeEvent.shipPos).add(new THREE.Vector3(0, 0, 35));
+  activeCtx.player.vel.set(0, 0, -45);
+};
+
+document.getElementById('tanksStart').onclick = () => startEvent(TanksEvent);
+document.getElementById('tanksHit').onclick = () => {
+  if (!(activeEvent instanceof TanksEvent)) startEvent(TanksEvent);
+  const t = activeEvent.props.list.find((p) => p.alive && !p.straggler) || activeEvent.props.list.find((p) => p.alive);
+  if (t) {
+    activeEvent.props.hit(t, 1, t.pos);
+    addLog(`Hit tank #${t.idx}`);
+  }
+};
+
+document.getElementById('robotStart').onclick = () => startEvent(RobotEvent);
+document.getElementById('robotLead').onclick = () => {
+  if (!(activeEvent instanceof RobotEvent)) startEvent(RobotEvent);
+  autoMode = 'robot_lead';
+  robotLeadPhase = 0;
+  activeCtx.player.pos.copy(activeEvent.robotPos).add(new THREE.Vector3(0, 0, 120));
+};
+document.getElementById('robotFar').onclick = () => {
+  if (!(activeEvent instanceof RobotEvent)) startEvent(RobotEvent);
+  autoMode = 'none';
+  activeCtx.player.pos.copy(activeEvent.robotPos).add(new THREE.Vector3(0, 0, -520));
+};
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const tmp = new THREE.Vector3();
+let lastT = performance.now();
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+
+  if (activeEvent && activeCtx) {
+    activeCtx._tick(dt);
+    const p = activeCtx.player;
+
+    if (autoMode === 'tug_push' && activeEvent instanceof TugEvent) {
+      p.form = 'ms';
+      tmp.copy(activeEvent.ringPos).sub(activeEvent.shipPos).normalize();
+      p.vel.copy(tmp).multiplyScalar(38);
+      p.pos.addScaledVector(p.vel, dt);
+      controls.target.lerp(activeEvent.shipPos, 0.08);
+    } else if (autoMode === 'tug_steer' && activeEvent instanceof TugEvent) {
+      p.form = 'ms';
+      p.pos.addScaledVector(p.vel, dt);
+      controls.target.lerp(activeEvent.shipPos, 0.08);
+    } else if (autoMode === 'tug_cruise' && activeEvent instanceof TugEvent) {
+      p.form = 'cruise';
+      p.pos.addScaledVector(p.vel, dt);
+    } else if (autoMode === 'robot_lead' && activeEvent instanceof RobotEvent) {
+      tmp.copy(activeEvent.tenderPos).sub(p.pos);
+      const rem = tmp.length();
+      if (rem > 12) {
+        p.vel.copy(tmp).normalize().multiplyScalar(85);
+        p.pos.addScaledVector(p.vel, dt);
+      } else {
+        p.vel.set(0, 0, 0);
+      }
+      controls.target.lerp(activeEvent.robotPos, 0.1);
+    }
+
+    const res = activeEvent.update(dt);
+    playerMesh.position.copy(p.pos);
+    haruMesh.position.copy(activeCtx.wing[0].pos);
+    if (res === 'done') {
+      autoMode = 'none';
+      addLog(`[${activeEvent.constructor.id}] returned 'done'`);
+      activeEvent.dispose();
+      activeEvent = null;
+    }
+  }
+
+  for (let i = fxExplosions.length - 1; i >= 0; i--) {
+    const e = fxExplosions[i];
+    e.t += dt;
+    const u = e.t / e.dur;
+    if (u >= 1) {
+      scene.remove(e.m);
+      e.m.material.dispose();
+      fxExplosions.splice(i, 1);
+    } else {
+      e.m.scale.setScalar(e.size * (0.4 + u * 2.2));
+      e.m.material.opacity = (1 - u) * 0.9;
+    }
+  }
+  for (let i = fxBolts.length - 1; i >= 0; i--) {
+    const b = fxBolts[i];
+    b.t += dt;
+    if (b.t >= b.dur) {
+      scene.remove(b.l);
+      b.l.geometry.dispose();
+      b.l.material.dispose();
+      fxBolts.splice(i, 1);
+    } else {
+      b.l.material.opacity = 1 - b.t / b.dur;
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+
+  const id = activeEvent ? activeEvent.constructor.id : 'none';
+  const mk = activeCtx && activeCtx.marker.label ? ` | Marker: ${activeCtx.marker.label}` : '';
+  statsEl.textContent = `Event: ${id} (${usePC ? 'PC' : 'Phone'}) | Draw calls: ${renderer.info.render.calls}${mk}`;
+}
+
+startEvent(TugEvent);
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

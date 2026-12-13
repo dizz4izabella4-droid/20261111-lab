@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORBITAL LANCER — G13 Miner Event Viewer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #03060c; color: #e6eef8; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  #c { width: 100%; height: 100%; display: block; }
+  #ui {
+    position: fixed; top: 12px; left: 12px; z-index: 10;
+    background: rgba(8, 14, 24, 0.82); border: 1px solid rgba(120, 180, 255, 0.35);
+    border-radius: 6px; padding: 10px 12px; max-width: 380px; font-size: 12px; line-height: 1.45;
+    backdrop-filter: blur(6px);
+  }
+  #ui h1 { font-size: 13px; letter-spacing: 0.08em; color: #8fd4ff; margin-bottom: 6px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  button {
+    background: #17273d; color: #e8f3ff; border: 1px solid #3f6ca1; border-radius: 4px;
+    padding: 5px 10px; font: inherit; cursor: pointer;
+  }
+  button:hover { background: #213a5b; }
+  button.active { background: #2a5d8a; border-color: #8fd4ff; }
+  #stats { color: #b7cde4; margin-bottom: 6px; }
+  #log {
+    max-height: 130px; overflow-y: auto; border-top: 1px solid rgba(120, 180, 255, 0.2);
+    padding-top: 6px; font-size: 11px; color: #d6e4f2;
+  }
+  #log div { margin-bottom: 2px; }
+  #log .trig { color: #ffd07a; font-weight: 600; }
+  #hint {
+    position: fixed; bottom: 10px; left: 12px; z-index: 10; font-size: 11px;
+    color: rgba(200, 220, 240, 0.7); pointer-events: none;
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <h1>G13 MINER EVENT — STANDALONE VIEW</h1>
+  <div class="btns">
+    <button id="btnStart" type="button">Start</button>
+    <button id="btnMove" type="button">Move Player In</button>
+    <button id="btnRin" type="button">Fire Rin</button>
+    <button id="btnMode" type="button" class="active">Mode: PC</button>
+  </div>
+  <div id="stats">Ready. Click Start.</div>
+  <div id="log"></div>
+</div>
+<div id="hint">Drag: Orbit | Right-drag: Pan | Wheel: Zoom</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { MinerEvent, MINER } from '../../js/rescue/ev_miner.js';
+
+const LINES = {
+  start: 'MINER: 破片で身動きが取れません。助けてください。 / CTRL: リード、抜け道を探せ。船を通すぞ。',
+  lead: 'L2(ハル): 右の隙間、通れる。私の後ろへ！',
+  snipe_call: 'L3(リン): そのままで。奥の大型機は私が。',
+  after_snipe: 'L2(ハル): わ、もう片づいた。船長、まっすぐ！',
+  pass: 'AI(ミオ): 採掘船、破片帯を通過。',
+  thanks: 'MINER: ありがとう。帰る道が見えました。',
+};
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x03060d);
+
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 1, 25000);
+camera.position.set(520, 260, -1950);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(220, 0, -3000);
+controls.update();
+
+// Lighting matching orbital space scene
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.4);
+sun.position.set(500, 180, 850);
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x3a5a8a, 0x10141c, 0.75));
+
+// Simple procedural starfield
+{
+  const N = 1800;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const u = Math.random() * 2 - 1;
+    const th = Math.random() * Math.PI * 2;
+    const sr = Math.sqrt(1 - u * u);
+    const r = 12000;
+    pos[i * 3] = sr * Math.cos(th) * r;
+    pos[i * 3 + 1] = u * r;
+    pos[i * 3 + 2] = sr * Math.sin(th) * r;
+  }
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xcfe2ff, size: 18, sizeAttenuation: true })));
+}
+
+// Visual proxies for player, Haru (L2), Rin (L3)
+const makeProxy = (color, size) => {
+  const m = new THREE.Mesh(
+    new THREE.OctahedronGeometry(size, 0),
+    new THREE.MeshBasicMaterial({ color })
+  );
+  scene.add(m);
+  return m;
+};
+const playerMesh = makeProxy(0x55ccff, 12);
+const haruMesh = makeProxy(0x66ff99, 10);
+const rinMesh = makeProxy(0xff66cc, 10);
+
+const statsEl = document.getElementById('stats');
+const logEl = document.getElementById('log');
+const btnStart = document.getElementById('btnStart');
+const btnMove = document.getElementById('btnMove');
+const btnRin = document.getElementById('btnRin');
+const btnMode = document.getElementById('btnMode');
+
+let pcMode = true;
+let ev = null;
+let status = 'idle';
+let talkTimer = 0;
+let haruHoldGoal = null;
+let fakeCtx = null;
+
+function addLog(trigger, extra = '') {
+  const row = document.createElement('div');
+  const txt = LINES[trigger] || extra || trigger;
+  row.innerHTML = `<span class="trig">[${trigger}]</span> ${txt}`;
+  logEl.appendChild(row);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function buildEvent() {
+  if (ev) {
+    ev.dispose();
+    ev = null;
+  }
+  logEl.innerHTML = '';
+  talkTimer = 0;
+  haruHoldGoal = null;
+  status = 'run';
+
+  const at = new THREE.Vector3(0, 0, -3000);
+  const dir = new THREE.Vector3(0, 0, -1);
+  const player = {
+    pos: new THREE.Vector3(0, 0, -900),
+    vel: new THREE.Vector3(0, 0, -150),
+    quat: new THREE.Quaternion(),
+    form: 'cruise',
+    get speed() { return this.vel.length(); },
+  };
+  const haru = { pos: new THREE.Vector3(-40, 20, -950), vel: new THREE.Vector3(), quat: new THREE.Quaternion() };
+  const rin = { pos: new THREE.Vector3(360, 120, -1650), vel: new THREE.Vector3(), quat: new THREE.Quaternion() };
+
+  fakeCtx = {
+    THREE,
+    scene,
+    camera,
+    player,
+    wing: [haru, rin],
+    pc: pcMode,
+    at,
+    dir,
+    say(trigger) {
+      talkTimer = 1.6;
+      addLog(trigger);
+    },
+    talking() {
+      return talkTimer > 0;
+    },
+    explode() {},
+    shake() {},
+    sfx: { explosion() {}, beep() {}, laserFire() {} },
+    hitPlayer(dmg, pos, kind) {
+      addLog('hitPlayer', `dmg=${dmg} kind=${kind}`);
+    },
+    holdWing(i, goal) {
+      if (i === 0) haruHoldGoal = goal ? goal.clone() : null;
+    },
+    wingShot() {},
+    rinSnipe() {
+      // Force fallback sniper shot so viewer always demonstrates it
+      return false;
+    },
+    marker: { set() {}, clear() {} },
+    bar: { set() {}, clear() {} },
+  };
+
+  ev = new MinerEvent(fakeCtx);
+  ev.start();
+
+  playerMesh.position.copy(player.pos);
+  haruMesh.position.copy(haru.pos);
+  rinMesh.position.copy(rin.pos);
+}
+
+btnStart.addEventListener('click', () => {
+  buildEvent();
+});
+
+btnMove.addEventListener('click', () => {
+  if (!ev || !fakeCtx) buildEvent();
+  fakeCtx.player.pos.set(MINER.gapU, MINER.gapV + 30, -2250);
+  fakeCtx.wing[0].pos.set(MINER.gapU, MINER.gapV + 10, -2500);
+  addLog('action', 'Player moved within 1500 m of the debris band.');
+});
+
+btnRin.addEventListener('click', () => {
+  if (!ev || !fakeCtx) buildEvent();
+  fakeCtx.player.pos.set(MINER.gapU, MINER.gapV + 20, -2400);
+  fakeCtx.wing[1].pos.set(MINER.gapU + 120, 90, -1750);
+  talkTimer = 0;
+  addLog('action', 'Player positioned in sightline (< 3000 m); Rin ready to fire.');
+});
+
+btnMode.addEventListener('click', () => {
+  pcMode = !pcMode;
+  btnMode.textContent = pcMode ? 'Mode: PC' : 'Mode: Phone';
+  btnMode.classList.toggle('active', pcMode);
+  buildEvent();
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  controls.update();
+
+  if (talkTimer > 0) talkTimer = Math.max(0, talkTimer - dt);
+
+  if (ev && fakeCtx && status === 'run') {
+    if (haruHoldGoal) {
+      fakeCtx.wing[0].pos.lerp(haruHoldGoal, 1 - Math.exp(-4 * dt));
+    }
+    status = ev.update(dt);
+    playerMesh.position.copy(fakeCtx.player.pos);
+    haruMesh.position.copy(fakeCtx.wing[0].pos);
+    rinMesh.position.copy(fakeCtx.wing[1].pos);
+  }
+
+  renderer.render(scene, camera);
+
+  if (ev && fakeCtx) {
+    const foe = ev.foes[0];
+    statsEl.textContent =
+      `Mode: ${pcMode ? 'PC' : 'Phone'} | Status: ${status} | ` +
+      `Pieces: ${ev._pieces.length} | Machine: ${foe.alive ? 'ALIVE' : 'DESTROYED'} | ` +
+      `Draw calls: ${renderer.info.render.calls}`;
+  }
+}
+
+buildEvent();
+animate();
+</script>
+</body>
+</html>

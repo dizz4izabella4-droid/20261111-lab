@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ORBITAL LANCER — G11 Rescue Events Viewer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #050810; color: #e8edf5; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #ui { position: fixed; top: 12px; left: 12px; width: 320px; background: rgba(10, 15, 26, 0.84); border: 1px solid rgba(130, 175, 225, 0.28); border-radius: 8px; padding: 10px 12px; backdrop-filter: blur(6px); }
+  #ui h1 { margin: 0 0 8px; font-size: 14px; letter-spacing: 0.08em; color: #9fd3ff; }
+  .row { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; align-items: center; }
+  .ev-label { width: 54px; color: #d8c7a3; font-weight: bold; }
+  button { background: #1a273d; color: #e8edf5; border: 1px solid #3c5a82; border-radius: 4px; padding: 4px 8px; font: inherit; cursor: pointer; }
+  button:hover { background: #263b5c; }
+  button.active { background: #2c6ea8; border-color: #82c8ff; }
+  button.warn { background: #4a2323; border-color: #9e4747; }
+  button.warn:hover { background: #6b3030; }
+  #stats { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.12); font-size: 12px; color: #bfd2e8; }
+  #barWrap { margin-top: 6px; display: none; }
+  #barLabel { font-size: 11px; color: #ffd479; margin-bottom: 2px; }
+  #barTrack { width: 100%; height: 8px; background: rgba(255,255,255,0.12); border-radius: 4px; overflow: hidden; }
+  #barFill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff9933, #4dff9a); }
+  #radio { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: min(640px, 92vw); background: rgba(8, 12, 22, 0.86); border: 1px solid rgba(140, 190, 240, 0.35); border-radius: 8px; padding: 10px 14px; max-height: 150px; overflow-y: auto; }
+  #radio .line { margin-bottom: 4px; }
+  #radio .who { color: #ffbe66; font-weight: bold; margin-right: 6px; }
+  #radio .trig { color: #78a8d8; font-size: 11px; margin-left: 6px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="ui">
+  <h1>G11 RESCUE EVENTS VIEWER</h1>
+  <div class="row">
+    <span class="ev-label">CARGO</span>
+    <button data-act="start" data-ev="cargo">Start</button>
+    <button data-act="kill" data-ev="cargo" class="warn">Kill All Foes</button>
+    <button data-act="mode" data-ev="cargo">PC / Phone</button>
+  </div>
+  <div class="row">
+    <span class="ev-label">PODS</span>
+    <button data-act="start" data-ev="pods">Start</button>
+    <button data-act="kill" data-ev="pods" class="warn">Kill All Foes</button>
+    <button data-act="mode" data-ev="pods">PC / Phone</button>
+  </div>
+  <div class="row">
+    <span class="ev-label">BUOY</span>
+    <button data-act="start" data-ev="buoy">Start</button>
+    <button data-act="kill" data-ev="buoy" class="warn">Kill All Foes</button>
+    <button data-act="mode" data-ev="buoy">PC / Phone</button>
+  </div>
+  <div id="barWrap">
+    <div id="barLabel">RELAY REPAIR</div>
+    <div id="barTrack"><div id="barFill"></div></div>
+  </div>
+  <div id="stats">Ready. Click Start on any event. Drag to orbit, wheel to zoom.</div>
+</div>
+<div id="radio"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CargoEvent } from '../../js/rescue/ev_cargo.js';
+import { PodsEvent } from '../../js/rescue/ev_pods.js';
+import { BuoyEvent } from '../../js/rescue/ev_buoy.js';
+
+const CLASSES = { cargo: CargoEvent, pods: PodsEvent, buoy: BuoyEvent };
+
+// Load dialogue lines if served over HTTP (optional display only)
+let dialogueLines = [];
+fetch('../../conversation/random_event_lines.json')
+  .then((r) => (r.ok ? r.json() : null))
+  .then((d) => { if (d && Array.isArray(d.lines)) dialogueLines = d.lines; })
+  .catch(() => {});
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050810);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 30000);
+camera.position.set(160, 90, 220);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+
+// Space-like lighting
+const sun = new THREE.DirectionalLight(0xfff4e2, 2.6);
+sun.position.set(500, 180, 850);
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x4a6fa5, 0x161a24, 0.7));
+
+// Simple starfield backdrop
+{
+  const n = 1800;
+  const pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const u = Math.random() * 2 - 1;
+    const th = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(1 - u * u);
+    const d = 8000 + Math.random() * 4000;
+    pos[i * 3] = r * Math.cos(th) * d;
+    pos[i * 3 + 1] = u * d;
+    pos[i * 3 + 2] = r * Math.sin(th) * d;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xd8e6ff, size: 1.4, sizeAttenuation: false })));
+}
+
+// Visual wingman & shot helpers for the fake ctx
+const wingMeshes = [
+  new THREE.Mesh(new THREE.BoxGeometry(5, 2.5, 10), new THREE.MeshBasicMaterial({ color: 0x55aaff })),
+  new THREE.Mesh(new THREE.BoxGeometry(5, 2.5, 10), new THREE.MeshBasicMaterial({ color: 0xff66aa })),
+];
+for (const m of wingMeshes) { m.visible = false; scene.add(m); }
+
+const shotBolts = [];
+const boltGeo = new THREE.BoxGeometry(0.9, 0.9, 14);
+const boltMat = new THREE.MeshBasicMaterial({ color: 0x66ccff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+
+const explSprites = [];
+const explGeo = new THREE.SphereGeometry(1, 8, 6);
+const explMat = new THREE.MeshBasicMaterial({ color: 0xffaa44, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+
+const radioEl = document.getElementById('radio');
+const statsEl = document.getElementById('stats');
+const barWrap = document.getElementById('barWrap');
+const barLabel = document.getElementById('barLabel');
+const barFill = document.getElementById('barFill');
+
+let activeEvent = null;
+let activeId = 'cargo';
+let activePc = true;
+let activeCtx = null;
+let elapsed = 0;
+let status = 'idle';
+
+function logRadio(eventId, trigger) {
+  const matched = dialogueLines.filter((l) => l.event === eventId && l.trigger === trigger);
+  if (matched.length) {
+    for (const l of matched) {
+      const div = document.createElement('div');
+      div.className = 'line';
+      div.innerHTML = `<span class="who">${l.speaker_ja || l.s}</span>${l.ja}<span class="trig">[${trigger}]</span>`;
+      radioEl.appendChild(div);
+    }
+  } else {
+    const div = document.createElement('div');
+    div.className = 'line';
+    div.innerHTML = `<span class="who">${eventId.toUpperCase()}</span>say('${trigger}')`;
+    radioEl.appendChild(div);
+  }
+  radioEl.scrollTop = radioEl.scrollHeight;
+}
+
+function makeViewerCtx(eventId, pc) {
+  const player = {
+    pos: new THREE.Vector3(0, 0, 220),
+    vel: new THREE.Vector3(0, 0, -60),
+    quat: new THREE.Quaternion(),
+    form: 'cruise',
+    get speed() { return this.vel.length(); },
+  };
+  const wing = [
+    { pos: new THREE.Vector3(-40, 20, 120), vel: new THREE.Vector3(), quat: new THREE.Quaternion(), model: wingMeshes[0] },
+    { pos: new THREE.Vector3(40, -20, 120), vel: new THREE.Vector3(), quat: new THREE.Quaternion(), model: wingMeshes[1] },
+  ];
+  let talkTimer = 0;
+  let markerText = '';
+  const markerPos = new THREE.Vector3();
+
+  return {
+    THREE,
+    scene,
+    camera,
+    player,
+    wing,
+    pc,
+    at: new THREE.Vector3(0, 0, 0),
+    dir: new THREE.Vector3(0, 0, -1),
+    _tick(dt) {
+      if (talkTimer > 0) talkTimer = Math.max(0, talkTimer - dt);
+      player.pos.copy(camera.position);
+    },
+    _markerText() { return markerText; },
+    _markerPos: markerPos,
+    say(trigger) {
+      logRadio(eventId, trigger);
+      talkTimer = 1.2;
+    },
+    talking() {
+      return talkTimer > 0;
+    },
+    explode(pos, size = 8) {
+      const m = new THREE.Mesh(explGeo, explMat.clone());
+      m.position.copy(pos);
+      m.scale.setScalar(size);
+      scene.add(m);
+      explSprites.push({ m, t: 0, dur: 0.6, size });
+    },
+    shake() {},
+    sfx: { explosion() {}, beep() {} },
+    hitPlayer() {},
+    holdWing(i, goal, look) {
+      const m = wingMeshes[i];
+      if (!m) return;
+      if (!goal) {
+        m.visible = false;
+      } else {
+        m.visible = true;
+        wing[i].pos.lerp(goal, 0.08);
+        m.position.copy(wing[i].pos);
+        if (look) m.lookAt(look);
+      }
+    },
+    wingShot(i, from, to) {
+      const m = new THREE.Mesh(boltGeo, boltMat);
+      m.position.copy(from);
+      m.lookAt(to);
+      scene.add(m);
+      const dir = to.clone().sub(from).normalize();
+      shotBolts.push({ m, dir, dist: from.distanceTo(to), moved: 0 });
+    },
+    rinSnipe() { return false; },
+    marker: {
+      set(pos, label) {
+        markerPos.copy(pos);
+        markerText = label;
+      },
+      clear() {
+        markerText = '';
+      },
+    },
+    bar: {
+      set(v, label) {
+        barWrap.style.display = 'block';
+        barLabel.textContent = `${label}  ${Math.round(v * 100)}%`;
+        barFill.style.width = `${Math.round(v * 100)}%`;
+      },
+      clear() {
+        barWrap.style.display = 'none';
+      },
+    },
+  };
+}
+
+function startEvent(id, pc = activePc) {
+  if (activeEvent) {
+    activeEvent.dispose();
+    activeEvent = null;
+  }
+  for (const m of wingMeshes) m.visible = false;
+  radioEl.innerHTML = '';
+  barWrap.style.display = 'none';
+
+  activeId = id;
+  activePc = pc;
+  elapsed = 0;
+  status = 'run';
+  activeCtx = makeViewerCtx(id, pc);
+  activeEvent = new CLASSES[id](activeCtx);
+  activeEvent.start();
+
+  // Position camera nicely for the chosen event
+  if (id === 'cargo') {
+    camera.position.set(170, 85, 190);
+    controls.target.set(0, 0, 0);
+  } else if (id === 'pods') {
+    camera.position.set(240, 140, 280);
+    controls.target.set(0, 10, 10);
+  } else {
+    camera.position.set(55, 22, 65);
+    controls.target.set(0, 0, 0);
+  }
+  controls.update();
+}
+
+function killAllFoes() {
+  if (!activeEvent) return;
+  for (const f of activeEvent.foes) {
+    if (f.alive) activeEvent.kill(f);
+  }
+}
+
+document.getElementById('ui').addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  const ev = btn.dataset.ev;
+  if (act === 'start') {
+    startEvent(ev, activePc);
+  } else if (act === 'kill') {
+    if (activeId !== ev || !activeEvent) startEvent(ev, activePc);
+    killAllFoes();
+  } else if (act === 'mode') {
+    startEvent(ev, !activePc);
+  }
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+let lastTime = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (activeEvent && status === 'run') {
+    elapsed += dt;
+    activeCtx._tick(dt);
+    status = activeEvent.update(dt);
+    // Keep camera orbiting the moving cargo ship smoothly
+    if (activeId === 'cargo') {
+      const dz = -60 * dt;
+      camera.position.z += dz;
+      controls.target.z += dz;
+    }
+  }
+
+  for (let i = shotBolts.length - 1; i >= 0; i--) {
+    const b = shotBolts[i];
+    const step = 900 * dt;
+    b.m.position.addScaledVector(b.dir, step);
+    b.moved += step;
+    if (b.moved >= b.dist) {
+      scene.remove(b.m);
+      shotBolts.splice(i, 1);
+    }
+  }
+  for (let i = explSprites.length - 1; i >= 0; i--) {
+    const ex = explSprites[i];
+    ex.t += dt;
+    const k = ex.t / ex.dur;
+    if (k >= 1) {
+      scene.remove(ex.m);
+      ex.m.material.dispose();
+      explSprites.splice(i, 1);
+    } else {
+      ex.m.scale.setScalar(ex.size * (1 + k * 2.5));
+      ex.m.material.opacity = (1 - k) * 0.85;
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+
+  const alive = activeEvent ? activeEvent.foes.filter((f) => f.alive).length : 0;
+  const calls = renderer.info.render.calls;
+  const mk = activeCtx ? activeCtx._markerText() : '';
+  statsEl.textContent =
+    `Event: ${activeId.toUpperCase()} (${activePc ? 'PC' : 'PHONE'}) | State: ${status} | ` +
+    `Time: ${elapsed.toFixed(1)}s | Foes: ${alive} | Marker: ${mk || '-'} | Draw calls: ${calls}`;
+}
+
+startEvent('cargo', true);
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

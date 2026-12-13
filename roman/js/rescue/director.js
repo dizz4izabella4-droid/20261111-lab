@@ -911,7 +911,8 @@ export class RescueDirector {
     try {
       this._ev = new Cls(this._ctx);
       if (typeof this._ev.start === 'function') this._ev.start();
-    } catch (_) {
+    } catch (e) {
+      console.warn('[RESCUE] イベントを始められませんでした', id, e);   // [作業側] 黙って飛ばさず、理由を残す
       // Clean up silently and move on if construction/start fails
       if (this._ev && typeof this._ev.dispose === 'function') {
         try { this._ev.dispose(); } catch (__) {}
