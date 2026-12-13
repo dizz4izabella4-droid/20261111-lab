@@ -1,0 +1,478 @@
+{
+ "_note": "宇宙のランダムイベント7件の無線。ChatGPT の台本 roman/docs/relay/random_event_dialogue_draft.md（d15d264）をそのまま採用（2026-12-14 ユーザー「この台本で作って」）。台詞・話者・順番は変えない。trigger は場面の出来事のキー（意味は keys）。同じ event・同じ trigger の行は表の順に流す。字幕のみ（voiced:false）。",
+ "source": "roman/docs/relay/random_event_dialogue_draft.md@d15d264",
+ "keys": {
+  "start": "イベント開始（助けを求める無線と艦長の指示）",
+  "engage": "自機が現場まで1500m以内に入った",
+  "clear": "敵（または対象）を全部片づけた",
+  "thanks": "clear/arrive/pass/home/done の行が終わったあと（締めのお礼）",
+  "guard": "回収船がポッドの回収を始めた",
+  "contact": "自機（MS形態）が初めて作業船を押した",
+  "steer": "押している向きが目印の輪から25度以上ずれた（1回だけ）",
+  "arrive": "作業船が目印の輪に着いた",
+  "straggler": "群れから離れた最後の1個が残った（ハルが向かう）",
+  "lead": "自機が破片帯まで1500m以内に入った（ハルが抜け道へ先行）",
+  "snipe_call": "奥の大型機が見えた（自機から3000m以内）",
+  "after_snipe": "リンが大型機を落とした",
+  "pass": "採掘船が破片帯を抜けた",
+  "found": "自機が作業ロボまで300m以内に入った（ロボが付いてくる）",
+  "follow": "found の行が終わったあと",
+  "wait": "自機が離れすぎてロボが止まった（1回目だけ）",
+  "home": "作業ロボが帰着点に着いた",
+  "wave1_clear": "1波目を全部落とした",
+  "wave2": "2波目が現れた",
+  "done": "修理が終わり敵がいない"
+ },
+ "lines": [
+  {
+   "id": "RE_cargo_1",
+   "event": "cargo",
+   "s": "CARGO",
+   "speaker_ja": "船長",
+   "ja": "誰か、積み荷が持っていかれる！",
+   "trigger": "start",
+   "voiced": false
+  },
+  {
+   "id": "RE_cargo_2",
+   "event": "cargo",
+   "s": "CTRL",
+   "speaker_ja": "タカモリ",
+   "ja": "リード、船を守れ。荷には当てるな。",
+   "trigger": "start",
+   "voiced": false
+  },
+  {
+   "id": "RE_cargo_3",
+   "event": "cargo",
+   "s": "L2",
+   "speaker_ja": "ハル",
+   "ja": "荷物はそのまま。お客さんだけ追い返す！",
+   "trigger": "engage",
+   "voiced": false
+  },
+  {
+   "id": "RE_cargo_4",
+   "event": "cargo",
+   "s": "L3",
+   "speaker_ja": "リン",
+   "ja": "射線をずらします。船長、そのまま前へ。",
+   "trigger": "engage",
+   "voiced": false
+  },
+  {
+   "id": "RE_cargo_5",
+   "event": "cargo",
+   "s": "L2",
+   "speaker_ja": "ハル",
+   "ja": "頼もしいね。じゃ、私が目を引く。",
+   "trigger": "engage",
+   "voiced": false
+  },
+  {
+   "id": "RE_cargo_6",
+   "event": "cargo",
+   "s": "AI",
+   "speaker_ja": "ミオ",
+   "ja": "ドローン消失。コンテナ無事。",
+   "trigger": "clear",
+   "voiced": false
+  },
+  {
+   "id": "RE_cargo_7",
+   "event": "cargo",
+   "s": "CARGO",
+   "speaker_ja": "船長",
+   "ja": "助かったよ。届け先で待ってる人がいてね。",
+   "trigger": "thanks",
+   "voiced": false
+  },
+  {
+   "id": "RE_pods_1",
+   "event": "pods",
+   "s": "RESC",
+   "speaker_ja": "回収船",
+   "ja": "救命ポッドが三つ。回収中の援護を！",
+   "trigger": "start",
+   "voiced": false
+  },
+  {
+   "id": "RE_pods_2",
+   "event": "pods",
+   "s": "CTRL",
+   "speaker_ja": "タカモリ",
+   "ja": "リード、収容が済むまで守れ。",
+   "trigger": "start",
+   "voiced": false
+  },
+  {
+   "id": "RE_pods_3",
+   "event": "pods",
+   "s": "L2",
+   "speaker_ja": "ハル",
+   "ja": "あの狭い中じゃ、一秒が長いだろうな。",
+   "trigger": "guard",
+   "voiced": false
+  },
+  {
+   "id": "RE_pods_4",
+   "event": "pods",
+   "s": "L3",
+   "speaker_ja": "リン",
+   "ja": "私が外側を見ます。ハルはそばに。",
+   "trigger": "guard",
+   "voiced": false
+  },
+  {
+   "id": "RE_pods_5",
+   "event": "pods",
+   "s": "L2",
+   "speaker_ja": "ハル",
+   "ja": "任せて。窓から見えるとこにいるよ。",
+   "trigger": "guard",
+   "voiced": false
+  },
+  {
+   "id": "RE_pods_6",
+   "event": "pods",
+   "s": "AI",
+   "speaker_ja": "ミオ",
+   "ja": "三基収容。周辺に敵影なし。",
+   "trigger": "clear",
+   "voiced": false
+  },
+  {
+   "id": "RE_pods_7",
+   "event": "pods",
+   "s": "RESC",
+   "speaker_ja": "回収船",
+   "ja": "全員無事です。待っていてくれてありがとう。",
+   "trigger": "thanks",
+   "voiced": false
+  },
+  {
+   "id": "RE_tug_1",
+   "event": "tug",
+   "s": "TUG",
+   "speaker_ja": "作業船",
+   "ja": "エンジンが止まった。泊地まで押せるか？",
+   "trigger": "start",
+   "voiced": false
+  },
+  {
+   "id": "RE_tug_2",
+   "event": "tug",
+   "s": "CTRL",
+   "speaker_ja": "タカモリ",
+   "ja": "リード、MS形態でゆっくり押せ。",
+   "trigger": "start",
+   "voiced": false
+  },
+  {
+   "id": "RE_tug_3",
+   "event": "tug",
+   "s": "L2",
+   "speaker_ja": "ハル",
+   "ja": "配達ね。宛先はあの輪っと。",
+   "trigger": "contact",
+   "voiced": false
+  },
+  {
+   "id": "RE_tug_4",
+   "event": "tug",
+   "s": "L3",
+   "speaker_ja": "リン",
+   "ja": "右へ少し。船の窓からは輪が見えません。",
+   "trigger": "steer",
+   "voiced": false
+  },
+  {
+   "id": "RE_tug_5",
+   "event": "tug",
+   "s": "L2",
+   "speaker_ja": "ハル",
+   "ja": "そっか。じゃ、私が窓の前で合図する。",
+   "trigger": "steer",
+   "voiced": false
+  },
+  {
+   "id": "RE_tug_6",
+   "event": "tug",
+   "s": "AI",
+   "speaker_ja": "ミオ",
+   "ja": "泊地に到着。船体、安定。",
+   "trigger": "arrive",
+   "voiced": false
+  },
+  {
+   "id": "RE_tug_7",
+   "event": "tug",
+   "s": "TUG",
+   "speaker_ja": "作業船",
+   "ja": "着いたよ。丁寧に運んでくれてありがとう。",
+   "trigger": "thanks",
+   "voiced": false
+  },
+  {
+   "id": "RE_tanks_1",
+   "event": "tanks",
+   "s": "DEPOT",
+   "speaker_ja": "補給基地",
+   "ja": "燃料タンクが外れた！ 居住区へ流れてる！",
+   "trigger": "start",
+   "voiced": false
+  },
+  {
+   "id": "RE_tanks_2",
+   "event": "tanks",
+   "s": "CTRL",
+   "speaker_ja": "タカモリ",
+   "ja": "リード、居住区に届く前に処理しろ。",
+   "trigger": "start",
+   "voiced": false
+  },
+  {
+   "id": "RE_tanks_3",
+   "event": "tanks",
+   "s": "L3",
+   "speaker_ja": "リン",
+   "ja": "まとまっています。連鎖で片づきます。",
+   "trigger": "engage",
+   "voiced": false
+  },
+  {
+   "id": "RE_tanks_4",
+   "event": "tanks",
+   "s": "L2",
+   "speaker_ja": "ハル",
+   "ja": "あの一個、群れから離れてる。私が見る。",
+   "trigger": "straggler",
+   "voiced": false
+  },
+  {
+   "id": "RE_tanks_5",
+   "event": "tanks",
+   "s": "L3",
+   "speaker_ja": "リン",
+   "ja": "助かります。そちらが最後です。",
+   "trigger": "straggler",
+   "voiced": false
+  },
+  {
+   "id": "RE_tanks_6",
+   "event": "tanks",
+   "s": "AI",
+   "speaker_ja": "ミオ",
+   "ja": "全タンク処理。居住区に被害なし。",
+   "trigger": "clear",
+   "voiced": false
+  },
+  {
+   "id": "RE_tanks_7",
+   "event": "tanks",
+   "s": "DEPOT",
+   "speaker_ja": "補給基地",
+   "ja": "ありがとう。こっちで固定具を見直すよ。",
+   "trigger": "thanks",
+   "voiced": false
+  },
+  {
+   "id": "RE_miner_1",
+   "event": "miner",
+   "s": "MINER",
+   "speaker_ja": "採掘船",
+   "ja": "破片で身動きが取れません。助けてください。",
+   "trigger": "start",
+   "voiced": false
+  },
+  {
+   "id": "RE_miner_2",
+   "event": "miner",
+   "s": "CTRL",
+   "speaker_ja": "タカモリ",
+   "ja": "リード、抜け道を探せ。船を通すぞ。",
+   "trigger": "start",
+   "voiced": false
+  },
+  {
+   "id": "RE_miner_3",
+   "event": "miner",
+   "s": "L2",
+   "speaker_ja": "ハル",
+   "ja": "右の隙間、通れる。私の後ろへ！",
+   "trigger": "lead",
+   "voiced": false
+  },
+  {
+   "id": "RE_miner_4",
+   "event": "miner",
+   "s": "L3",
+   "speaker_ja": "リン",
+   "ja": "そのままで。奥の大型機は私が。",
+   "trigger": "snipe_call",
+   "voiced": false
+  },
+  {
+   "id": "RE_miner_5",
+   "event": "miner",
+   "s": "L2",
+   "speaker_ja": "ハル",
+   "ja": "わ、もう片づいた。船長、まっすぐ！",
+   "trigger": "after_snipe",
+   "voiced": false
+  },
+  {
+   "id": "RE_miner_6",
+   "event": "miner",
+   "s": "AI",
+   "speaker_ja": "ミオ",
+   "ja": "採掘船、破片帯を通過。",
+   "trigger": "pass",
+   "voiced": false
+  },
+  {
+   "id": "RE_miner_7",
+   "event": "miner",
+   "s": "MINER",
+   "speaker_ja": "採掘船",
+   "ja": "ありがとう。帰る道が見えました。",
+   "trigger": "thanks",
+   "voiced": false
+  },
+  {
+   "id": "RE_robot_1",
+   "event": "robot",
+   "s": "DEPOT",
+   "speaker_ja": "補給基地",
+   "ja": "作業ロボが一台、帰ってこないんです。",
+   "trigger": "start",
+   "voiced": false
+  },
+  {
+   "id": "RE_robot_2",
+   "event": "robot",
+   "s": "CTRL",
+   "speaker_ja": "タカモリ",
+   "ja": "リード、見つけたら連れて戻れ。",
+   "trigger": "start",
+   "voiced": false
+  },
+  {
+   "id": "RE_robot_3",
+   "event": "robot",
+   "s": "AI",
+   "speaker_ja": "ミオ",
+   "ja": "個体を確認。呼びかけに応答あり。",
+   "trigger": "found",
+   "voiced": false
+  },
+  {
+   "id": "RE_robot_4",
+   "event": "robot",
+   "s": "L2",
+   "speaker_ja": "ハル",
+   "ja": "来た来た。ちっちゃいのに頑張るなあ。",
+   "trigger": "follow",
+   "voiced": false
+  },
+  {
+   "id": "RE_robot_5",
+   "event": "robot",
+   "s": "L3",
+   "speaker_ja": "リン",
+   "ja": "止まりました。少し戻って待ちましょう。",
+   "trigger": "wait",
+   "voiced": false
+  },
+  {
+   "id": "RE_robot_6",
+   "event": "robot",
+   "s": "L2",
+   "speaker_ja": "ハル",
+   "ja": "おいで。急がなくていいよ。",
+   "trigger": "wait",
+   "voiced": false
+  },
+  {
+   "id": "RE_robot_7",
+   "event": "robot",
+   "s": "AI",
+   "speaker_ja": "ミオ",
+   "ja": "作業ロボ、補給基地に帰着。",
+   "trigger": "home",
+   "voiced": false
+  },
+  {
+   "id": "RE_robot_8",
+   "event": "robot",
+   "s": "DEPOT",
+   "speaker_ja": "補給基地",
+   "ja": "おかえり。連れてきてくれてありがとう。",
+   "trigger": "thanks",
+   "voiced": false
+  },
+  {
+   "id": "RE_buoy_1",
+   "event": "buoy",
+   "s": "WORKER",
+   "speaker_ja": "作業員",
+   "ja": "中継ブイを直してます。見張りを頼めますか？",
+   "trigger": "start",
+   "voiced": false
+  },
+  {
+   "id": "RE_buoy_2",
+   "event": "buoy",
+   "s": "CTRL",
+   "speaker_ja": "タカモリ",
+   "ja": "リード、作業が済むまで守れ。",
+   "trigger": "start",
+   "voiced": false
+  },
+  {
+   "id": "RE_buoy_3",
+   "event": "buoy",
+   "s": "L2",
+   "speaker_ja": "ハル",
+   "ja": "一波目、終わり。じゃあ工具でも持とうか？",
+   "trigger": "wave1_clear",
+   "voiced": false
+  },
+  {
+   "id": "RE_buoy_4",
+   "event": "buoy",
+   "s": "L3",
+   "speaker_ja": "リン",
+   "ja": "持つのは後で。二波目が来ます。",
+   "trigger": "wave2",
+   "voiced": false
+  },
+  {
+   "id": "RE_buoy_5",
+   "event": "buoy",
+   "s": "L2",
+   "speaker_ja": "ハル",
+   "ja": "了解。作業員さん、手はそのままで！",
+   "trigger": "wave2",
+   "voiced": false
+  },
+  {
+   "id": "RE_buoy_6",
+   "event": "buoy",
+   "s": "AI",
+   "speaker_ja": "ミオ",
+   "ja": "敵影なし。中継信号、復旧。",
+   "trigger": "done",
+   "voiced": false
+  },
+  {
+   "id": "RE_buoy_7",
+   "event": "buoy",
+   "s": "WORKER",
+   "speaker_ja": "作業員",
+   "ja": "つながりました。守ってくれてありがとう。",
+   "trigger": "thanks",
+   "voiced": false
+  }
+ ]
+}

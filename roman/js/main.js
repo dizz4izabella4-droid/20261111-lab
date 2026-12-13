@@ -18,6 +18,7 @@ import { subsButtons } from './subspos.js';   // [2026-12-13] 字幕の大きさ
 import { EPISODES, epById, epByStart } from './episodes.js';   // [2026-12-13] 各話のコード名と並び順（並べ替えは episodes.js だけ）
 import { Descent, DSC } from './descent.js';   // [2026-12-13] EMBER LINE：宇宙から街へ途切れずに降りる
 import { EmberLine, makePropMux } from './ember/ember_line.js';   // [EMBER 骨組み] 第二話 EMBER LINE の進行役
+import { RescueDirector } from './rescue/director.js';   // [RESCUE G10]
 import { HeadLook, headLookButtons } from './headlook.js';   // [2026-12-13] 首の動き（スクリーン側とバイザー側の表示を分ける）
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
@@ -366,7 +367,8 @@ async function boot() {
   const fleetOn = () => fleet.active && !S.dest && !inM1();
   // [2026-12-13] 攻撃できる相手を増やした（hostiles.js）：群れと番機はロックできる。浮遊物（コンテナ・燃料タンク）はロックできないが壊れる
   const hostiles = new Hostiles(scene); hostiles.explosions = explosions; hostiles.audio = audio;
-  const tgtAll = { get list() { return targets.list.concat(drones.list, fleet.list, hostiles.list); }, kill: (t) => (t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : (t.swarm || t.warden) ? hostiles.kill(t) : targets.kill(t)) };
+  let rescue = null;   // [RESCUE G10] tgtAll より前に置く（宣言前の参照を避ける）
+  const tgtAll = { get list() { return targets.list.concat(drones.list, fleet.list, hostiles.list, rescue ? rescue.foes : []); }, kill: (t) => (t.rescue && rescue ? rescue.kill(t) : t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : (t.swarm || t.warden) ? hostiles.kill(t) : targets.kill(t)) };   // [RESCUE G10]
   const weapons = new Weapons({ scene, particles, explosions, shake, input, targets: tgtAll, obstacle: (o, d, L) => rayObstacle(o, d, L),
     log: (t, k) => mlog(t, k),
     onKill: (t) => { ace.kill(t, camera, camera.position); S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.swarm ? 'SWARM DOWN' : t && t.warden ? 'WARDEN DOWN' : t && t.enemy ? 'ENEMY DOWN' : t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); wingSay('player_kill', 1, 0.6); },
@@ -497,6 +499,7 @@ async function boot() {
       if (curStart() === 'descent' && !S.range) { descent.begin(pathFree); drones.setActive(false); hostiles.setActive(false); fleet.setActive(false); dscPreload(); if (ember) ember.begin(); }   // [EMBER 骨組み]
       else { descent.stop(); if (ember) ember.stop(); }
     }
+    if (rescue) rescue.reset();   // [RESCUE G10]
   }
   /** ワープ：箱庭の名所の手前から、僚機を連れて飛行中の状態で始める [2026-12-09] */
   function warpTo(name) {
@@ -534,6 +537,7 @@ async function boot() {
   function destSwitch(gate, info, dir, place) {
     rinSniper.clear(); // [G8]
     weapons.clearFlying(); arms.clearFlying();
+    if (rescue) rescue.reset();   // [RESCUE G10]
     if (!info.wingFollow) for (const w of wing) if (w.state === 'formation' || w.state === 'launching') { w.state = 'hold'; w.vel.set(0, 0, 0); }
     world.setDest(gate.d.id);
     S.dest = Object.assign(info, { gate, dir: dir || -1, _bk: null });
@@ -1109,6 +1113,7 @@ async function boot() {
   /** 誤射でゲームオーバー（kind: 'mother' 母艦／'wing' 僚機） */
   function gameOver(kind, at, w) {
     if (S.mode === 'over') return;
+    if (rescue) rescue.reset();   // [RESCUE G10]
     S.mode = 'over'; S.t = 0; S.overClick = false;
     weapons.reset(); arms.reset(); radio.clear(); if (AIV) AIV.stop();
     explosions.spawn(at, 24, 'blue'); audio.explosion(1.8); shake.add(1); input.rumble(1, 1, 1200); S.glitch = 1;
@@ -1526,6 +1531,7 @@ async function boot() {
   // ---------------------------------------------------------------- landing autopilot
   function startLanding(kind) {
     player.form = 'cruise'; player.xf = null; player.qb = null; player.flip = null;
+    if (rescue) rescue.reset();   // [RESCUE G10]
     if (kind === 'auto') {
       const wps = []; const side = player.pos.x >= 0 ? 1 : -1;
       if (player.pos.z < 700) { wps.push(V(side * 430, 240, clamp(player.pos.z, -800, 700)), V(side * 430, 240, 1500)); }
@@ -1690,6 +1696,7 @@ async function boot() {
       if (player.hull <= 0) {
         S.mode = 'down'; S.t = 0; explosions.spawn(player.pos.clone(), 14, 'blue'); audio.explosion(1.3); shake.add(1);
         radio.clear(); radio.say('down', 3, true); S.downPos = player.pos.clone();
+        if (rescue) rescue.reset();   // [RESCUE G10]
       }
     } else if (S.mode === 'landing') {
       carrier.updateLights(dt, 'idle', 0);
@@ -1723,6 +1730,7 @@ async function boot() {
     // wingmen（レーザーのチャージ中・照射中は射線から退避）
     const ll = S.mode === 'flight' ? weapons.laserLine() : null;
     for (const w of wing) { w.avoid = ll; w.update(dt, player, field, camera.position, w.role === 'rin' && S.mode === 'flight' ? collectRinFoes() : null); } // [G8]
+    if (rescue && S.mode === 'flight') { try { rescue.update(dt); } catch (e) { console.error('[RESCUE] 止めました', e); try { rescue.reset(); } catch (_) {} rescue = null; } }   // [RESCUE G10] [作業側] イベントの不具合で飛行を止めない
 
     if (descent && descent.autoOn) { warn = ''; prompt = ''; } // [EMBER G7]
     S.warn = warn; S.prompt = prompt;
@@ -2193,6 +2201,11 @@ async function boot() {
   descent = new Descent({ scene, hud, audio, phone: PHONE_TUNE });   // [2026-12-13] [EMBER G7] EMBER LINE の降下の航路・突入の炎
   ember = new EmberLine({ scene, player, radio, audio, bgm, weapons, hostiles, propMux, descent, explosions, shake, pc: !PHONE_TUNE, playerR: PLAYER_R,
     mode: () => S.mode, toEpisodes: () => { const db = $('destBack'); if (db) db.click(); } });   // [EMBER 骨組み]
+  try {   // [作業側] 作れなくてもゲームは動かす
+    rescue = new RescueDirector({ scene, camera, player, wing, radio, explosions, shake, audio, hitPlayer, worldBoxes: () => world.boxes, pc: !PHONE_TUNE, devMode, rinSnipe,   // [作業側] リンの狙撃（G8）を ctx.rinSnipe に
+      eligible: () => S.mode === 'flight' && !S.title && !S.paused && !S.range && !S.dest && curStart() !== 'tut' && (!inM1() || (mission.phase === 'P1' && mission.said(7))) && (!(ember && ember.active) || (ember.phase === 'space' && !ember.said.has('space_dive'))) });   // [RESCUE G10]
+    propMux.add(rescue.propSet);   // [RESCUE G10]
+  } catch (e) { console.error('[RESCUE] 作れませんでした', e); rescue = null; }
   function startM1() {   // SPEARPOINT＝初回任務
     if (!enterOnce()) return;
     audio.init(); bgm.set('launch'); input.requestLock(); fade(true);   // [2026-12-13] 初回任務のブリーフィング・出撃準備の曲

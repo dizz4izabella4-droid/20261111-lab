@@ -22,5 +22,41 @@
   "tag": "SYSTEM / MIO",
   "ja": "機体AI ミオ",
   "color": "#9effc1"
+ },
+ {
+  "id": "CARGO",
+  "tag": "CARGO SHIP / CAPTAIN",
+  "ja": "貨物船 船長",
+  "color": "#e8c7a0"
+ },
+ {
+  "id": "RESC",
+  "tag": "RECOVERY SHIP",
+  "ja": "回収船",
+  "color": "#a8e0ff"
+ },
+ {
+  "id": "TUG",
+  "tag": "WORK SHIP",
+  "ja": "作業船",
+  "color": "#d8d0b0"
+ },
+ {
+  "id": "DEPOT",
+  "tag": "SUPPLY DEPOT",
+  "ja": "補給基地",
+  "color": "#b8f0d8"
+ },
+ {
+  "id": "MINER",
+  "tag": "MINING SHIP",
+  "ja": "採掘船",
+  "color": "#e0b890"
+ },
+ {
+  "id": "WORKER",
+  "tag": "REPAIR CREW",
+  "ja": "作業員",
+  "color": "#f0e6a8"
  }
 ]
