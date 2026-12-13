@@ -54,18 +54,23 @@ BELT.view = (function () {
      画面の板：フラッシュ（白・反転）・色ずれ・集中線。人：殴られた瞬間に白く光る。物：衝撃の輪・床のひび・土煙・吹き飛ぶ敵の残像。
      カメラ：強い一撃で少し傾く。音：コンボのヒット数で高くなる「キン」（view/sound.js の combo） */
   const FXS = { fl: 0, inv: 0, ab: 0, ln: 0, roll: 0, rollS: 1, mats: null, hp: new Map(), st: new Map(), glow: new Map(), rings: [], cracks: [], crackTex: null };
-  const PLATE_FS = 'uniform sampler2D t; uniform vec2 res; uniform float crt; uniform float flip; uniform float fl; uniform float inv; uniform float ab; uniform float ln; uniform float tm; varying vec2 vUv;\n' +
+  // 仕上げのシェーダー。q＝画質（0 低＝今までの見た目／1 標準／2 高）。小さな画面でぱっと見て綺麗に見える「安い」仕掛け：
+  //  にじみ（明るい所だけ周りの8点をぼかして足す）・色調（彩度・S字・影を青緑・明るい所を暖色）・ビネット・粒状感（グラデの段差をごまかす）・高では画面端の色ずれ
+  const PLATE_FS = 'uniform sampler2D t; uniform vec2 res; uniform float crt; uniform float flip; uniform float fl; uniform float inv; uniform float ab; uniform float ln; uniform float tm; uniform float gt; uniform float q; uniform vec3 ga; uniform vec3 gb; uniform vec3 gk; uniform vec2 gc; uniform float gr; varying vec2 vUv;\n' +
     'float h1(float n){ return fract(sin(n) * 43758.5453); }\n' +
-    'void main(){ vec2 uv = flip > 1.5 ? 1. - vUv : flip > .5 ? vec2(vUv.x, 1. - vUv.y) : vUv; vec3 c;\n' +
-    ' if (ab > .001) { vec2 o = (uv - .5) * ab * .028; c = vec3(texture2D(t, uv + o).r, texture2D(t, uv).g, texture2D(t, uv - o).b); } else c = texture2D(t, uv).rgb;\n' +
+    'void main(){ vec2 uv = flip > 1.5 ? 1. - vUv : flip > .5 ? vec2(vUv.x, 1. - vUv.y) : vUv; vec3 c; vec2 dd = vUv - .5; float abq = ab + (q > 1.5 ? .7 * dot(dd, dd) : 0.);\n' +
+    ' if (abq > .001) { vec2 o = (uv - .5) * abq * .028; c = vec3(texture2D(t, uv + o).r, texture2D(t, uv).g, texture2D(t, uv - o).b); } else c = texture2D(t, uv).rgb;\n' +
+    ' if (q > 1.5) { vec2 pe = 1. / res; vec3 lw = vec3(.299, .587, .114); float e = max(abs(dot(texture2D(t, uv + vec2(pe.x, 0.)).rgb - texture2D(t, uv - vec2(pe.x, 0.)).rgb, lw)), abs(dot(texture2D(t, uv + vec2(0., pe.y)).rgb - texture2D(t, uv - vec2(0., pe.y)).rgb, lw))); c *= 1. - smoothstep(.3, .56, e) * .55; }\n' +
+    ' if (q > .5) { vec2 px = 1. / res; vec3 a = texture2D(t, uv + px * vec2(1.5, 1.5)).rgb + texture2D(t, uv + px * vec2(-1.5, 1.5)).rgb + texture2D(t, uv + px * vec2(1.5, -1.5)).rgb + texture2D(t, uv + px * vec2(-1.5, -1.5)).rgb; vec3 b = texture2D(t, uv + px * vec2(3.5, 0.)).rgb + texture2D(t, uv + px * vec2(-3.5, 0.)).rgb + texture2D(t, uv + px * vec2(0., 3.5)).rgb + texture2D(t, uv + px * vec2(0., -3.5)).rgb; c += max((a + b) * .125 - .88, 0.) * (q > 1.5 ? 1. : .8); }\n' +
     ' if (crt > .5) { float y = fract(uv.y * res.y); c *= .72 + .28 * sin(y * 3.14159); vec2 d = vUv - .5; c *= 1.12 - dot(d, d) * 1.1; }\n' +
+    ' if (q > .5) { vec2 gd = (uv - gc) * vec2(res.x / res.y, 1.); c += gk * exp(-dot(gd, gd) / (gr * gr)); c = clamp(c, 0., 1.); float l = dot(c, vec3(.299, .587, .114)); c = mix(vec3(l), c, 1.06 + .04 * q); c = mix(c, c * c * (3. - 2. * c), .22); c += ga * (1. - l); c *= mix(vec3(1.), gb, l); c *= 1. - .1 * smoothstep(.6, 1., vUv.y) - .08 * smoothstep(.3, 0., vUv.y); c *= 1. - dot(dd, dd) * (crt > .5 ? .18 : .55); c += (h1(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233)) + floor(gt * 12.) * 17.1) - .5) * (.02 + .012 * q); }\n' +
     ' if (ln > .001) { vec2 d = (vUv - .5) * vec2(res.x / res.y, 1.); float a = atan(d.y, d.x), r = length(d), k = floor(a * 38.); float m = step(.6, h1(k * 7.13 + floor(tm * 18.) * 3.7)) * smoothstep(.28, .62, r - h1(k + 1.7) * .12); c = mix(c, vec3(1.), m * ln * .8); }\n' +
     ' c = inv > .5 ? mix(c, 1. - c, fl) : mix(c, vec3(1.), fl);\n' +
     ' gl_FragColor = vec4(c, 1.); }';
   function fxStart() {
     const P = C.PIX, m1 = P.scene.children[0], m2 = P.scene2 && P.scene2.children[0];
     if (!FXS.mats && m1) {
-      const U = { fl: { value: 0 }, inv: { value: 0 }, ab: { value: 0 }, ln: { value: 0 }, tm: { value: 0 } };
+      const U = { fl: { value: 0 }, inv: { value: 0 }, ab: { value: 0 }, ln: { value: 0 }, tm: { value: 0 }, gt: { value: 0 }, q: { value: 0 }, ga: { value: new THREE.Vector3(-.012, .004, .02) }, gb: { value: new THREE.Vector3(1.015, 1, .975) }, gk: { value: new THREE.Vector3() }, gc: { value: new THREE.Vector2(.5, .5) }, gr: { value: .24 } };
       const mk = base => new THREE.ShaderMaterial({ uniforms: Object.assign({ t: base.uniforms.t, res: base.uniforms.res, crt: base.uniforms.crt, flip: base.uniforms.flip }, U), vertexShader: base.vertexShader, fragmentShader: PLATE_FS, depthTest: false, depthWrite: false });
       FXS.mats = { U, old1: m1.material, old2: m2 && m2.material, new1: mk(m1.material), new2: m2 && mk(m2.material) };
     }
@@ -79,6 +84,7 @@ BELT.view = (function () {
   }
   // 画面の板への合図。fl：フラッシュの強さ（inv で反転）、ab：色ずれ、ln：集中線、roll：カメラの傾き
   function flash(v, inv) { if (v >= FXS.fl) { FXS.fl = v; FXS.inv = inv ? 1 : 0; } }
+  const kick = v => { if (!REDUCED) shake = Math.max(shake, v); }; // 新しい演出の画面の揺れ（視覚効果を減らす設定では揺らさない）
   function chroma(v) { FXS.ab = Math.max(FXS.ab, v); }
   function lines(v) { FXS.ln = Math.max(FXS.ln, v); }
   function tilt(v) { FXS.rollS = -FXS.rollS; FXS.roll = FXS.rollS * Math.max(Math.abs(FXS.roll), v); }
@@ -129,7 +135,7 @@ BELT.view = (function () {
     for (const r of FXS.cracks) if (r.t < r.life) { r.t += dt; r.m.material.opacity = Math.min(1, (r.life - r.t) / 1.2); if (r.t >= r.life) r.m.visible = false; }
     // 画面の板
     FXS.fl = Math.max(0, FXS.fl - dt * 7); FXS.ab = Math.max(0, FXS.ab - dt * 4); FXS.ln = Math.max(0, FXS.ln - dt * 2.2);
-    if (FXS.mats) { const U = FXS.mats.U; U.fl.value = FXS.fl; U.inv.value = FXS.inv; U.ab.value = FXS.ab; U.ln.value = FXS.ln; U.tm.value = performance.now() / 1000; }
+    if (FXS.mats) { const U = FXS.mats.U; U.fl.value = FXS.fl; U.inv.value = FXS.inv; U.ab.value = FXS.ab; U.ln.value = FXS.ln; U.tm.value = performance.now() / 1000; U.q.value = QUAL.eff; }
   }
   function fxCamera() { if (Math.abs(FXS.roll) > .0005) { C.cam.rotateZ(FXS.roll); FXS.roll *= .86; } else FXS.roll = 0; }
   function start(world, core) {
@@ -140,7 +146,7 @@ BELT.view = (function () {
     for (const D of Object.values(BELT.ENEMIES)) if (D.monster) monBuf(D.monster.file); // 先に読んでおく
     for (const e of w.pl.concat(w.en)) { e.f.R.root.visible = false; }
     if (bg0 === null) bg0 = S.background; S.background = new THREE.Color(0x1d1a17);
-    fxStart(); laneStart();
+    fxStart(); laneStart(); qualStart();
   }
   // とどめ：少しの間ゆっくりにして（main.js が slow を見る）、倒れる敵へ寄る
   function endFinish() { fin = null; if (C && C.cam.zoom !== 1) { C.cam.zoom = 1; C.cam.updateProjectionMatrix(); } }
@@ -149,7 +155,7 @@ BELT.view = (function () {
     const k = Math.min(1, fin.t / .15, (fin.life - fin.t) / .35), dx = Math.max(-2, Math.min(2, fin.x - view.cx));
     C.cam.position.x += dx * .55 * k; C.cam.zoom = 1 + (fin.zoom != null ? fin.zoom : fin.boss ? .45 : .28) * k; C.cam.updateProjectionMatrix();
   }
-  function stop() { endFinish(); fxStop(); laneStop(); C && C.fxClear(); for (const id of [...MON.use.keys()]) monRelease(id); if (root) S.remove(root); root = null; BELT.shards.dispose(); heldM.forEach(m => m.parent && m.parent.remove(m)); heldM.clear(); shM.forEach(m => m.parent && m.parent.remove(m)); shM.clear(); if (C) { C.ROOM.visible = true; if (bg0 !== null) S.background = bg0; bg0 = null; } }
+  function stop() { endFinish(); fxStop(); laneStop(); qualClear(); C && C.fxClear(); for (const id of [...MON.use.keys()]) monRelease(id); if (root) S.remove(root); root = null; BELT.shards.dispose(); heldM.forEach(m => m.parent && m.parent.remove(m)); heldM.clear(); shM.forEach(m => m.parent && m.parent.remove(m)); shM.clear(); if (C) { C.ROOM.visible = true; if (bg0 !== null) S.background = bg0; bg0 = null; } }
 
   /* ---------- ライン表示（見た目だけ。状態は読むだけ＝再生・判定に影響しない。2026-12-08） ----------
      影は使わない方針（方針書 4-1）なので、平らな板で「どのラインにいるか」を見せる。
@@ -211,6 +217,70 @@ BELT.view = (function () {
         m.ds.visible = true; m.ds.position.set(f.x, .03, L[e.lm.to]); m.ds.scale.set(ds * 1.3, ds * .8, 1); m.ds.material.color.setHex(dc); m.ds.material.opacity = G.destA * pulse; } else m.ds.visible = false;
     }
     for (const [id, m] of LGS.marks) if (!seen.has(id)) { m.sh.visible = m.rg.visible = m.ds.visible = false; }
+  }
+
+  /* ---------- 画質（見た目だけ。状態は読むだけ＝再生・判定に影響しない。2026-12-08） ----------
+     小さな画面（携帯）で「ぱっと見て綺麗」に見える安い仕掛けを段階で足す。よく見ると手抜き（ほこりは数十個の点、光の筋は透ける板、霧は距離で壁を薄く染めるだけ）。
+     0 低：今までの見た目（何も足さない）
+     1 標準：仕上げのシェーダー（にじみ・色調・ビネット・粒状感）＋奥の霧＋舞うほこり
+     2 高：さらに画面端の色ずれ・強いにじみ＋壁に差す光の筋＋ほこりを増やす
+     端末が重くなって核が内部解像度を下げたとき（C.PIX.lvl）は、画質も同じだけ自動で下げる（eff）。ポーズの「画質」で切り替え（localStorage crimeFightG.beltQuality。既定は 標準） */
+  const GLOW = { a: 0, x: .5, y: .5, c: [1, .5, .1] }, GRADES = [{ ga: [-.012, .004, .02], gb: [1.015, 1, .975] }, { ga: [-.02, .006, .036], gb: [.985, 1.005, 1.035] }]; // 必殺の光の状態／ステージごとの色調（0 暖色の殺人現場・1 寒色寄りの港）
+  const QUAL = { q: 1, eff: 1, built: -1, g: null, dust: null, dustN: 0, shafts: [], tex: null, base: null, fog: false, ao: null, aoTex: null, lands: 0 };
+  const QUAL_KEY = 'crimeFightG.beltQuality', QUAL_NAMES = ['低', '標準', '高'];
+  // 端末の「視覚効果を減らす」設定（prefers-reduced-motion）がオンのときは、カメラの揺れ・粒のちらつき・光の筋の明滅をやめ、必殺の光を弱める（酔いやすい人への配慮）
+  let REDUCED = (() => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } })();
+  function qualLoad() { try { const v = localStorage.getItem(QUAL_KEY); return v === null ? 1 : Math.max(0, Math.min(2, +v | 0)); } catch (e) { return 1; } }
+  function setQuality(n) { QUAL.q = Math.max(0, Math.min(2, n | 0)); try { localStorage.setItem(QUAL_KEY, String(QUAL.q)); } catch (e) { } }
+  const qualEff = () => Math.max(0, Math.min(QUAL.q, 2 - ((C && C.PIX && C.PIX.lvl) || 0)));
+  function qualClear() {
+    if (QUAL.g && QUAL.g.parent) QUAL.g.parent.remove(QUAL.g);
+    if (QUAL.dust) { QUAL.dust.geometry.dispose(); QUAL.dust.material.dispose(); }
+    QUAL.shafts.forEach(m => m.material.dispose()); if (QUAL.shafts.length) QUAL.shafts[0].geometry.dispose();
+    if (QUAL.tex) QUAL.tex.dispose();
+    if (QUAL.ao) { QUAL.ao.geometry.dispose(); QUAL.ao.material.dispose(); } if (QUAL.aoTex) QUAL.aoTex.dispose(); QUAL.ao = null; QUAL.aoTex = null;
+    QUAL.g = null; QUAL.dust = null; QUAL.dustN = 0; QUAL.shafts = []; QUAL.tex = null; QUAL.base = null; QUAL.built = -1;
+    if (QUAL.fog) { S.fog = null; QUAL.fog = false; }
+  }
+  function qualBuild(eff) {
+    qualClear(); QUAL.built = eff; if (eff < 1 || !root) return;
+    const Tn = T(), bg = S.background && S.background.isColor ? S.background.clone() : new THREE.Color(0x2a241e);
+    S.fog = new THREE.Fog(bg, Tn.camDist + .2, Tn.camDist + (eff > 1 ? 6.5 : 8)); QUAL.fog = true; // 奥の壁だけ少し霞ませる（人・手前の床は霧の外）
+    QUAL.g = new THREE.Group(); root.add(QUAL.g);
+    // 壁の根元の影：壁と床の境目に細い暗いグラデーションを置く（家具や壁が床に落ち着いて見える）
+    const ak = document.createElement('canvas'); ak.width = 4; ak.height = 64; const ag = ak.getContext('2d'), agr = ag.createLinearGradient(0, 0, 0, 64); agr.addColorStop(0, 'rgba(0,0,0,0)'); agr.addColorStop(1, 'rgba(0,0,0,1)'); ag.fillStyle = agr; ag.fillRect(0, 0, 4, 64);
+    QUAL.aoTex = new THREE.CanvasTexture(ak); QUAL.ao = new THREE.Mesh(new THREE.PlaneGeometry(16, .95), new THREE.MeshBasicMaterial({ map: QUAL.aoTex, color: 0x000000, transparent: true, opacity: .42, depthWrite: false, fog: false })); QUAL.ao.renderOrder = 0; QUAL.ao.position.set(0, .47, -1.72); QUAL.g.add(QUAL.ao);
+    // 舞うほこり：点を数十個、ゆっくり漂わせるだけ（加算で光る）
+    const n = eff > 1 ? 80 : 44, pos = new Float32Array(n * 3), base = [];
+    for (let i = 0; i < n; i++) base.push({ x: Math.random() * 11, y: .15 + Math.random() * 3.1, z: -2.2 + Math.random() * 4.4, a: Math.random() * 6.28, b: Math.random() * 6.28 });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const dm = new THREE.PointsMaterial({ color: 0xffe9c0, size: .032, transparent: true, opacity: eff > 1 ? .45 : .38, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    QUAL.dust = new THREE.Points(geo, dm); QUAL.dust.frustumCulled = false; QUAL.dust.renderOrder = 4; QUAL.g.add(QUAL.dust); QUAL.dustN = n; QUAL.base = base;
+    if (eff > 1) { // 壁に差す光の筋：縦に薄れるだけの透ける板を斜めに3枚
+      const k = document.createElement('canvas'); k.width = 32; k.height = 64; const g = k.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 64);
+      g.globalCompositeOperation = 'destination-in'; const gx = g.createLinearGradient(0, 0, 32, 0); gx.addColorStop(0, 'rgba(0,0,0,0)'); gx.addColorStop(.5, 'rgba(0,0,0,1)'); gx.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gx; g.fillRect(0, 0, 32, 64);
+      QUAL.tex = new THREE.CanvasTexture(k); const sg = new THREE.PlaneGeometry(2.1, 6.5);
+      [-3.4, .1, 3.5].forEach((x, i) => { const m = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: QUAL.tex, color: 0xfff0c8, transparent: true, opacity: .1, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.rotation.z = -.38; m.userData = { x, i }; m.renderOrder = 0; QUAL.g.add(m); QUAL.shafts.push(m); });
+    }
+  }
+  function glowPulse(x, y, z, hex, amt) { if (QUAL.eff < 1) return; const p = project(x, y, z); GLOW.x = p[0]; GLOW.y = 1 - p[1]; GLOW.c = [(hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255]; GLOW.a = Math.max(GLOW.a, amt * (QUAL.eff > 1 ? 1.25 : 1) * (REDUCED ? .5 : 1)); } // 必殺の発動・当たりで、その位置から色つきの光がふわっと広がる（画面の仕上げで足すだけ）
+  // 倒れて床に落ちた瞬間（状態が down に変わったとき）の衝撃の輪と小さな揺れ（標準以上。状態は読むだけ）
+  const DST = new Map();
+  function downFrame() {
+    for (const e of w.pl.concat(w.en)) { const s = e.alive ? e.f.state : null, was = DST.get(e.id); DST.set(e.id, s);
+      if (s === 'down' && was && was !== 'down' && was !== 'getup') { QUAL.lands++; if (QUAL.eff >= 1) { const big = e.team === 1 && (e.scale || 1) > 1.2; ring(e.f.x, w.M.z(e), big ? 1.6 : 1.0, 0xcfc0a0); kick(big ? .07 : .03); } } }
+  }
+  function qualStart() { QUAL.q = qualLoad(); DST.clear(); QUAL.built = -1; GLOW.a = 0; }
+  function qualUniforms() {
+    if (!FXS.mats) return; const U = FXS.mats.U; U.gt.value = REDUCED ? 0 : performance.now() / 1000; const g = GRADES[Math.min(GRADES.length - 1, w.stageNo | 0)]; U.ga.value.set(g.ga[0], g.ga[1], g.ga[2]); U.gb.value.set(g.gb[0], g.gb[1], g.gb[2]);
+    GLOW.a *= .88; if (GLOW.a < .01) GLOW.a = 0; U.gk.value.set(GLOW.c[0], GLOW.c[1], GLOW.c[2]).multiplyScalar(GLOW.a * .35); U.gc.value.set(GLOW.x, GLOW.y); U.gr.value = .16 + .14 * (1 - GLOW.a);
+  }
+  function qualFrame() {
+    QUAL.eff = qualEff(); qualUniforms(); if (!root) return; if (QUAL.built !== QUAL.eff) qualBuild(QUAL.eff);
+    if (!QUAL.g) return; const cx = view.cx == null ? w.st.cx : view.cx, tm = performance.now() / 1000;
+    if (QUAL.dust) { const a = QUAL.dust.geometry.attributes.position.array; QUAL.base.forEach((b, i) => { const rel = (((b.x - cx * .15) % 11) + 11) % 11 - 5.5; a[i * 3] = cx + rel + Math.sin(tm * .3 + b.a) * .25; a[i * 3 + 1] = (b.y + tm * .035) % 3.3 + Math.sin(tm * .5 + b.b) * .08; a[i * 3 + 2] = b.z; }); QUAL.dust.geometry.attributes.position.needsUpdate = true; }
+    if (QUAL.ao) QUAL.ao.position.x = cx;
+    QUAL.shafts.forEach(m => { m.position.set(cx * .9 + m.userData.x, 2.4, -1.7); m.material.opacity = .2 + (REDUCED ? 0 : .06) * Math.sin(tm * .35 + m.userData.i * 2.1); });
   }
 
   /* ---------- 舞台（区画ごとに作り、通り過ぎたら消す） ---------- */
@@ -380,7 +450,7 @@ BELT.view = (function () {
       if (!o) { o = q.kind === 'item' ? itemMesh(q.item) : new THREE.Mesh(new THREE.SphereGeometry(q.kind === 'bullet' ? .04 : .2, 6, 4), BSC(q.kind === 'bullet' ? 0xfff2a0 : 0xff5a1e)); root.add(o); projM.set(q.id, o); }
       o.position.set(q.x, q.y + (q.kind === 'flame' ? 0 : .1), M.z(q)); if (q.kind === 'item') { o.rotation.z += q.vx * dt * (q.mode === 'roll' ? -2 : 1.5); } }
     for (const [id, o] of projM) if (!seenP.has(id)) { root.remove(o); projM.delete(id); }
-    hazFrame(); carFrame(); laneFrame();
+    hazFrame(); carFrame(); laneFrame(); qualFrame(); downFrame();
     fxFrame(dt);
     // イベント（見た目と音）
     for (const e of w.ev) onEvent(e); w.ev.length = 0;
@@ -390,6 +460,7 @@ BELT.view = (function () {
     finishCam(dt); fxCamera();
     // ピンチの心音
     if (w.pl.some(p => p.alive && !p.down && p.f.hp > 0 && p.f.hp <= T().pinch.hp) && !w.st.clear && !w.st.over) { beatT -= dt; if (beatT <= 0) { BELT.sound.beat(); beatT = .8; } } else beatT = 0;
+    if (QUAL.eff > 1 && !REDUCED) { const sw = performance.now() / 1000; C.cam.position.x += Math.sin(sw * .45) * .025; C.cam.position.y += Math.sin(sw * .31 + 1.3) * .015; } // 高：息をするようなごくゆるやかな揺れ（見た目だけ）
     if (shake > .002) { C.cam.position.x += (Math.random() - .5) * shake; C.cam.position.y += (Math.random() - .5) * shake; shake *= .85; } else shake = 0;
   }
   const pan = x => Math.max(-1, Math.min(1, (x - w.st.cx) / T().screenHalf)) * .7;
@@ -416,7 +487,7 @@ BELT.view = (function () {
       case 'smoke': BELT.shards.smoke(e.x, e.z, e.r); break;
       case 'sfx2': if (e.k === 'gun') BELT.sound.gun(pan(e.x)); break;
       case 'allRange': ring(e.x, e.z, 1.6, 0xffe06a); lines(.5); for (const c of [0x5ad8ff, 0xffd400, 0xffffff]) BELT.shards.spark(e.x, 1, e.z, true, c); BELT.shards.burst(e.x, 1, e.z, 30, { color: 0xffe06a, w: 2, h: 2, size: 1, power: 1.3 }); C.sfx('rc'); shake = Math.max(shake, .1); break;
-      case 'ko': C.sfx('heavy'); break;
+      case 'ko': C.sfx('heavy'); if (QUAL.eff >= 1) { BELT.shards.burst(e.x, 1, e.z, 22, { color: 0xffe9a0, w: 1.6, h: 1.6, size: .9, power: 1.2 }); ring(e.x, e.z, 1.4, 0xffe9a0); chroma(.25); kick(.05); } break; // 倒した瞬間の光の爆ぜ（標準以上）
       case 'pick': C.sfx('land'); break;
       case 'grab': { const p = w.pl[e.pi]; BELT.sound.grab(p ? pan(p.f.x) : 0); buzz([70, 40, 110]); break; }
       case 'grabEnd': buzz(30); break;
@@ -436,8 +507,9 @@ BELT.view = (function () {
       case 'ikStart': C.sfx('super'); shake = Math.max(shake, .05); break;
       case 'ik': if (e.hit) { flash(.85, true); lines(1); chroma(1); tilt(.06); ring(e.x, e.z, 2); C.fx('heat_smash', e.x, (e.y || 0) + 1, e.z, { s: 2.8, col: 0xff8080 }); BELT.sound.glass(1.5, pan(e.x)); C.sfx('heavy'); shake = Math.max(shake, .22); buzz([90, 40, 160]); BELT.shards.burst(e.x, e.y + 1, e.z, 80, { color: 0xff3a3a, w: 1.6, h: 2, size: 1.5, power: 1.8 }); fin = { x: e.x, t: 0, life: 1.8, zoom: .5 }; } break;
       case 'heavyHit': chroma(.6); tilt(.03); ring(e.x, T().laneZ[1], 1); crack(e.x, T().laneZ[1], .9); BELT.sound.thud(BELT.ITEMS[e.kind].snd || 'wood', 1.4, pan(e.x)); break;
-      case 'sp': { const big = e.k === 'vv' || e.k === 'tr'; ring(e.x, e.z, big || e.k === 'nrv' ? 1.3 : .9, e.k === 'nrv' ? 0xb06aff : 0xff9a3a); BELT.shards.burst(e.x, big ? .3 : .6, e.z, big ? 16 : 10, { color: 0xff8a2a, w: .8, h: big ? 1.6 : .8, size: .9, power: big ? 1.1 : .8 }); if (big) { lines(.25); shake = Math.max(shake, .04); } break; } // 必殺技の出だし（名前は HUD）
+      case 'sp': { glowPulse(e.x, 1, e.z, e.k === 'nrv' ? 0xb06aff : e.k === 'ct' ? 0xd8c8a0 : 0xff8a2a, e.k === 'vv' || e.k === 'tr' ? .8 : .55); const big = e.k === 'vv' || e.k === 'tr'; ring(e.x, e.z, big || e.k === 'nrv' ? 1.3 : .9, e.k === 'nrv' ? 0xb06aff : 0xff9a3a); BELT.shards.burst(e.x, big ? .3 : .6, e.z, big ? 16 : 10, { color: 0xff8a2a, w: .8, h: big ? 1.6 : .8, size: .9, power: big ? 1.1 : .8 }); if (big) { lines(.25); shake = Math.max(shake, .04); } break; } // 必殺技の出だし（名前は HUD）
       case 'spHit': { // 必殺ごとの当たりの演出（見た目だけ）
+        if (e.fin) glowPulse(e.x, e.y + .8, e.z, e.k === 'tr' ? 0xff5a4a : e.k === 'nrv' ? 0xb06aff : e.k === 'fa' ? 0xffe06a : 0xff8a2a, .7);
         const o = 0xff8a2a, y = e.y + .6;
         if (e.k === 'vv') { BELT.shards.burst(e.x, e.y + .2, e.z, e.fin ? 22 : 12, { color: o, w: .9, h: 2.4, size: .9, power: 1.2 }); ring(e.x, e.z, 1.0, o); }
         else if (e.k === 'rv') { BELT.shards.spark(e.x, y, e.z, true, o); if (e.fin) { ring(e.x, e.z, 1.2, o); shake = Math.max(shake, .07); } }
@@ -476,5 +548,5 @@ BELT.view = (function () {
   const V = () => new THREE.Vector3();
   let v1 = null;
   function project(x, y, z) { v1 = v1 || V(); v1.set(x, y, z).project(C.cam); return [(v1.x + 1) / 2, (1 - v1.y) / 2]; }
-  return { start, stop, frame, project, setLane, get lane() { return LGS.on; }, get laneMarks() { return LGS.marks; }, get laneStrips() { return LGS.strips; }, get view() { return view; }, get slow() { return !!fin; } };
+  return { start, stop, frame, project, setLane, setQuality, get quality() { return QUAL.q; }, get qualityName() { return QUAL_NAMES[QUAL.q]; }, get qualityEff() { return QUAL.eff; }, get landCount() { return QUAL.lands; }, get reducedMotion() { return REDUCED; }, setReducedMotion(b) { REDUCED = !!b; }, get qualityGlow() { return GLOW.a; }, get qualityGrade() { return FXS.mats ? FXS.mats.U.ga.value.toArray() : null; }, get qualityInfo() { return { fog: !!S.fog, dust: QUAL.dustN, shafts: QUAL.shafts.length, ao: !!QUAL.ao }; }, get lane() { return LGS.on; }, get laneMarks() { return LGS.marks; }, get laneStrips() { return LGS.strips; }, get view() { return view; }, get slow() { return !!fin; } };
 })();
