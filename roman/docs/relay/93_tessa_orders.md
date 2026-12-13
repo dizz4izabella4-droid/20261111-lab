@@ -9,7 +9,7 @@
 |---|---|---|---|
 | S1 | 砂漠の地形の式 `desert_shape.js` とテスト（純粋な関数だけ） | 済（2026-12-14、Claude が確認して砂丘の間隔の式だけ直し、stage/base 0c875ab に取り込み） | G16 の Step 2 |
 | S2 | 峡谷の地形の式 `canyon_shape.js` とテスト（港の地面は差し込み口だけ） | 済（2026-12-14、Claude が確認して地面の縁の式だけ直し、stage/base 5544f5d に取り込み） | G15 の Step 2 |
-| S3 | 洋上の母艦の動き・バリアの楕円体と光線の交わり・押し出し・よろい戸の開閉・太陽の向きの式とテスト `ocean_math.js` | 送付済み（2026-12-14） | G17 の Step 2・3・5・6・7 の計算部分 |
+| S3 | 洋上の母艦の動き・バリアの楕円体と光線の交わり・押し出し・よろい戸の開閉・太陽の向きの式とテスト `ocean_math.js` | 済（2026-12-14、Claude が確認して当たり判定の形だけ直し、stage/base 4adb81b に取り込み） | G17 の Step 2・3・5・6・7 の計算部分 |
 | S4 | T1 の写真の質感の変換（2K→1K・スマホ用512、AO・粗さ・金属を1枚にまとめる、一覧表と出典） | Dots RUN 1 のあと | 66 の手順3〜5（登録は Claude） |
 | S5 | D2 の画像の仕上げ（透明部分の整理、スマホ用の縮小。継ぎ目は本人の指示で後回し、2026-12-14） | 送付（2026-12-14、RUN 2・3 の12枚を Claude が確認済み） | 63 の Claude の仕上げ |
 
@@ -276,6 +276,13 @@ END OF TASK S2
 ```
 
 
+## S3 の結果（2026-12-14）
+- テッサの試験11本は合格（Node 22）。Claude が再実行して同じ結果。Claude の参考版と2万点で比べて、全部の関数が一致（太陽の角度の差 4e-14 だけ）。
+- 直したのは当たり判定の形だけ（テッサの申し送り1・2）：船首・船尾を幅±120の箱1つずつ、両脇に翼の筒2本としていたため、見える船体（先端へ細くなる六角形、翼なし）から最大130 m離れた所に見えない壁があり、逆に船体の付け根では中に入り込める穴があった。船首・船尾をそれぞれ4段の箱にして見える形に沿わせ、翼の筒をなくした。試験「collision follows the visible hull」を足した（直す前は壁1798か所・穴552か所、直した後は0）。押し出しの試験は7通りの乱数で56万こま、はまりなし。
+- 申し送り3（沈む途中の3秒間、vel に落下の動きが入らない）は小さいので後回し。押し出しが毎こま位置を直すので遊びは壊れない。
+- 船底の先端がバリアの楕円体からわずかに出る点（1.5%）も後回し（船体の先端は撃っても何も起きない）。
+- 下の貼り付け文の HULL_BOXES と押し出しの手順は直した版に替えてある。G17 の注文（72）も「箱10個、見える船体を70の形どおりに作る」に直した。
+
 ## S3 貼り付け文（2026-12-14）
 
 - 入力：Drive `My Drive/orbital-relay/tessa_S3/S3_inputs.zip`（file id 1g0tTBqgvXFUrAgXEY6ezQJP0gzi1hM5k。70・72、砂漠の完成例、はじめに.md）。
@@ -320,10 +327,13 @@ Step 1. Constants (all exported):
    export const EMITTER_TOP = 14;
    export const FANS = [{ x: 120, y: -80, z: -350 }, { x: -120, y: -80, z: -350 }, { x: 120, y: -80, z: 0 }, { x: -120, y: -80, z: 0 }, { x: 120, y: -80, z: 350 }, { x: -120, y: -80, z: 350 }];
    export const VENT = { x: 0, y: 80, z: -100, w: 40, l: 60 };
-   export const HULL_BOXES = [[-190, -80, -250, 190, 80, 250], [-120, -80, -600, 120, 80, -250], [-120, -80, 250, 120, 80, 600], [-35, 0, 310, 35, 240, 390]];
+   export const HULL_BOXES = [
+     [-190, -80, -250, 190, 80, 250],
+     [-172.5, -80, -337.5, 172.5, 80, -250], [-137.5, -80, -425, 137.5, 80, -337.5], [-102.5, -80, -512.5, 102.5, 76.25, -425], [-67.5, -80, -600, 67.5, 58.75, -512.5],
+     [-172.5, -80, 250, 172.5, 80, 337.5], [-137.5, -80, 337.5, 137.5, 80, 425], [-102.5, -80, 425, 102.5, 76.25, 512.5], [-67.5, -80, 512.5, 67.5, 58.75, 600],
+     [-35, 0, 310, 35, 240, 390]];
       (each box is [x0, y0, z0, x1, y1, z1] in carrier space: middle hull, bow, stern, tower. The tower box starts at y 0 on purpose, inside the hull.)
-   export const WING_X = 190, WING_Z = 500, WING_R = 30;
-      (two wing capsules: segment from (±WING_X, 0, -WING_Z) to (±WING_X, 0, +WING_Z), radius WING_R)
+      (each box is [x0, y0, z0, x1, y1, z1] in carrier space: middle hull, bow in 4 steps, stern in 4 steps, tower. The steps follow the visible taper. The tower box starts at y 0 on purpose, inside the hull.)
    export const LOUVRE_PERIOD = 12, LOUVRE_OPEN = 4, FAN_STAGGER = 2;
    export const SUN_BREAK = 12 * DEG, MISSILE_V = 450, MISSILE_TURN = 1.2, MISSILE_LIFE = 12, CLIMB_KM = 15;
    export const SINK_DROP = 40, SINK_LIST = 2 * DEG, SINK_EASE = 3, SINK_PITCH = 8 * DEG, SINK_RATE = 8, SINK_MAX = 900;
@@ -379,12 +389,11 @@ Step 6. Louvres (fan shutters), fan index i = 0..5:
    export function fanOpen(i, t): louvreK(i, t) > 0.5. (A fan can take damage only when this is true.)
    export function nextOpenIn(t, aliveMask): aliveMask bit i set = fan i alive. For each living fan: ph = phase(i, t); wait = ph < LOUVRE_OPEN ? 0 : LOUVRE_PERIOD - ph. Return the smallest wait, or Infinity if no fan is alive.
    export function louvreBar(t, aliveMask): if (aliveMask & 63) === 0 return 0; else return 1 - nextOpenIn(t, aliveMask) / LOUVRE_PERIOD.
-Step 7. Push-out (carrier space). export function carrierPushOut(p, r, outN): p = player centre, r = player radius. Tests the 4 boxes of HULL_BOXES and the 2 wing capsules; returns the deepest overlap depth (0 if none) and writes that shape's outward unit normal into outN (outN is left unchanged when the result is 0). The caller moves the player by outN * depth.
+Step 7. Push-out (carrier space). export function carrierPushOut(p, r, outN): p = player centre, r = player radius. Tests every box of HULL_BOXES; returns the deepest overlap depth (0 if none) and writes that shape's outward unit normal into outN (outN is left unchanged when the result is 0). The caller moves the player by outN * depth.
    Box [x0, y0, z0, x1, y1, z1]:
      q = p clamped into the box per axis; d = p - q.
      If |d| > 0: if |d| >= r no overlap; else normal = d / |d|, depth = r - |d|.
      If |d| === 0 (centre inside): ex = min(p.x - x0, x1 - p.x), ey = min(p.y - y0, y1 - p.y), ez = min(p.z - z0, z1 - p.z). The smallest of ex, ey, ez picks the axis (ties: x before y before z). The normal points to the nearer face on that axis (-1 if p is nearer the low face, else +1); depth = that distance + r.
-   Capsule with axis x = ax (+WING_X or -WING_X): cz = clamp(p.z, -WING_Z, WING_Z); d = (p.x - ax, p.y, p.z - cz); R = WING_R + r. If |d| >= R no overlap. If |d| < 1e-9: normal = (sign of ax, 0, 0), depth = R. Else normal = d / |d|, depth = R - |d|.
    Keep one module-level scratch object `const _n = { x: 0, y: 0, z: 0 };` for the per-shape normal; copy into outN only for the deepest shape.
 Step 8. Sun.
    export function sunAngle(d): angle in radians between d (any length) and SUN_DIR; Math.PI if |d| is 0; clamp the cosine to [-1, 1] before Math.acos.
