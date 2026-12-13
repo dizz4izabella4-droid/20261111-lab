@@ -20,7 +20,16 @@
 | G18 | 宇宙ステージの土台（G14 のあと） | roman/js/stage/stage_host.js・stage_test.js（G14 の成果に足す）、新規 stage_space.js・stage_collide.js・stage_rocks.js・stage_dust.js・stage_outline.js、roman/tests/stage/space/、main.js・warp.js は [STAGE G18] の小さな差し込み |
 | G19 | 回る採掘環 | 新規 roman/js/stage/millring/ と roman/tests/stage/millring/ だけ |
 | G20 | 軌道エレベーター | 新規 roman/js/stage/tether/ と roman/tests/stage/tether/ だけ |
+| G21 | 演出の土台（演出カメラ・黒帯・スロー・音を引く） | 新規 roman/js/cine/cine.js、roman/tests/cine/、bgm.js の cineK の1か所、main.js は [CINE G21] の差し込み |
+| G22 | 手触り（大物の撃墜・最後の1機・極太の前の静けさ・耳鳴り・無線の途切れ） | 新規 cine/feel.js、radio.js の dropout、main.js は [CINE G22] |
+| G23 | 宇宙の見せ場（発艦の横・逆光の編隊・敵艦隊の目覚め・最初の変形） | 新規 cine/space_shots.js、enemies.js の艦隊（hold・灯）、main.js は [CINE G23] |
+| G24 | 各話の型（コード名・アイキャッチ・終わりの空撮） | 新規 cine/epframe.js、main.js は [CINE G24]（epGo を包む） |
+| G25 | 僚機の見せ場（リンの一撃をたどる・ハルのスロー） | 新規 cine/wing_shots.js、rin_sniper.js の onShot・holdGlow、main.js は [CINE G25] |
+| G26 | 人助けの始まりと見送り | 新規 cine/rescue_shots.js、rescue/director.js と ev_*.js への足し算、main.js は [CINE G26] |
+| G27 | 空から宇宙へ（空の色・星・風の音・ステージの終わりの上昇） | 新規 cine/sky_exit.js、stage/stage_sky.js・stage/stage_host.js・ember/return_fx.js の差し込み（G18 のあと） |
 
 - 地上ステージ（G14〜G16、2026-12-14 追記）：設計は 60〜63、指示書は 64〜69。G14 は hostiles.js・enemies.js・wingmen.js・fx.js・audio.js・space.js・descent.js・dest/*・ember/*・rescue/* を書き換えない（読むだけ）。
 - audio.js と fx.js は G7 と G8 が両方さわる。どちらも「足すだけ」なら Claude が合体する。
 - 書き換えないもの（全員）：icarus/index.html、roman/conversation/ の台本、ほかの話の動き、保存データの名前。
+
+- 演出（G21〜G27、2026-12-14 追記）：すべて G21（roman/js/cine/cine.js）の上に乗る。G21 を main に入れてから G22〜G27 の zip を作る。G22〜G25 は互いに同時に出せる（main.js は印つきの差し込みだけで、Claude が合わせる）。G26 は G10〜G13 のあと、G27 は G9・G14・G18 のあと。
