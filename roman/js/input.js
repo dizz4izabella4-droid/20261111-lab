@@ -104,6 +104,7 @@ export class Input {
     if (k('ArrowUp')) pitch = -1; if (k('ArrowDown')) pitch = 1;
     if (k('ArrowLeft')) yaw = 1; if (k('ArrowRight')) yaw = -1;
     const shift = ka('boost');
+    let steer = false, steerX = 0, thrStick = null;   // [2026-12-14 試遊] スマホの巡航：左スティックの方向へ曲がる・右スティック上下で速さ
     let roll, thr = 0, boost = shift, brake = false, slideX = 0, slideY = 0, fwd = 0, rev = 0, dash = 0, qb = false, flip = false, barrel = 0, mainThr = 0, jump = false, aDodge = false;   // flip・barrel は廃止（常に0）[2026-12-12]
     if (ms) {
       roll = (ka('q') ? 1 : 0) - (ka('e') ? 1 : 0);   // [2026-12-11] MS も Q/E＝ロール（パッドの LB/RB と同じ）
@@ -150,9 +151,12 @@ export class Input {
         }
       } else {
         this.aMode = null;
-        if (P.lx || P.ly) { pitch = curve(P.ly); roll = -curve(P.lx); } // 巡航は飛行機式: 手前に引くと機首上げ
+        if (P.virtual) {   // [2026-12-14 試遊] スマホ：左スティックを倒した方向へ、機体が自動で傾いて曲がる（左右＝曲がる・上下＝機首）。右スティック上下＝速さ（触った時の速さから上げ下げ。離すとそのまま）
+          steer = true; steerX = curve(P.lx); pitch = -curve(P.ly); roll = 0;   // 上へ倒す＝機首上げ（倒した方向へ行く）
+          if (P.ry) thrStick = -P.ry;
+        } else if (P.lx || P.ly) { pitch = curve(P.ly); roll = -curve(P.lx); } // 巡航は飛行機式: 手前に引くと機首上げ
         if (P.bt(BTN.lb)) yaw = 1; if (P.bt(BTN.rb)) yaw = -1;
-        if (P.ry) thr = -P.ry * 1.5;
+        if (P.ry && !P.virtual) thr = -P.ry * 1.5;
         if (P.bt(BTN.rt)) boost = true; if (P.bt(BTN.lt)) brake = true;
         if (!P.virtual && g.a) aDodge = true;   // [2026-12-13] Xbox の巡航：A＋左スティック＝その向きへ回避
       }
@@ -164,6 +168,7 @@ export class Input {
       if (g.l3 && P.virtual) drift = true;   // [2026-12-13] Xbox の L3（ドリフト切替）はなくした。スマホの画面の「ドリフト」ボタンは残す
     }
     o.pitch = clamp(pitch, -1, 1); o.yaw = clamp(yaw, -1, 1); o.roll = clamp(roll, -1, 1);
+    o.steer = steer && !ms; o.steerX = steerX; o.thrStick = ms ? null : thrStick;   // [2026-12-14 試遊]
     o.throttleDelta = thr; o.boost = boost; o.brake = brake; o.thrust = !ms && (ka('up') || (P && P.val(BTN.rt) > 0.3));
     o.slideX = clamp(slideX, -1, 1); o.slideY = clamp(slideY, -1, 1); o.fwd = clamp(fwd, 0, 1); o.rev = clamp(rev, 0, 1); o.dash = clamp(dash, -1, 1);
     const atkHit = atk && !this.atkPrev; this.atkPrev = atk;
