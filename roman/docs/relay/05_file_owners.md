@@ -12,6 +12,11 @@
 | G11 | 貨物船・救命ポッド・ブイ | 新規 rescue/ev_cargo.js・ev_pods.js・ev_buoy.js だけ |
 | G12 | 作業船・燃料タンク・作業ロボ | 新規 rescue/ev_tug.js・ev_tanks.js・ev_robot.js だけ |
 | G13 | 採掘船 | 新規 rescue/ev_miner.js だけ |
+| G14 | 地上ステージの共通の土台 | 新規 roman/js/stage/*.js（stage_kit・stage_sky・stage_fog・stage_terrain・stage_tex・stage_fx・stage_foes・stage_host・stage_test）、新規 conversation/stage_canyon_lines.json・stage_landship_lines.json、main.js・warp.js・episodes.js は [STAGE G14] の小さな差し込み |
+| G15 | 氷の峡谷 | 新規 roman/js/stage/canyon/ と roman/tests/stage/canyon/ だけ（dest/hakuro.js は読むだけ） |
+| G16 | 砂漠の陸上艦 | 新規 roman/js/stage/landship/ と roman/tests/stage/landship/ だけ |
+| T1（Claude） | 地上ステージの質感 | 新規 roman/textures/stage/ |
 
+- 地上ステージ（G14〜G16、2026-12-14 追記）：設計は 60〜63、指示書は 64〜69。G14 は hostiles.js・enemies.js・wingmen.js・fx.js・audio.js・space.js・descent.js・dest/*・ember/*・rescue/* を書き換えない（読むだけ）。
 - audio.js と fx.js は G7 と G8 が両方さわる。どちらも「足すだけ」なら Claude が合体する。
 - 書き換えないもの（全員）：icarus/index.html、roman/conversation/ の台本、ほかの話の動き、保存データの名前。

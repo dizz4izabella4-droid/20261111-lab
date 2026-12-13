@@ -53,3 +53,10 @@
 - 共通の仕様：`40_rescue_events_spec.md`。Gemini への発注：G10（進行役・main.js へのつなぎ）、G11（貨物船・救命ポッド・ブイ）、G12（作業船・燃料タンク・作業ロボ）、G13（採掘船）。4本は同時に出せる。
 - 各 zip：`rescue/base` から各指示書の INPUT FILES。`roman/docs/relay/` の文書（40・31）は relay/ember-line から同じ zip に入れる。成果は Drive `My Drive/orbital-relay/gemini_G10/`〜`gemini_G13/`。
 - すみ分け：新しいファイルは `roman/js/rescue/` だけ。main.js は G10 の印つきの差し込みだけ。G6〜G9 が触るファイルは書き換えない。G13 のリンの一撃は、G8 ができたら Claude が `ctx.rinSnipe` でつなぐ（それまでは自前のビーム）。
+
+## 2026-12-14 01:30 JST 追記（Claude）：地上ステージ2つの準備（設計と指示書だけ）
+
+- 本人：「ステージ１、２追加のための準備だけして。コーディングはgeminiやclaudeが組めるように設計だけ本気で作って」「グラフィック強化し、いまの宇宙並みに作り込みたい」「限界値がmac m4で快適動作するまで」「メインは宇宙」
+- 共通の契約：`60_stage_common.md`（M4 とスマホの上限・測り方 §8）。氷の峡谷：`61_stage_ice_canyon_design.md`。砂漠の陸上艦：`62_stage_land_ship_design.md`。グラフィック制作計画：`63_stage_graphics_plan.md`。
+- 指示書：D1 コンセプトアート（Dots、今すぐ）`64`、D2 画像素材（Dots、D1 のあと）`65`、T1 CC0 の質感（Claude、D1 のあと）`66`、G14 共通の土台（Gemini、D1 のあと）`67`、G15 峡谷・G16 陸上艦（Gemini、G14 のあと同時）`68`・`69`。
+- 作るのは本人の「作って」のあと。コード名 WHITE VEIN・IRON TIDE は仮。
