@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ORBITAL LANCER — EMBER LINE Descent Preview (G7)</title>
+<link rel="stylesheet" href="../../css/style.css">
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #02040a; color: #e8eef6; font-family: system-ui, -apple-system, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #bar {
+    position: fixed; top: 12px; left: 12px; z-index: 60;
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    background: rgba(6, 10, 18, 0.72); border: 1px solid rgba(150, 200, 255, 0.25);
+    border-radius: 8px; padding: 8px 12px; backdrop-filter: blur(6px);
+  }
+  #bar button {
+    background: rgba(255, 130, 50, 0.2); color: #fff; border: 1px solid rgba(255, 170, 90, 0.55);
+    border-radius: 6px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  #bar button:hover { background: rgba(255, 130, 50, 0.4); }
+  #stat { font-size: 12px; color: #b9d4f0; font-family: ui-monospace, SFMono-Regular, monospace; }
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 15; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="bar">
+  <button id="btnPlay" type="button">play</button>
+  <button id="btnMode" type="button">PC/phone: PC</button>
+  <span id="stat">READY</span>
+</div>
+<div id="hud"></div>
+<div id="subs"><div class="sub-box"><div class="sub-sp"></div><div class="sub-tx"></div></div></div>
+
+<script type="module">
+// [EMBER G7] Standalone descent sequence viewer (no mothership needed)
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { Descent, DSC } from '../../js/descent.js';
+
+const btnPlay = document.getElementById('btnPlay');
+const btnMode = document.getElementById('btnMode');
+const statEl = document.getElementById('stat');
+const hudEl = document.getElementById('hud');
+const subBox = document.querySelector('#subs .sub-box');
+const subSp = document.querySelector('#subs .sub-sp');
+const subTx = document.querySelector('#subs .sub-tx');
+
+let phoneMode = false;
+let renderer, composer, bloomPass, scene, camera;
+let descent, player, wing, playerMesh, wingMeshes;
+let spaceGroup, cityGroup, cloudPlane;
+let running = false;
+let seqTime = 0;
+let arrived = false;
+const CITY_BASE = new THREE.Vector3(0, 0, -120000);
+
+function buildJetMesh(accent = 0x55aaff) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x3b4658, metalness: 0.6, roughness: 0.35 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.4, roughness: 0.4 });
+  const fuse = new THREE.Mesh(new THREE.ConeGeometry(1.5, 16, 8), bodyMat);
+  fuse.rotation.x = -Math.PI / 2;
+  g.add(fuse);
+  const wingM = new THREE.Mesh(new THREE.BoxGeometry(12, 0.35, 4.2), bodyMat);
+  wingM.position.set(0, -0.2, 1.8);
+  g.add(wingM);
+  const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.6, 2.5), trimMat);
+  tailL.position.set(-2.2, 1.1, 5.2); tailL.rotation.z = 0.25;
+  g.add(tailL);
+  const tailR = tailL.clone();
+  tailR.position.x = 2.2; tailR.rotation.z = -0.25;
+  g.add(tailR);
+  return g;
+}
+
+function buildWorld() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x02040a);
+
+  const sun = new THREE.DirectionalLight(0xfff5e4, 2.4);
+  sun.position.set(0.45, 0.72, 0.52).multiplyScalar(1000);
+  scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0x9fc4ef, 0x302824, 0.9));
+
+  // Space backdrop: stars + planet limb
+  spaceGroup = new THREE.Group();
+  const starPos = new Float32Array(1200 * 3);
+  for (let i = 0; i < 1200; i++) {
+    const th = Math.random() * Math.PI * 2;
+    const ph = Math.acos(2 * Math.random() - 1);
+    const r = 18000;
+    starPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    starPos[i * 3 + 1] = r * Math.cos(ph);
+    starPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  spaceGroup.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xdce8ff, size: 18, sizeAttenuation: true })));
+
+  const planet = new THREE.Mesh(
+    new THREE.SphereGeometry(14000, 48, 32),
+    new THREE.MeshStandardMaterial({ color: 0x1c4a82, roughness: 0.85, metalness: 0.05 })
+  );
+  planet.position.set(0, -16200, -12000);
+  spaceGroup.add(planet);
+
+  const limb = new THREE.Mesh(
+    new THREE.SphereGeometry(14320, 48, 32),
+    new THREE.MeshBasicMaterial({ color: 0xff6a28, transparent: true, opacity: 0.24, side: THREE.BackSide, blending: THREE.AdditiveBlending })
+  );
+  limb.position.copy(planet.position);
+  spaceGroup.add(limb);
+  scene.add(spaceGroup);
+
+  // Icarus cloud deck + simplified abandoned city at CITY_BASE
+  cityGroup = new THREE.Group();
+  cityGroup.position.copy(CITY_BASE);
+  cityGroup.visible = false;
+
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(16000, 16000),
+    new THREE.MeshStandardMaterial({ color: 0x3b444e, roughness: 0.95 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  cityGroup.add(ground);
+
+  const bldgMat = new THREE.MeshStandardMaterial({ color: 0x6b7785, roughness: 0.85, metalness: 0.15 });
+  const bldgGeo = new THREE.BoxGeometry(1, 1, 1);
+  const count = phoneMode ? 120 : 260;
+  const inst = new THREE.InstancedMesh(bldgGeo, bldgMat, count);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < count; i++) {
+    const gx = ((i * 193) % 2400) - 1200;
+    const gz = -((i * 317) % 3600) + 1400;
+    const h = 45 + ((i * 73) % 220);
+    const w = 24 + ((i * 29) % 44);
+    dummy.position.set(gx, h * 0.5, gz);
+    dummy.scale.set(w, h, w);
+    dummy.updateMatrix();
+    inst.setMatrixAt(i, dummy.matrix);
+  }
+  cityGroup.add(inst);
+
+  cloudPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(18000, 18000),
+    new THREE.MeshBasicMaterial({ color: 0xeaf1f8, transparent: true, opacity: 0.86, side: THREE.DoubleSide })
+  );
+  cloudPlane.rotation.x = -Math.PI / 2;
+  cloudPlane.position.y = DSC.cloudY;
+  cityGroup.add(cloudPlane);
+  scene.add(cityGroup);
+
+  // Player + 2 wingmen
+  playerMesh = buildJetMesh(0x55bbff);
+  scene.add(playerMesh);
+  wingMeshes = [buildJetMesh(0xffaa55), buildJetMesh(0x66ddaa)];
+  wingMeshes.forEach(m => scene.add(m));
+}
+
+function initRenderer() {
+  if (renderer) { renderer.dispose(); renderer.domElement.remove(); }
+  renderer = new THREE.WebGLRenderer({ antialias: !phoneMode, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, phoneMode ? 1.0 : 1.75));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  document.body.appendChild(renderer.domElement);
+
+  camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.5, 40000);
+  buildWorld();
+
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const scale = phoneMode ? 0.5 : 1.0;
+  bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(Math.floor(window.innerWidth * scale), Math.floor(window.innerHeight * scale)),
+    0.55, 0.45, 0.72
+  );
+  composer.addPass(bloomPass);
+
+  const oldGlow = document.getElementById('entryGlow');
+  if (oldGlow) oldGlow.remove();
+  descent = new Descent({ scene, hud: hudEl, phone: phoneMode });
+}
+
+function showSub(speaker, text) {
+  if (!text) { subBox.classList.remove('on'); return; }
+  subSp.textContent = speaker;
+  subTx.textContent = text;
+  subBox.classList.add('on');
+}
+
+function startSequence() {
+  player = {
+    pos: new THREE.Vector3(0, -450, -3400),
+    vel: new THREE.Vector3(0, -110, -300),
+    prevVel: new THREE.Vector3(0, -110, -300),
+    quat: new THREE.Quaternion(),
+    angVel: new THREE.Vector3(),
+    speed: 320,
+    form: 'cruise',
+    xf: null,
+    drift: false,
+  };
+  wing = [
+    { pos: new THREE.Vector3(-42, -456, -3385), vel: player.vel.clone(), quat: player.quat.clone(), slot: new THREE.Vector3(-42, -6, 15), state: 'formation' },
+    { pos: new THREE.Vector3(44, -452, -3382), vel: player.vel.clone(), quat: player.quat.clone(), slot: new THREE.Vector3(44, -2, 18), state: 'formation' },
+  ];
+  arrived = false;
+  seqTime = 0;
+  spaceGroup.visible = true;
+  cityGroup.visible = false;
+  scene.background = new THREE.Color(0x02040a);
+  scene.fog = null;
+
+  descent.begin(null, { burnHold: 12 });
+  running = true;
+  document.body.classList.add('descent-cine');
+  showSub('LEAD', '大気圏突入コースに乗った。自動制御へ移行する。');
+}
+
+btnPlay.addEventListener('click', () => startSequence());
+btnMode.addEventListener('click', () => {
+  phoneMode = !phoneMode;
+  btnMode.textContent = `PC/phone: ${phoneMode ? 'phone' : 'PC'}`;
+  initRenderer();
+  if (running) startSequence();
+});
+
+window.addEventListener('resize', () => {
+  if (!renderer || !camera) return;
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+});
+
+initRenderer();
+let last = performance.now();
+
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+
+  if (running && descent && player) {
+    seqTime += dt;
+    const r = descent.update(dt, player, true);
+
+    // Keep wingmen in formation along the descent
+    for (let i = 0; i < wing.length; i++) {
+      const w = wing[i];
+      w.pos.copy(w.slot).applyQuaternion(player.quat).add(player.pos);
+      w.quat.copy(player.quat);
+      w.vel.copy(player.vel);
+      wingMeshes[i].position.copy(w.pos);
+      wingMeshes[i].quaternion.copy(w.quat);
+    }
+    playerMesh.position.copy(player.pos);
+    playerMesh.quaternion.copy(player.quat);
+
+    if (r.go && !arrived) {
+      arrived = true;
+      spaceGroup.visible = false;
+      cityGroup.visible = true;
+      scene.background = new THREE.Color(0x9ec0de);
+      scene.fog = new THREE.FogExp2(0xb8cfe3, 0.00028);
+      descent.onArrive({ base: CITY_BASE }, player, wing);
+    }
+
+    // Subtitle preview synced to shots
+    if (descent.phase === 'burn') {
+      if (descent.cam.shot === 'burn_chase') showSub('WING-2', '機体表面温度、上昇中。プラズマシース形成を確認。');
+      else if (descent.cam.shot === 'burn_wide_streaks') showSub('WING-3', '三機とも編隊維持。このまま雲層の上へ抜ける。');
+      else if (descent.cam.shot === 'burn_cockpit_peak') showSub('LEAD', '最大熱負荷――持ちこたえろ、あと数秒で抜ける。');
+    } else if (descent.phase === 'reveal') {
+      if (descent.cam.shot === 'reveal_cloud_sea') showSub('WING-2', '炎を抜けた……下に雲海が広がっている。');
+      else if (descent.cam.shot === 'reveal_city_return') showSub('LEAD', '廃墟の街が見えた。これよりマニュアル操作へ復帰する。');
+    }
+
+    descent.updateFx(dt, player, wing, camera, arrived ? 'icarus' : 'space');
+    descent.applyCamera(dt, camera, player, wing, r.shake, null, { playerModel: playerMesh });
+    descent.applyPost(null, bloomPass, null);
+
+    statEl.textContent = `mode=${phoneMode ? 'phone' : 'PC'} phase=${descent.phase} shot=${descent.cam.shot || '-'} burn=${r.burn.toFixed(2)} t=${seqTime.toFixed(1)}s`;
+
+    if (!descent.active) {
+      running = false;
+      document.body.classList.remove('descent-cine');
+      showSub('', '');
+      statEl.textContent = `DONE (${phoneMode ? 'phone' : 'PC'}) local=(-50, 650, 2000) 195m/s`;
+    }
+  } else {
+    camera.position.set(0, 6, 36);
+    camera.lookAt(0, 0, 0);
+  }
+
+  composer.render();
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

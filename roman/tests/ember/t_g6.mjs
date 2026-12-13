@@ -245,7 +245,7 @@ check(4, "wake('all') chases player 5 km away on next update", () => {
 check(5, 'Descent default 3.4s & burnHold:20 (25s, glow bounds, shake, ready wait)', () => {
   const scene = new THREE.Scene();
   const d = new Descent({ scene, hud: {} });
-  const player = { pos: new THREE.Vector3(0, 0, 0) };
+  const player = { pos: new THREE.Vector3(0, 0, 0), vel: new THREE.Vector3(), quat: new THREE.Quaternion() };   // [G7 合体] 自動降下が機体の向きと速さも動かす
 
   // Default (no opts)
   d.begin(null);
@@ -276,13 +276,14 @@ check(5, 'Descent default 3.4s & burnHold:20 (25s, glow bounds, shake, ready wai
   for (let i = 0; i < 1000; i++) {
     const r = d.update(dt, player, true);
     elapsed += dt;
-    if (r.hold) {
+    if (r.phaseT >= d.rampT && r.phaseT <= d.rampT + d.holdT) {   // [G7 合体] ホールド帯は phaseT で判定（G7 では r.hold は ready 待ちのときだけ）
       sawHold = true;
+      assert(r.burn >= 0.8, `burn dropped to ${r.burn} during hold`);
       const edge = parseFloat(d.el.style.opacity);
       const white = parseFloat(d.w.style.opacity);
       if (white > maxHoldWhite) maxHoldWhite = white;
       if (edge < minHoldEdge) minHoldEdge = edge;
-      assert(r.shake === 1, `expected shake=1 during hold, got ${r.shake}`);
+      assert(r.shake > 0.2, `shake too weak during hold: ${r.shake}`);   // [G7 合体] 揺れは炎に合わせて揺らぐ
     }
     if (r.go) { goAt = elapsed; break; }
   }
@@ -306,7 +307,7 @@ check(5, 'Descent default 3.4s & burnHold:20 (25s, glow bounds, shake, ready wai
   }
   assert(d.phase === 'burn', 'should stay in burn while waiting for ready');
   let released = false;
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 120; i++) {   // [G7 合体] 準備ができてから白飛び（peak）を演じてから go
     if (d.update(0.05, player, true).go) { released = true; break; }
   }
   assert(released, 'go should trigger once ready becomes true');
