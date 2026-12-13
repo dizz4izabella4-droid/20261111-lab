@@ -99,3 +99,12 @@
 ## 2026-12-14 テッサ（Claude Sonnet）への発注（Claude）
 
 - 本人「簡単なものはclaude テッサにも回して」→ `93_tessa_orders.md`：候補 S1〜S5。今すぐ出せるのは S1（砂漠の地形の式とテスト）。入力 zip は Drive `tessa_S1/S1_inputs.zip`、成果は同じフォルダに `S1_output.zip`。
+
+## 2026-12-14 07:50 JST 今すぐ並行で出せるもの（Claude）
+
+| 宛先 | 指示書 | 入力 | 返し先 | 並行の確認 |
+|---|---|---|---|---|
+| Gemini | G14 地上ステージの土台（67） | Drive gemini_G14/G14_inputs.zip（main 2ede147） | Drive gemini_G14/G14_output.zip | G11〜G13 は rescue/ だけ。G14 は stage/・warp.js・episodes.js・main.js の [STAGE G14] |
+| Gemini | G21 演出の土台（81） | Drive gemini_G21/G21_inputs.zip（main 2ede147） | Drive gemini_G21/G21_output.zip | cine/・bgm.js の1か所・main.js の [CINE G21]。G14 と同じファイルは main.js の別々の印つき差し込みだけ（合体は Claude） |
+| Dots | DOTS RUN 2 峡谷の画像6枚（92） | Drive stage_art/D1_concept/ | Drive stage_art/D2_images/ と dots_runs/ | RUN 1 と保存先が別。どちらが先でもよい |
+- S1 の確認待ち：テッサの S2（峡谷の式）・S3（洋上の計算）。G14 待ち：G15・G16・G17・G18。G14・G18 待ち：G19・G20・G28。G21 を main に入れたあと：G22〜G25。

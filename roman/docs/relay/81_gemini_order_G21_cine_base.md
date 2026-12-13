@@ -4,6 +4,7 @@
 - 本人：「どう見せるか　映画的な演出をたくさん盛りたい」「どんどん指示書をつくっていって」「モデルが低いAIでも作れるように丁寧に書いていってね」
 - もとのネタ：`cinematic_idea_bank.md` の 0-01・0-02・0-03・0-04・0-05・0-06・0-07（束1）
 - 入力の zip（G21_inputs.zip）は main（4dfe6cf 以降）から、下の INPUT FILES をそのまま。
+- 2026-12-14：G21_inputs.zip を Claude が main 2ede147 から作って Drive `My Drive/orbital-relay/gemini_G21/G21_inputs.zip` に置いた（130KB）。
 - 結果は Drive の My Drive/orbital-relay/gemini_G21/。
 - **順番**：G22〜G27 はこの G21 の部品を使う。G21 を Claude が main に入れてから、G22〜G27 の zip を作る（その zip に `roman/js/cine/` が入る）。
 - **G7（降下）・G9（帰り道）との関係**：G21 は G7・G9 のファイルを触らない。G7・G9 が届いたら、Claude が両方のカメラをこの仕組みに乗せ替える。
