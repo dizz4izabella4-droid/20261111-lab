@@ -99,13 +99,15 @@
 ```json
 {
   "contact_spot": [
-    [ { "s": "L2", "ja": "…", "en": "…" } ],
-    [ { "s": "L3", "ja": "…", "en": "…" }, { "s": "L2", "ja": "…", "en": "…" } ]
+    [ { "no": 4001, "s": "L2", "ja": "…", "en": "…" } ],
+    [ { "no": 4002, "s": "L3", "ja": "…", "en": "…" }, { "no": 4003, "s": "L2", "ja": "…", "en": "…" } ]
   ],
   "ASSUMPTIONS": [ "…" ]
 }
 ```
 採否は本人。採った台本は Claude が `conversation/mission_lines.json` にして、上の決まりでつなぐ。
+
+番号：どの行にも "no" を付ける。台本一覧 `roman/docs/relay/scripts_all.txt` の番号と同じで、ダメ出しはこの番号でする。キーごとに100番の区画（第3節の表の順）：contact_spot 4001 / warden_spot 4101 / swarm_charge 4201 / lock_on 4301 / missile_salvo 4401 / player_kill 4501 / multi_kill 4601 / last_enemy 4701 / wave_clear 4801 / enemy_behind 4901 / haru_lead 5001 / rin_snipe 5101 / rin_energy 5201 / energy_low 5301 / shield_recover 5401 / player_hit 5501 / wing_xform 5601 / mission_cruise 5701 / long_silence 5801 / objective_seen 5901 / waypoint_near 6001 / off_route 6101 / belt_ahead 6201 / rtb_call 6301 / event_half 6401 / event_ignored 6501 / event_after 6601。区画の中は、案の順・行の順に1から連番。あとで案を足すときは、そのキーの最後の番号の続きから付け、今の番号は変えない。
 
 ## 6. ChatGPT Work への貼り付け文
 
@@ -119,7 +121,7 @@ STEPS
    - roman/conversation/wing_lines.json, roman/conversation/lines.json, roman/conversation/radio_extra.json, roman/conversation/m1_lines.json, roman/conversation/ember_lines.json (branch main), and roman/conversation/random_event_lines.json (branch rescue/base): how each character already talks. Do not copy any of these lines.
 2. For every key in the table of section 3, write exactly the number of variants in the column 案の数. Where it says "8 足して16" or "6 足して12", write the added number only (8 or 6). Where the column says 掛け合い, a variant may have 2 to 4 lines; otherwise each variant has 1 or 2 lines.
 3. Use only the speakers listed for that key in the column 話者. Speaker ids: CTRL = Takamori (captain, short commands), L2 = Haru (wingman, red hair, flies ahead, reckless talk, casual, uses 私), L3 = Rin (wingman, silver hair, shoots from behind, careful, polite です/ます), AI = Mio (machine AI, robot voice, very short reports, no feelings). The player is called リード in Japanese and Lead in English, and never speaks.
-4. Each line has "s", "ja" and "en". "ja" is natural spoken Japanese, at most 30 characters. "en" is a natural English line with the same meaning, at most 12 words. Both describe only the situation in the column 場面 for that key; a line must make sense whenever that situation happens, in any episode listed in the column どこで.
+4. Each line has "no", "s", "ja" and "en". "no" is the line number used in roman/docs/relay/scripts_all.txt: key number k in the table of section 3 (counting from 0) owns the block 4001+100*k (contact_spot 4001, warden_spot 4101, ... event_after 6601); inside a key, number the lines 1 by 1 in variant order then line order. Never reuse or skip a number inside a key. "ja" is natural spoken Japanese, at most 30 characters. "en" is a natural English line with the same meaning, at most 12 words. Both describe only the situation in the column 場面 for that key; a line must make sense whenever that situation happens, in any episode listed in the column どこで.
 5. Do not mention names, places, ships or events from other works. Do not name episodes, enemy types or places that are not in the files you read. Do not repeat the same idea twice within one key.
 6. Write the result as one JSON file in exactly the format of section 5 of the design document: top-level keys are the keys of section 3, each a list of variants, each variant a list of lines. Add "ASSUMPTIONS": a list of strings for every guess you made. No other top-level keys.
 7. Save it as roman/docs/relay/51_mission_lines_draft.json on branch relay/ember-line and commit it with the message "Add mission chatter draft". Do not change any other file.
@@ -131,6 +133,7 @@ CHECKS (run them on your file before you commit, and print the results)
 4. Every "s" is one of the speakers allowed for that key.
 5. Every "ja" is 30 characters or fewer; every "en" is 12 words or fewer.
 6. No "ja" string appears twice anywhere in the file, and none equals a line in the files of step 1.
+7. Every "no" is unique, lies inside the block of its key, and the numbers inside each key run 4001+100*k, 4001+100*k+1, ... with no gaps.
 Print one final line: CHECK keys=<n> variants=<n> lines=<n> max_ja=<n> max_en_words=<n> all_ok=<true|false>.
 
 If a file is missing or in a different folder or branch, search the repository (other branches, parent and child folders) and continue. Write what you did in ASSUMPTIONS. Do not stop and do not ask.
