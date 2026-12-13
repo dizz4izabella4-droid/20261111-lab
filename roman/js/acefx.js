@@ -19,6 +19,16 @@ export const ACE = {
   speedLo: 250, speedHi: 820,   // 速さの線が出始める・いちばん濃くなる速さ（m/s）
   speedCruise: 0.45,  // ブーストしていないときの濃さの上限
   multiWin: 4,        // 続けて落としたと数える間隔（秒）
+  // [第2回] 撃たれる側の緊張感
+  // 狙っている敵の方向の画面の縁の赤の強さは main.js の FinalShader（0.42）
+  alertFrom: 0.15,    // 予告がこの割合を超えたら警告音
+  alertGap: [0.26, 0.08],   // 警告音の間隔（予告の始め → 撃つ直前、秒）
+  alertHz: 1180,
+  passKick: 2.2,      // 敵弾がかすめたときの押し出し（度、近さを掛ける）
+  pass: [0.30, 0.05, 0.02],   // 敵弾がかすめたときの赤い閃き
+  hitDecay: 1.6,      // 被弾した向きの赤が消える速さ
+  rushDist: 220, rushSpeed: [150, 520], rushMax: 0.75,   // 構造物すれすれを速く飛ぶと速さの線が濃くなる（近さ・速さ・上限）
+  recoil: { missile: 0.10, needle: 0.025, orb: 0.06, blade: 0.16, laser: 0.03, laserThick: 0.5 },   // 撃った反動の揺れ（Shake.add）
 };
 
 const _p = new THREE.Vector3();
@@ -33,6 +43,26 @@ export class AceFx {
     hudEl.appendChild(root);
     this.root = root; this.call = root.querySelector('#aceCall');
     this._callT = 0; this._marks = [];
+    this.thrDir = new THREE.Vector2(0, -1); this.thrK = 0; this._thrTgt = 0; this._alertT = 0;
+    this.hitDir = new THREE.Vector2(0, -1); this.hitK = 0;
+    this.outDir = new THREE.Vector2(0, -1); this.outK = 0;   // シェーダーに渡す方（狙われている向きと被弾した向きの強い方）
+  }
+
+  /** 狙われている向き。dirCam はカメラから見た敵の向き（カメラ座標）、k は予告の進み 0〜1。毎フレーム一番強い1機だけ渡す */
+  threat(dirCam, k) {
+    if (k > this._thrTgt) { this._thrTgt = k; let x = dirCam.x, y = dirCam.y; const l = Math.hypot(x, y); if (l < 1e-3) { x = 0; y = -1; } else { x /= l; y /= l; } this.thrDir.set(x, y); }
+  }
+
+  /** 被弾した向き（カメラ座標）。k は強さ 0〜1 */
+  hit(dirCam, k) {
+    let x = dirCam.x, y = dirCam.y; const l = Math.hypot(x, y); if (l < 1e-3) { x = 0; y = -1; } else { x /= l; y /= l; }
+    this.hitDir.set(x, y); this.hitK = Math.min(1, Math.max(this.hitK, k));
+  }
+
+  /** 敵弾が近くをかすめた（k：近さ 0〜1） */
+  pass(k) {
+    this.kick(ACE.passKick * k);
+    this.flashC.x = Math.min(0.7, this.flashC.x + ACE.pass[0] * k); this.flashC.y = Math.min(0.7, this.flashC.y + ACE.pass[1] * k); this.flashC.z = Math.min(0.7, this.flashC.z + ACE.pass[2] * k);
   }
 
   kick(kind) { const d = typeof kind === 'number' ? kind : (ACE.kick[kind] || 0); this.fovKick = Math.min(ACE.kickMax, this.fovKick + d); }
@@ -66,17 +96,27 @@ export class AceFx {
   }
 
   /** speed：速さ(m/s)、boosting：ブースト中、on：飛行中で演出を出してよいとき */
-  update(dt, speed, boosting, on) {
+  update(dt, speed, boosting, on, prox = Infinity) {
     this.t += dt;
     this.fovKick *= Math.exp(-ACE.kickDecay * dt);
     const f = Math.exp(-ACE.flashDecay * dt); this.flashC.multiplyScalar(f);
     let k = 0;
-    if (on) { const s = Math.min(1, Math.max(0, (speed - ACE.speedLo) / (ACE.speedHi - ACE.speedLo))); k = s * s * (3 - 2 * s) * (boosting ? 1 : ACE.speedCruise); }
+    if (on) { const s = Math.min(1, Math.max(0, (speed - ACE.speedLo) / (ACE.speedHi - ACE.speedLo))); k = s * s * (3 - 2 * s) * (boosting ? 1 : ACE.speedCruise);
+      const near = 1 - Math.min(1, prox / ACE.rushDist), r = ACE.rushSpeed, rs = Math.min(1, Math.max(0, (speed - r[0]) / (r[1] - r[0])));
+      k = Math.max(k, near * rs * ACE.rushMax); }
     this.speedK += (k - this.speedK) * (1 - Math.exp(-4 * dt));
     if (this._callT > 0) { this._callT -= dt; if (this._callT <= 0) this.call.classList.remove('on'); }
+    // 狙われている警告：縁の赤と警告音（予告が進むほど速く）
+    this.thrK += ((on ? this._thrTgt : 0) - this.thrK) * (1 - Math.exp(-12 * dt)); this._thrTgt = 0;
+    if (on && this.thrK > ACE.alertFrom && dt > 0) {
+      this._alertT -= dt;
+      if (this._alertT <= 0) { const g = ACE.alertGap; this._alertT = g[0] + (g[1] - g[0]) * Math.min(1, this.thrK); const a = this.audio; if (a && a.ready) a.beep(ACE.alertHz, 0.045, 0.035); }
+    } else this._alertT = 0;
+    this.hitK = on ? this.hitK * Math.exp(-ACE.hitDecay * dt) : 0;
+    if (this.hitK > this.thrK) { this.outK = this.hitK; this.outDir.copy(this.hitDir); } else { this.outK = this.thrK; this.outDir.copy(this.thrDir); }
     for (let i = this._marks.length - 1; i >= 0; i--) { const m = this._marks[i]; m.t -= dt; if (m.t <= 0) { m.el.remove(); this._marks.splice(i, 1); } }
     if (!on) { this.fovKick = 0; }
   }
 
-  reset() { this.fovKick = 0; this.flashC.set(0, 0, 0); this.speedK = 0; this.multi = 0; this.call.classList.remove('on'); for (const m of this._marks) m.el.remove(); this._marks.length = 0; }
+  reset() { this.hitK = 0; this.outK = 0; this.thrK = 0; this._thrTgt = 0; this.fovKick = 0; this.flashC.set(0, 0, 0); this.speedK = 0; this.multi = 0; this.call.classList.remove('on'); for (const m of this._marks) m.el.remove(); this._marks.length = 0; }
 }

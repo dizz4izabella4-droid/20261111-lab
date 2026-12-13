@@ -12,7 +12,7 @@ import { buildCarrier, CARRIER } from './models.js';
 import { buildMobileSuit, poseMS, MS_CROUCH_H, MS_STAND_H } from './ms.js';
 import { DebrisField } from './debris.js';
 import { Cockpit } from './cockpit.js';
-import { AceFx } from './acefx.js';   // [2026-12-13] 操縦席から見えるエース感の演出
+import { AceFx, ACE } from './acefx.js';   // [2026-12-13] 操縦席から見えるエース感の演出
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
 import { Radio, LINES as RADIO_LINES } from './radio.js';
@@ -20,7 +20,7 @@ import { Weapons, rayAABB, LASER, MISSILE, visR } from './weapons.js';
 import { indexVisuals, destroyBox, restoreAll, beamHitsBox, breakHooks } from './destruct.js';
 import { Collapse } from './collapse.js';
 import { Drones } from './drones.js';
-import { EnemyFleet, WingGuns } from './enemies.js';   // [2026-12-12] 待機する敵艦隊から3機編隊が発艦／僚機のライフル
+import { EnemyFleet, WingGuns, CB } from './enemies.js';   // [2026-12-12] 待機する敵艦隊から3機編隊が発艦／僚機のライフル
 import { PlayerArms } from './playerarms.js';
 import { EdgeArrows } from './edgearrows.js';   // [2026-12-12] 画面外の敵の方向   // [2026-12-12] 自機の追加武器
 import { Targets } from './targets.js';
@@ -93,14 +93,14 @@ const FIELD_R = 16000;   // [2026-12-10] 人工惑星（中心 z=-10500、外形
 const FinalShader = {
   uniforms: {
     tDiffuse: { value: null }, time: { value: 0 }, ca: { value: 0.004 }, gBlack: { value: 0 }, dmg: { value: 0 },
-    speedK: { value: 0 }, flashC: { value: new THREE.Vector3() },   // [2026-12-13] 速さの線・風防への閃き（acefx.js）
+    speedK: { value: 0 }, flashC: { value: new THREE.Vector3() }, thrK: { value: 0 }, thrDir: { value: new THREE.Vector2(0, -1) },   // [2026-12-13] 速さの線・風防への閃き（acefx.js）
     sunPos: { value: new THREE.Vector2(0.5, 0.5) }, sunVis: { value: 0 }, blur: { value: 0 }, aspect: { value: 1.7 }, glitch: { value: 0 },
     // [2026-12-10] 画面の実写素材（Gemini 指示書22）。読めたら useOv を 1 にして、被弾の赤い縁・通信乱れのノイズ・フィルムの粒を画像に差し替える（読めなければ従来の手続き）
     tWarn: { value: null }, tStatic: { value: null }, tGrain: { value: null }, useOv: { value: 0 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform float time, ca, gBlack, dmg, sunVis, blur, aspect, glitch, useOv, speedK; uniform vec3 flashC; uniform vec2 sunPos; uniform sampler2D tWarn, tStatic, tGrain; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float time, ca, gBlack, dmg, sunVis, blur, aspect, glitch, useOv, speedK, thrK; uniform vec3 flashC; uniform vec2 thrDir; uniform vec2 sunPos; uniform sampler2D tWarn, tStatic, tGrain; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
     vec3 sampleCA(vec2 uv){ vec2 c=uv-0.5; vec2 o=c*ca*(0.3+dot(c,c)*2.0);
       return vec3(texture2D(tDiffuse, uv+o).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv-o).b); }
@@ -140,6 +140,10 @@ const FinalShader = {
         col+=vec3(0.62,0.82,1.0)*ln*on*smoothstep(0.32,0.85,rr)*0.32*speedK; }
       // [2026-12-13] 風防への閃き：自分の武器の光・近くの爆発（外周ほど少し強い）
       col+=flashC*(0.55+0.45*smoothstep(0.0,0.9,length(c*2.0)));
+      // [2026-12-13] 狙われている向き：その方向の画面の縁が赤く脈打つ
+      if(thrK>0.01){ vec2 pc=vec2(c.x*aspect, c.y); float rl=length(pc)+1e-4;
+        float al=dot(pc/rl, thrDir); float gw=smoothstep(0.45,1.0,al)*smoothstep(0.22,0.8,rl);
+        col+=vec3(1.0,0.07,0.03)*gw*thrK*0.42*(0.55+0.45*sin(time*(10.0+14.0*thrK))); }
       // vignette
       float v=length(c*vec2(aspect*0.75,1.0));
       col*=mix(1.0, smoothstep(1.05,0.25,v), 0.5);
@@ -271,9 +275,9 @@ async function boot() {
   // [2026-12-13] エース感の演出（acefx.js）。武器の音が鳴る所で風防に光を入れる（音の関数を包むだけ。音そのものは変えない）
   const ace = new AceFx({ hudEl: $('hud'), audio });
   for (const [m, kind] of [['missileLaunch', 'missile'], ['needle', 'needle'], ['orb', 'orb'], ['bladeSwing', 'blade']]) {
-    if (typeof audio[m] !== 'function') continue; const f = audio[m].bind(audio); audio[m] = (...a) => { ace.flash(kind); return f(...a); };
+    if (typeof audio[m] !== 'function') continue; const f = audio[m].bind(audio); audio[m] = (...a) => { ace.flash(kind); shake.add(ACE.recoil[kind] || 0); return f(...a); };
   }
-  if (typeof audio.laserFire === 'function') { const f = audio.laserFire.bind(audio); audio.laserFire = (thick, ...a) => { ace.flash(thick ? 'laserThick' : 'laser'); return f(thick, ...a); }; }
+  if (typeof audio.laserFire === 'function') { const f = audio.laserFire.bind(audio); audio.laserFire = (thick, ...a) => { const k = thick ? 'laserThick' : 'laser'; ace.flash(k); shake.add(ACE.recoil[k] || 0); return f(thick, ...a); }; }
   // ---- 武器と標的
   const targets = new Targets(scene);
   // [2026-12-10] 敵ドローン（体当たり型）。武器からは標的と同じに見えるよう、標的とまとめて渡す
@@ -281,8 +285,9 @@ async function boot() {
   // [2026-12-12] 敵艦隊（戦場跡の奥で待機）と、僚機のライフル。敵機も標的と同じ形 { pos, r, alive } で武器に渡す
   const fleet = new EnemyFleet(scene, T, world), wingGuns = new WingGuns(scene);
   // [2026-12-12] 敵弾が近くをかすめたら通過音（左右は機体から見た向き）
-  const _fbV = V(0, 0, 0), _fbQ = new THREE.Quaternion();   // 敵弾の通過音の左右（名前の重なりを避ける）
-  fleet.bolts.onPass = (p, k) => { const x = _fbV.copy(p).sub(player.pos).applyQuaternion(_fbQ.copy(player.quat).invert()).x; audio.flyby(clamp(x / 40, -1, 1), k); };
+  const _fbV = V(0, 0, 0), _fbQ = new THREE.Quaternion();
+  const _thrD = V(0, 0, 0), _thrQ = new THREE.Quaternion();   // [2026-12-13] 狙われている向き   // 敵弾の通過音の左右（名前の重なりを避ける）
+  fleet.bolts.onPass = (p, k) => { const x = _fbV.copy(p).sub(player.pos).applyQuaternion(_fbQ.copy(player.quat).invert()).x; audio.flyby(clamp(x / 40, -1, 1), k); ace.pass(k); shake.add(0.1 * k); };
   const fleetOn = () => fleet.active && !S.dest && !inM1();
   const tgtAll = { get list() { return targets.list.concat(drones.list, fleet.list); }, kill: (t) => (t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : targets.kill(t)) };
   const weapons = new Weapons({ scene, particles, explosions, shake, input, targets: tgtAll, obstacle: (o, d, L) => rayObstacle(o, d, L),
@@ -492,6 +497,7 @@ async function boot() {
     audio.impact(clamp(dmg / 25, 0.3, 1.2)); shake.add(clamp(dmg / 35, 0.25, 0.9)); input.rumble(clamp(dmg / 30, 0.3, 1), 0.5, 220);
     particles.emit(point, _v2.copy(player.vel).multiplyScalar(0.3), 60, 40, new THREE.Color(4, 2.2, 0.8), 0.35, 0.7);
     explosions.sprite('sparks', point, 10 + clamp(dmg, 0, 30) * 0.5, 0.6); explosions.sprite('ripple', point, 30, 0.9, 0.7); // [指示書19] 見た目のみ
+    if (point) ace.hit(_thrD.copy(point).sub(camera.position).applyQuaternion(_thrQ.copy(camera.quaternion).invert()), clamp(dmg / 20, 0.4, 1));   // [2026-12-13] 被弾した向きの縁を赤く
     director.notify('hit', { src, dmg }); // 被弾・船体・シールドの報告は機体AI（ディレクター）が話す [2026-12-09]
   }
 
@@ -1566,6 +1572,10 @@ async function boot() {
       }
       droneAlert(dt, fl);
       if (fleetOn()) edgeArrows.update(camera, fleet.list, player.pos); else edgeArrows.hide();
+      if (fleetOn() && fl) {   // [2026-12-13] 撃つ予告をしている敵のうち一番進んでいる1機の向きを、画面の縁の赤と警告音で知らせる（acefx.js）
+        _thrQ.copy(camera.quaternion).invert();
+        for (const u of fleet.list) if (u.alive && u.warnT > 0) ace.threat(_thrD.copy(u.pos).sub(camera.position).applyQuaternion(_thrQ), clamp(u.warnT / CB.warn, 0, 1));
+      }
     }
     else if (S.title) { edgeArrows.hide(); carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }
     field.update(dt);
@@ -1626,8 +1636,8 @@ async function boot() {
     // post uniforms
     const u = finalPass.uniforms;
     u.time.value = S.time; u.glitch.value = S.glitch;
-    ace.update(dt, player.speed, player.boosting, !S.title && S.mode === 'flight');   // [2026-12-13]
-    u.speedK.value = ace.speedK; u.flashC.value.copy(ace.flashC);
+    ace.update(dt, player.speed, player.boosting, !S.title && S.mode === 'flight', S.prox);   // [2026-12-13]
+    u.speedK.value = ace.speedK; u.flashC.value.copy(ace.flashC); u.thrK.value = ace.outK; u.thrDir.value.copy(ace.outDir);
     S.dmg = Math.max(0, S.dmg - dt * 1.6); u.dmg.value = S.dmg;
     u.gBlack.value = damp(u.gBlack.value, player.gSustain * 0.9, 5, dt || 0.016);
     u.blur.value = damp(u.blur.value, player.boosting && !S.title ? 1 : S.mode === 'launch' ? 0.8 : 0, 6, dt || 0.016);
