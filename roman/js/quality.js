@@ -133,17 +133,40 @@ export function chooseQuality(parent = document.body) {
   });
 }
 
+// [2026-12-13] 本人「再度、スマホ仕様が重くないか確認。イカロスステージ含め、負荷軽減してちょうだい」。スマホだけ（PC は変えない。?full で今までどおり）：
+//  ・影の解像度の上限 512（自機の操縦席から見える影は僚機・母艦くらいで、違いはほぼ見えない）
+//  ・描画の解像度を重さに合わせて自動で上下（原本イカロスと同じ考え方：重いと最大で半分まで下げ、軽くなれば戻す。形や色は変わらず、細かさだけ）
+export const PHONE_TUNE = IS_PHONE && !FULL;
+const PHONE_SHADOW = 512;
 export class Quality {
   /** ctx: { renderer, composer, bloom, sun, resize } */
   constructor(level, ctx) {
     this.ctx = ctx; this.level = level; this.boot = LEVELS[level]; this.listeners = [];
+    this.dyn = 1; this._ema = 16; this._slow = 0; this._fast = 0;   // 自動の解像度（スマホ）
   }
-  get cfg() { return LEVELS[this.level]; }
+  get cfg() {
+    const c = LEVELS[this.level];
+    return PHONE_TUNE && c.shadow > PHONE_SHADOW ? { ...c, shadow: PHONE_SHADOW } : c;
+  }
+  /** 今の解像度（ピクセル比）：段階の上限 × 自動の倍率 */
+  pixelRatio() { return Math.min(devicePixelRatio, this.cfg.pr) * this.dyn; }
+  /**
+   * [2026-12-13] スマホ：毎フレーム呼ぶ。原本イカロス（06-view／80-game）と同じ式：
+   * 1フレームの平均が 24ms（約42fps）より重い状態が 1.4 秒続いたら解像度を 0.86 倍（下限 0.5 倍）、18ms より軽い状態が 5 秒続いたら 1.08 倍（上限 1 倍）。原本は 15.5ms だが、スマホは 60fps（16.7ms）が上限なので一度下げると戻らないため 18ms に
+   */
+  adapt(raw) {
+    if (!PHONE_TUNE || !(raw > 0 && raw < 0.25)) return;
+    this._ema += (raw * 1000 - this._ema) * 0.08;
+    if (this._ema > 24) { this._slow += raw; this._fast = 0; if (this._slow > 1.4 && this.dyn > 0.5) { this.dyn = Math.max(0.5, this.dyn * 0.86); this._slow = 0; this._res(); } }
+    else if (this._ema < 18) { this._fast += raw; this._slow = 0; if (this._fast > 5 && this.dyn < 1) { this.dyn = Math.min(1, this.dyn * 1.08); this._fast = 0; this._res(); } }
+    else { this._slow = 0; this._fast = 0; }
+  }
+  _res() { this.ctx.renderer.setPixelRatio(this.pixelRatio()); this.ctx.resize(); }
   label(l = this.level) { return LEVELS[l].label; }
   /** 今の段階を描画に当てはめる */
   apply() {
     const c = this.cfg, { renderer, composer, bloom, sun, resize } = this.ctx;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, c.pr));
+    renderer.setPixelRatio(this.pixelRatio());
     // 影：0なら止める（ライトの影の数が変わると three が材質を自動で作り直す）
     if (c.shadow) {
       if (sun.shadow.mapSize.x !== c.shadow) {
