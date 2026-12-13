@@ -2,7 +2,7 @@
 
 - 出すのは D1 のコンセプトアートを本人が見て「これでいい」となったあと。D1 の絵を見本として一緒に渡す（Dots は D1 を自分で作ったので、同じ会話で続けるのがいちばん良い）。
 - 何に使うか：`63_stage_graphics_plan.md` §2 の A05・A06・A07・A13・A14・A15・A16・A17。
-- 結果：Drive `My Drive/orbital-relay/stage_art/D2_images/`。1ファイル10MB以下。継ぎ目を消す・圧縮・大きさ違いを作るのは Claude。
+- 結果：Drive `My Drive/orbital-relay/stage_art/D2_images/`。1ファイル10MB以下。圧縮・大きさ違いを作るのは Claude（継ぎ目の確認は本人の指示で後回し、2026-12-14）。
 
 - 2026-12-14：Dots は 30分に1回しか動けないので、実際に出すのは `92_dots_runs.md` の RUN 2・RUN 3（この12枚を峡谷6枚・砂漠6枚に分けたもの）。下は元の全体版。
 

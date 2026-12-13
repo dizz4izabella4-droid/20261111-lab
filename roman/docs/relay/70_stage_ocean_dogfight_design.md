@@ -24,7 +24,7 @@ The rest is the build spec for Gemini order G17 and Claude. English on purpose.
 - Floor: `ground(lx, lz, ly)` returns 400 everywhere (the player can never go below 400 m). Below 600 m the game applies `ctx.push(0, a, 0)` upward, growing from 0 at 600 m to 40 m/s² at 400 m, and plays a soft altitude chime (say `low_alt` once).
 - Ceiling: none; during play the carrier fight stays between 800 and 4000 m. Phase 5 climbs to 15 km (inside the stage radius, which 60 §5 applies horizontally).
 - Clouds: a cumulus field with bases at 1100 m and tops at 1500 to 2300 m, covering about 35% of the sky, in clusters 300 to 1200 m wide; a thin high cirrus layer at 9000 m (sky shader). Flying inside a cloud: white-out fog for the time inside (fog density ×40, a soft rush sound), no collision.
-- Carrier: length 1200 m, width 380 m, height 160 m (hull) with a dorsal tower to 240 m. It flies a circle of radius 6000 m around (0, 2200, 0) at 60 m/s (one lap in about 10 minutes), banked 3° into the turn. Its shape: a flat lifting body made of boxes and plates (world style), two hangar mouths at the bow, 4 barrier emitters at the corners, 6 lift fans in the belly, a reactor vent on the back.
+- Carrier: length 1200 m, width 380 m, height 160 m (hull) with a dorsal tower to 240 m. It flies a circle of radius 6000 m around (0, 2200, 0) at 60 m/s (one lap in about 10 minutes), banked 3° into the turn. Its shape: a flat lifting body made of boxes and plates (world style); top view an elongated hexagon: half-width 190 m for |z| ≤ 250, narrowing in a straight line to 50 m at the bow and stern tips (|z| = 600); the deck is flat at y 80 for |z| ≤ 450 and slopes down to y 50 at the tips; two hangar mouths at the bow, 4 barrier emitters at the corners, 6 lift fans in the belly, a reactor vent on the back.
 
 ## 2. The carrier parts (carrier-local frame: bow −Z, origin at the hull centre)
 
@@ -34,8 +34,8 @@ The rest is the build spec for Gemini order G17 and Claude. English on purpose.
 | tower | x 0, z +350, y 80..240 | keep | never | bridge glow, antennae |
 | hangar mouths ×2 | bow, x ±90, 60 × 40 m | keep | — | launch fighters |
 | flak guns ×12 | edges of the back and belly | 12 | any weapon (inside the barrier or once it is down) | fire red flak bursts (proximity puffs, shake only) |
-| barrier | ellipsoid 1.15 × the hull extents | — | down when all 4 emitters are gone | blocks every beam crossing it (player lasers of every kind, Rin's shot, wingman rifle bolts); missiles, craft and enemy bolts pass |
-| barrier emitters ×4 | hull corners on the back, x ±170, z ±560 | 40 | missiles from outside, or any weapon from inside the barrier | domed boxes with a bright core; their link beams draw the barrier's ribs |
+| barrier | ellipsoid, radii x 260, y 150, z 720 (contains the hull and the emitter domes; the tower stands through its top. Corrected 2026-12-14: the earlier "1.15 × the hull extents" left the corners and the emitters outside) | — | down when all 4 emitters are gone | blocks every beam crossing it (player lasers of every kind, Rin's shot, wingman rifle bolts); missiles, craft and enemy bolts pass |
+| barrier emitters ×4 | on the back near the corners, x ±110, y 80, z ±420 (domes 14 m high, inside the barrier) | 40 | missiles from outside, or any weapon from inside the barrier | domed boxes with a bright core; their link beams draw the barrier's ribs |
 | lift fans ×6 | belly, x ±120, z −350, 0, +350 | 30 | any weapon, only while its louvres are open | louvres open for 4 s every 12 s (fans staggered by 2 s); hot orange glow and shimmer while open |
 | reactor vent | back, x 0, z −100, 40 × 60 m | — | opens after 4 fans are gone | when open, a thick laser into it starts the end; thin lasers and missiles only make sparks there |
 

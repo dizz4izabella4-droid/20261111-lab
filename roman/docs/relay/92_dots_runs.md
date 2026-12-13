@@ -18,7 +18,7 @@
 | RUN 6 | D5 軌道エレベーターの絵6枚 | stage_art/D5_tether/ | なし |
 | RUN 7 | D6 彗星の尾の絵6枚 | stage_art/D6_comet/ | なし |
 
-届いたら：T1 → Claude が 66 の手順3〜7。D2 → Claude が継ぎ目消し・圧縮。D3〜D6 → Claude が設計（70・75・78・88）と見比べて直す。
+届いたら：T1 → Claude が 66 の手順3〜7。D2 → Claude が圧縮（継ぎ目の確認は後回し）。D3〜D6 → Claude が設計（70・75・78・88）と見比べて直す。
 
 ## RUN 1：T1 photo textures download
 

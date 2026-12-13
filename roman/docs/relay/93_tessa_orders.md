@@ -9,9 +9,9 @@
 |---|---|---|---|
 | S1 | 砂漠の地形の式 `desert_shape.js` とテスト（純粋な関数だけ） | 済（2026-12-14、Claude が確認して砂丘の間隔の式だけ直し、stage/base 0c875ab に取り込み） | G16 の Step 2 |
 | S2 | 峡谷の地形の式 `canyon_shape.js` とテスト（港の地面は差し込み口だけ） | 今すぐ（S1 確認済み） | G15 の Step 2 |
-| S3 | 洋上の母艦の動き・バリアの楕円体と光線の交わり・よろい戸の開閉の式とテスト | 今すぐ（S1 確認済み） | G17 の Step 2・4・6 |
+| S3 | 洋上の母艦の動き・バリアの楕円体と光線の交わり・押し出し・よろい戸の開閉・太陽の向きの式とテスト `ocean_math.js` | 送付済み（2026-12-14） | G17 の Step 2・3・5・6・7 の計算部分 |
 | S4 | T1 の写真の質感の変換（2K→1K・スマホ用512、AO・粗さ・金属を1枚にまとめる、一覧表と出典） | Dots RUN 1 のあと | 66 の手順3〜5（登録は Claude） |
-| S5 | D2 の画像の仕上げ（左右の継ぎ目消し、透明部分の整理、スマホ用の縮小） | Dots RUN 2・3 のあと | 63 の Claude の仕上げ |
+| S5 | D2 の画像の仕上げ（透明部分の整理、スマホ用の縮小。継ぎ目は本人の指示で後回し、2026-12-14） | Dots RUN 2・3 のあと | 63 の Claude の仕上げ |
 
 ## S1 の結果（2026-12-14）
 - テッサの試験8本は合格（Node 22）。Claude が再実行して同じ結果。
@@ -270,3 +270,153 @@ ACCEPTANCE (Claude checks; all must be true)
 END OF TASK S2
 ```
 
+
+## S3 貼り付け文（2026-12-14）
+
+- 入力：Drive `My Drive/orbital-relay/tessa_S3/S3_inputs.zip`（file id 1g0tTBqgvXFUrAgXEY6ezQJP0gzi1hM5k。70・72、砂漠の完成例、はじめに.md）。
+- 成果：`tessa_S3/S3_output.zip`。G17 はこれを import して、姿勢・バリア・押し出し・よろい戸の式を自分で書かない。
+- Claude が式を下書きで検算済み（試験11本すべて合格、押し出しは7通りの種で各8万フレーム重なりなし）。
+- 検算で見つけて直したこと：設計の「バリア＝船体の1.15倍の楕円体」だと船体の角と発生器（±170, ±560）が膜の外に出ていた。バリアを半径 260・150・720 にし、発生器を (±110, 80, ±420) に移し、船体の形（上から見て六角形、先端に向けて甲板が下がる）を 70 に書いた。塔は膜の上に突き出る。当たり判定は箱4つ（中央・艦首・艦尾・塔）と翼の円柱2本。塔の箱は船体の中まで下ろさないと、塔の付け根で押し出しが船体に押し込む向きになるので y 0 から。沈むときの機首下げの向きの符号も確かめた。
+
+```
+Claude テッサ TASK S3: ocean_math.js for the game ORBITAL
+
+This text is complete by itself. Do only what it asks. The attached zip S3_inputs.zip holds design documents and one finished example for reference; this text wins where they differ.
+
+WHAT YOU MAKE
+A pure JavaScript module with the math of a sky-over-the-sea stage for a browser flight game (Three.js r187, plain ES modules, no build step): the path and tilt of a large flying carrier, its shield (an ellipsoid) and where a straight beam meets it, pushing the player out of the carrier, the timing of 6 belly fans whose shutters open and close, and the sun direction. No 3D objects, no Three.js import, no drawing. Two files:
+1. roman/js/stage/ocean/ocean_math.js
+2. roman/tests/stage/ocean/ocean_math.test.mjs
+Plus S3_REPORT.md.
+
+INPUT (read first)
+1. S3_inputs.zip, attached by the user. It holds:
+   - roman/docs/relay/70_stage_ocean_dogfight_design.md (the stage design; sections 2 and 3 matter here)
+   - roman/docs/relay/72_gemini_order_G17_ocean.md (the larger order this module belongs to; read only Steps 2, 3, 5, 6 and 7 for context; this text replaces the math in them)
+   - roman/js/stage/landship/desert_shape.js and roman/tests/stage/landship/desert_shape.test.mjs (a finished module of the same kind; copy its style: the test layout, PASS/FAIL lines)
+2. If the zip is not attached or a file is missing, search for it (sub-folders, parent folders). If you still cannot find it, continue with this text alone and write that in S3_REPORT.md under ASSUMPTIONS. Do not stop and do not ask.
+3. The same files are also on GitHub: repository dizz4izabella4-droid/20261111-lab, branch relay/ember-line (docs) and branch stage/base (the desert module). Use that only if you can read it and the zip is missing.
+
+RULES FOR THE MODULE
+1. ES module, `export` only. No imports. No globals. No Math.random. No eval, no new Function.
+2. Units: metres, seconds, radians. Y is up. Two spaces: world space (the stage) and carrier space (local to the carrier: -Z is the bow / the direction it flies, +X its right side, +Y up; the carrier centre is the origin).
+3. Vectors are plain objects with fields x, y, z; a quaternion has x, y, z, w. Read and write only those fields (so Three.js Vector3 and Quaternion objects work too). Never create objects or arrays inside the exported functions; write into the `out` object the caller gives. The one module-level scratch object `_n` in Step 7 is allowed.
+4. All numbers below are exact. Write them as given.
+
+STEPS (do them in this order; check each step before the next)
+Step 1. Constants (all exported):
+   const DEG = Math.PI / 180;   (not exported)
+   export const FLOOR = 400, SOFT = 600, PUSH_MAX = 40;
+   export const CIRCLE_C = { x: 0, y: 2200, z: 0 }, CIRCLE_R = 6000, CARRIER_V = 60;
+   export const BANK = 3 * DEG, ANG0 = 1.94505;
+   export const SPAWN = { x: -9000, y: 2600, z: 4000 };
+   export const BARRIER = { a: 260, b: 150, c: 720 };
+   export const EMITTERS = [{ x: 110, y: 80, z: 420 }, { x: -110, y: 80, z: 420 }, { x: 110, y: 80, z: -420 }, { x: -110, y: 80, z: -420 }];
+   export const EMITTER_TOP = 14;
+   export const FANS = [{ x: 120, y: -80, z: -350 }, { x: -120, y: -80, z: -350 }, { x: 120, y: -80, z: 0 }, { x: -120, y: -80, z: 0 }, { x: 120, y: -80, z: 350 }, { x: -120, y: -80, z: 350 }];
+   export const VENT = { x: 0, y: 80, z: -100, w: 40, l: 60 };
+   export const HULL_BOXES = [[-190, -80, -250, 190, 80, 250], [-120, -80, -600, 120, 80, -250], [-120, -80, 250, 120, 80, 600], [-35, 0, 310, 35, 240, 390]];
+      (each box is [x0, y0, z0, x1, y1, z1] in carrier space: middle hull, bow, stern, tower. The tower box starts at y 0 on purpose, inside the hull.)
+   export const WING_X = 190, WING_Z = 500, WING_R = 30;
+      (two wing capsules: segment from (±WING_X, 0, -WING_Z) to (±WING_X, 0, +WING_Z), radius WING_R)
+   export const LOUVRE_PERIOD = 12, LOUVRE_OPEN = 4, FAN_STAGGER = 2;
+   export const SUN_BREAK = 12 * DEG, MISSILE_V = 450, MISSILE_TURN = 1.2, MISSILE_LIFE = 12, CLIMB_KM = 15;
+   export const SINK_DROP = 40, SINK_LIST = 2 * DEG, SINK_EASE = 3, SINK_PITCH = 8 * DEG, SINK_RATE = 8, SINK_MAX = 900;
+   export const SUN_DIR = { x: 0.063607, y: 0.848048, z: 0.526088 };
+   Right after SUN_DIR, normalise it once at load (divide each field by its length).
+Step 2. Helpers:
+   export function smoothstep(a, b, v) { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
+   export function floorPush(y) { return PUSH_MAX * Math.min(1, Math.max(0, (SOFT - y) / (SOFT - FLOOR))); }
+Step 3. Carrier pose. export function carrierPose(t, sink, out):
+   t = seconds since stage start. sink = { lost, sinceLast, since4 }: lost = fans destroyed (0..6), sinceLast = seconds since the latest fan was destroyed, since4 = seconds since the 4th fan was destroyed (0 if fewer than 4). out = { pos, quat, vel }. Return out.
+   ang = ANG0 + CARRIER_V / CIRCLE_R * t; c = cos(ang); s = sin(ang); forward f = (fx, 0, fz) with fx = -s, fz = c.
+   n = min(sink.lost, 6); steps = n > 0 ? n - 1 + smoothstep(0, SINK_EASE, sink.sinceLast) : 0.
+   drop = SINK_DROP * steps; pitch = 0; vy = 0.
+   if n >= 4: pitch = SINK_PITCH * smoothstep(0, SINK_EASE, sink.since4); d = SINK_RATE * max(0, sink.since4); drop += min(SINK_MAX, d); if sink.since4 > 0 and d < SINK_MAX: vy = -SINK_RATE.
+   roll = BANK + SINK_LIST * steps.
+   pos = (CIRCLE_C.x + CIRCLE_R * c, CIRCLE_C.y - drop, CIRCLE_C.z + CIRCLE_R * s); vel = (fx * CARRIER_V, vy, fz * CARRIER_V).
+   Rotation matrix columns (carrier X, Y, Z axes in world space). cr = cos(roll), sr = sin(roll), cp = cos(pitch), sp = sin(pitch):
+     X = (-fz * cr, -sr, fx * cr)
+     Y0 = (-fz * sr, cr, fx * sr)
+     Z0 = (-fx, 0, -fz)
+     Y = cp * Y0 - sp * Z0
+     Z = cp * Z0 + sp * Y0
+   (X points toward the circle centre and its tip dips by roll; the pitch tips the bow down.)
+   m00 = X.x, m10 = X.y, m20 = X.z, m01 = Y.x, m11 = Y.y, m21 = Y.z, m02 = Z.x, m12 = Z.y, m22 = Z.z. Quaternion from the matrix, exactly:
+     tr = m00 + m11 + m22; q = out.quat;
+     if (tr > 0) { S = 0.5 / Math.sqrt(tr + 1); q.w = 0.25 / S; q.x = (m21 - m12) * S; q.y = (m02 - m20) * S; q.z = (m10 - m01) * S; }
+     else if (m00 > m11 && m00 > m22) { S = 2 * Math.sqrt(1 + m00 - m11 - m22); q.w = (m21 - m12) / S; q.x = 0.25 * S; q.y = (m01 + m10) / S; q.z = (m02 + m20) / S; }
+     else if (m11 > m22) { S = 2 * Math.sqrt(1 + m11 - m00 - m22); q.w = (m02 - m20) / S; q.x = (m01 + m10) / S; q.y = 0.25 * S; q.z = (m12 + m21) / S; }
+     else { S = 2 * Math.sqrt(1 + m22 - m00 - m11); q.w = (m10 - m01) / S; q.x = (m02 + m20) / S; q.y = (m12 + m21) / S; q.z = 0.25 * S; }
+Step 4. Space conversion. A private function, exactly:
+   function rotate(qx, qy, qz, qw, x, y, z, out) {
+     const ix = qw * x + qy * z - qz * y, iy = qw * y + qz * x - qx * z, iz = qw * z + qx * y - qy * x, iw = -qx * x - qy * y - qz * z;
+     out.x = ix * qw - iw * qx - iy * qz + iz * qy;
+     out.y = iy * qw - iw * qy - iz * qx + ix * qz;
+     out.z = iz * qw - iw * qz - ix * qy + iy * qx;
+     return out;
+   }
+   pose is the out object of carrierPose. Read all input fields into locals before writing out (out may be the same object as the input).
+   export function dirToWorld(pose, d, out): rotate by pose.quat.
+   export function dirToLocal(pose, d, out): rotate by the inverse (-q.x, -q.y, -q.z, q.w).
+   export function toWorld(pose, p, out): rotate by pose.quat, then add pose.pos.
+   export function toLocal(pose, p, out): subtract pose.pos, then rotate by the inverse.
+Step 5. Barrier (carrier space).
+   export function insideBarrier(p): (p.x / BARRIER.a)^2 + (p.y / BARRIER.b)^2 + (p.z / BARRIER.c)^2 < 1.
+   export function rayBarrier(o, d, L): o = beam start, d = beam direction (unit length), L = beam length, all in carrier space. Returns the distance along the beam to the first shell crossing in (0, L], or L if there is none.
+     o' = (o.x / a, o.y / b, o.z / c), d' = (d.x / a, d.y / b, d.z / c) (do not normalise d').
+     A = d'.d', B = 2 o'.d', C = o'.o' - 1. If A === 0 return L. disc = B * B - 4 * A * C; if disc < 0 return L.
+     r = sqrt(disc); t1 = (-B - r) / (2A); t2 = (-B + r) / (2A). If 0 < t1 <= L return t1; if 0 < t2 <= L return t2; return L.
+     (A beam starting inside that leaves through the shell also stops on it.)
+Step 6. Louvres (fan shutters), fan index i = 0..5:
+   function phase(i, t) { const v = (t + i * FAN_STAGGER) % LOUVRE_PERIOD; return v < 0 ? v + LOUVRE_PERIOD : v; }
+   export function louvreK(i, t): ph = phase(i, t); if ph >= LOUVRE_OPEN return 0; return smoothstep(0, 0.5, ph) * (1 - smoothstep(LOUVRE_OPEN - 0.5, LOUVRE_OPEN, ph)).
+   export function fanOpen(i, t): louvreK(i, t) > 0.5. (A fan can take damage only when this is true.)
+   export function nextOpenIn(t, aliveMask): aliveMask bit i set = fan i alive. For each living fan: ph = phase(i, t); wait = ph < LOUVRE_OPEN ? 0 : LOUVRE_PERIOD - ph. Return the smallest wait, or Infinity if no fan is alive.
+   export function louvreBar(t, aliveMask): if (aliveMask & 63) === 0 return 0; else return 1 - nextOpenIn(t, aliveMask) / LOUVRE_PERIOD.
+Step 7. Push-out (carrier space). export function carrierPushOut(p, r, outN): p = player centre, r = player radius. Tests the 4 boxes of HULL_BOXES and the 2 wing capsules; returns the deepest overlap depth (0 if none) and writes that shape's outward unit normal into outN (outN is left unchanged when the result is 0). The caller moves the player by outN * depth.
+   Box [x0, y0, z0, x1, y1, z1]:
+     q = p clamped into the box per axis; d = p - q.
+     If |d| > 0: if |d| >= r no overlap; else normal = d / |d|, depth = r - |d|.
+     If |d| === 0 (centre inside): ex = min(p.x - x0, x1 - p.x), ey = min(p.y - y0, y1 - p.y), ez = min(p.z - z0, z1 - p.z). The smallest of ex, ey, ez picks the axis (ties: x before y before z). The normal points to the nearer face on that axis (-1 if p is nearer the low face, else +1); depth = that distance + r.
+   Capsule with axis x = ax (+WING_X or -WING_X): cz = clamp(p.z, -WING_Z, WING_Z); d = (p.x - ax, p.y, p.z - cz); R = WING_R + r. If |d| >= R no overlap. If |d| < 1e-9: normal = (sign of ax, 0, 0), depth = R. Else normal = d / |d|, depth = R - |d|.
+   Keep one module-level scratch object `const _n = { x: 0, y: 0, z: 0 };` for the per-shape normal; copy into outN only for the deepest shape.
+Step 8. Sun.
+   export function sunAngle(d): angle in radians between d (any length) and SUN_DIR; Math.PI if |d| is 0; clamp the cosine to [-1, 1] before Math.acos.
+   export function missileLosesSun(d): sunAngle(d) < SUN_BREAK. (d is the missile-to-player direction.)
+Step 9. The test file roman/tests/stage/ocean/ocean_math.test.mjs (same layout as desert_shape.test.mjs). Random numbers only from this LCG: let seed = 12345; rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }. Each test prints "PASS name" or "FAIL name: reason" and may print one indented line of numbers; the last line is exactly ALL_PASSED=true or ALL_PASSED=false. NOSINK = { lost: 0, sinceLast: 0, since4: 0 }. Tests:
+   (1) floor push: floorPush(700) 0, (600) 0, (500) 20, (400) 40, (300) 40, each within 1e-9.
+   (2) start pose: carrierPose(0, NOSINK): distance from pos to SPAWN is 7000 within 1 m; the carrier comes toward the player: dot(normalise(vel.x, vel.z), normalise(SPAWN.x - pos.x, SPAWN.z - pos.z)) > 0.95. Print both.
+   (3) pose basis at t = 0, NOSINK: |quat| = 1 within 1e-9; dirToWorld((0, 0, -1)) equals vel / CARRIER_V within 1e-9; dirToWorld((1, 0, 0)).y equals -sin(BANK) within 1e-9; the x, z part of dirToWorld((1, 0, 0)) points to CIRCLE_C (normalised dot > 0.99); pose at t = 2 * PI * CIRCLE_R / CARRIER_V is back at the t = 0 position within 0.01 m.
+   (4) round trip: 1000 times: lost = floor(rnd() * 7), t = rnd() * 1200, sink = { lost, sinceLast: rnd() * 5, since4: lost >= 4 ? rnd() * 200 : 0 }, p with each field (rnd() * 2 - 1) * 2000; toLocal(toWorld(p)) equals p within 1e-6.
+   (5) sinking at t = 0 (y0 = the NOSINK pos.y), each within 1e-9: { 1, 0, 0 } -> y0; { 1, 3, 0 } -> y0 - 40; { 2, 1.5, 0 } -> y0 - 60; { 2, 3, 0 } -> dirToWorld((1, 0, 0)).y = -sin(7 deg); { 4, 3, 3 } -> dirToWorld((0, 0, -1)).y = -sin(8 deg) * cos(11 deg), pos.y = y0 - 184, vel.y = -8; { 4, 3, 1000 } -> pos.y = y0 - 1060, vel.y = 0. (Written as { lost, sinceLast, since4 }.)
+   (6) barrier: every emitter top (e.x, e.y + EMITTER_TOP, e.z) is inside. 200 beams: emitter k % 4; th = rnd() * 2 PI, ph = (rnd() - 0.3) * 1.4, D = 900 + rnd() * 1500; o = emitter + D * (cos ph cos th, sin ph, cos ph sin th); if o is inside the barrier draw again (do not count it); d = normalise(emitter - o), L = |emitter - o|; t = rayBarrier(o, d, L) must be < L and the point o + d * t must be on the shell: |sqrt((x/a)^2 + (y/b)^2 + (z/c)^2) - 1| * 720 <= 1. From inside: o = (0, 120, 200) toward EMITTERS[0] with L = the distance returns exactly L; o = (0, 120, 200), d = (1, 0, 0), L = 1000 returns less than 1000 and ends on the shell (same 1 m rule).
+   (7) louvres: stepping t from 0 to 12 by 0.001, fan 0 has louvreK > 0 for 4 s (within 0.01) and fanOpen for 3.5 s (within 0.01); for every fan, fanOpen never holds while louvreK is 0; the first t > 0 where louvreK(i, t) > 0 and louvreK(i, t - 0.001) === 0 is 0 (none found counts as 0), 10, 8, 6, 4, 2 for i = 0..5 (within 0.01); nextOpenIn(0, 1 << 5) = 2; louvreBar(0, 63) = 1; louvreBar(0, 0) = 0.
+   (8) sun: |SUN_DIR| = 1 within 1e-5; its elevation asin(y) is 58 deg within 0.05; it is on the right of the start heading: h = normalise(pos.x - SPAWN.x, pos.z - SPAWN.z) at t = 0, right = (-h.z, 0, h.x), dot(SUN_DIR, right) > 0.3; SUN_DIR turned by 11 deg (about any axis perpendicular to it) loses lock, turned by 13 deg does not.
+   (9) push-out: 40 approach paths. For each: th = rnd() * 2 PI, ph = (rnd() - 0.5) * 2, start p = (1500 cos ph cos th, 450 sin ph, 1500 cos ph sin th); goal g = ((rnd() * 2 - 1) * 150, (rnd() * 2 - 1) * 100, (rnd() * 2 - 1) * 550). 400 frames: move p 5 m toward g (if farther than 5 m); then up to 3 times: depth = carrierPushOut(p, 6, n); if depth <= 0 stop; p += n * depth. After the frame, carrierPushOut(p, 6, n) must be <= 0.01. 16000 frames, no failures. Print the count of bad frames.
+   (10) no allocation and speed: 100000 calls each of carrierPose (with NOSINK and one reused out), toLocal, rayBarrier and carrierPushOut (reused objects); heap growth (after global.gc() if available) under 2 MB; print the ms of each (expected about 15, 5, 6, 9 on a laptop).
+   (11) determinism: the sum of pos.x + pos.y + pos.z + quat.x + quat.y + quat.z + quat.w over t = 0, 1, ..., 600 (NOSINK) printed, equal on a second run in the same process.
+Step 10. If you can run Node (node 22 or newer), run the test (node --expose-gc if you can) and copy its full output into S3_REPORT.md. If you cannot run Node, write "NOT RUN" there. Do not install anything.
+
+PROHIBITIONS
+1. Do not create, edit or delete any file other than the two files and S3_REPORT.md.
+2. No npm install, no packages, no network access in the code.
+3. Do not change any number given in this text. If a number seems wrong, keep it and write your doubt in S3_REPORT.md.
+4. No names, designs or data from other games or films.
+
+DELIVERY
+1. Make one zip named S3_output.zip with the two files at their full paths (roman/js/..., roman/tests/...) and S3_REPORT.md at the top. Offer it for download.
+2. Also print each file in full in its own code block headed by its path (never partial files or diffs), so it can be copied if the zip fails.
+3. The user saves S3_output.zip to Google Drive: My Drive/orbital-relay/tessa_S3/.
+4. Do not commit or push anything to GitHub.
+
+S3_REPORT.md must have: the files, the test output (or NOT RUN), ASSUMPTIONS, doubts.
+
+ACCEPTANCE (Claude checks; all must be true)
+1. node --check passes for both files.
+2. node roman/tests/stage/ocean/ocean_math.test.mjs prints ALL_PASSED=true.
+3. The module has no import line, no Math.random, and allocates nothing in the exported functions.
+4. Every exported name of Steps 1 to 8 exists with exactly that name.
+
+END OF TASK S3
+```

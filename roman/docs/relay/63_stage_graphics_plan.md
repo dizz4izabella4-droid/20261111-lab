@@ -24,7 +24,7 @@ The space scene sets the bar: high-resolution photographic sky images, an HDR pi
 | A02 | snow material (colour, normal, roughness) | canyon | Claude from CC0 (T1) | 2048² webp | 512² webp | |
 | A03 | blue glacier ice material | canyon | T1 | 2048² | 512² | |
 | A04 | dark rock / cliff material | canyon | T1 | 2048² | 512² | |
-| A05 | glacier strata band (layered ice with sediment lines), tileable horizontally | canyon | Dots (D2) + Claude makes it seamless | 2048×1024 webp | 512×256 | applied by world height on walls |
+| A05 | glacier strata band (layered ice with sediment lines), tileable horizontally | canyon | Dots (D2) | 2048×1024 webp | 512×256 | applied by world height on walls |
 | A06 | ice bubble layer (white bubbles and cracks on transparent) | canyon | Dots (D2) | 1024² png→webp with alpha | 256² | parallax layer inside ice (PC only) |
 | A07 | far ice mountains horizon cards ×3 (transparent sky) | canyon | Dots (D2) | 1536×1024 webp alpha | 768×512 | placed in a ring at 15–25 km |
 | A08 | rippled dune sand material | landship | T1 | 2048² | 512² | |
@@ -35,7 +35,7 @@ The space scene sets the bar: high-resolution photographic sky images, an HDR pi
 | A13 | ship decal atlas (hazard stripes, chevrons, panel markers, vents, no letters or digits) | landship | Dots (D2) | 2048² webp alpha | 512² | 4×4 cells |
 | A14 | grime atlas (rust streaks, oil leaks, scorch marks, sand drifts against plates) | landship | Dots (D2) | 2048² webp alpha | 512² | 4×4 cells |
 | A15 | desert mesas horizon cards ×3 | landship | Dots (D2) | 1536×1024 webp alpha | 768×512 | |
-| A16 | sandstorm wall texture (billowing dust, tileable horizontally) | landship | Dots (D2) + Claude seamless | 2048×1024 webp | 512×256 | scrolled and layered in a shader |
+| A16 | sandstorm wall texture (billowing dust, tileable horizontally) | landship | Dots (D2) | 2048×1024 webp | 512×256 | scrolled and layered in a shader |
 | A17 | pad and dam decal sheet (yellow-black edge stripes, bolts, frost on metal) | canyon | Dots (D2) | 1024² webp alpha | 256² | |
 | A18 | sky, fog, sun, cirrus | both | Gemini (G14 shader) | code | code | no image; matches fog exactly |
 | A19 | terrain shading (triplanar, slope/height blend, macro variation, ripples, sparkles) | both | Gemini (G14) | code | code (biplanar) | |
@@ -89,7 +89,7 @@ If a Claude Sonnet is useful for a side job (for example checking CREDITS.md aga
 
 1. Licence: every shipped file is in CREDITS.md with a CC0 source URL, or is listed as generated for this game by Dots (D1/D2) or by code.
 2. Look: headless screenshots at the measurement points (61 §10, 62 §8), PC tier and phone tier, put side by side with the matching concept art into `stage_art/checks/<order>/`; the user looks at them before 「公開」.
-3. Seams: tileable images (A05, A16, all CC0 sets) rendered on a 4×4 repeat show no visible seam (Claude checks a crop at 400%).
+3. Seams: not checked for now (本人 2026-12-14「つなぎ目チェック不要 細かいのは後回しに」).
 4. Colour: the average colour of the sky, snow or sand and the shadowed walls in the screenshots stays within the D1 palette range (ΔE under 12 for the main areas).
 5. No text: generated images contain no letters, digits, logos or watermarks.
 6. Counts: draw calls, triangles, texture bytes and particles at each measurement point stay within 60 §8.1 for each tier.
