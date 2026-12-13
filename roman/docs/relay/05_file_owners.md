@@ -37,3 +37,4 @@
 | S1（テッサ） | 砂漠の地形の式 | 新規 roman/js/stage/landship/desert_shape.js と roman/tests/stage/landship/desert_shape.test.mjs だけ（G16 はこれを使う） |
 | S2（テッサ） | 峡谷の地形の式 | 新規 roman/js/stage/canyon/canyon_shape.js と roman/tests/stage/canyon/canyon_shape.test.mjs だけ（G15 はこれを使う） |
 | S3（テッサ） | 洋上の計算（母艦の姿勢・バリア・押し出し・よろい戸・太陽） | 新規 roman/js/stage/ocean/ocean_math.js と roman/tests/stage/ocean/ocean_math.test.mjs だけ（G17 はこれを import する） |
+| S5（テッサ） | D2 の画像12枚の仕上げ（透明部分の整理・WebP・スマホ用の縮小） | 新規 roman/textures/stage/{canyon,landship}/{pc,sp}/a05〜a17 の .webp だけ（T1 の質感と CREDITS.md は Claude） |

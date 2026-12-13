@@ -108,3 +108,9 @@
 | Gemini | G21 演出の土台（81） | Drive gemini_G21/G21_inputs.zip（main 2ede147） | Drive gemini_G21/G21_output.zip | cine/・bgm.js の1か所・main.js の [CINE G21]。G14 と同じファイルは main.js の別々の印つき差し込みだけ（合体は Claude） |
 | Dots | DOTS RUN 2 峡谷の画像6枚（92） | Drive stage_art/D1_concept/ | Drive stage_art/D2_images/ と dots_runs/ | RUN 1 と保存先が別。どちらが先でもよい |
 - S1 は確認済み（2026-12-14、stage/base 0c875ab、砂丘の間隔の式を直した）。テッサの S2（峡谷の式）は確認済み（stage/base 5544f5d、壁ぎわの地面の縁を直した）。S3（洋上の計算）は貼り付け文と入力 zip（Drive tessa_S3）を送付済み。S3 の検算でバリアの大きさと発生器の位置を直した（70・72）。DOTS RUN 2 済み、RUN 3 を送った。質感のダウンロード（元 RUN 1）はデスクトップ版ノラの N1（94）に移した。継ぎ目の確認は本人の指示で後回し（2026-12-14）。G14 待ち：G15・G16・G17・G18。G14・G18 待ち：G19・G20・G28。G21 を main に入れたあと：G22〜G25。
+
+## 2026-12-14 DOTS RUN 3 確認、S5 送付（Claude）
+
+- DOTS RUN 3（砂漠の画像6枚）を確認：名前・寸法（a13・a14 は 1536²、a15 は 1536×1024 で空が透明、a16 は 1536×1024 不透明）・文字なし、全部合格。RUN 2 の6枚と合わせて D2 の12枚がそろった。
+- テッサ S5（12枚の透明部分の整理と WebP 化、PC とスマホの2段）の貼り付け文を 93 に置いた。入力は D2_images の PNG を本人が直接添付（zip は Drive の1回の上限で一部しか置けなかった）。
+- 次の Dots は RUN 4（D3 洋上の絵）。S4（質感の変換）は N1（デスクトップ版ノラのダウンロード）待ち。

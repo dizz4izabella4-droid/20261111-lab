@@ -11,7 +11,7 @@
 | S2 | 峡谷の地形の式 `canyon_shape.js` とテスト（港の地面は差し込み口だけ） | 済（2026-12-14、Claude が確認して地面の縁の式だけ直し、stage/base 5544f5d に取り込み） | G15 の Step 2 |
 | S3 | 洋上の母艦の動き・バリアの楕円体と光線の交わり・押し出し・よろい戸の開閉・太陽の向きの式とテスト `ocean_math.js` | 送付済み（2026-12-14） | G17 の Step 2・3・5・6・7 の計算部分 |
 | S4 | T1 の写真の質感の変換（2K→1K・スマホ用512、AO・粗さ・金属を1枚にまとめる、一覧表と出典） | Dots RUN 1 のあと | 66 の手順3〜5（登録は Claude） |
-| S5 | D2 の画像の仕上げ（透明部分の整理、スマホ用の縮小。継ぎ目は本人の指示で後回し、2026-12-14） | Dots RUN 2・3 のあと | 63 の Claude の仕上げ |
+| S5 | D2 の画像の仕上げ（透明部分の整理、スマホ用の縮小。継ぎ目は本人の指示で後回し、2026-12-14） | 送付（2026-12-14、RUN 2・3 の12枚を Claude が確認済み） | 63 の Claude の仕上げ |
 
 ## S1 の結果（2026-12-14）
 - テッサの試験8本は合格（Node 22）。Claude が再実行して同じ結果。
@@ -424,4 +424,98 @@ ACCEPTANCE (Claude checks; all must be true)
 4. Every exported name of Steps 1 to 8 exists with exactly that name.
 
 END OF TASK S3
+```
+
+## S5 貼り付け文（2026-12-14）
+
+- RUN 2・3 の12枚は Claude が確認済み：名前・寸法・透明（空と地平線の札の空は完全に透明、下端は不透明）・文字なし。直すのは2点だけ：
+  - a13・a14 などの透明部分に、見えない（不透明度 0〜1/255）赤や黄の色ノイズがある。縮小するとふちに色がにじむので、不透明度2以下を0にし、透明部分の色を隣の色で埋める（色のにじみ止め）。
+  - a15_mesas_2 だけ下端が透明へ消えていて、空の色が帯になって見える。870行目から下を不透明なもやに替える。
+- 大きさ：PC は元の大きさのまま（拡大しない。63 の表の 2048 は元が 1536 なので 1536 にした）。スマホは札 768×512、図集 512²、泡と台座の飾り 256²。Claude の試作で 24 ファイル合計 3.4MB、スマホは2ステージとも 1MB 未満。
+- 入力：12枚の PNG（Drive `stage_art/D2_images/` にあるもの）を本人がそのまま添付する。`tessa_S5/S5_inputs_1.zip`（a05・a06・a07_1・a07_2）だけは Drive に置けたが、残りは Drive に送れる1回の大きさ（約7.5MB）を超えたので置いていない。貼り付け文は PNG の直接添付でも zip でも動くように書いた。
+- 成果：`tessa_S5/S5_output.zip`。Claude が確かめて stage/base に取り込み、CREDITS.md に「このゲーム用に Dots が生成（D2）」として載せる。
+
+```
+Claude テッサ TASK S5: finish 12 stage images for the game ORBITAL (transparency tidy, WebP for PC and phone)
+
+This text is complete by itself. Do only what it asks. Do not judge or change how the pictures look.
+
+WHAT YOU MAKE
+24 WebP files (each of 12 PNG images in a PC size and a phone size), made by one Python script, plus S5_REPORT.md. Nothing else.
+
+INPUT (read first)
+1. The user attaches these 12 PNG files, either directly or inside zips named S5_inputs_1.zip, S5_inputs_2.zip, ... (any number):
+   a05_strata.png, a06_bubbles.png, a07_ice_mountains_1.png, a07_ice_mountains_2.png, a07_ice_mountains_3.png, a17_pad_decals.png,
+   a13_ship_decals.png, a14_grime.png, a15_mesas_1.png, a15_mesas_2.png, a15_mesas_3.png, a16_sandstorm.png
+2. Unzip any zips. Put all 12 PNG files in one folder named src/. Ignore はじめに.md and any other file.
+3. If a file is missing, search for it (sub-folders, parent folders). If you still cannot find a file, skip that file, finish the others, and list it in S5_REPORT.md under MISSING. Do not stop and do not ask.
+
+TOOLS
+Python 3 with Pillow (PIL) and numpy. Pillow must be able to write WebP: check with `from PIL import features; print(features.check('webp'))`. If it prints False or Pillow or numpy is missing, write "CANNOT RUN: <reason>" in S5_REPORT.md, still deliver the script (Step 7), and stop. Do not install anything.
+
+THE PLAN TABLE (exact; stage, file, PC size, phone size, has alpha)
+canyon   a05_strata.png           PC 1536x1024  phone 768x512  alpha no
+canyon   a06_bubbles.png          PC 1024x1024  phone 256x256  alpha yes
+canyon   a07_ice_mountains_1.png  PC 1536x1024  phone 768x512  alpha yes
+canyon   a07_ice_mountains_2.png  PC 1536x1024  phone 768x512  alpha yes
+canyon   a07_ice_mountains_3.png  PC 1536x1024  phone 768x512  alpha yes
+canyon   a17_pad_decals.png       PC 1024x1024  phone 256x256  alpha yes
+landship a13_ship_decals.png      PC 1536x1536  phone 512x512  alpha yes
+landship a14_grime.png            PC 1536x1536  phone 512x512  alpha yes
+landship a15_mesas_1.png          PC 1536x1024  phone 768x512  alpha yes
+landship a15_mesas_2.png          PC 1536x1024  phone 768x512  alpha yes
+landship a15_mesas_3.png          PC 1536x1024  phone 768x512  alpha yes
+landship a16_sandstorm.png        PC 1536x1024  phone 768x512  alpha no
+(Width x height in pixels. Every PC size equals the source size, so PC images are never resized.)
+
+STEPS (write one script named s5_finish.py that does Steps 1 to 5 for every row of the table, in table order)
+Step 1. Open the PNG. If "alpha no": convert to RGB and go to Step 5.
+Step 2. If "alpha yes": convert to RGBA and make a numpy array a (uint8, shape H x W x 4). Set every alpha value that is 2 or less to 0. Change nothing else in this step.
+Step 3. Only for a15_mesas_2.png (its bottom edge fades out; it must end in solid haze like the other two):
+   r0 = 870. base = the RGB of row r0 (shape W x 3, as float). m = the mean of base over all columns (3 numbers).
+   For every row y from r0 to H-1: t = (y - r0) / (H - 1 - r0); RGB of row y = round(base * (1 - t) + m * t); alpha of row y = 255.
+Step 4. Colour bleed (stops dark or coloured fringes when the game shrinks the image). Work on the array from Step 2 or 3:
+   1. filled = (alpha >= 128). If no pixel is filled, use filled = (alpha > 0).
+   2. mean = the mean RGB of the filled pixels (as float).
+   3. rgb = the RGB of the array as float32.
+   4. Repeat 32 times (stop early if every pixel is filled):
+      for each pixel that is not filled, look at its 4 neighbours (up, down, left, right; no wrap-around at the image edges);
+      if one or more neighbours are filled, set this pixel's rgb to the average rgb of those filled neighbours.
+      Mark these pixels as filled only after the whole pass (one ring per pass).
+   5. Every pixel still not filled: rgb = mean.
+   6. Write the new rgb back ONLY into pixels whose alpha is 0 (rounded, clipped to 0..255). Pixels with alpha 1..255 keep their original RGB. Alpha does not change in this step.
+   (Use numpy for the passes; a pure Python per-pixel loop is too slow.)
+Step 5. Save two WebP files with the source name and .webp:
+   PC:    out/roman/textures/stage/<stage>/pc/<name>.webp  at the PC size (no resize).
+   Phone: out/roman/textures/stage/<stage>/sp/<name>.webp  resized to the phone size with Image.LANCZOS.
+   Alpha yes: save with format "WEBP", quality=90, alpha_quality=90, method=6, exact=True. (exact=True is required: without it WebP throws away the bleed colours from Step 4.)
+   Alpha no:  save with format "WEBP", quality=85, method=6.
+   Example name: out/roman/textures/stage/landship/sp/a13_ship_decals.webp
+Step 6. Check every output file (write the results into S5_REPORT.md as a table):
+   1. It opens with Pillow; its size equals the table; mode is RGBA for alpha yes, RGB for alpha no.
+   2. File size in bytes.
+   3. For alpha yes: share of pixels with alpha 0, and mean alpha of the bottom row.
+   4. Totals: bytes of canyon/pc, canyon/sp, landship/pc, landship/sp.
+   Pass lines (all must be true; write PASS or FAIL for each):
+   a. 24 files exist with exact names and sizes.
+   b. Every file is 10 MB or less.
+   c. canyon/sp and landship/sp are each 2 MB or less in total.
+   d. a15_mesas_2 PC: mean alpha of the bottom row is 255.
+   e. a07_ice_mountains_1..3 and a15_mesas_1..3 PC: the top row of each has only alpha 0 (the sky stays clear).
+Step 7. Make S5_output.zip containing: the folder out/roman/... with the 24 files (keep the paths starting at roman/), s5_finish.py, and S5_REPORT.md at the top. Offer it for download.
+
+PROHIBITIONS
+1. Do not change colours, contrast, sharpness or content of any image, except Step 3 and Step 4 exactly as written.
+2. Do not crop, pad, flip, rotate, or resize the PC files.
+3. Do not check or fix tiling seams (the user said seams are not checked for now).
+4. Do not create any other file, do not rename, do not skip Step 4.
+5. Do not use any image from anywhere else, and do not generate images.
+6. If something in this text seems wrong, keep to the text and write your doubt in S5_REPORT.md.
+
+S5_REPORT.md must have: the check table and the pass lines from Step 6, MISSING (or none), ASSUMPTIONS, doubts, and the Pillow version.
+
+RETURN
+The user puts S5_output.zip into Google Drive My Drive/orbital-relay/tessa_S5/. If you can push to GitHub repository dizz4izabella4-droid/20261111-lab, you may also push the same files to a new branch tessa/s5 (never to main or any existing branch). If you cannot, the zip is enough.
+
+END OF TASK S5
 ```
