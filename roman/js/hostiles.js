@@ -42,12 +42,20 @@ function glowTex(stops) {
 }
 
 export class Hostiles {
-  constructor(scene) {
+  constructor(scene, cfg) { // [EMBER G6]
     this.scene = scene; this.group = new THREE.Group(); scene.add(this.group); this.active = false; this.placed = false;
     this.swarm = []; this.wardens = []; this.propList = []; this._list = [];
+    const swarms = (cfg && cfg.swarms !== undefined) ? cfg.swarms : SWARMS; // [EMBER G6]
+    const wardens = (cfg && cfg.wardens !== undefined) ? cfg.wardens : WARDENS; // [EMBER G6]
+    const props = (cfg && cfg.props !== undefined) ? cfg.props : PROPS; // [EMBER G6]
+    const spread = (cfg && cfg.spread !== undefined) ? cfg.spread : SPREAD; // [EMBER G6]
+    this.safeR = (cfg && cfg.safeR !== undefined) ? cfg.safeR : HOSTILE.safeR; // [EMBER G6]
+    this.respawn = (cfg && cfg.respawn !== undefined) ? !!cfg.respawn : true; // [EMBER G6]
+    const seed = (cfg && cfg.seed !== undefined) ? cfg.seed : 1213; // [EMBER G6]
+    this._lights = true; this._wakeSwarm = false; this._wakeWarden = false; // [EMBER G6]
     const S = HOSTILE.swarm, W = HOSTILE.warden;
     // ---- 群れ：胴（細い箱）と翼（平たい箱）を1つのまとまりで描く（InstancedMesh）。赤い目は点（Points）で、遠くでも見える
-    const nS = SWARMS.reduce((a, g) => a + g.n, 0);
+    const nS = swarms.reduce((a, g) => a + g.n, 0); // [EMBER G6]
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x30353d, roughness: 0.55, metalness: 0.55 });
     this.swBody = new THREE.InstancedMesh(new THREE.BoxGeometry(3, 1.6, 7), darkMat, nS);
     this.swWing = new THREE.InstancedMesh(new THREE.BoxGeometry(9, 0.6, 2.4), darkMat, nS);
@@ -56,16 +64,16 @@ export class Hostiles {
     const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(this.swEyePos, 3).setUsage(THREE.DynamicDrawUsage));
     this.swEyes = new THREE.Points(eg, new THREE.PointsMaterial({ map: glowTex([[0, 'rgba(255,230,200,1)'], [0.25, 'rgba(255,120,40,0.9)'], [1, 'rgba(255,40,0,0)']]), size: 13, sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffffff }));
     this.swEyes.frustumCulled = false; this.group.add(this.swEyes);
-    const r = rng(1213);
+    const r = rng(seed); // [EMBER G6]
     let k = 0;
-    SWARMS.forEach((g, gi) => {
-      const home = new THREE.Vector3(...g.c).multiplyScalar(SPREAD);
+    swarms.forEach((g, gi) => { // [EMBER G6]
+      const home = new THREE.Vector3(...g.c).multiplyScalar(spread); // [EMBER G6]
       for (let i = 0; i < g.n; i++) {
         const off = new THREE.Vector3((r() - 0.5) * 160, (r() - 0.5) * 80, (r() - 0.5) * 160);
         this.swarm.push({ swarm: true, group: gi, idx: k++, pos: new THREE.Vector3(), r: S.r, alive: true, hp: S.hp, t: 0, vel: new THREE.Vector3(), home, off, chase: false, ph: r() * 6.28, quat: new THREE.Quaternion() });
       }
     });
-    this.swGroups = SWARMS.map(() => ({ chase: false }));
+    this.swGroups = swarms.map(() => ({ chase: false })); // [EMBER G6]
     // ---- 番機：角ばった胴・張り出した装甲・回る橙の輪・赤い目
     const wMat = new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.5, metalness: 0.6 });
     const wDark = new THREE.MeshStandardMaterial({ color: 0x1d2126, roughness: 0.6, metalness: 0.5 });
@@ -73,7 +81,7 @@ export class Hostiles {
     const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 0.45, 0.25) });
     const flashMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3, 3), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
     const wGlow = new THREE.SpriteMaterial({ map: glowTex([[0, 'rgba(255,220,180,1)'], [0.3, 'rgba(255,90,30,0.8)'], [1, 'rgba(255,30,0,0)']]), sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    for (const o of WARDENS) {
+    for (const o of wardens) { // [EMBER G6]
       const obj = new THREE.Group();
       const core = new THREE.Mesh(new THREE.BoxGeometry(14, 14, 14), wMat); core.rotation.set(0.6, 0.78, 0); obj.add(core);
       for (const [x, y, z] of [[11, 0, 0], [-11, 0, 0], [0, 11, 0], [0, -11, 0]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(x ? 4 : 10, y ? 4 : 10, 10), wDark); p.position.set(x, y, z); obj.add(p); }
@@ -82,8 +90,8 @@ export class Hostiles {
       const fl = new THREE.Mesh(new THREE.BoxGeometry(17, 17, 17), flashMat.clone()); fl.rotation.copy(core.rotation); obj.add(fl);
       const glow = new THREE.Sprite(wGlow); glow.scale.setScalar(0.03); glow.renderOrder = 5; obj.add(glow);
       this.group.add(obj);
-      const home = new THREE.Vector3(...o.c).multiplyScalar(SPREAD);
-      this.wardens.push({ warden: true, obj, ring, fl, pos: obj.position, r: W.r, alive: true, hp: W.hp, hpMax: W.hp, lastHp: W.hp, t: 0, home, ph: r() * 6.28, fire: 1, flash: 0, aware: false });
+      const home = new THREE.Vector3(...o.c).multiplyScalar(spread); // [EMBER G6]
+      this.wardens.push({ warden: true, obj, ring, fl, eye, glow, pos: obj.position, r: W.r, alive: true, hp: W.hp, hpMax: W.hp, lastHp: W.hp, t: 0, home, ph: r() * 6.28, fire: 1, flash: 0, aware: false }); // [EMBER G6]
     }
     // 番機の光弾
     const bTex = glowTex([[0, 'rgba(255,240,220,1)'], [0.3, 'rgba(255,70,40,0.9)'], [1, 'rgba(255,0,0,0)']]);
@@ -94,18 +102,18 @@ export class Hostiles {
       this.bolts.push({ on: false, s, pos: s.position, vel: new THREE.Vector3(), t: 0 });
     }
     // ---- 浮遊物：コンテナ（箱）と燃料タンク（筒）。色は1つずつ少し変える
-    const nC = PROPS.reduce((a, g) => a + g.n, 0);
+    const nC = props.reduce((a, g) => a + g.n, 0); // [EMBER G6]
     this.crates = new THREE.InstancedMesh(new THREE.BoxGeometry(14, 7, 7), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, metalness: 0.35 }), nC);
     this.tanks = new THREE.InstancedMesh(new THREE.CylinderGeometry(4, 4, 12, 10).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xb8b0a0, roughness: 0.4, metalness: 0.6, emissive: new THREE.Color(0.5, 0.12, 0.02) }), nC);
     for (const im of [this.crates, this.tanks]) { im.frustumCulled = false; this.group.add(im); }
     const CR = [0x7a5a3a, 0x4f6470, 0x6d7046, 0x8a4a33, 0x5c5c62];
     let ci = 0, ti = 0;
-    PROPS.forEach((g) => {
-      const c = new THREE.Vector3(...g.c).multiplyScalar(SPREAD);
+    props.forEach((g) => { // [EMBER G6]
+      const c = new THREE.Vector3(...g.c).multiplyScalar(spread); // [EMBER G6]
       for (let i = 0; i < g.n; i++) {
         const tank = i % 3 === 2;
         const P = tank ? HOSTILE.prop.tank : HOSTILE.prop.crate;
-        const pr = { prop: true, kind: tank ? 'tank' : 'crate', idx: tank ? ti++ : ci++, c, sig: g.sig, pos: new THREE.Vector3(), r: P.r, alive: true, hp: P.hp, rot: new THREE.Euler(r() * 6, r() * 6, r() * 6), spin: (r() - 0.5) * 0.3, home: null };
+        const pr = { prop: true, kind: tank ? 'tank' : 'crate', idx: tank ? ti++ : ci++, c, sig: g.sig ?? 260, pos: new THREE.Vector3(), r: P.r, alive: true, hp: P.hp, rot: new THREE.Euler(r() * 6, r() * 6, r() * 6), spin: (r() - 0.5) * 0.3, home: null }; // [EMBER G6]
         if (!tank) this.crates.setColorAt(pr.idx, new THREE.Color(CR[(r() * CR.length) | 0]));
         this.propList.push(pr);
       }
@@ -141,6 +149,8 @@ export class Hostiles {
   /** 全部を巣に戻し、浮遊物も直す（出撃のたび） */
   reset() {
     const S = HOSTILE.swarm, W = HOSTILE.warden;
+    this._wakeSwarm = false; this._wakeWarden = false; // [EMBER G6]
+    this.lightsOn(true); // [EMBER G6]
     for (const d of this.swarm) { d.alive = true; d.hp = S.hp; d.t = 0; d.chase = false; d.pos.copy(d.home).add(d.off); d.vel.set(0, 0, 0); }
     for (const g of this.swGroups) g.chase = false;
     for (const w of this.wardens) { w.alive = true; w.hp = w.lastHp = W.hp; w.t = 0; w.obj.visible = true; w.pos.copy(w.home); w.fire = 1; w.flash = 0; w.aware = false; }
@@ -148,9 +158,25 @@ export class Hostiles {
     for (const p of this.propList) { p.alive = true; p.hp = (p.kind === 'tank' ? HOSTILE.prop.tank : HOSTILE.prop.crate).hp; if (p.home) p.pos.copy(p.home); else p.pos.copy(p.c); }
     this._drawProps(0); this._drawSwarm();
   }
+  wake(kind = 'all') { // [EMBER G6]
+    if (kind === 'swarm' || kind === 'all') { this._wakeSwarm = true; for (const g of this.swGroups) g.chase = true; for (const d of this.swarm) if (d.alive) d.chase = true; } // [EMBER G6]
+    if (kind === 'warden' || kind === 'all') { this._wakeWarden = true; for (const w of this.wardens) if (w.alive) w.aware = true; } // [EMBER G6]
+  } // [EMBER G6]
+  countAlive() { // [EMBER G6]
+    let swarm = 0, warden = 0; // [EMBER G6]
+    for (const d of this.swarm) if (d.alive) swarm++; // [EMBER G6]
+    for (const w of this.wardens) if (w.alive) warden++; // [EMBER G6]
+    return { swarm, warden }; // [EMBER G6]
+  } // [EMBER G6]
+  allDown() { const c = this.countAlive(); return c.swarm === 0 && c.warden === 0; } // [EMBER G6]
+  lightsOn(on) { // [EMBER G6]
+    this._lights = !!on; // [EMBER G6]
+    this.swEyes.visible = this._lights; // [EMBER G6]
+    for (const w of this.wardens) { w.eye.visible = this._lights; w.glow.visible = this._lights; } // [EMBER G6]
+  } // [EMBER G6]
   kill(t) {
-    if (t.swarm) { t.alive = false; t.t = HOSTILE.swarm.respawn; t.chase = false; }
-    else if (t.warden) { t.alive = false; t.t = HOSTILE.warden.respawn; t.obj.visible = false; }
+    if (t.swarm) { t.alive = false; t.t = this.respawn ? HOSTILE.swarm.respawn : Infinity; t.chase = false; } // [EMBER G6]
+    else if (t.warden) { t.alive = false; t.t = this.respawn ? HOSTILE.warden.respawn : Infinity; t.obj.visible = false; } // [EMBER G6]
   }
   /** 浮遊物に当てた。dmg：威力（耐久を削る）。壊れたら true */
   hitProp(p, dmg, at) {
@@ -171,15 +197,16 @@ export class Hostiles {
    */
   update(dt, player, pr, flying, cb) {
     if (!this.active || dt <= 0) return;
-    const pp = player.pos, safe = pp.length() < HOSTILE.safeR, S = HOSTILE.swarm, W = HOSTILE.warden;
+    if (!this._lights) { this._drawSwarm(); this._drawProps(dt); return; } // [EMBER G6]
+    const pp = player.pos, safe = this.safeR > 0 && pp.length() < this.safeR, S = HOSTILE.swarm, W = HOSTILE.warden; // [EMBER G6]
     // ---- 群れ：群れの誰か1機が気づいたら全員で向かう
     this.swGroups.forEach((g, gi) => {
       let near = false, far = true;
       for (const d of this.swarm) { if (d.group !== gi || !d.alive) continue; const dist = d.pos.distanceTo(pp); if (dist < S.sight) near = true; if (dist < S.sight * 2.4) far = false; }
-      g.chase = flying && !safe && (g.chase ? !far : near);
+      g.chase = flying && !safe && (this._wakeSwarm || (g.chase ? !far : near)); // [EMBER G6]
     });
     for (const d of this.swarm) {
-      if (!d.alive) { d.t -= dt; if (d.t <= 0) { d.alive = true; d.hp = S.hp; d.pos.copy(d.home).add(d.off); d.vel.set(0, 0, 0); } continue; }
+      if (!d.alive) { if (this.respawn) { d.t -= dt; if (d.t <= 0) { d.alive = true; d.hp = S.hp; d.pos.copy(d.home).add(d.off); d.vel.set(0, 0, 0); } } continue; } // [EMBER G6]
       d.chase = this.swGroups[d.group].chase;
       const want = _v;
       d.ph += dt * (d.chase ? 3.1 : 0.5);
@@ -191,20 +218,20 @@ export class Hostiles {
       } else want.set(Math.cos(d.ph) * 30, Math.sin(d.ph * 0.7) * 14, Math.sin(d.ph) * 30).add(d.home).add(d.off).sub(d.pos).multiplyScalar(0.5).clampLength(0, 70);
       d.vel.lerp(want, 1 - Math.exp(-S.turn * dt));
       d.pos.addScaledVector(d.vel, dt);
-      const L = d.pos.length(); if (L < HOSTILE.safeR) d.pos.multiplyScalar(HOSTILE.safeR / L);
+      const L = d.pos.length(); if (this.safeR > 0 && L < this.safeR) d.pos.multiplyScalar(this.safeR / (L || 1)); // [EMBER G6]
       if (d.vel.lengthSq() > 4) { _m.lookAt(d.pos, _v2.copy(d.pos).add(d.vel), THREE.Object3D.DEFAULT_UP); d.quat.setFromRotationMatrix(_m); }
     }
     this._drawSwarm();
     // ---- 番機：ゆっくり回り、近づいた自機へ光弾
     for (const w of this.wardens) {
-      if (!w.alive) { w.t -= dt; if (w.t <= 0) { w.alive = true; w.hp = w.lastHp = W.hp; w.obj.visible = true; w.pos.copy(w.home); } continue; }
+      if (!w.alive) { if (this.respawn) { w.t -= dt; if (w.t <= 0) { w.alive = true; w.hp = w.lastHp = W.hp; w.obj.visible = true; w.pos.copy(w.home); } } continue; } // [EMBER G6]
       w.ph += dt * 0.18;
       w.pos.set(Math.cos(w.ph) * W.drift, Math.sin(w.ph * 1.7) * 25, Math.sin(w.ph) * W.drift).add(w.home);
       w.ring.rotation.x += dt * 0.8; w.ring.rotation.y += dt * 1.3;
       if (w.hp < w.lastHp) { w.flash = 0.18; w.lastHp = w.hp; }
       w.flash = Math.max(0, w.flash - dt); w.fl.material.opacity = w.flash > 0 ? 0.6 * w.flash / 0.18 : 0;
       const dist = w.pos.distanceTo(pp);
-      w.aware = flying && !safe && dist < W.sight;
+      w.aware = flying && !safe && (this._wakeWarden || dist < W.sight); // [EMBER G6]
       if (w.aware) {
         w.obj.lookAt(pp);
         w.fire -= dt;
