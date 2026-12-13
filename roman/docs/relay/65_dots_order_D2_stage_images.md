@@ -7,7 +7,7 @@
 ## 貼り付け文
 
 ```
-TASK D2: Make 14 texture and backdrop images for the same two stages as D1 (ice canyon, desert land battleship). Image generation only. Match the D1 concept art and palettes exactly. Save to Google Drive.
+TASK D2: Make 12 texture and backdrop images for the same two stages as D1 (ice canyon, desert land battleship). Image generation only. Match the D1 concept art and palettes exactly. Save to Google Drive.
 
 COMMON RULES
 1. Original designs only (same list of forbidden look-alikes as D1).
@@ -34,7 +34,7 @@ DELIVERY
 3. If the folder or names differ from what you expect, find the nearest match yourself, continue, and note it in ASSUMPTIONS. Do not stop.
 
 CHECK BEFORE YOU FINISH
-1. 14 images with exact names. 2. Transparent ones have real alpha. 3. No text or logos anywhere. 4. D2_NOTES.md exists.
+1. 12 images with exact names. 2. Transparent ones have real alpha. 3. No text or logos anywhere. 4. D2_NOTES.md exists.
 
 END OF TASK D2
 ```
