@@ -5,7 +5,7 @@
 export const EPISODES = [
   { id: 'first-feather', code: 'FIRST FEATHER', kana: 'ファースト・フェザー', desc: 'チュートリアル。岩のコースで操作の練習、終わると的のある飛行場へ', start: 'tut' },
   { id: 'spearpoint', code: 'SPEARPOINT', kana: 'スピアポイント', desc: '初回任務', start: 'm1' },
-  { id: 'ember-line', code: 'EMBER LINE', kana: 'エンバー・ライン', desc: '母艦から発進し、宇宙から途切れずに街の空へ降りる（話はこれから）', start: 'descent' },
+  { id: 'ember-line', code: 'EMBER LINE', kana: 'エンバー・ライン', desc: '救難信号を追って、宇宙から無人の街へ降りる', start: 'descent' },
   { id: 'steel-garden', code: 'STEEL GARDEN', kana: 'スチール・ガーデン', desc: 'イカロスの街の空から始まる（話はこれから）', start: 'icarus' },
   { id: 'no-orders', code: 'NO ORDERS', kana: 'ノー・オーダーズ', desc: 'フリーフライト。母艦から発進して自由に飛ぶ', start: 'free' },
 ];

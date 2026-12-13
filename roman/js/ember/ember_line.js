@@ -1,0 +1,381 @@
+// [EMBER 骨組み 2026-12-13] EMBER LINE（第二話）の進行役。採用した台本（conversation/ember_lines.json、本文は変えない）を、場面ごとの合図（trigger キー）で流す。
+// 流れ：発艦 → 宇宙 → 降下の航路 → 突入の炎（音が消え会話だけ） → 街の空 → 自爆ドローンの襲撃 → 静けさ・修復ドローン → 追跡 → 雲の壁（絞った極太で穴） → リング → 帰還（自動飛行） → 終わりの画面 → 各話選択へ
+// リングは撃てるし壊せる（ringAttack）。壊すと発見の会話は止まり、信号が切れ、残りのドローンは光を消す。見送りなしで帰還し、最終報告だけは流す。
+// 部品は Gemini の本物（./repair_drones.js ./cloud_wall.js ./autoflight.js ./endcard.js）があればそれを、無ければ ./standins.js の仮を使う。
+// 座標：街（イカロス）の中の座標＝local。世界の座標＝base（行き先の原点）＋local。
+import * as THREE from 'three';
+import * as SI from './standins.js';
+
+export const EMBER = {
+  ring: [100, 732, -3790], ringR: 230,
+  ringAttack: true, ringHp: 600,
+  assaultAt: [-50, 640, 900],          // 襲撃の群れの中心（街に出た位置の前方）
+  propsAt: [-120, 600, 500],           // 燃料タンク・コンテナ
+  repairAt: [[-160, 380, -300], [40, 420, -600], [-60, 360, -900]],   // ツタ・運搬・修理
+  guidePath: [[-60, 450, -1000], [20, 600, -1700], [90, 720, -2300], [100, 732, -2560], [100, 732, -2900]],
+  guardAt: [180, 820, -2450],          // 雲の入口の番機
+  wreckAt: [100, 330, -3790], wreckR: 320, wreckN: 300,
+  returnPath: [[100, 900, -2300], [100, 1400, -900], [100, 1900, 600], [100, 2100, 2400]],
+  cloudsOnly: 4,                       // 帰還のあと雲だけを見せる秒数
+  calmWatchMax: 20,
+};
+const loadOr = async (p, fb) => { try { return await import(p); } catch (_) { return fb; } };
+
+export class EmberLine {
+  /** c：{ scene, player, radio, audio, bgm, weapons, hostiles, propMux, descent, explosions, shake, pc, playerR, mode()（S.mode）, toEpisodes() } */
+  constructor(c) {
+    this.c = c; this.active = false; this.phase = 'off'; this.lines = null; this.q = []; this.said = new Set(); this.info = null;
+    this.thickOk = false; this.ringDown = false;
+    fetch('conversation/ember_lines.json').then(r => r.json()).then(j => { this.lines = j.lines; }).catch(e => console.error('ember lines', e));
+    this.mods = null;
+    Promise.all([loadOr('./repair_drones.js', SI), loadOr('./cloud_wall.js', SI), loadOr('./autoflight.js', SI), loadOr('./endcard.js', SI)])
+      .then(([a, b, d, e]) => { this.mods = { RepairDrones: a.RepairDrones, CloudWall: b.CloudWall, AutoFlight: d.AutoFlight, EndCard: e.EndCard }; });
+    this.white = document.createElement('div');
+    this.white.style.cssText = 'position:fixed;inset:0;background:#f4f7fb;opacity:0;pointer-events:none;z-index:30';
+    document.body.appendChild(this.white);
+    this._l = new THREE.Vector3(); this._w = new THREE.Vector3(); this._o = new THREE.Vector3(); this._f = new THREE.Vector3(); this._e = new THREE.Vector3();
+  }
+  // ---------------------------------------------------------------- 会話
+  say(key, again) {
+    if (!this.lines || (!again && this.said.has(key))) return false;
+    this.said.add(key);
+    for (const l of this.lines) if (l.trigger === key) this.q.push(l);
+    return true;
+  }
+  cut(keys) { this.q = this.q.filter(l => !keys.includes(l.trigger)); }
+  idle() { return this.q.length === 0 && !this.c.radio.busy(); }
+  _talk() {
+    const r = this.c.radio;
+    if (!this.q.length || r.busy()) return;
+    const l = this.q.shift();
+    if (r.external({ s: l.s, ja: l.ja, en: '' }, null, false) && r.textOnly) r.textOnly();
+  }
+  // ---------------------------------------------------------------- 入口（main.js から）
+  begin() {
+    this.stop(true);
+    this.active = true; this.phase = 'space'; this.t = 0; this.said.clear(); this.q = []; this.launched = false;
+    this.thickOk = false; this.ringDown = false; this.burnT = 0;
+    this.c.audio.signal?.(0.25);
+  }
+  stop(keepWhite) {
+    if (!this.active && this.phase === 'off') return;
+    this.active = false; this.phase = 'off'; this.q = [];
+    this.c.audio.muteWorld?.(false); this.c.audio.signal?.(0); this.c.audio.urgentBeep?.(null); this.c.bgm.hold?.(false); this.c.bgm.fadeTo?.(1, 1);
+    this.c.weapons.setNarrow?.(false);
+    if (this.drones) { this.drones.dispose(); this.drones = null; }
+    if (this.wall) { this.wall.dispose(); this.wall = null; }
+    if (this.ringProps) { this.c.propMux.remove(this.ringProps); this.ringProps = null; }
+    if (this.droneProps) { this.c.propMux.remove(this.droneProps); this.droneProps = null; }
+    if (this.ringMesh) this.ringMesh.visible = true;
+    if (this.card) { this.card.dispose(); this.card = null; }
+    this.auto = null; if (!keepWhite) this.white.style.opacity = '0';
+  }
+  /** 突入の炎を街へ移してよいか（炎の会話が終わるまで炎を続ける） */
+  burnReady() { return !this.active || (this.said.has('fire') && this.idle()); }
+  /** 突入の炎の中で街へ移った。info：イカロスの行き先（base・stage） */
+  arrived(info) {
+    if (!this.active) return;
+    this.info = info; this.phase = 'city'; this.t = 0;
+    const st = info.stage;
+    this.ringMesh = null;
+    if (st && st.W) st.W.scene.traverse(o => { const p = o.geometry && o.geometry.parameters; if (!this.ringMesh && o.isMesh && p && p.radius && Math.abs(p.radius - EMBER.ringR) < 1) this.ringMesh = o; });
+    this._build();
+  }
+  _build() {
+    const M = this.mods || SI, c = this.c, base = this.info.base;
+    this.root = this.root || new THREE.Group(); this.root.position.copy(base); if (!this.root.parent) c.scene.add(this.root);
+    this.drones = new M.RepairDrones(this.root, { pc: c.pc, onShot: (id) => this._shot(id) });
+    this.droneProps = { list: [], hit: (p, d, at) => this.drones.hit(p, d, at) };
+    this.wall = new M.CloudWall(this.root, { pc: c.pc, center: EMBER.ring });
+    c.propMux.add(this.droneProps);
+  }
+  // 局所座標 ⇄ 世界座標
+  L(v, out) { return (out || this._l).copy(v).sub(this.info.base); }
+  W(a, out) { return (out || this._w).set(a[0], a[1], a[2]).add(this.info.base); }
+  // ---------------------------------------------------------------- 毎フレーム（自機の物理のあと）。返す：画面の案内文（無ければ ''）
+  update(dt, prompt) {
+    if (!this.active) return prompt;
+    this.t += dt; this._talk();
+    const c = this.c, P = c.player;
+    if (this.phase === 'space') {
+      if (!this.launched && c.mode() === 'flight') { this.launched = true; this.say('launch'); this.t = 0; }
+      if (this.launched && this.t > 6 && this.idle()) this.say('space');
+      const d = c.descent;
+      if (d.phase === 'nav' && d.nav.i >= 1) this.say('space_dive');
+      if (d.phase === 'burn') {
+        this.burnT += dt;
+        if (!this.said.has('shake')) { this.cut(['launch', 'space', 'space_dive']); c.radio.clear(); this.say('shake'); c.audio.muteWorld?.(true, 1.2); c.bgm.hold?.(true); c.bgm.fadeTo?.(0, 1.2); c.audio.signal?.(0); }
+        else if (this.idle()) this.say('fire');
+        if (prompt && prompt.includes('読み込み中') && this.said.has('fire') && !this.idle()) prompt = '大気圏突入';
+      }
+      return prompt;
+    }
+    if (!this.info) return prompt;
+    const pl = this.L(P.pos, this._e);
+    if (this.drones) { this.drones.update(dt, { pos: pl }); this._syncDroneProps(); }
+    if (this.wall) this._wall(dt, pl);
+    if (this.ringMesh && this.wall && this.phase !== 'return' && !this.ringDown) this.ringMesh.visible = !this.wall.hides(c.cameraLocal ? c.cameraLocal(this._o) : pl, this._f.set(...EMBER.ring));
+    this._hostilesHold();
+    switch (this.phase) {
+      case 'city': return this._city(dt, pl, prompt);
+      case 'assault': return this._assault(dt, pl, prompt);
+      case 'calm': return this._calm(dt, pl, prompt);
+      case 'chase': return this._chase(dt, pl, prompt);
+      case 'wall': return this._wallPhase(dt, pl, prompt);
+      case 'discover': return this._discover(dt, pl, prompt);
+      case 'return': return this._return(dt, pl, prompt);
+    }
+    return prompt;
+  }
+  _syncDroneProps() { const L = this.droneProps.list; L.length = 0; for (const d of this.drones.list) L.push({ id: d.id, pos: this.W([d.pos.x, d.pos.y, d.pos.z], new THREE.Vector3()), r: d.r, alive: true }); }
+  // ---------------------------------------------------------------- 街の空
+  _city(dt, pl, prompt) {
+    const c = this.c;
+    if (!this.said.has('fire_exit')) { this.say('fire_exit'); c.audio.muteWorld?.(false, 2); c.bgm.hold?.(false); c.bgm.fadeTo?.(1, 3); c.audio.signal?.(0.3); }
+    if (this.idle() && this.t > 3) { if (this.say('city_seen')) return prompt; }
+    if (this.idle() && this.said.has('city_seen') && this.say('cloud_seen')) return prompt;
+    if (this.idle() && this.said.has('cloud_seen') && !this.said.has('green_light')) {
+      this.drones.spawn([{ id: 'glimpse', pos: [60, 700, -2300], job: 'mend', at: [60, 700, -2300] }]); this.glimpseT = 3; this.say('green_light');
+    }
+    if (this.glimpseT > 0) { this.glimpseT -= dt; if (this.glimpseT <= 0) this.drones.moveTo('glimpse', [100, 732, -3000], 120); }
+    if (this.idle() && this.said.has('green_light') && this.say('descent_end')) return prompt;
+    if (this.idle() && this.said.has('descent_end')) this._startAssault();
+    return prompt;
+  }
+  // ---------------------------------------------------------------- 襲撃（既存の自爆ドローン・浮遊物を街へ置き直す）
+  _place(list, centerLocal, spread) {
+    for (const o of list) {
+      const p = this.W([centerLocal[0] + (Math.random() - 0.5) * spread, centerLocal[1] + (Math.random() - 0.5) * spread * 0.4, centerLocal[2] + (Math.random() - 0.5) * spread], new THREE.Vector3());
+      if (o.home) o.home.copy(p); else o.home = p;
+      if (o.off) o.off.set(0, 0, 0);
+      o.pos.copy(p);
+    }
+  }
+  _startAssault() {
+    const h = this.c.hostiles;
+    this.phase = 'assault'; this.t = 0;
+    const use = h.swarm.filter(d => d.group <= 1), rest = h.swarm.filter(d => d.group > 1);
+    this._place(use, EMBER.assaultAt, 500);
+    for (const d of use) { d.alive = true; d.hp = 1; d.t = 0; d.vel.set(0, 0, 0); d.chase = false; }
+    for (const d of rest) { d.alive = false; d.t = 1e9; }
+    for (const w of h.wardens) { w.alive = false; w.t = 1e9; w.obj.visible = false; }
+    const props = h.propList.filter((p, i) => i < 14);
+    this._place(props, EMBER.propsAt, 420);
+    for (const p of props) { p.alive = true; p.hp = p.kind === 'tank' ? 1 : 2; }
+    for (const p of h.propList) if (!props.includes(p)) { p.alive = false; p.pos.set(0, -1e6, 0); }
+    h._propDirty = true; h._drawSwarm && h._drawSwarm(); h._drawProps && h._drawProps(0);
+    this.used = use; h.setActive(true);
+    if (!this._blastWrapped) { const ob = h.onBlast; h.onBlast = (p, R, dmg) => { if (this.active && this.phase === 'assault') this.say('tank_blast'); ob && ob(p, R, dmg); }; this._blastWrapped = true; }
+    h.lightsOn?.(true);
+    this.say('assault_start');
+    for (const g of h.swGroups) g.chase = true; for (const d of use) d.chase = true;
+  }
+  _hostilesHold() { const h = this.c.hostiles; if (!this.used) return; for (const d of h.swarm) if (!d.alive && d.t < 1e8) d.t = 1e9; for (const w of h.wardens) if (!w.alive && w.t < 1e8) w.t = 1e9; }
+  _aimAt(kind) {
+    const P = this.c.player, f = this._f.set(0, 0, -1).applyQuaternion(P.quat);
+    for (const p of this.c.hostiles.propList) { if (!p.alive || p.kind !== kind) continue; this._o.copy(p.pos).sub(P.pos); const d = this._o.length(); if (d < 1500 && this._o.dot(f) / d > Math.cos(3 * Math.PI / 180)) return true; }
+    return false;
+  }
+  _assault(dt, pl, prompt) {
+    const c = this.c, h = c.hostiles, P = c.player;
+    const alive = this.used.filter(d => d.alive);
+    let near = Infinity; for (const d of alive) near = Math.min(near, d.pos.distanceTo(P.pos));
+    if (this.t > 2) this.say('assault_charge');
+    if (near < 600) this.say('assault_close');
+    if (c.weapons.locks && c.weapons.locks.length) this.say('lock_first');
+    if (this._aimAt('tank')) this.say('tank_aim');
+    if (this._aimAt('crate')) this.say('crate_aim');
+    if (alive.length <= this.used.length / 2) this.say('assault_half');
+    if (!alive.length || this.t > 150) { this.say('assault_clear'); this.phase = 'calm'; this.t = 0; this._spawnRepair(); }
+    return prompt;
+  }
+  // ---------------------------------------------------------------- 静けさ・修復ドローン
+  _spawnRepair() {
+    const [v, cr, m] = EMBER.repairAt;
+    this.drones.spawn([
+      { id: 'vines', pos: v, job: 'vines', at: v },
+      { id: 'carry', pos: cr, job: 'carry', at: cr, to: [cr[0] + 160, cr[1] + 20, cr[2] - 120] },
+      { id: 'mend', pos: m, job: 'mend', at: m },
+    ]);
+    this.shots = 0; this.shotT = -1;
+  }
+  _shot(id) {
+    if (!this.active) return;
+    this.shots++; this.lastShot = this.t;
+    if (this.phase === 'calm' || this.phase === 'chase') {
+      if (this.shots === 1) { this.say('shot_repair_1'); this.shotT = this.t; }
+      else if (this.said.has('shot_repair_stop') || this.shots > 6) this._cityHostile();
+    }
+  }
+  _cityHostile() {
+    if (this.said.has('shot_repair_2')) return;
+    this.say('shot_repair_2');
+    const h = this.c.hostiles;   // 番機が起き、残りの群れも来る（失敗にはしない）
+    const ws = h.wardens.slice(0, 2), sw = h.swarm.filter(d => d.group > 1);
+    const pl = this.L(this.c.player.pos, new THREE.Vector3());
+    this._place(ws, [pl.x, pl.y + 120, pl.z - 700], 600); this._place(sw, [pl.x, pl.y + 60, pl.z - 900], 700);
+    for (const w of ws) { w.alive = true; w.hp = w.hpMax; w.t = 0; w.obj.visible = true; w.aware = true; }
+    for (const d of sw) { d.alive = true; d.hp = 1; d.t = 0; d.chase = true; }
+    this.used = this.used.concat(sw); h.wake?.('all');
+  }
+  _calm(dt, pl, prompt) {
+    this.say('calm_start');
+    if (this.shotT >= 0 && this.t - this.shotT > 2) this.say('shot_repair_1b');
+    if (this.shotT >= 0 && this.t - this.lastShot > 5) this.say('shot_repair_stop');
+    const near = (id, r) => { const d = this.drones.list.find(x => x.id === id); return d && d.pos.distanceTo(pl) < r; };
+    if (['vines', 'carry', 'mend'].some(id => near(id, 900))) this.say('repair_seen');
+    if (near('vines', 600)) this.say('repair_vines');
+    if (near('carry', 600)) this.say('repair_carry');
+    if (near('mend', 600)) this.say('repair_mend');
+    if (['repair_vines', 'repair_carry', 'repair_mend'].every(k => this.said.has(k)) || this.t > EMBER.calmWatchMax) this.say('repair_watch');
+    if (this.said.has('repair_watch') && this.idle()) {
+      this.phase = 'chase'; this.t = 0; this.say('chase_start');
+      this.drones.setPath('mend', [EMBER.repairAt[2]].concat(EMBER.guidePath)); this.drones.follow('mend');
+    }
+    return prompt;
+  }
+  // ---------------------------------------------------------------- 追跡
+  _chase(dt, pl, prompt) {
+    const g = this.drones.list.find(x => x.id === 'mend'); if (!g) return prompt;
+    const dist = g.pos.distanceTo(pl), pr = this.drones.progress('mend');
+    if (this.shotT >= 0 && this.t - this.lastShot > 5) this.say('shot_repair_stop');
+    if (this.t > 15) this.say('chase_mid');
+    if (dist < 250) this.say('chase_close');
+    const waiting = this.drones.waiting ? this.drones.waiting('mend') : dist > SI.REPAIR.waitDist;
+    if (dist > SI.REPAIR.waitDist * 0.85) this.say('chase_far');
+    if (waiting) { this.waitT = (this.waitT || 0) + dt; if (this.waitT > 2) this.say('chase_wait'); }
+    else if (this.waitT > 2) { this.say('chase_resume'); this.waitT = 0; }
+    if (pr > 0.55) { this.phase = 'wall'; this.t = 0; this.say('wall_approach'); }
+    return prompt || '緑の光を追う';
+  }
+  // ---------------------------------------------------------------- 雲の壁
+  beam(P, D, L, thin) {   // main.js の laserDestroy から（世界の座標）
+    if (!this.active || !this.wall || this.phase === 'return') return;
+    const o = this.L(P, this._o), pw = thin ? 0.3 : (this.c.weapons.narrow ? 0.6 : 1);
+    const hit = this.wall.hitByBeam(o, D, pw);
+    if (!hit && thin && this.phase === 'wall' && this._rayMeetsWall(o, D)) { this.thinHit = true; }
+  }
+  _rayMeetsWall(o, D) { for (let s = 0; s < 4000; s += 100) { this._f.copy(o).addScaledVector(D, s); if (this.wall.whiteness(this._f) > 0 || this.wall.inside(this._f)) return true; } return false; }
+  _wall(dt, pl) {
+    this.wall.update(dt, pl);
+    if (this.phase !== 'return') {
+      const out = this._f;
+      if (this.wall.blocks(pl, this.c.playerR || 8, out)) {
+        const P = this.c.player; P.pos.add(out); const n = this._o.copy(out).normalize(), vn = P.vel.dot(n); if (vn < 0) P.vel.addScaledVector(n, -vn * 1.5);
+      }
+    }
+    const w = this.wall.whiteness(pl); this.white.style.opacity = (w * 0.92).toFixed(3);
+    const h = this.wall.hole;
+    this.c.audio.urgentBeep?.(h && (h.state === 'open') ? h.urgency : null);
+  }
+  _wallPhase(dt, pl, prompt) {
+    const c = this.c, h = this.wall.hole;
+    const g = this.drones.list.find(x => x.id === 'mend');
+    if (g && this.wall.whiteness(g.pos) > 0) { this.say('wall_drones_in'); this.drones.setVisible(true); }
+    if (g && this.drones.progress('mend') >= 1) g.obj && (g.obj.visible = false);
+    if (!this.guard && pl.distanceTo(this._f.set(...EMBER.guardAt)) < 1600) {
+      this.guard = c.hostiles.wardens[2]; this._place([this.guard], EMBER.guardAt, 0);
+      Object.assign(this.guard, { alive: true, hp: this.guard.hpMax, t: 0, aware: false }); this.guard.obj.visible = true; this.say('wall_guard');
+    }
+    if (this.thinHit) this.say('wall_thin_fail');
+    if ((this.said.has('wall_thin_fail') && this.idle()) || this.t > 25) this.say('wall_consult');
+    if (this.said.has('wall_consult') && this.idle() && !this.said.has('wall_ready')) { this.say('wall_ready'); this.thickOk = true; c.weapons.setNarrow?.(true); }
+    if (h && h.state !== 'closed') {
+      this.say('wall_open');
+      if (h.urgency > 0.08) { if (this.say('wall_hurry')) this._holeMenders(h); }
+      if (h.age > 4) this.say('wall_shrink');
+      if (h.pos.distanceTo(pl) < 600) this.say('wall_near_hole');
+    }
+    if (this.wall.whiteness(pl) > 0.3) this.say('wall_inside');
+    if (this.wall.inside(pl)) {
+      this.say('wall_passed'); this.phase = 'discover'; this.t = 0; c.weapons.setNarrow?.(false); this.thickOk = true; this._ringScene();
+    }
+    if (!this.said.has('wall_ready')) return prompt || '雲の壁：細いレーザーで試す';
+    return prompt || (h && h.state !== 'closed' ? '穴へ飛び込む' : '絞った極太で雲に穴を開ける（長押し）');
+  }
+  _holeMenders(h) {
+    const a = h.pos, n = h.normal, ids = [];
+    for (let i = 0; i < 2; i++) { const id = 'hole' + i; ids.push(id); this.drones.spawn([{ id, pos: [a.x + n.x * 300 + (i ? 80 : -80), a.y + 60, a.z + n.z * 300], job: 'mend', at: [a.x, a.y, a.z] }]); this.drones.moveTo(id, [a.x + (i ? 30 : -30), a.y, a.z + n.z * 20], 40); }
+  }
+  // ---------------------------------------------------------------- リング
+  _ringScene() {
+    const R = EMBER.ring, rr = EMBER.ringR, defs = [];
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + 0.4; defs.push({ id: 'ring' + i, pos: [R[0] + Math.cos(a) * rr, R[1] + Math.sin(a) * rr, R[2] + 20], job: i % 2 ? 'mend' : 'carry', at: [R[0] + Math.cos(a) * rr, R[1] + Math.sin(a) * rr, R[2] + 20], to: [R[0] + Math.cos(a + 0.3) * rr, R[1] + Math.sin(a + 0.3) * rr, R[2] + 20] }); }
+    this.drones.spawn(defs);
+    this.drones.makeWreckField(new THREE.Vector3(...EMBER.wreckAt), EMBER.wreckR, EMBER.wreckN);
+    if (EMBER.ringAttack) {
+      const L = []; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; L.push({ pos: this.W([R[0] + Math.cos(a) * rr, R[1] + Math.sin(a) * rr, R[2]], new THREE.Vector3()), r: 40, alive: true }); }
+      this.ringHp = EMBER.ringHp;
+      this.ringProps = { list: L, hit: (p, dmg, at) => { if (this.ringDown) return false; this.ringHp -= dmg; this.c.explosions?.spawn((at || p.pos).clone(), 3); if (this.ringHp <= 0) this._ringBreak(); return false; } };
+      this.c.propMux.add(this.ringProps);
+    }
+    this.c.audio.signal?.(0.5);
+  }
+  _ringBreak() {
+    if (this.ringDown) return; this.ringDown = true;
+    const c = this.c, R = EMBER.ring;
+    for (let i = 0; i < 10; i++) { const a = Math.random() * 6.283; c.explosions?.spawn(this.W([R[0] + Math.cos(a) * EMBER.ringR, R[1] + Math.sin(a) * EMBER.ringR, R[2]], new THREE.Vector3()), 22); }
+    c.audio.explosion?.(1.4); c.shake?.add(0.8);
+    if (this.ringMesh) this.ringMesh.visible = false;
+    for (const l of this.ringProps.list) l.alive = false;
+    c.audio.signalStop?.();
+    this.cut(['discover', 'discover_source', 'discover_empty', 'discover_repair', 'retire_first', 'wreck_seen', 'discover_work', 'discover_end']);
+    for (const d of this.drones.list.slice()) this.drones.retire(d.id);
+    this.phase = 'return'; this.t = 0; this._startReturn(false);
+  }
+  _discover(dt, pl, prompt) {
+    const c = this.c, ringL = this._o.set(...EMBER.ring), dist = pl.distanceTo(ringL);
+    if (this.wall.whiteness(pl) < 0.05) this.say('discover_exit');
+    if (this.said.has('discover_exit') && this.idle()) this.say('discover');
+    c.audio.signal?.(Math.min(0.85, 0.4 + 0.45 * (1 - Math.min(1, dist / 1500))));
+    if (this.said.has('discover') && (dist < 900 || this.t > 25) && this.idle()) this.say('discover_source');
+    if (this.said.has('discover_source') && this.idle()) this.say('discover_empty');
+    if (this.said.has('discover_empty') && this.idle()) this.say('discover_repair');
+    if (this.said.has('discover_repair') && this.idle() && !this.said.has('retire_first')) { this.drones.retire('ring0'); this.say('retire_first'); this.retT = this.t; }
+    if (this.said.has('retire_first') && this.idle() && this.t - this.retT > 6) this.say('wreck_seen');
+    if (this.said.has('wreck_seen') && this.idle()) this.say('discover_work');
+    if (this.said.has('discover_work') && this.idle()) this.say('discover_end');
+    if (this.said.has('discover_end') && this.idle()) { this.phase = 'return'; this.t = 0; this._startReturn(true); }
+    return prompt;
+  }
+  // ---------------------------------------------------------------- 帰還
+  _startReturn(seeOff) {
+    const M = this.mods || SI, c = this.c;
+    this.auto = new M.AutoFlight(); this.seeOff = seeOff; this.reported = false; this.endT = -1;
+    this.auto.start(c.player, EMBER.returnPath.map(p => this.W(p, new THREE.Vector3()).toArray()), { onDone: () => { this.autoDone = true; } });
+    this.autoDone = false;
+    c.weapons.setNarrow?.(false);
+    if (seeOff) { this.drones.spawn([{ id: 'seeoff', pos: [EMBER.ring[0] + 40, EMBER.ring[1] - 40, EMBER.ring[2] + 300], job: 'mend', at: [EMBER.ring[0], EMBER.ring[1], EMBER.ring[2] + 300] }]); }
+  }
+  _return(dt, pl, prompt) {
+    const c = this.c;
+    if (this.auto) this.auto.update(dt);
+    if (this.seeOff && this.drones) {
+      const t = this.t;
+      if (t < 9) this.drones.moveTo('seeoff', [pl.x, pl.y - 30, pl.z + 120], 150);
+      else if (t < 13) { this.drones.moveTo('seeoff', [pl.x, pl.y - 30, pl.z + 400], 0.01); this.drones.lookAt('seeoff', pl); }
+      else this.drones.moveTo('seeoff', EMBER.ring, 120);
+    }
+    if (pl.y > 1300 && !this.reported) { this.reported = true; this.say('return_report'); }
+    if (this.reported && this.idle() && this.endT < 0) this.endT = this.t;
+    if (this.endT >= 0 && this.t - this.endT > EMBER.cloudsOnly && !this.card) {
+      const M = this.mods || SI; this.card = new M.EndCard(document.body);
+      this.card.show('EMBER LINE', 'END', { fadeIn: 2.5, hold: 4, fadeOut: 1.5, onDone: () => c.toEpisodes() });
+    }
+    return '';
+  }
+  /** 自動飛行中か（main.js：入力を止める目安） */
+  get autoOn() { return !!(this.auto && this.phase === 'return'); }
+}
+
+/** 浮遊物の当たり判定をまとめる（既存の hostiles.props に、EMBER の修復ドローン・リングを足す）。武器からは1つの props に見える */
+export function makePropMux(first) {
+  const sets = [first], list = [];
+  const mux = {
+    get list() { list.length = 0; for (const s of sets) for (const p of s.list) { p._set = s; list.push(p); } return list; },
+    hit(p, dmg, at) { const s = p._set || first; return s.hit(p, dmg, at); },
+    add(s) { if (!sets.includes(s)) sets.push(s); },
+    remove(s) { const i = sets.indexOf(s); if (i > 0) sets.splice(i, 1); },
+  };
+  return mux;
+}

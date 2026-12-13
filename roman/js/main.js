@@ -17,6 +17,7 @@ import { AceFx, ACE } from './acefx.js';   // [2026-12-13] 操縦席から見え
 import { subsButtons } from './subspos.js';   // [2026-12-13] 字幕の大きさ・位置（一時停止画面）
 import { EPISODES, epById, epByStart } from './episodes.js';   // [2026-12-13] 各話のコード名と並び順（並べ替えは episodes.js だけ）
 import { Descent, DSC } from './descent.js';   // [2026-12-13] EMBER LINE：宇宙から街へ途切れずに降りる
+import { EmberLine, makePropMux } from './ember/ember_line.js';   // [EMBER 骨組み] 第二話 EMBER LINE の進行役
 import { HeadLook, headLookButtons } from './headlook.js';   // [2026-12-13] 首の動き（スクリーン側とバイザー側の表示を分ける）
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
@@ -337,7 +338,8 @@ async function boot() {
     onFireEnd: () => { seqPlay(seqLine('after'), true, false); if (Math.random() < 0.7) S.afterT = S.time + 2.8; } });
   // [2026-12-12] 自機の追加武器（拡散ニードル・追尾光弾・光刃）。撃墜は weapons と同じ流れ（得点・爆発・記録）
   const arms = new PlayerArms({ scene, targets: tgtAll, weapons, audio, shake, input, muzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; } });
-  weapons.props = arms.props = hostiles.props; hostiles.onBlast = (p, R, dmg) => arms.blast(p, R, dmg);   // [2026-12-13] 浮遊物の当たり判定と、燃料タンクの誘爆
+  const propMux = makePropMux(hostiles.props);   // [EMBER 骨組み] 浮遊物の当たり判定に、修復ドローン・リングを足せるように
+  weapons.props = arms.props = propMux; hostiles.onBlast = (p, R, dmg) => arms.blast(p, R, dmg);   // [2026-12-13] 浮遊物の当たり判定と、燃料タンクの誘爆
   // [2026-12-13] バイザー表示：自分の状態（速度・推力・ブースト・耐久・武装・警告など）を #visor にまとめる。照準・印・ロック枠は #hud の直下（スクリーン側）
   const visorEl = document.createElement('div'); visorEl.id = 'visor'; $('hud').appendChild(visorEl);
   for (const id of ['leftCol', 'rightCol', 'modes', 'status', 'score', 'nearmiss', 'xform', 'warn', 'prompt', 'wpn', 'wsetFlash', 'acefx']) { const e = $(id); if (e) visorEl.appendChild(e); }
@@ -449,8 +451,8 @@ async function boot() {
     if (inM1()) { drones.setActive(false); fleet.setActive(false); hostiles.setActive(false); mission.begin(); }   // [2026-12-11] 初回任務：甲板から始め直す（敵ドローンは出さない）
     // [2026-12-13] EMBER LINE：甲板から降下の航路を出す。話と敵の配置はこれからなので、今は敵を出さない。街はここで読み込み始める
     if (descent) {
-      if (curStart() === 'descent' && !S.range) { descent.begin(pathFree); drones.setActive(false); hostiles.setActive(false); fleet.setActive(false); dscPreload(); }
-      else descent.stop();
+      if (curStart() === 'descent' && !S.range) { descent.begin(pathFree); drones.setActive(false); hostiles.setActive(false); fleet.setActive(false); dscPreload(); if (ember) ember.begin(); }   // [EMBER 骨組み]
+      else { descent.stop(); if (ember) ember.stop(); }
     }
   }
   /** ワープ：箱庭の名所の手前から、僚機を連れて飛行中の状態で始める [2026-12-09] */
@@ -538,6 +540,7 @@ async function boot() {
       player.pos.set(...DSC.arrive).add(info.base); S.pPrev.copy(player.pos);
       pTrails.forEach(t => t.reset()); S.near.clear(); S.stick = null; S.gv = 0;
     });
+    if (ember) ember.arrived(info);   // [EMBER 骨組み]
     shake.add(0.5); audio.impact(0.6); input.rumble(0.9, 0.9, 600);
     return true;
   }
@@ -685,7 +688,7 @@ async function boot() {
   // 字幕は無線の字幕欄（日本語＋英語）。声は ai_voice（ミオの声のクリップをつなぐ）。無線（僚機・艦長）とは順番に話す。
   let tut = null;   // チュートリアル（下で作る）
   let mission = null;   // [2026-12-11] 初回任務（下で作る）。mission.active のときだけ動く
-  let descent = null;   // [2026-12-13] EMBER LINE の降下（下で作る）
+  let descent = null, ember = null;   // [2026-12-13] EMBER LINE の降下（下で作る）   // [EMBER 骨組み] ember：第二話の進行役（下で作る）
   const curStart = () => { const e = epById(S.episode); return e ? e.start : null; };   // [2026-12-13] 今の話の始め方（episodes.js の start）
   // [2026-12-13] 開発者モード：タイトル画面右下の ⚙ で切り替え。オンの間は初回任務のクリア前でも全部解放（クリアの記録 roman.m1Cleared は書き換えない）
   const devMode = () => { try { return localStorage.getItem('roman.devMode') === '1'; } catch (e) { return false; } };
@@ -942,6 +945,7 @@ async function boot() {
     if (S.mode !== 'flight') return;
     fxBudget = 3; let n = 0;
     const thin = !!weapons.lz.thin;   // 通常（細い）レーザーは、母艦・コロニー・僚機に当たっても壊さず、ゲームオーバーにもならない [2026-12-11]（細いレーザーは同日廃止。thin は常に偽）
+    if (ember && ember.active) ember.beam(P, D, L, thin);   // [EMBER 骨組み] 雲の壁に穴を開ける
     // [2026-12-11 試遊の手直し] 極太：当たり幅＝見えているビームの太さ（visR。根元の細い所も同じ式）。射線上の物は手前で止めずにまとめて壊す
     const R = thin ? LASER.radius : visR(L), NR = thin ? BEAM_NEAR_R : visR(BEAM_NEAR / 2);
     const hitsBox = (b) => Math.min(beamHitsBox(P, D, 0, BEAM_NEAR, NR, b), beamHitsBox(P, D, BEAM_NEAR, L, R, b));
@@ -1601,11 +1605,12 @@ async function boot() {
       if (S.farT > 0) { S.farT -= dt; prompt = '母艦から遠すぎます（3km以内で着艦できます）'; }
       if (descent && descent.active) {   // [2026-12-13] EMBER LINE：降下の案内 → 大気圏突入 → 街の空へ
         if (S.dscFail && descent.phase === 'burn') descent.stop();
-        const r = descent.update(dt, player, !!S.dscInfo);
+        const r = descent.update(dt, player, !!S.dscInfo && (!ember || ember.burnReady()));   // [EMBER 骨組み] 炎の会話が終わるまで炎を続ける
         if (r.prompt) prompt = r.prompt;
         if (r.go && !descentArrive()) descent.stop();
         if (r.burn > 0) dscBurnFx(dt, r.burn);
       }
+      if (ember && ember.active) prompt = ember.update(dt, prompt);   // [EMBER 骨組み]
       // boundary
       const dist = player.pos.length();
       if (S.dest) { if (destWarn) warn = destWarn; }   // [2026-12-11] 行き先の中は、行き先の空域（DEST_R）で見る
@@ -1620,7 +1625,7 @@ async function boot() {
       // chatter
       { const tk = wing[0].travelK; if (tk > 0.6 && !S.travelSaid) { S.travelSaid = true; wingSay('travel_start', 1); } else if (tk < 0.2) S.travelSaid = false; }   // [2026-12-13] 移動の隊形（ハル前・リン後ろ）に入った
       if (player.hull < 35) { if (!S.hullLowSaid) { S.hullLowSaid = true; wingSay('hull_low', 2); } } else if (player.hull > 50) S.hullLowSaid = false;
-      if (!radio.busy() && !inM1()) { S.chatT -= dt; if (S.chatT <= 0) { S.chatT = 45 + Math.random() * 40; radio.say('chatter', 1); } }
+      if (!radio.busy() && !inM1() && !(ember && ember.active)) { S.chatT -= dt; if (S.chatT <= 0) { S.chatT = 45 + Math.random() * 40; radio.say('chatter', 1); } }
       if (player.hull <= 0) {
         S.mode = 'down'; S.t = 0; explosions.spawn(player.pos.clone(), 14, 'blue'); audio.explosion(1.3); shake.add(1);
         radio.clear(); radio.say('down', 3, true); S.downPos = player.pos.clone();
@@ -1837,7 +1842,7 @@ async function boot() {
       const fl = S.mode === 'flight', io = input.out;
       // [2026-12-11 試遊の手直し] 極太レーザーは、初回任務をクリアするまで使えない（テスト場は使える）。初回任務の中は任務が決める（リンと接続した一撃だけ）
       // [2026-12-13] 細いレーザーは未クリアでも撃てる（極太だけ止める：lzThinOnly）。以前は細いのまで止まっていた
-      if (!inM1()) { weapons.lzLock = false; weapons.lzThinOnly = !S.range && !m1Cleared(); weapons.lzState = ''; } else weapons.lzThinOnly = false;
+      if (!inM1()) { weapons.lzLock = false; weapons.lzThinOnly = !S.range && !m1Cleared() && !(ember && ember.thickOk); weapons.lzState = ''; } else weapons.lzThinOnly = false;
       input.allowLaser = !weapons.lzLock; weapons.sel = input.sel || 'msl'; weapons.wset = input.wset || 'A';
       if (io.selDenied && fl) { audio.beep(300, 0.15); mlog(inM1() ? 'LASER LOCKED ― リンの給電を待つ' : 'LASER LOCKED ― 初回任務のクリアで解放', 'w'); }
       if (io.selHit && fl) { weapons.flashSet(input.wset); audio.beep(input.wset === 'B' ? 620 : 980, 0.07, 0.05); }   // [2026-12-12] 武装セットの切替を大きく知らせる
@@ -2112,6 +2117,8 @@ async function boot() {
     cascade: (part, at) => collapse.cascade(part.own, at, (x) => { const g = world.destroyBox(x); for (const y of g) S.near.delete(y); return g; }, cascBoom),
     gameOver: (kind, at) => gameOver(kind, at), startLanding: () => startLanding('auto') });
   descent = new Descent({ scene, hud });   // [2026-12-13] EMBER LINE の降下の航路・突入の炎
+  ember = new EmberLine({ scene, player, radio, audio, bgm, weapons, hostiles, propMux, descent, explosions, shake, pc: !PHONE_TUNE, playerR: PLAYER_R,
+    mode: () => S.mode, toEpisodes: () => { const db = $('destBack'); if (db) db.click(); } });   // [EMBER 骨組み]
   function startM1() {   // SPEARPOINT＝初回任務
     if (!enterOnce()) return;
     audio.init(); bgm.set('launch'); input.requestLock(); fade(true);   // [2026-12-13] 初回任務のブリーフィング・出撃準備の曲
