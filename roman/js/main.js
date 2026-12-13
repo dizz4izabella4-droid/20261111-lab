@@ -14,6 +14,7 @@ import { buildMobileSuit, poseMS, MS_CROUCH_H, MS_STAND_H } from './ms.js';
 import { DebrisField } from './debris.js';
 import { Cockpit } from './cockpit.js';
 import { AceFx, ACE } from './acefx.js';   // [2026-12-13] 操縦席から見えるエース感の演出
+import { subsButtons } from './subspos.js';   // [2026-12-13] 字幕の大きさ・位置（一時停止画面）
 import { HeadLook, headLookButtons } from './headlook.js';   // [2026-12-13] 首の動き（スクリーン側とバイザー側の表示を分ける）
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
@@ -2002,7 +2003,7 @@ async function boot() {
   bv.addEventListener('input', () => bgm.setVolume(bv.value / 100));
   bo.addEventListener('click', () => { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; });
   $('uiBtn').addEventListener('click', toggleUi); applyUi();
-  headLookButtons($('lookPause'), headLook); headLookButtons($('lookTitle'), headLook);   // [2026-12-13] 首の動き：オン・オフ
+  headLookButtons($('lookPause'), headLook); headLookButtons($('lookTitle'), headLook); subsButtons($('subsPause'), $('pause'));   // [2026-12-13] 首の動き：オン・オフ
   qualityButtons($('qPause'), quality); qualityButtons($('qTitle'), quality);
   // キー設定 [2026-12-09]
   const keycfg = new KeyConfig(input);
