@@ -27,6 +27,7 @@ import { MON } from './monitor.js';   // [2026-12-13] 軽い画質で計器の�
 import { PlayerArms } from './playerarms.js';
 import { EdgeArrows } from './edgearrows.js';   // [2026-12-12] 画面外の敵の方向   // [2026-12-12] 自機の追加武器
 import { Targets } from './targets.js';
+import { Hostiles, HOSTILE } from './hostiles.js';   // [2026-12-13] 群れ（特攻自爆ドローン）・番機・浮遊物
 import { Bgm } from './bgm.js';
 import { TouchControls } from './touch.js';
 import { Quality, LEVELS, chooseQuality, qualityButtons, memFor, installTextureCap, LOWVIS, IS_PHONE } from './quality.js';
@@ -316,10 +317,12 @@ async function boot() {
   const _thrD = V(0, 0, 0), _thrQ = new THREE.Quaternion();   // [2026-12-13] 狙われている向き   // 敵弾の通過音の左右（名前の重なりを避ける）
   fleet.bolts.onPass = (p, k) => { const x = _fbV.copy(p).sub(player.pos).applyQuaternion(_fbQ.copy(player.quat).invert()).x; audio.flyby(clamp(x / 40, -1, 1), k); ace.pass(k); shake.add(0.1 * k); wingSay('enemy_pass', 1, 0.5); };
   const fleetOn = () => fleet.active && !S.dest && !inM1();
-  const tgtAll = { get list() { return targets.list.concat(drones.list, fleet.list); }, kill: (t) => (t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : targets.kill(t)) };
+  // [2026-12-13] 攻撃できる相手を増やした（hostiles.js）：群れと番機はロックできる。浮遊物（コンテナ・燃料タンク）はロックできないが壊れる
+  const hostiles = new Hostiles(scene); hostiles.explosions = explosions; hostiles.audio = audio;
+  const tgtAll = { get list() { return targets.list.concat(drones.list, fleet.list, hostiles.list); }, kill: (t) => (t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : (t.swarm || t.warden) ? hostiles.kill(t) : targets.kill(t)) };
   const weapons = new Weapons({ scene, particles, explosions, shake, input, targets: tgtAll, obstacle: (o, d, L) => rayObstacle(o, d, L),
     log: (t, k) => mlog(t, k),
-    onKill: (t) => { ace.kill(t, camera, camera.position); S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.enemy ? 'ENEMY DOWN' : t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); wingSay('player_kill', 1, 0.6); },
+    onKill: (t) => { ace.kill(t, camera, camera.position); S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.swarm ? 'SWARM DOWN' : t && t.warden ? 'WARDEN DOWN' : t && t.enemy ? 'ENEMY DOWN' : t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); wingSay('player_kill', 1, 0.6); },
     onLaser: (k) => { S.glitch = Math.max(S.glitch || 0, 0.35 + 0.3 * k); },
     // MS形態のレーザーは右手の銃の先から出す（[Claude追記] 2026-12-09）
     msMuzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; },
@@ -331,6 +334,7 @@ async function boot() {
     onFireEnd: () => { seqPlay(seqLine('after'), true, false); if (Math.random() < 0.7) S.afterT = S.time + 2.8; } });
   // [2026-12-12] 自機の追加武器（拡散ニードル・追尾光弾・光刃）。撃墜は weapons と同じ流れ（得点・爆発・記録）
   const arms = new PlayerArms({ scene, targets: tgtAll, weapons, audio, shake, input, muzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; } });
+  weapons.props = arms.props = hostiles.props; hostiles.onBlast = (p, R, dmg) => arms.blast(p, R, dmg);   // [2026-12-13] 浮遊物の当たり判定と、燃料タンクの誘爆
   // [2026-12-13] バイザー表示：自分の状態（速度・推力・ブースト・耐久・武装・警告など）を #visor にまとめる。照準・印・ロック枠は #hud の直下（スクリーン側）
   const visorEl = document.createElement('div'); visorEl.id = 'visor'; $('hud').appendChild(visorEl);
   for (const id of ['leftCol', 'rightCol', 'modes', 'status', 'score', 'nearmiss', 'xform', 'warn', 'prompt', 'wpn', 'wsetFlash', 'acefx']) { const e = $(id); if (e) visorEl.appendChild(e); }
@@ -428,6 +432,8 @@ async function boot() {
     radio.clear();
     placeTargets(); weapons.reset(); arms.reset(); weapons.unlimited = !!S.range;   // [2026-12-10] 出撃＝補給。テスト場は弾数無制限
     drones.setActive(!S.range); drones.reset();
+    if (!S.range && !hostiles.placed) hostiles.place(gapAt);   // [2026-12-13] 置き場所は世界ができてから1回だけ決める
+    hostiles.setActive(!S.range); hostiles.reset();
     fleet.setActive(!S.range); fleet.reset(); wingGuns.clear(); edgeArrows.hide();   // [2026-12-12] 敵艦隊：出撃のたびに艦へ戻す
     cockpit.headPos.set(0, 0, 0); cockpit.headVel.set(0, 0, 0); headLook.reset();
     // レーザーで壊した大きな残骸を戻す（[Claude追記] 2026-12-09）
@@ -435,7 +441,7 @@ async function boot() {
     if (!S.range) { field.hulks.forEach(h => (h.group.visible = true)); wing.forEach(w => (w.model.visible = true)); }
     collapse.clear(); world.restoreAll(); world.group.visible = !S.range;   // レーザーで壊した構造物を戻す
     for (const v of warp.dests.values()) if (v.stage && v.stage.restore) { v.stage.restore(); v._bk = null; }   // [2026-12-13] イカロスの街も戻す
-    if (inM1()) { drones.setActive(false); fleet.setActive(false); mission.begin(); }   // [2026-12-11] 初回任務：甲板から始め直す（敵ドローンは出さない）
+    if (inM1()) { drones.setActive(false); fleet.setActive(false); hostiles.setActive(false); mission.begin(); }   // [2026-12-11] 初回任務：甲板から始め直す（敵ドローンは出さない）
   }
   /** ワープ：箱庭の名所の手前から、僚機を連れて飛行中の状態で始める [2026-12-09] */
   function warpTo(name) {
@@ -532,7 +538,16 @@ async function boot() {
     if (D.wingFollow) wingLift(dt);
     // 機体の姿勢制御（MS の停止・巡航の速度の向きそろえ）に消されないよう、重力で落ちる速さ S.gv は別に持って位置に足す。
     // 上昇しているとき（自分の上向きの速さ 8m/s 以上）は打ち消されていく。落ちる速さの上限は 45m/s
-    if (!S.stick) {
+    // [2026-12-13] 極太レーザーの溜め・照射の間は、重力があってもその場に止まる（スラスターで自動で高さを保つ。下へ小さく噴く）
+    if (!S.stick && weapons.locked()) {
+      S.gv = 0;
+      if (D.gravity > 0 && Math.random() < dt * 40) {
+        const dn = _thrV.set(0, -1, 0);
+        for (const sx of [-1, 1]) particles.emit(_thrP.set(sx * 3.5, -2.5, 1).applyQuaternion(player.quat).add(player.pos), _v2.copy(dn).multiplyScalar(60).add(player.vel), 8, 3, THR_COL, 0.5, 0.35);
+      }
+      if (!S.hoverSaid) { S.hoverSaid = true; mlog('ATTITUDE HOLD ― 姿勢・高度を自動保持', 'i'); }
+    } else if (!S.stick) {
+      S.hoverSaid = false;
       S.gv = Math.max(-45, (S.gv || 0) - D.gravity * dt);
       if (player.vel.y > 8) S.gv *= Math.exp(-2.5 * dt);
       player.pos.y += S.gv * dt;
@@ -747,6 +762,18 @@ async function boot() {
         const bearing = (Math.atan2(_dl.x, -_dl.z) * 180 / Math.PI + 360) % 360;   // 0＝正面（12時）、90＝右（3時）、180＝後ろ（6時）
         const closing = -_v.copy(d.vel).sub(player.vel).dot(_v2.copy(d.pos).sub(player.pos).normalize());
         dThr.push({ d, id: 'drone' + drones.list.indexOf(d), type: 'enemy', dist, bearing, closing, pos: d.pos });
+      }
+    }
+    if (fl && hostiles.active && !S.dest) {   // [2026-12-13] 向かってくる群れ（近い4機まで）と、撃ってくる番機も同じように知らせる
+      _dq.copy(player.quat).invert();
+      const near = [];
+      for (const d of hostiles.swarm) if (d.alive && d.chase) near.push(d);
+      near.sort((a, b) => a.pos.distanceToSquared(player.pos) - b.pos.distanceToSquared(player.pos));
+      for (const d of near.slice(0, 4).concat(hostiles.wardens.filter(w => w.alive && w.aware))) {
+        _dl.copy(d.pos).sub(player.pos); const dist = _dl.length(); _dl.applyQuaternion(_dq);
+        const bearing = (Math.atan2(_dl.x, -_dl.z) * 180 / Math.PI + 360) % 360;
+        const closing = d.vel ? -_v.copy(d.vel).sub(player.vel).dot(_v2.copy(d.pos).sub(player.pos).normalize()) : 0;
+        dThr.push({ d, id: (d.swarm ? 'swarm' + d.idx : 'warden' + hostiles.wardens.indexOf(d)), type: 'enemy', label: d.swarm ? 'SWARM' : 'WARDEN', dist, bearing, closing, pos: d.pos });
       }
     }
     if (fl && fleetOn()) {   // [2026-12-12] 艦隊から出た敵機も、同じ印・接近音・機体AIの読み上げで知らせる
@@ -1113,7 +1140,7 @@ async function boot() {
       const sp = courseName ? range.spawn : V(0, 0, RANGE_Z0 + 150);
       const fwd = V(0, 0, -1).applyAxisAngle(V(0, 1, 0), courseName ? range.yaw : 0);
       targets.place(sp, fwd, gapAt, 14, courseName ? courseName.length * 11 : 3, losFree);
-    } else targets.place(V(0, 0, -600), V(0, 0, -1), gapAt, 16, 5, losFree);
+    } else targets.place(V(-1500, -300, -900), V(-0.62, 0, -0.78).normalize(), gapAt, 16, 5, losFree);   // [2026-12-13] 本人「出発してすぐターゲットあるのは嫌」：航路の正面から、左前の低い所（訓練空域）へ移した
   }
 
   /** 最寄りの障害物までの隙間（m） */
@@ -1736,6 +1763,10 @@ async function boot() {
       targets.update(dt);
       drones.update(dt, player, PLAYER_R, fl, (d) => {   // [2026-12-10] 体当たり
         explosions.spawn(d.pos.clone(), 12); drones.kill(d); audio.explosion(0.6); mlog('DRONE RAM', 'w'); hitPlayer(22, d.pos.clone(), 'drone');
+      });
+      hostiles.update(dt, player, PLAYER_R, fl, {   // [2026-12-13] 群れの体当たり・番機の光弾（当たると揺れと画面の乱れだけ。損傷はしない決まりのまま）
+        ram: (d) => { explosions.spawn(d.pos.clone(), 8); hostiles.kill(d); audio.explosion(0.45); mlog('SWARM RAM', 'w'); hitPlayer(HOSTILE.swarm.ram, d.pos.clone(), 'drone'); },
+        bolt: (p) => hitPlayer(HOSTILE.warden.bolt, p, 'enemy_fire'),
       });
       if (fleetOn()) {   // [2026-12-12] 敵艦隊・敵機・敵の弾（当たると揺れと画面の乱れだけ）・僚機のライフル
         fleet.update(dt, player, PLAYER_R, (p) => hitPlayer(8, p, 'enemy_fire'), () => {

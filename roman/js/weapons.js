@@ -9,6 +9,9 @@ import { clamp } from './util.js';
 // [2026-12-11] 通常のレーザー：溜めなし・照射0.5秒・冷却0.5秒・見た目は細い（極太の1/4）・当たり幅は同じ・機体は止めない。
 // 極太（今までのレーザー：溜め→読み上げ→照射）は lzThick=true のときだけ。初回任務の強化の一撃に使う。
 export const LASER_NORMAL = { fire: 0.5, cool: 0.5, vis: 0.25, holdThick: 1.0 };
+// [2026-12-13] 本人の希望「レーザーは、もう少し持続がある感じ。遠くまで届く感じで」：照射 0.5→1.1秒、届く距離 3000→5000m。
+//   耐久のある相手（番機・敵機）には一瞬では落ちず、当てている間だけ削る（dps）。耐久の無い的・群れは今までどおり一瞬で落ちる
+Object.assign(LASER_NORMAL, { fire: 1.1, range: 5000, dps: 24 });
 export const LASER = {
   // [2026-12-09 夜] 発射シークエンス：押し続けると機体AIが段階を読み上げ、言い終わるごとに次へ進む（ため時間は台詞の長さで決まる）。
   // 最後の「撃てます」で撃てる状態になり、離すと発射。それより前に離したら中止（最初からやり直し）。
@@ -34,10 +37,14 @@ export const MISSILE = {
   // [2026-12-09] 8→24発の一斉射。ロックは最大8つ（1つの的に3発ずつ）。
   salvos: 3,       // [2026-12-12 試遊] 20→3回。[2026-12-10] 一斉射の回数。母艦に戻ると補給（reset）。テスト場は無制限（unlimited）
   count: 24, lockMax: 8, interval: 0.022, cone: 30 * Math.PI / 180, range: 3000, reload: 4.0,
+  dmg: 99,
   life: 7.0, eject: 0.3, speed: 950, accel: 1500, turn: 7.0, fuse: 6,
   // 曲げて放出（マクロスプラス風）：外へ大きく散ってから、1発ずつ違う弧とねじれで的へ集まる
   ejectSpeed: 190, curveTime: 1.5, curve: 1.3, spiral: 0.45,
 };
+// [2026-12-13] 本人の希望「ミサイルは、とにかく多くの的に対応できる」：ロック 8→16、一斉射 24→32発、ロックの円すい 30→40度、届く距離 3000→3500m。
+//   1発の威力は 8（耐久30の番機には4発。敵機・群れ・的は1発）。ロックの無い弾は前方へ散る（従来どおり）
+Object.assign(MISSILE, { count: 32, lockMax: 16, cone: 40 * Math.PI / 180, range: 3500, dmg: 8 });
 // [2026-12-13] ロックオンの手応え（見た目と音だけ。どの的を狙うかは従来どおり _lockList）。
 //   照準（機首）から枠が的へ吸い付きながら縮み、段階ごとに音程が上がる。締まりきると「LOCK」の音と閃き。
 //   2つ目以降の的は少し遅れて締まり、締まったときは短い音だけ（8つ同時でもうるさくしない）。音はミサイル（Bセット）を選んでいるときだけ
@@ -337,9 +344,9 @@ export class Weapons {
     this.lzP.copy(P); this.lzD.copy(D);
     // 照射中は射線上の物を壊す（一撃必殺）。壊れた後の残りで届く先を決める
     // [2026-12-11] 極太：見えているビームの長さ・太さのまま壊す（手前の物で止めない）
-    const thick = !L.thin, bLen = thick ? LASER.thickRange : LASER.range;
+    const thick = !L.thin, bLen = thick ? LASER.thickRange : LASER_NORMAL.range;
     if (L.state === 'fire' && this.destroy) this.destroy(P, D, bLen);
-    const hitD = thick ? bLen : Math.min(LASER.range, this.obstacle(P, D, LASER.range));
+    const hitD = thick ? bLen : Math.min(bLen, this.obstacle(P, D, bLen));
     L.hitD = hitD;
     const end = _v3.copy(P).addScaledVector(D, hitD);
     // 到達想定ライン
@@ -353,9 +360,20 @@ export class Weapons {
       if (s < 0 || s > hitD) continue;
       const px = P.x + D.x * s - t.pos.x, py = P.y + D.y * s - t.pos.y, pz = P.z + D.z * s - t.pos.z;
       if (px * px + py * py + pz * pz < (t.r + (thick ? visR(s) : LASER.radius)) ** 2) {
-        if (L.state === 'fire') this._kill(t, t.pos.clone());
-        else if (s < aimD) { aimD = s; aimT = t; }
+        if (L.state === 'fire') {
+          // [2026-12-13] 細いレーザー：耐久のある相手は当てている間だけ削る。極太は今までどおり一撃
+          if (L.thin && t.hp != null) { t.hp -= LASER_NORMAL.dps * dt; if (t.hp <= 0) this._kill(t, t.pos.clone()); else if (Math.random() < dt * 10) this.explosions.sprite('spark', t.pos.clone(), 14, 0.4); }
+          else this._kill(t, t.pos.clone());
+        } else if (s < aimD) { aimD = s; aimT = t; }
       }
+    }
+    // [2026-12-13] 浮遊物（コンテナ・燃料タンク）：ロックはできないが、照射に入れば壊れる
+    if (L.state === 'fire' && this.props) for (const p of this.props.list) {
+      if (!p.alive) continue;
+      const s = (p.pos.x - P.x) * D.x + (p.pos.y - P.y) * D.y + (p.pos.z - P.z) * D.z;
+      if (s < 0 || s > hitD) continue;
+      const px = P.x + D.x * s - p.pos.x, py = P.y + D.y * s - p.pos.y, pz = P.z + D.z * s - p.pos.z;
+      if (px * px + py * py + pz * pz < (p.r + (thick ? visR(s) : LASER.radius * 0.5)) ** 2) this.props.hit(p, 99, p.pos);
     }
     // 印：的を捉えていれば的の上、そうでなければ届く先
     this.mark.visible = true;
@@ -396,7 +414,7 @@ export class Weapons {
         m.material.uniforms.len.value = hitD; m.material.uniforms.k.value = fade; m.material.uniforms.time.value += dt;
       }
       // 当たった所：火花と光
-      if (hitD < LASER.range - 1 && !thick) {
+      if (hitD < bLen - 1 && !thick) {
         this.impact.visible = true; this.impact.position.copy(end); this.impact.scale.setScalar(30 + Math.random() * 20);
         this.particles.emit(end, _v.copy(D).multiplyScalar(-120), 160, 6, new THREE.Color(3, 1.4, 2.4), 1.6, 0.6);
         this._lhT = (this._lhT || 0) - dt; if (this._lhT <= 0) { this._lhT = 0.12; this.explosions.sprite('laserhit', end, 26, 0.45, 0.9); } // [指示書19] 見た目のみ
@@ -495,7 +513,20 @@ export class Weapons {
         const dx = m.pos.x + dir.x * s - t.pos.x, dy = m.pos.y + dir.y * s - t.pos.y, dz = m.pos.z + dir.z * s - t.pos.z;
         if (dx * dx + dy * dy + dz * dz < (t.r + MISSILE.fuse) ** 2) { hit = t; break; }
       }
-      if (hit) { this._kill(hit, hit.pos.clone()); this._end(m, false); continue; }
+      if (hit) {   // [2026-12-13] 耐久のある相手（番機）は削るだけ。耐久が威力以下なら落とす
+        if (hit.hp != null && hit.hp > MISSILE.dmg) { hit.hp -= MISSILE.dmg; this._end(m, true); continue; }
+        this._kill(hit, hit.pos.clone()); this._end(m, false); continue;
+      }
+      if (this.props) {   // 浮遊物に当たったら、そこで爆発して壊す
+        let pHit = null;
+        for (const p of this.props.list) {
+          if (!p.alive) continue;
+          const s = clamp((p.pos.x - m.pos.x) * dir.x + (p.pos.y - m.pos.y) * dir.y + (p.pos.z - m.pos.z) * dir.z, 0, step);
+          const dx = m.pos.x + dir.x * s - p.pos.x, dy = m.pos.y + dir.y * s - p.pos.y, dz = m.pos.z + dir.z * s - p.pos.z;
+          if (dx * dx + dy * dy + dz * dz < (p.r + 2) ** 2) { pHit = p; break; }
+        }
+        if (pHit) { this.props.hit(pHit, MISSILE.dmg, m.pos); this._end(m, true); continue; }
+      }
       const od = step > 0 ? this.obstacle(m.pos, dir, step) : Infinity;
       if (od < step) { m.pos.addScaledVector(dir, od); this._end(m, true); continue; }
       m.pos.addScaledVector(m.vel, dt);
