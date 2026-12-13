@@ -118,12 +118,18 @@ export class AudioSys {
   _buf(url) {
     const c = this._bufs || (this._bufs = new Map());
     let p = c.get(url);
-    if (!p) {
-      p = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); })
-        .then(ab => new Promise((res, rej) => this.ctx.decodeAudioData(ab, res, rej)));
-      p.catch(() => c.delete(url)); c.set(url, p);
-    }
+    if (p) { if (this.voiceMB) { c.delete(url); c.set(url, p); } return p; }   // 最近使った順に並べ直す
+    p = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); })
+      .then(ab => new Promise((res, rej) => this.ctx.decodeAudioData(ab, res, rej)));
+    p.catch(() => c.delete(url)); c.set(url, p);
+    if (this.voiceMB) p.then((b) => { p.bytes = b.length * b.numberOfChannels * 4; this._trim(); }).catch(() => {});
     return p;
+  }
+  /** [2026-12-13] 声の音の作り置きが voiceMB を超えたら、古く使ったものから捨てる（効果音 sfx/ は残す）。軽い段階・スマホだけ */
+  _trim() {
+    const c = this._bufs, lim = this.voiceMB * 1e6; let tot = 0;
+    for (const [u, p] of c) if (p.bytes && !u.startsWith('sfx/')) tot += p.bytes;
+    for (const [u, p] of c) { if (tot <= lim) break; if (!p.bytes || u.startsWith('sfx/')) continue; c.delete(u); tot -= p.bytes; }
   }
   /** 先に読んでおく（声の部品をつなぐときの間を詰めるため） */
   preload(urls) { if (this.ctx) for (const u of urls) this._buf(u).catch(() => {}); }

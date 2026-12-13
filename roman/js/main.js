@@ -27,7 +27,7 @@ import { EdgeArrows } from './edgearrows.js';   // [2026-12-12] 画面外の敵�
 import { Targets } from './targets.js';
 import { Bgm } from './bgm.js';
 import { TouchControls } from './touch.js';
-import { Quality, LEVELS, chooseQuality, qualityButtons } from './quality.js';
+import { Quality, LEVELS, chooseQuality, qualityButtons, memFor, installTextureCap } from './quality.js';
 import { Input } from './input.js';
 import { Player, FLIGHT, FLIGHT_DEFAULT, dashFull } from './player.js';
 import { Range, RANGE_Z0 } from './range.js';
@@ -169,6 +169,8 @@ async function boot() {
   // [2026-12-11] 一番最初に負荷（画質）を選ぶ。選んでから重い読み込みを始めるので、起動時に決まる項目（地球・模様・星・デブリ・粒子）もすぐ効く
   loadMsg.textContent = '負荷（画質）を選んでください';
   const qLevel = await chooseQuality(), Q0 = LEVELS[qLevel];
+  // [2026-12-13] スマホで落ちる対策：読む画像の大きさ・遠景の飾り・声の作り置きを段階（とスマホかどうか）で決める。?full ならスマホでも段階どおり
+  const MEM0 = memFor(qLevel); installTextureCap(MEM0);
   await tick('レンダラ初期化…');
   const canvas = $('c');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -180,7 +182,7 @@ async function boot() {
   setAniso(Math.min(Q0.aniso, renderer.capabilities.getMaxAnisotropy()));
 
   await tick('地球を生成中…');
-  const space = createSpace(renderer, { earth: Q0.earth, stars: Q0.stars });
+  const space = createSpace(renderer, { earth: Q0.earth, stars: Q0.stars, discMax: MEM0.discMax, discSkip: MEM0.discSkip });
 
   await tick('テクスチャ生成中…');
   const T = {
@@ -266,7 +268,7 @@ async function boot() {
   const particles = new Particles(scene, Math.round(1500 * Q0.fx));
   const explosions = new Explosions(scene, particles);
   const shake = new Shake();
-  const audio = new AudioSys();
+  const audio = new AudioSys(); audio.voiceMB = MEM0.voiceMB;   // [2026-12-13] 声の作り置きの上限（軽い段階・スマホ）
   const radio = new Radio(audio);   // 会話データの読み込みは下（発射シークエンスの台詞と一緒に）
   const radioEp = new RadioEpisodes(radio); radioEp.load();   // [2026-12-11] 追加無線56話（字幕のみ）
   const bgm = new Bgm(audio);
@@ -1766,7 +1768,7 @@ async function boot() {
   // [2026-12-10] pointerdown と keydown の両方で動いていた（2回目で場面の曲が 'flight' に上書きされていた）。最初の1回で両方を外す
   const bgmKick = () => { for (const ev of ['pointerdown', 'keydown']) window.removeEventListener(ev, bgmKick);
     audio.init(); bgm.set(S.title ? 'title' : 'flight');
-    if (AIV && AIV.clipUrls) setTimeout(() => audio.preload([...new Set(AIV.clipUrls())]), 1500); };   // [2026-12-09] 機体AIの声の部品を先読み
+    if (AIV && AIV.clipUrls && MEM0.voicePreload) setTimeout(() => audio.preload([...new Set(AIV.clipUrls())]), 1500); };   // [2026-12-13] 軽い段階・スマホは先読みしない（全部で約80MB）   // [2026-12-09] 機体AIの声の部品を先読み
   for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, bgmKick, { once: true });
   const bv = $('bgmVol'), bo = $('bgmOn');
   bv.value = Math.round(bgm.vol * 100); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF';

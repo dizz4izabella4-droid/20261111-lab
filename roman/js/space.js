@@ -299,6 +299,7 @@ export function createSpace(renderer, opts = {}) {
   // 黒に近い所は透明にして星空の上に重ねる（明るさから不透明度を作る）。読めなければ何も出さない（既存表示のまま）
   const discs = [];
   const addDisc = (file, dir, angDeg, frac, opt = {}) => {
+    if ((opts.discSkip || []).some(p => file.startsWith(p))) return;   // [2026-12-13] 軽い段階：遠景の飾りを読まない
     const dist = 200000, size = 2 * dist * Math.tan(angDeg * Math.PI / 360) / frac;
     const place = (tx) => {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, color: new THREE.Color(opt.gain || 1, opt.gain || 1, opt.gain || 1), transparent: true, depthWrite: false, blending: opt.add ? THREE.AdditiveBlending : THREE.NormalBlending, rotation: opt.rot || 0 }));
@@ -307,7 +308,9 @@ export function createSpace(renderer, opts = {}) {
     if (opt.add) { new THREE.TextureLoader().load(`textures/${file}.webp`, (tx) => { tx.colorSpace = THREE.SRGBColorSpace; place(tx); }); return; }
     const img = new Image();
     img.onload = () => {
-      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      // [2026-12-13] 軽い段階：長い辺を opts.discMax(px) 以下にしてから透明度を作る（元の大きさの作業用の画像を作らない）
+      const k = opts.discMax ? Math.min(1, opts.discMax / Math.max(img.width, img.height)) : 1;
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k)); const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
       const d = g.getImageData(0, 0, c.width, c.height), q = d.data;
       for (let i = 0; i < q.length; i += 4) q[i + 3] = Math.min(255, Math.max(q[i], q[i + 1], q[i + 2]) * 10);
       g.putImageData(d, 0, 0);

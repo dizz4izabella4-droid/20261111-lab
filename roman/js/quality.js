@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 // 画質切替（高・中・低・最軽量）[2026-12-09 追加、2026-12-11 最軽量と起動時の負荷選択を追加]
 // 低スペック端末でも動くように、描画の重い所を段階で落とす。保存名 roman.quality（'high' | 'mid' | 'low'）。
 //  すぐ変わるもの：解像度（ピクセル比）・影・ブルーム（光のにじみ）・アンチエイリアス（MSAA）
@@ -14,8 +16,54 @@ export const LEVELS = {
   low:  { label: '低', pr: 0.7, shadow: 0,    bloom: false, msaa: 0, earth: 2048, tex: 0.5, stars: 1, debris: 1, fx: 1, aniso: 4,
     note: '影と光のにじみを切り、解像度と模様を落とす' },
   min:  { label: '最軽量', pr: 0.5, shadow: 0, bloom: false, msaa: 0, earth: 1024, tex: 0.25, stars: 0.35, debris: 0.4, fx: 0.4, aniso: 1, view: 6000,
-    note: '古い端末向け。解像度は半分、星・デブリ・爆発の粒を減らし、6km より遠い構造物は描かない（当たり判定はそのまま）' },
+    note: '古い端末向け。解像度は半分、画像を小さく、遠くの飾りの天体を減らし、星・デブリ・爆発の粒を減らす（当たり判定はそのまま）' },
 };
+// [2026-12-13] スマホで落ちる対策（メモリ）。起動時に読む画像は全部で約570MB（描画用のメモリ）あり、どの段階でも同じ大きさで読んでいた。
+//   texMax：読み込む画像の長い辺の上限(px。0＝そのまま)／skyMax：背景の天の川・星雲（横長3枚）／discMax：遠くの天体の円盤画像
+//   discSkip：読み込まない遠景の飾り（名前の先頭）／voiceMB：声の音の作り置きの上限(MB。0＝無制限)／voicePreload：機体AIの声の部品を先読みするか
+//   スマホ（指で触る端末）は ?full が無ければ、どの段階でも PHONE_CAP を上限にする
+export const MEM = {
+  high: { texMax: 0, skyMax: 0, discMax: 0, discSkip: [], voiceMB: 0, voicePreload: true },
+  mid:  { texMax: 0, skyMax: 0, discMax: 0, discSkip: [], voiceMB: 0, voicePreload: true },
+  low:  { texMax: 1024, skyMax: 2048, discMax: 512, discSkip: [], voiceMB: 64, voicePreload: false },
+  min:  { texMax: 512, skyMax: 1024, discMax: 256, discSkip: ['sb_', 'st_', 'disc2_'], voiceMB: 24, voicePreload: false },
+};
+const PHONE_CAP = { texMax: 1024, skyMax: 2048, discMax: 512, discSkip: [], voiceMB: 48, voicePreload: false };
+export const IS_PHONE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+const FULL = typeof location !== 'undefined' && new URLSearchParams(location.search).has('full');
+/** その段階で使うメモリの設定（スマホは上限を重ねる。?full なら段階どおり） */
+export function memFor(level) {
+  const m = { ...MEM[level] };
+  if (!IS_PHONE || FULL) return m;
+  const lo = (a, b) => (a && b ? Math.min(a, b) : a || b);
+  return { texMax: lo(m.texMax, PHONE_CAP.texMax), skyMax: lo(m.skyMax, PHONE_CAP.skyMax), discMax: lo(m.discMax, PHONE_CAP.discMax),
+    discSkip: [...new Set([...m.discSkip, ...PHONE_CAP.discSkip])], voiceMB: lo(m.voiceMB, PHONE_CAP.voiceMB), voicePreload: m.voicePreload && PHONE_CAP.voicePreload };
+}
+const SKY = /tex_(milkyway|nebula_)/, DISC = /\/(disc2?_|neb_|sb_|st_|tex_planet_|tex_comet)/;
+/** 画像を長い辺 max(px) 以下に縮める（canvas に描き直す）。縮めたら新しい画像、そのままなら null */
+export function shrinkImage(img, max) {
+  const w = img && (img.naturalWidth || img.width), h = img && (img.naturalHeight || img.height);
+  if (!max || !w || !h || Math.max(w, h) <= max) return null;
+  const k = max / Math.max(w, h), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+/**
+ * [2026-12-13] 起動の最初に一度だけ呼ぶ。THREE.TextureLoader で読む画像を、描画に渡す前に上限の大きさへ縮める（元の大きな画像は捨てられる）。
+ * 読み込みはあちこちのファイルにあるので、読み込み口をまとめて包む。上限が無い段階では何もしない
+ */
+export function installTextureCap(mem) {
+  if (!mem.texMax && !mem.skyMax && !mem.discMax) return;
+  const orig = THREE.TextureLoader.prototype.load;
+  THREE.TextureLoader.prototype.load = function (url, onLoad, onProgress, onError) {
+    const max = SKY.test(url) ? mem.skyMax : DISC.test(url) ? mem.discMax : mem.texMax;
+    return orig.call(this, url, (tx) => {
+      const c = shrinkImage(tx.image, max); if (c) { tx.image = c; tx.needsUpdate = true; }
+      if (onLoad) onLoad(tx);
+    }, onProgress, onError);
+  };
+}
 const ORDER = ['high', 'mid', 'low', 'min'];
 const BOOT_KEYS = ['earth', 'tex', 'stars', 'debris', 'fx', 'aniso', 'view'];
 const KEY = 'roman.quality';
