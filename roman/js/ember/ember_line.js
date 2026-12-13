@@ -127,7 +127,7 @@ export class EmberLine {
     }
     return prompt;
   }
-  _syncDroneProps() { const L = this.droneProps.list; L.length = 0; for (const d of this.drones.list) L.push({ id: d.id, pos: this.W([d.pos.x, d.pos.y, d.pos.z], new THREE.Vector3()), r: d.r, alive: true }); }
+  _syncDroneProps() { const L = this.droneProps.list; L.length = 0; for (const d of this.drones.list) L.push({ id: d.id, pos: this.W([d.pos.x, d.pos.y, d.pos.z], new THREE.Vector3()), r: d.r, alive: d.alive !== false }); }
   // ---------------------------------------------------------------- 街の空
   _city(dt, pl, prompt) {
     const c = this.c;
@@ -192,6 +192,7 @@ export class EmberLine {
   // ---------------------------------------------------------------- 静けさ・修復ドローン
   _spawnRepair() {
     const [v, cr, m] = EMBER.repairAt;
+    this._free(['glimpse']);
     this.drones.spawn([
       { id: 'vines', pos: v, job: 'vines', at: v },
       { id: 'carry', pos: cr, job: 'carry', at: cr, to: [cr[0] + 160, cr[1] + 20, cr[2] - 120] },
@@ -199,6 +200,7 @@ export class EmberLine {
     ]);
     this.shots = 0; this.shotT = -1;
   }
+  _free(ids) { if (this.drones && this.drones.remove) for (const id of ids) this.drones.remove(id); }   // 出番の済んだ機体を外す（同時に出せるのは8機まで）
   _shot(id) {
     if (!this.active) return;
     this.shots++; this.lastShot = this.t;
@@ -272,7 +274,7 @@ export class EmberLine {
     const c = this.c, h = this.wall.hole;
     const g = this.drones.list.find(x => x.id === 'mend');
     if (g && this.wall.whiteness(g.pos) > 0) { this.say('wall_drones_in'); this.drones.setVisible(true); }
-    if (g && this.drones.progress('mend') >= 1) g.obj && (g.obj.visible = false);
+    if (g && this.drones.progress('mend') >= 1) { if (this.drones.remove) this.drones.remove('mend'); else if (g.obj) g.obj.visible = false; }
     if (!this.guard && pl.distanceTo(this._f.set(...EMBER.guardAt)) < 1600) {
       this.guard = c.hostiles.wardens[2]; this._place([this.guard], EMBER.guardAt, 0);
       Object.assign(this.guard, { alive: true, hp: this.guard.hpMax, t: 0, aware: false }); this.guard.obj.visible = true; this.say('wall_guard');
@@ -301,6 +303,7 @@ export class EmberLine {
   _ringScene() {
     const R = EMBER.ring, rr = EMBER.ringR, defs = [];
     for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + 0.4; defs.push({ id: 'ring' + i, pos: [R[0] + Math.cos(a) * rr, R[1] + Math.sin(a) * rr, R[2] + 20], job: i % 2 ? 'mend' : 'carry', at: [R[0] + Math.cos(a) * rr, R[1] + Math.sin(a) * rr, R[2] + 20], to: [R[0] + Math.cos(a + 0.3) * rr, R[1] + Math.sin(a + 0.3) * rr, R[2] + 20] }); }
+    this._free(['glimpse', 'vines', 'carry', 'hole0', 'hole1']);
     this.drones.spawn(defs);
     this.drones.makeWreckField(new THREE.Vector3(...EMBER.wreckAt), EMBER.wreckR, EMBER.wreckN);
     if (EMBER.ringAttack) {

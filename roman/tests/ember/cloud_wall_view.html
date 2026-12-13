@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EMBER LINE — CloudWall Viewer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #7da8d6; font-family: monospace; color: #eef6ff; }
+  #c { width: 100%; height: 100%; display: block; }
+  #whiteout {
+    position: fixed; inset: 0; pointer-events: none;
+    background: #ffffff; opacity: 0; z-index: 5;
+  }
+  #ui {
+    position: fixed; top: 12px; left: 12px; z-index: 10;
+    background: rgba(12, 20, 32, 0.72); border: 1px solid rgba(160, 200, 255, 0.28);
+    border-radius: 8px; padding: 12px 14px; min-width: 270px;
+    backdrop-filter: blur(6px);
+  }
+  #ui h1 { font-size: 13px; letter-spacing: 0.08em; margin-bottom: 8px; color: #9fd0ff; }
+  .row { display: flex; justify-content: space-between; font-size: 12px; line-height: 1.55; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  button {
+    cursor: pointer; border: 1px solid rgba(159, 208, 255, 0.4);
+    background: rgba(32, 56, 88, 0.85); color: #eef6ff;
+    padding: 6px 10px; border-radius: 5px; font-family: inherit; font-size: 12px;
+  }
+  button:hover { background: rgba(54, 92, 140, 0.95); }
+  .hint { margin-top: 8px; font-size: 11px; color: #b9cde3; line-height: 1.4; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="whiteout"></div>
+<div id="ui">
+  <h1>CLOUD WALL VIEWER</h1>
+  <div class="row"><span>Quality</span><b id="rQuality">PC</b></div>
+  <div class="row"><span>whiteness()</span><b id="rWhite">0.000</b></div>
+  <div class="row"><span>urgency</span><b id="rUrgency">0.000</b></div>
+  <div class="row"><span>hole radius</span><b id="rRadius">--</b></div>
+  <div class="row"><span>hole state</span><b id="rState">none</b></div>
+  <div class="row"><span>inside()</span><b id="rInside">false</b></div>
+  <div class="btns">
+    <button id="btnOpen" type="button">open hole</button>
+    <button id="btnReset" type="button">reset</button>
+    <button id="btnToggle" type="button">toggle PC/phone</button>
+  </div>
+  <div class="hint">
+    WASD: fly | Space/C: up/down | Shift: fast<br>
+    Mouse drag: look around
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { CloudWall } from '../../js/ember/cloud_wall.js';
+
+const RING_CENTER = new THREE.Vector3(100, 732, -3790);
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x88b8e6);
+scene.fog = new THREE.FogExp2(0x9bc4eb, 0.00009);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 15000);
+camera.position.set(100, 700, 2200);
+
+// Daytime sky lighting
+const sun = new THREE.DirectionalLight(0xfff8ea, 1.8);
+sun.position.set(400, 1200, 600);
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xdff0ff, 0x5c7089, 1.0));
+
+// Stand-in broken ring torus at (100, 732, -3790), radius 230 m, tube 15 m
+const ringGeo = new THREE.TorusGeometry(230, 15, 20, 120, 5.1);
+const ringMat = new THREE.MeshStandardMaterial({
+  color: 0x6f737a,
+  roughness: 0.65,
+  metalness: 0.35,
+  emissive: new THREE.Color(0.25, 0.12, 0.05),
+});
+const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+ringMesh.position.copy(RING_CENTER);
+ringMesh.rotation.z = 0.4;
+scene.add(ringMesh);
+
+// City cloud flat reference layer at y = 300
+const baseCloud = new THREE.Mesh(
+  new THREE.PlaneGeometry(16000, 16000),
+  new THREE.MeshBasicMaterial({ color: 0xb7cde2, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+);
+baseCloud.rotation.x = -Math.PI / 2;
+baseCloud.position.set(100, 300, -1000);
+scene.add(baseCloud);
+
+let isPC = true;
+let wall = new CloudWall(scene, { pc: isPC, center: [100, 732, -3790] });
+
+// Controls: WASD + mouse drag
+const keys = new Set();
+let yaw = 0;
+let pitch = 0;
+let dragging = false;
+let lastX = 0;
+let lastY = 0;
+
+window.addEventListener('keydown', (e) => keys.add(e.code));
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+canvas.addEventListener('mousedown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener('mouseup', () => { dragging = false; });
+window.addEventListener('mousemove', (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  yaw -= dx * 0.0035;
+  pitch = Math.max(-1.5, Math.min(1.5, pitch - dy * 0.0035));
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const _dir = new THREE.Vector3();
+const _right = new THREE.Vector3();
+const _up = new THREE.Vector3(0, 1, 0);
+const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
+const _push = new THREE.Vector3();
+
+document.getElementById('btnOpen').addEventListener('click', () => {
+  camera.getWorldDirection(_dir);
+  wall.hitByBeam(camera.position, _dir, 1.0);
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  wall.reset();
+});
+
+document.getElementById('btnToggle').addEventListener('click', () => {
+  isPC = !isPC;
+  wall.dispose();
+  wall = new CloudWall(scene, { pc: isPC, center: [100, 732, -3790] });
+  document.getElementById('rQuality').textContent = isPC ? 'PC' : 'Phone';
+});
+
+const elWhite = document.getElementById('rWhite');
+const elUrgency = document.getElementById('rUrgency');
+const elRadius = document.getElementById('rRadius');
+const elState = document.getElementById('rState');
+const elInside = document.getElementById('rInside');
+const whiteout = document.getElementById('whiteout');
+
+let lastT = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+
+  _euler.set(pitch, yaw, 0, 'YXZ');
+  camera.quaternion.setFromEuler(_euler);
+
+  const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 850 : 240;
+  camera.getWorldDirection(_dir);
+  _right.crossVectors(_dir, _up).normalize();
+
+  if (keys.has('KeyW')) camera.position.addScaledVector(_dir, speed * dt);
+  if (keys.has('KeyS')) camera.position.addScaledVector(_dir, -speed * dt);
+  if (keys.has('KeyD')) camera.position.addScaledVector(_right, speed * dt);
+  if (keys.has('KeyA')) camera.position.addScaledVector(_right, -speed * dt);
+  if (keys.has('Space')) camera.position.y += speed * dt;
+  if (keys.has('KeyC')) camera.position.y -= speed * dt;
+
+  if (wall.blocks(camera.position, 8, _push)) {
+    camera.position.add(_push);
+  }
+
+  wall.update(dt, camera.position);
+
+  // Hide ring until player is inside the cloud
+  ringMesh.visible = !wall.hides(camera.position, RING_CENTER);
+
+  const w = wall.whiteness(camera.position);
+  whiteout.style.opacity = w.toFixed(3);
+
+  const h = wall.hole;
+  elWhite.textContent = w.toFixed(3);
+  elUrgency.textContent = h ? h.urgency.toFixed(3) : '0.000';
+  elRadius.textContent = h ? h.r.toFixed(1) + ' m' : '--';
+  elState.textContent = h ? h.state : 'none';
+  elInside.textContent = String(wall.inside(camera.position));
+
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
