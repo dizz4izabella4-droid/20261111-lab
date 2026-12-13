@@ -46,7 +46,7 @@ export class AutoFlight {
 (B) END CARD API (endcard.js)
 ```js
 export class EndCard {
-  constructor(parent = document.body)   // creates its own DOM and its own <style> element (id "emberEndStyle"); does not need index.html or style.css changes
+  constructor(parent = document.body)   // creates its own DOM and its own style element (id "emberEndStyle"); does not need index.html or style.css changes
   show(title, sub, opts)               // e.g. show('EMBER LINE', 'END', { fadeIn: 2.5, hold: 4, fadeOut: 1.5, onDone })
   hide()
   get visible()

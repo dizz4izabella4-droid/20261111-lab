@@ -16,7 +16,7 @@ INPUT FILES (in G3_inputs.zip; read them all before editing)
 - roman/js/weapons.js — LASER, visR(), thick/thin laser, props hit tests.
 - roman/js/playerarms.js — the other weapons (spread, blade...) and `arms.props`.
 - roman/js/audio.js — AudioSys (Web Audio graph; everything currently connects to `this.master`; voices via voice()/robot()).
-- roman/js/bgm.js — Bgm (two <audio> elements through Web Audio gains).
+- roman/js/bgm.js — Bgm (two HTML audio elements through Web Audio gains).
 - roman/js/main.js — READ ONLY. Shows how weapons, arms, audio and bgm are called (search for `laserDestroy`, `weapons.props`, `arms.props`, `bgm.`). Do not edit it.
 If a file is missing or in a different folder, search the whole zip (sub-folders and parent folders) and continue. Write what you did in ASSUMPTIONS.md. Do not stop and do not ask.
 
