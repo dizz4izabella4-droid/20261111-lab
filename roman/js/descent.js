@@ -24,13 +24,14 @@ export class Descent {
   constructor(d) {
     this.nav = new M1Nav(d); this.nav.cue.id = 'dsccue';
     this.phase = 'off'; this.t = 0; this.pts = null;
+    this.burnHold = 0; this._flameT = 0; this._flkT = 0; this._flkTarget = 0.5; this._flkVal = 0.5; // [EMBER G6]
     const g = document.createElement('div'); g.id = 'entryGlow'; g.innerHTML = '<div class="e"></div><div class="w"></div>';
     const hud = document.getElementById('hud'); (hud && hud.parentNode ? hud.parentNode : document.body).insertBefore(g, hud || null);
     this.el = g; this.w = g.querySelector('.w');
   }
   get active() { return this.phase !== 'off'; }
   /** 甲板から：航路を作り直して、道案内を始める。free(a,b)：その間が空いているか */
-  begin(free) {
+  begin(free, opts) { // [EMBER G6]
     const pts = DSC.pts.map(p => new THREE.Vector3(...p));
     if (free) {   // ふさがれていたら、左右へずらして空いている所を探す
       let prev = new THREE.Vector3(0, 0, -400);
@@ -40,6 +41,8 @@ export class Descent {
       }
     }
     this.pts = pts; this.nav.pts = pts; this.nav.i = 0;
+    this.burnHold = (opts && opts.burnHold > 0) ? opts.burnHold : 0; // [EMBER G6]
+    this._flameT = 0; this._flkT = 0; this._flkTarget = 0.5; this._flkVal = 0.5; // [EMBER G6]
     this.phase = 'nav'; this.t = 0; this.glow(0, 0);
   }
   stop() { this.phase = 'off'; this.nav.hide(); this.glow(0, 0); }
@@ -51,27 +54,56 @@ export class Descent {
   marker(player, cam) { if (this.phase === 'nav') this.nav.update(player, cam); }
   /** 毎フレーム。ready：街の読み込みが済んだか。返す { prompt, burn（0〜1：炎の強さ）, go（今、街へ移す） } */
   update(dt, player, ready) {
-    const out = { prompt: '', burn: 0, go: false };
+    const out = { prompt: '', burn: 0, go: false, phaseT: 0, hold: false, shake: 0 }; // [EMBER G6]
     if (this.phase === 'nav') {
-      if (this.nav.done) { this.phase = 'burn'; this.t = 0; this.nav.hide(); }
+      if (this.nav.done) { this.phase = 'burn'; this.t = 0; this._flameT = 0; this.nav.hide(); } // [EMBER G6]
       else {
         const w = this.pts[this.nav.i], d = player.pos.distanceTo(w);
         out.prompt = `降下点まで ${(d / 1000).toFixed(1)} km　リングをくぐって地球の方へ`;
       }
     }
     if (this.phase === 'burn') {
-      this.t += dt;
+      this.t += dt; this._flameT += dt; // [EMBER G6]
+      out.phaseT = this._flameT; // [EMBER G6]
+      if (this.burnHold > 0) { // [EMBER G6]
+        const rampT = 3.0, holdT = this.burnHold, riseT = 2.0, totalT = rampT + holdT + riseT; // [EMBER G6]
+        out.prompt = '大気圏突入'; // [EMBER G6]
+        if (this.t < rampT) { // [EMBER G6]
+          const u = Math.min(1, this.t / rampT), s = u * u * (3 - 2 * u); // [EMBER G6]
+          out.burn = s; out.shake = s; // [EMBER G6]
+          this.glow(s * 0.92, 0.24 * Math.max(0, (u - 0.4) / 0.6) ** 1.4); // [EMBER G6]
+        } else if (this.t < rampT + holdT) { // [EMBER G6]
+          this._flkT -= dt; // [EMBER G6]
+          if (this._flkT <= 0) { this._flkT = 1 / (8 + Math.random() * 6); this._flkTarget = Math.random(); } // [EMBER G6]
+          this._flkVal += (this._flkTarget - this._flkVal) * (1 - Math.exp(-22 * dt)); // [EMBER G6]
+          const edge = 0.85 + 0.15 * this._flkVal, white = 0.18 + 0.12 * this._flkVal; // [EMBER G6]
+          out.burn = edge; out.hold = true; out.shake = 1; // [EMBER G6]
+          this.glow(edge, white); // [EMBER G6]
+        } else { // [EMBER G6]
+          const u = Math.min(1, (this.t - (rampT + holdT)) / riseT); // [EMBER G6]
+          const w0 = 0.18 + 0.12 * this._flkVal; // [EMBER G6]
+          const edge = Math.min(1, (0.85 + 0.15 * this._flkVal) + 0.15 * u); // [EMBER G6]
+          const white = w0 + (DSC.peakWhite - w0) * (u ** 1.6); // [EMBER G6]
+          out.burn = 1; out.shake = 1; // [EMBER G6]
+          this.glow(edge, white); // [EMBER G6]
+          if (u >= 1) { // [EMBER G6]
+            if (ready) { out.go = true; this.phase = 'reveal'; this.t = 0; } // [EMBER G6]
+            else { out.prompt = '大気圏突入　街の空を読み込み中…'; this.t = rampT + holdT + riseT * 0.8; } // [EMBER G6]
+          } // [EMBER G6]
+        } // [EMBER G6]
+      } else { // [EMBER G6]
       const k = Math.min(1, this.t / DSC.burn), e = k * k * (3 - 2 * k);
-      out.burn = e; out.prompt = '大気圏突入';
+      out.burn = e; out.prompt = '大気圏突入'; out.shake = e; // [EMBER G6]
       this.glow(Math.min(1, e * 1.15), DSC.peakWhite * Math.max(0, (k - 0.55) / 0.45) ** 1.6);
       if (k >= 1) {
         if (ready) { out.go = true; this.phase = 'reveal'; this.t = 0; }
         else { out.prompt = '大気圏突入　街の空を読み込み中…'; this.t = DSC.burn * 0.8; }   // 読み込みを待つ間は炎が揺らぐ（白さが引いてまた強まる）
       }
+      } // [EMBER G6]
     } else if (this.phase === 'reveal') {
-      this.t += dt;
+      this.t += dt; this._flameT += dt; // [EMBER G6]
       const k = Math.min(1, this.t / DSC.reveal), e = 1 - k;
-      out.burn = e * e;
+      out.burn = e * e; out.phaseT = this._flameT; out.shake = e; // [EMBER G6]
       this.glow(Math.min(1, e * 1.3), DSC.peakWhite * Math.max(0, 1 - k * 3.2));
       if (k >= 1) this.stop();
     }
