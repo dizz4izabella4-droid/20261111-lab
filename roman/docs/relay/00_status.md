@@ -18,3 +18,11 @@
 ## ASSUMPTIONS
 
 - なし。ストーリー2ファイルは指定パスを確認済み。リング攻撃の可否は推定しない。炎の区間の実尺は記載がないため、字幕の発火秒は固定しない。
+
+## 2026-12-13 23:15 JST 追記（Claude）
+
+- 作業一覧：`20_task_plan.md`。Gemini 向け指示書：`30_gemini_order_G1.md`〜`G4.md`。
+- コードの土台はブランチ `ember/base`（未公開の各話コード名＋降下を含む）。Gemini 用の zip は各指示書の INPUT FILES を `ember/base` から集める（G4 だけ `ember/integration` から）。
+- Gemini の成果は Drive `My Drive/orbital-relay/gemini_G<n>/` へ。Claude が確認して `ember/g<n>` → `ember/integration` に入れる。main には書かない。
+- 次の手順：C1（ChatGPT）と G1・G2・G3（Gemini）は同時に進めてよい。G4 は Claude の K1 のあと。
+- 仮の値：リング攻撃は `EMBER.ringAttack=false`（撃てない）。炎の区間は約20秒（炎の中の台詞は合計15秒ほど）。
