@@ -13,6 +13,7 @@ import { buildMobileSuit, poseMS, MS_CROUCH_H, MS_STAND_H } from './ms.js';
 import { DebrisField } from './debris.js';
 import { Cockpit } from './cockpit.js';
 import { AceFx, ACE } from './acefx.js';   // [2026-12-13] 操縦席から見えるエース感の演出
+import { HeadLook, headLookButtons } from './headlook.js';   // [2026-12-13] 首の動き（スクリーン側とバイザー側の表示を分ける）
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
 import { Radio, LINES as RADIO_LINES } from './radio.js';
@@ -94,13 +95,14 @@ const FinalShader = {
   uniforms: {
     tDiffuse: { value: null }, time: { value: 0 }, ca: { value: 0.004 }, gBlack: { value: 0 }, dmg: { value: 0 },
     speedK: { value: 0 }, flashC: { value: new THREE.Vector3() }, thrK: { value: 0 }, thrDir: { value: new THREE.Vector2(0, -1) },   // [2026-12-13] 速さの線・風防への閃き（acefx.js）
+    spdC: { value: new THREE.Vector2() },   // [2026-12-13] 速さの線の中心（首を振ったときは進む向きの画面位置）
     sunPos: { value: new THREE.Vector2(0.5, 0.5) }, sunVis: { value: 0 }, blur: { value: 0 }, aspect: { value: 1.7 }, glitch: { value: 0 },
     // [2026-12-10] 画面の実写素材（Gemini 指示書22）。読めたら useOv を 1 にして、被弾の赤い縁・通信乱れのノイズ・フィルムの粒を画像に差し替える（読めなければ従来の手続き）
     tWarn: { value: null }, tStatic: { value: null }, tGrain: { value: null }, useOv: { value: 0 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform float time, ca, gBlack, dmg, sunVis, blur, aspect, glitch, useOv, speedK, thrK; uniform vec3 flashC; uniform vec2 thrDir; uniform vec2 sunPos; uniform sampler2D tWarn, tStatic, tGrain; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float time, ca, gBlack, dmg, sunVis, blur, aspect, glitch, useOv, speedK, thrK; uniform vec3 flashC; uniform vec2 thrDir, spdC; uniform vec2 sunPos; uniform sampler2D tWarn, tStatic, tGrain; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
     vec3 sampleCA(vec2 uv){ vec2 c=uv-0.5; vec2 o=c*ca*(0.3+dot(c,c)*2.0);
       return vec3(texture2D(tDiffuse, uv+o).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv-o).b); }
@@ -131,7 +133,7 @@ const FinalShader = {
           col+=cs[i]*smoothstep(rs[i], rs[i]*0.55, l)*0.05*sunVis; }
       }
       // [2026-12-13] 速さの線：画面の外周に放射状の細い線が外へ流れる（中央はあけて照準を邪魔しない）
-      if(speedK>0.01){ vec2 pc=vec2(c.x*aspect, c.y); float rr=length(pc);
+      if(speedK>0.01){ vec2 pc=vec2((c.x-spdC.x)*aspect, c.y-spdC.y); float rr=length(pc);
         float an=atan(pc.y, pc.x)*(90.0/6.2831853); float id=floor(an), fa=fract(an)-0.5;
         float on=step(0.55, hash(vec2(id, 7.0)));
         float sp=1.2+hash(vec2(id, 3.0))*2.2;
@@ -274,6 +276,11 @@ async function boot() {
   const padmap = new PadMap($('hud'));
   // [2026-12-13] エース感の演出（acefx.js）。武器の音が鳴る所で風防に光を入れる（音の関数を包むだけ。音そのものは変えない）
   const ace = new AceFx({ hudEl: $('hud'), audio });
+  // [2026-12-13] 首の動き。オンのときだけ視線が旋回の先・着艦の甲板へ向く（headlook.js）
+  const headLook = new HeadLook();
+  const _nose = { x: 0, y: 0 }, _noseV = new THREE.Vector3();
+  const syncLookClass = () => document.body.classList.toggle('headlook', headLook.on);
+  headLook.onChange(syncLookClass); syncLookClass();
   for (const [m, kind] of [['missileLaunch', 'missile'], ['needle', 'needle'], ['orb', 'orb'], ['bladeSwing', 'blade']]) {
     if (typeof audio[m] !== 'function') continue; const f = audio[m].bind(audio); audio[m] = (...a) => { ace.flash(kind); shake.add(ACE.recoil[kind] || 0); return f(...a); };
   }
@@ -304,6 +311,11 @@ async function boot() {
     onFireEnd: () => { seqPlay(seqLine('after'), true, false); if (Math.random() < 0.7) S.afterT = S.time + 2.8; } });
   // [2026-12-12] 自機の追加武器（拡散ニードル・追尾光弾・光刃）。撃墜は weapons と同じ流れ（得点・爆発・記録）
   const arms = new PlayerArms({ scene, targets: tgtAll, weapons, audio, shake, input, muzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; } });
+  // [2026-12-13] バイザー表示：自分の状態（速度・推力・ブースト・耐久・武装・警告など）を #visor にまとめる。照準・印・ロック枠は #hud の直下（スクリーン側）
+  const visorEl = document.createElement('div'); visorEl.id = 'visor'; $('hud').appendChild(visorEl);
+  for (const id of ['leftCol', 'rightCol', 'modes', 'status', 'score', 'nearmiss', 'xform', 'warn', 'prompt', 'wpn', 'wsetFlash', 'acefx']) { const e = $(id); if (e) visorEl.appendChild(e); }
+  const reticleEl = $('reticle'), stickEl = $('stick');
+  ace.markRoot = $('hud');
   fleet.threats = arms.nd;   // [2026-12-12] 敵の回避：追尾しない拡散ニードルだけを見る（ミサイル・光弾は当たりやすいまま）
   const edgeArrows = new EdgeArrows();
   // UI表示: 最小(既定)／フル。F2か一時停止中のボタンで切替
@@ -385,7 +397,7 @@ async function boot() {
     placeTargets(); weapons.reset(); arms.reset(); weapons.unlimited = !!S.range;   // [2026-12-10] 出撃＝補給。テスト場は弾数無制限
     drones.setActive(!S.range); drones.reset();
     fleet.setActive(!S.range); fleet.reset(); wingGuns.clear(); edgeArrows.hide();   // [2026-12-12] 敵艦隊：出撃のたびに艦へ戻す
-    cockpit.headPos.set(0, 0, 0); cockpit.headVel.set(0, 0, 0);
+    cockpit.headPos.set(0, 0, 0); cockpit.headVel.set(0, 0, 0); headLook.reset();
     // レーザーで壊した大きな残骸を戻す（[Claude追記] 2026-12-09）
     for (const it of field.items) if (it.kind === 'hulk' && it.dead) { it.dead = false; it.r = it.baseR; }
     if (!S.range) { field.hulks.forEach(h => (h.group.visible = true)); wing.forEach(w => (w.model.visible = true)); }
@@ -1415,6 +1427,12 @@ async function boot() {
     camera.fov = S.fov + ace.fovKick; camera.updateProjectionMatrix();   // [2026-12-13] 押し出し（acefx.js）
     cockpit.camera.fov = S.fov + ace.fovKick; cockpit.camera.updateProjectionMatrix();
     if (S.view === 'cockpit') {
+      {   // [2026-12-13] 首の動き：飛行中は旋回・横滑りの先、着艦中は航路点・甲板の方を見る
+        const L = S.land, landing = S.mode === 'landing' && L;
+        const lt = landing && L.phase === 'nav' && L.wps[0] ? L.wps[0] : landing && L.phase === 'glide' ? _v.set(0, CARRIER.deckY, 285) : null;
+        headLook.update(dt, player, { active: !S.title && (S.mode === 'flight' || landing), target: lt, rolling: landing && (L.phase === 'roll' || L.phase === 'stop') });
+        cockpit.lookYaw = headLook.outYaw; cockpit.lookPitch = headLook.outPitch;
+      }
       cockpit.updateHead(dt, player, sh);
       camera.position.copy(EYE).add(cockpit.headPos).applyQuaternion(player.quat).add(player.pos);
       camera.quaternion.copy(player.quat).multiply(cockpit.headQuat);
@@ -1637,6 +1655,14 @@ async function boot() {
     const u = finalPass.uniforms;
     u.time.value = S.time; u.glitch.value = S.glitch;
     ace.update(dt, player.speed, player.boosting, !S.title && S.mode === 'flight', S.prox);   // [2026-12-13]
+    {   // [2026-12-13] 首を振っているときは、速さの線を進む向きの画面位置から出す
+      let cx = 0, cy = 0;
+      if (headLook.k > 0.001 && player.speed > 15) {
+        _v.copy(player.vel).normalize().multiplyScalar(3000).add(player.pos).project(camera);
+        if (_v.z < 1) { cx = clamp(_v.x * 0.5, -0.35, 0.35) * headLook.k; cy = clamp(_v.y * 0.5, -0.35, 0.35) * headLook.k; }
+      }
+      u.spdC.value.set(cx, cy);
+    }
     u.speedK.value = ace.speedK; u.flashC.value.copy(ace.flashC); u.thrK.value = ace.outK; u.thrDir.value.copy(ace.outDir);
     S.dmg = Math.max(0, S.dmg - dt * 1.6); u.dmg.value = S.dmg;
     u.gBlack.value = damp(u.gBlack.value, player.gSustain * 0.9, 5, dt || 0.016);
@@ -1652,7 +1678,22 @@ async function boot() {
     }
     if (!S.title) {
       radio.update(dt);
-      weapons.hud(camera, S.mode === 'flight');
+      {   // [2026-12-13] スクリーン側：照準は機首の向き（首を振っても機体に付いたまま）。バイザー側：頭について少し遅れる
+        let nx = innerWidth / 2, ny = innerHeight / 2;
+        if (headLook.k > 0.001) {
+          _noseV.set(0, 0, -3000).applyQuaternion(player.quat).add(player.pos).project(camera);
+          if (_noseV.z < 1) { nx += _noseV.x * 0.5 * innerWidth * headLook.k; ny -= _noseV.y * 0.5 * innerHeight * headLook.k; }
+          for (const el of [reticleEl, stickEl]) { el.style.left = `${nx}px`; el.style.top = `${ny}px`; }
+          visorEl.style.transform = `translate(${headLook.visorX.toFixed(1)}px,${headLook.visorY.toFixed(1)}px)`;
+          S.lookStyled = true;
+        } else if (S.lookStyled) {
+          S.lookStyled = false;
+          for (const el of [reticleEl, stickEl]) { el.style.left = ''; el.style.top = ''; }
+          visorEl.style.transform = '';
+        }
+        _nose.x = nx; _nose.y = ny;
+      }
+      weapons.hud(camera, S.mode === 'flight', _nose);
       arms.hud(input.sel || 'msl');
       hud.update({
         pos: player.pos, vel: player.vel, speed: player.speed, stick: input.stick, g: player.g, throttle: player.throttle,
@@ -1732,6 +1773,7 @@ async function boot() {
   bv.addEventListener('input', () => bgm.setVolume(bv.value / 100));
   bo.addEventListener('click', () => { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; });
   $('uiBtn').addEventListener('click', toggleUi); applyUi();
+  headLookButtons($('lookPause'), headLook); headLookButtons($('lookTitle'), headLook);   // [2026-12-13] 首の動き：オン・オフ
   qualityButtons($('qPause'), quality); qualityButtons($('qTitle'), quality);
   // キー設定 [2026-12-09]
   const keycfg = new KeyConfig(input);

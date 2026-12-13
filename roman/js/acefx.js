@@ -92,7 +92,7 @@ export class AceFx {
     if (_p.z > 1 || Math.abs(_p.x) > 1.2 || Math.abs(_p.y) > 1.2) return;
     const m = document.createElement('div'); m.className = 'aceX';
     m.style.left = `${(_p.x * 0.5 + 0.5) * 100}%`; m.style.top = `${(-_p.y * 0.5 + 0.5) * 100}%`;
-    this.root.appendChild(m); this._marks.push({ el: m, t: 0.8 });
+    (this.markRoot || this.root).appendChild(m); this._marks.push({ el: m, t: 0.8 });   // markRoot：撃墜の印はスクリーン側（main.js が #hud を渡す）
   }
 
   /** speed：速さ(m/s)、boosting：ブースト中、on：飛行中で演出を出してよいとき */

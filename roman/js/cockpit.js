@@ -6,6 +6,7 @@ import { MonitorHud } from './monitor.js';
 // It is rendered last with a cleared depth buffer so it never clips the world.
 
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3();
+const _lq = new THREE.Quaternion(), _le = new THREE.Euler(0, 0, 0, 'YXZ');
 
 function mfd(size = 512) {
   const c = document.createElement('canvas'); c.width = c.height = size;
@@ -19,6 +20,7 @@ export class Cockpit {
     this.camera = new THREE.PerspectiveCamera(72, 1, 0.02, 30);
     this.headPos = new THREE.Vector3(); this.headVel = new THREE.Vector3();
     this.headRot = new THREE.Vector3(); this.headQuat = new THREE.Quaternion();
+    this.lookYaw = 0; this.lookPitch = 0;   // [2026-12-13] 首の動き（headlook.js）。G で揺れる頭の上に重ねる
     this.mfdTimer = 0; this.time = 0;
     const S = this.scene;
 
@@ -169,6 +171,7 @@ export class Cockpit {
     this.headRot.z = damp(this.headRot.z, -pl.angVel.z * 0.05 + this.headPos.x * 0.8, 6, dt);
     _e.set(this.headRot.x + shake.x, this.headRot.y + shake.y, this.headRot.z + shake.z);
     this.headQuat.setFromEuler(_e);
+    if (this.lookYaw || this.lookPitch) this.headQuat.premultiply(_lq.setFromEuler(_le.set(this.lookPitch, this.lookYaw, 0, 'YXZ')));
     this.camera.position.set(this.headPos.x + vx, this.headPos.y + vy, this.headPos.z);
     this.camera.quaternion.copy(this.headQuat);
   }

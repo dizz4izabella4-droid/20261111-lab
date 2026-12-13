@@ -250,6 +250,9 @@ button,input[type=range]{touch-action:manipulation}
 /* ---------- 武器 ---------- */
 .lockmk{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border:2px solid #ff6a5a;
   box-shadow:0 0 8px rgba(255,90,80,.8);display:none;will-change:transform}
+/* [2026-12-13] ロックオンの手応え：締まっていく途中は細く薄い枠、締まりきったら太く明るく一瞬光る（--f） */
+.lockmk:not(.lk){border-width:1px;border-color:rgba(255,140,120,.75);box-shadow:none}
+.lockmk.lk{box-shadow:0 0 calc(8px + var(--f,0) * 22px) rgba(255,90,80,calc(.8 + var(--f,0) * .2));background:rgba(255,90,80,calc(var(--f,0) * .35))}
 #wpn{position:absolute;left:50%;top:calc(50% + 150px);transform:translateX(-50%);display:flex;gap:26px;flex-wrap:wrap;justify-content:center;max-width:92vw;row-gap:6px;font-size:11px;letter-spacing:.12em}
 #wpn .w{display:flex;align-items:center;gap:7px;color:var(--hud-dim)}
 #wpn .w i{display:block;width:70px;height:5px;background:rgba(141,255,214,.12)}
@@ -430,3 +433,10 @@ body.touchmode.inrange #pause .kcfgP.rangeOnly{display:inline-block}
 .aceX::before,.aceX::after{content:'';position:absolute;left:50%;top:0;width:2px;height:100%;margin-left:-1px;background:#ffd27a;box-shadow:0 0 6px rgba(255,190,90,.95)}
 .aceX::before{transform:rotate(45deg)}.aceX::after{transform:rotate(-45deg)}
 @keyframes aceX{0%{opacity:0;transform:scale(1.8)}15%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(.8)}}
+
+/* [2026-12-13] バイザー表示（速度・推力・耐久・武装・警告など自分の状態）。頭についてきて、首を振るとほんの少し遅れる。
+   照準・速度ベクトル・敵の印・ロック枠などスクリーン側は #hud の直下のまま */
+#visor{position:absolute;inset:0;pointer-events:none;will-change:transform}
+body.headlook #visor::before,body.headlook #visor::after{content:'';position:absolute;left:6%;right:6%;height:34%;border:1px solid rgba(141,255,214,.10);pointer-events:none}
+body.headlook #visor::before{top:-26%;border-radius:0 0 50% 50%/0 0 100% 100%;border-top:none}
+body.headlook #visor::after{bottom:-26%;border-radius:50% 50% 0 0/100% 100% 0 0;border-bottom:none}

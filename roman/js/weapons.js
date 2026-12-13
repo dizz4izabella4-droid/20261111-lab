@@ -38,6 +38,15 @@ export const MISSILE = {
   // 曲げて放出（マクロスプラス風）：外へ大きく散ってから、1発ずつ違う弧とねじれで的へ集まる
   ejectSpeed: 190, curveTime: 1.5, curve: 1.3, spiral: 0.45,
 };
+// [2026-12-13] ロックオンの手応え（見た目と音だけ。どの的を狙うかは従来どおり _lockList）。
+//   照準（機首）から枠が的へ吸い付きながら縮み、段階ごとに音程が上がる。締まりきると「LOCK」の音と閃き。
+//   2つ目以降の的は少し遅れて締まり、締まったときは短い音だけ（8つ同時でもうるさくしない）。音はミサイル（Bセット）を選んでいるときだけ
+export const LOCKFX = {
+  time: 0.42, stagger: 0.07,     // 1つ目が締まるまでの秒・2つ目以降の遅れ（1つごと）
+  big: 64, small: 22,            // 枠の大きさ（始め・締まったとき, px）
+  steps: [880, 1050, 1250],      // 締まっていく途中の音（1/4・2/4・3/4）
+  done: [1760, 2350], tick: 2200, gap: 0.05,   // 締まった音（1つ目）・2つ目以降・音の最短間隔(秒)
+};
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion();
 const C_FULL = new THREE.Color(3, 2.6, 3), C_CHG = new THREE.Color();
@@ -169,7 +178,7 @@ export class Weapons {
     }
     // ---- 画面表示（ロック印・武器の状態）
     const hud = document.getElementById('hud');
-    this.lockEls = [];
+    this.lockEls = []; this.lockFx = new Map(); this._lockBeepT = 0; this._lockedAny = false;   // [2026-12-13] ロックの締まり具合（LOCKFX）
     for (let i = 0; i < MISSILE.lockMax; i++) { const e = document.createElement('div'); e.className = 'lockmk'; hud.appendChild(e); this.lockEls.push(e); }
     // レーザーのカウントダウン（画面中央の下）[2026-12-09]
     // 発射シークエンスの画面（右：段階とゲージ、左：計算式、中央：撃てます／中止、画面の枠）[2026-12-09 夜]
@@ -407,6 +416,7 @@ export class Weapons {
   _missiles(dt, player, ctl, camPos) {
     if (this.mslCool > 0) this.mslCool -= dt;
     this.locks = this.mslCool <= 0 && (this.unlimited || this.mslAmmo > 0) ? this._lockList(player) : [];
+    this._lockFx(dt);
     if (ctl && ctl.msl && this.mslCool <= 0 && !this.unlimited && this.mslAmmo <= 0) {   // [2026-12-10] 弾切れ
       this.log && this.log('MISSILE EMPTY ― 母艦で補給', 'w'); if (this.audio) this.audio.beep(300, 0.15); this.mslCool = 0.6;
     } else if (ctl && ctl.msl && this.mslCool <= 0) {
@@ -493,15 +503,53 @@ export class Weapons {
     if (boom) this.explosions.spawn(m.pos.clone(), 2.5);
   }
 
-  /** 画面表示（毎フレーム。一時停止中も） */
-  hud(camera, show) {
-    const W = innerWidth, H = innerHeight;
+  /** [2026-12-13] ロックの締まり具合を進め、段階の音を鳴らす */
+  _lockFx(dt) {
+    const F = LOCKFX, fx = this.lockFx, sound = this.audio && this.wset === 'B';
+    this._lockBeepT -= dt;
+    for (const t of fx.keys()) if (!this.locks.includes(t)) fx.delete(t);
+    if (!this.locks.length) this._lockedAny = false;
+    let stepped = false;
+    this.locks.forEach((t, i) => {
+      let f = fx.get(t); if (!f) { f = { k: 0, st: 0, flash: 0 }; fx.set(t, f); }
+      f.flash = Math.max(0, f.flash - dt * 4);
+      if (f.k >= 1) return;
+      f.k = Math.min(1, f.k + dt / (F.time + i * F.stagger));
+      const st = f.k >= 1 ? 4 : Math.floor(f.k * 4);
+      if (st === f.st) return;
+      f.st = st;
+      const canBeep = sound && this._lockBeepT <= 0 && !stepped;
+      if (st === 4) {
+        f.flash = 1;
+        if (canBeep) {
+          if (!this._lockedAny) { this.audio.beep(F.done[0], 0.06, 0.05); this.audio.beep(F.done[1], 0.11, 0.045); this.input && this.input.rumble && this.input.rumble(0.15, 0.25, 90); }
+          else this.audio.beep(F.tick, 0.03, 0.03);
+          this._lockBeepT = F.gap; stepped = true;
+        }
+        this._lockedAny = true;
+      } else if (st > 0 && i === 0 && canBeep) { this.audio.beep(F.steps[st - 1], 0.045, 0.04); this._lockBeepT = F.gap; stepped = true; }
+    });
+  }
+
+  /** 画面表示（毎フレーム。一時停止中も）。nose：照準（機首）の画面位置 {x,y}（px）。枠はここから的へ吸い付く */
+  hud(camera, show, nose) {
+    const W = innerWidth, H = innerHeight, F = LOCKFX;
+    const nx = nose ? nose.x : W / 2, ny = nose ? nose.y : H / 2;
     for (let i = 0; i < this.lockEls.length; i++) {
       const e = this.lockEls[i], t = show ? this.locks[i] : null;
-      if (!t) { e.style.display = 'none'; continue; }
+      if (!t) { if (e._on) { e._on = false; e.style.display = 'none'; } continue; }
       _v.copy(t.pos).project(camera);
-      if (_v.z > 1) { e.style.display = 'none'; continue; }
-      e.style.display = 'block'; e.style.transform = `translate(${(_v.x * 0.5 + 0.5) * W}px,${(-_v.y * 0.5 + 0.5) * H}px) rotate(45deg)`;
+      if (_v.z > 1) { if (e._on) { e._on = false; e.style.display = 'none'; } continue; }
+      const f = this.lockFx.get(t) || { k: 1, flash: 0 };
+      const tx = (_v.x * 0.5 + 0.5) * W, ty = (-_v.y * 0.5 + 0.5) * H;
+      const a = 1 - (1 - f.k) ** 3;   // 吸い付く（最初は速く、最後は締まる）
+      const x = nx + (tx - nx) * a, y = ny + (ty - ny) * a;
+      const sz = (F.big + (F.small - F.big) * a) / F.small;
+      if (!e._on) { e._on = true; e.style.display = 'block'; }
+      e.style.transform = `translate(${x}px,${y}px) rotate(${45 + (1 - a) * 90}deg) scale(${sz.toFixed(3)})`;
+      const lk = f.k >= 1;
+      if (e._lk !== lk) { e._lk = lk; e.classList.toggle('lk', lk); }
+      e.style.setProperty('--f', f.flash.toFixed(2));
     }
     const L = this.lz;
     this._seqHud(show);
