@@ -367,7 +367,18 @@ export class AudioSys {
   lockTone() { if (!this.sfx('lockon_02', 0.6)) this.beep(1760, 0.12, 0.05); }
   missileLaunch() { this.sfx('missile_launch_03', 0.85); }
   missileFly(pan = 0) { if (!this.sfx('missile_fly_03', 0.22, pan, 0.9 + Math.random() * 0.25)) this.whoosh(pan, 0.25); }
-  needle() { if (!this.sfx('needle_shot_01', 0.5, 0, 0.9 + Math.random() * 0.2)) { this.whoosh(0, 0.35); this.beep(2400, 0.05, 0.04); } }
+  /** [2026-12-13] 拡散レーザーの発射音（弱いと言われたので厚くした）：ニードルの音＋通常レーザーの音を高めに重ね、低い「ドン」と高い「バチッ」を足す */
+  needle() {
+    if (!this.ready) return;
+    const r = 0.94 + Math.random() * 0.12;
+    const a = this.sfx('needle_shot_01', 0.85, 0, 1.05 * r), b = this.sfx('laser_fire_02', 0.4, 0, 1.4 * r);
+    if (!a && !b) this.whoosh(0, 0.45);
+    const c = this.ctx, t = this.t;
+    const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(160 * r, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.11);
+    const og = c.createGain(); this._env(og, 0.004, 0.42, 0.12); o.connect(og); og.connect(this.master); o.start(t); o.stop(t + 0.2);
+    const s = this._src(); const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2200;
+    const g = c.createGain(); this._env(g, 0.002, 0.22, 0.07); s.connect(hp); hp.connect(g); g.connect(this.master); s.stop(t + 0.12);
+  }
   orb() { if (!this.sfx('homing_shot_01', 0.75)) { this.beep(520, 0.14, 0.06); this.whoosh(0, 0.5); } }
   orbHit() { this.sfx('homing_hit_01', 0.6, 0, 0.9 + Math.random() * 0.2); }
   bladeSwing() { if (!this.sfx('blade_swing_01', 0.9)) { this.whoosh(0, 0.9); this.boostKick(); } }

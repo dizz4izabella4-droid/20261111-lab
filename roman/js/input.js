@@ -8,7 +8,8 @@ import { loadKeys } from './keys.js';
 //                 RT=ブースト / LT=エアブレーキ
 //       MS形態  : 右スティック=向き / 左スティック=前後（上で前進）・左右スライド / LT・RT=左右スラスター（押し込み量で強さ）
 //                 A=メインスラスター（地上はジャンプ）。前＋A＝クイックブースト・押し続けでブースト、後＋A＝後ろを向く / LB・RB=ロール   [2026-12-13]
-//       攻撃    : X=攻撃①。攻撃②＝巡航は A（B も可）、MS は B。十字下＝武装セットの切替  [2026-12-13]
+//       巡航    : A＋左スティック＝その向きへ回避（RT を短く押す回避も残す）  [2026-12-13]
+//       攻撃    : X=攻撃①・B=攻撃②。武装は形態で決まる：巡航＝ミサイル・レーザー、MS＝拡散・ホーミング（十字下の切替はなし）  [2026-12-13]
 //       スマホの画面ボタン（仮想パッド）はこれまでどおり：B＝QB（長押しでブースト）、A＝攻撃②
 //                 セットA：①拡散レーザー（ニードル）②ホーミングレーザー（光弾）／ セットB：①ミサイル ②極太レーザー
 //                 （巡航のバレルロール・MS の AMBAC 反転は廃止。MS の旧 QB ボタン A は攻撃②に）
@@ -103,7 +104,7 @@ export class Input {
     if (k('ArrowUp')) pitch = -1; if (k('ArrowDown')) pitch = 1;
     if (k('ArrowLeft')) yaw = 1; if (k('ArrowRight')) yaw = -1;
     const shift = ka('boost');
-    let roll, thr = 0, boost = shift, brake = false, slideX = 0, slideY = 0, fwd = 0, rev = 0, dash = 0, qb = false, flip = false, barrel = 0, mainThr = 0, jump = false;   // flip・barrel は廃止（常に0）[2026-12-12]
+    let roll, thr = 0, boost = shift, brake = false, slideX = 0, slideY = 0, fwd = 0, rev = 0, dash = 0, qb = false, flip = false, barrel = 0, mainThr = 0, jump = false, aDodge = false;   // flip・barrel は廃止（常に0）[2026-12-12]
     if (ms) {
       roll = (ka('q') ? 1 : 0) - (ka('e') ? 1 : 0);   // [2026-12-11] MS も Q/E＝ロール（パッドの LB/RB と同じ）
       dash = (ka('thr') ? 1 : 0) - (ka('thl') ? 1 : 0);   // 左右スラスター（パッドの LT/RT と同じ）。右が＋
@@ -153,10 +154,12 @@ export class Input {
         if (P.bt(BTN.lb)) yaw = 1; if (P.bt(BTN.rb)) yaw = -1;
         if (P.ry) thr = -P.ry * 1.5;
         if (P.bt(BTN.rt)) boost = true; if (P.bt(BTN.lt)) brake = true;
+        if (!P.virtual && g.a) aDodge = true;   // [2026-12-13] Xbox の巡航：A＋左スティック＝その向きへ回避
       }
       if (P.bt(BTN.x)) atk = true; if (P.bt(BTN.down)) mod = true;
       // [2026-12-12] A＝攻撃②。[2026-12-13] Xbox の MS 形態は A がメインスラスターになったので、攻撃②は B（巡航は A・B どちらでも）
-      if (ms && !P.virtual) { if (P.bt(BTN.b)) atk2 = true; } else if (P.bt(BTN.a) || (!ms && !P.virtual && P.bt(BTN.b))) atk2 = true;
+      // [2026-12-13] 巡航の A は回避になったので、攻撃②は実物のパッドでは両形態とも B（スマホの画面ボタンは A のまま）
+      if (P.virtual ? P.bt(BTN.a) : P.bt(BTN.b)) atk2 = true;
       if (g.y) xform = true; if (g.up) land = true;
       if (g.l3 && P.virtual) drift = true;   // [2026-12-13] Xbox の L3（ドリフト切替）はなくした。スマホの画面の「ドリフト」ボタンは残す
     }
@@ -169,9 +172,10 @@ export class Input {
     //   セットA：攻撃①＝拡散レーザー（ndl・押し続けで連射）、攻撃②＝ホーミングレーザー（orb）
     //   セットB：攻撃①＝ミサイル（msl）、攻撃②＝極太レーザー（lz・長押しで溜め）
     // 極太が未解放（allowLaser=false）のとき、セットBの攻撃②は撃てない（selDenied で知らせる）
-    const modHit = mod && !this.modPrev; this.modPrev = mod; o.selDenied = false;
-    if (!this.wset) this.wset = 'A';
-    if (modHit) this.wset = this.wset === 'A' ? 'B' : 'A';
+    // [2026-12-13] 武装は形態で決まる：巡航＝セットB（ミサイル・レーザー）、MS＝セットA（拡散・ホーミング）。切替（十字下など）は使わない。
+    //   初回任務の強化の一撃などは lockSet でセットを固定する（mission_m1.js）
+    const modHit = false; this.modPrev = mod; o.selDenied = false;
+    this.wset = this.lockSet || (ms ? 'A' : 'B');
     const B = this.wset === 'B';
     if (B && atk2Hit && this.allowLaser === false) o.selDenied = true;
     o.laser = B && atk2 && this.allowLaser !== false; o.msl = B && atkHit;
@@ -185,6 +189,7 @@ export class Input {
       const dx = P && (P.lx || P.ly) ? P.lx : (ka('right') ? 1 : 0) - (ka('left') ? 1 : 0);
       const dy = P && (P.lx || P.ly) ? -P.ly : (k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0);
       const now = performance.now();
+      if (aDodge) { if (Math.hypot(dx, dy) > (this.dodgeTilt || 0.45)) o.dodge = { x: dx, y: dy }; }   // A を押した瞬間に左スティックの向きへ
       if (boost) { if (!this.bOn) this.bOn = now; this.bDir = [dx, dy]; }
       else if (this.bOn) { const [x, y] = this.bDir || [0, 0]; if ((now - this.bOn) / 1000 < (this.dodgeTap || 0.22) && Math.hypot(x, y) > (this.dodgeTilt || 0.45)) o.dodge = { x, y }; this.bOn = 0; }
     } else this.bOn = 0;

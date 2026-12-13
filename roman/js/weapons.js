@@ -167,7 +167,7 @@ export class Weapons {
     // ---- ミサイル
     this.ms = []; this.mslCool = 0; this.pending = []; this.locks = [];
     this.lzAmmo = LASER.shots; this.mslAmmo = MISSILE.salvos; this.unlimited = false; this.lzHold = 0;
-    this.noThin = true;   // [2026-12-11] 細いレーザーは廃止（兵装はミサイルと極太だけ）。押したらすぐ極太の溜めに入る
+    this.noThin = false;   // [2026-12-13] 細いレーザーを戻す：押して1秒未満は細いレーザー、1秒以上押し続けて初めて極太の溜めに入る（2026-12-11 に一度 true にしていた）
     this.lzLock = false; this.lzThickOnly = false; this.linkShot = false; this.sel = 'msl'; this.lzState = '';
     const head = glowTex([[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,220,160,0.7)'], [1, 'rgba(255,140,60,0)']]);
     for (let i = 0; i < MISSILE.count * 2; i++) {
@@ -272,12 +272,12 @@ export class Weapons {
     if (held) { if (this.lzHold >= 0) this.lzHold += dt; } else this.lzHold = 0;
     this._thickNow = held && this.lzHold >= (this.lzThickOnly || this.noThin ? 0 : LASER_NORMAL.holdThick) && (L.state === 'ready' || (L.state === 'fire' && L.thin)) && (this.unlimited || this.linkShot || this.lzAmmo > 0);
     if (this._thickNow) { L.state = 'ready'; L.cool = 0; this.lzHold = -1; }
-    if (L.state === 'ready' && held && L.cool <= 0 && !this.unlimited && !this.linkShot && this.lzAmmo <= 0) {   // [2026-12-10] 弾切れ
+    if (L.state === 'ready' && held && L.cool <= 0 && !this.unlimited && !this.linkShot && this.lzAmmo <= 0 && (this.noThin || this.lzHold >= LASER_NORMAL.holdThick)) {   // [2026-12-10] 弾切れ（[2026-12-13] 極太の分だけ。細いレーザーは弾数を使わない）
       if (!this._lzEmptyT || this._lzEmptyT < performance.now()) { this._lzEmptyT = performance.now() + 2500; this.log && this.log('LASER EMPTY ― 母艦で補給', 'w'); if (this.audio) this.audio.beep(300, 0.15); }
     } else if (L.state === 'ready' && held && L.cool <= 0 && !this._thickNow) {
       // 通常：押している間、溜めなしで撃ち続ける（照射0.5秒＋冷却0.5秒）。機体は止めない・反動なし
       L.state = 'fire'; L.thin = true; L.power = 1; L.t = LASER_NORMAL.fire; L.dur = L.t; L.coolMax = LASER_NORMAL.cool;
-      if (!this.unlimited && isFinite(this.lzAmmo)) this.lzAmmo = Math.max(0, this.lzAmmo - 1);
+      // [2026-12-13] 細いレーザーは極太の弾数を減らさない
       this.shake.add(0.12); this.input.rumble(0.3, 0.3, 120); this.onLaser && this.onLaser(0.3);
       if (this.audio) this.audio.laserFire(false);
       this.log && this.log('LASER', 'w');

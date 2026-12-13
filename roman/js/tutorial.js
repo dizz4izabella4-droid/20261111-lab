@@ -84,13 +84,13 @@ const STEPS = [
     },
     check(T) { return !!T.g.S.stick; } },
   { key: 'tut_msl', title: '攻撃：ミサイル', at: OPEN, form: 'cruise', weapons: true,
-    rows: [['mod', '切替でセットB（ミサイル／極太）'], ['attack', 'ミサイル（攻撃①を押す）'], ['mouse', '前方の的を自動で狙う']],
-    tip: 'セットBの攻撃①。前方の円の中の的をロックして一斉に撃つ（1出撃3回、母艦で補給）',
+    rows: [['attack', 'ミサイル（攻撃①を押す）'], ['mouse', '前方の的を自動で狙う']],
+    tip: '巡航形態の攻撃①。前方の円の中の的をロックして一斉に撃つ（1出撃3回、母艦で補給）',
     demo(t, o) { o.msl = t > 0.8 && t < 0.9; return t > 3.5; },
     check(T) { return T.g.weapons.mslCool > 0; } },
   { key: 'tut_laser', title: '攻撃：レーザー', at: OPEN, form: 'cruise', weapons: true,
-    rows: [['mod', '切替でセットB（ミサイル／極太）'], ['attack2', '攻撃②を長押し→「撃てます」で離す']],
-    tip: 'セットBの攻撃②が極太レーザー。長押しで溜め、離すと発射。切替でセットA（拡散／ホーミング）に戻る',
+    rows: [['attack2', '攻撃②を短く押す＝細いレーザー'], ['attack2', '1秒以上押し続ける→溜め→「撃てます」で離す＝極太']],
+    tip: '巡航形態の攻撃②がレーザー。1秒未満は細いレーザー、1秒以上押し続けると極太の溜めに入る。MS形態の武器は拡散とホーミング',
     demo(t, o, T) {
       const L = T.g.weapons.lz;
       if (t > 0.6 && L.state !== 'fire' && !T.m.fired) { o.mod = true; o.laser = !L.full; if (L.full) T.m.fired = true; }

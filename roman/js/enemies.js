@@ -350,12 +350,12 @@ export class EnemyFleet {
     FLEET.ships.forEach((o, i) => {
       const own = buildEnemyShip(`敵艦隊 ${i + 1}番艦`);
       const c = [FLEET.center[0] + o[0], FLEET.center[1] + o[1], FLEET.center[2] + o[2]];
-      if (world) world.addPart('enemy_ship_' + i, own, c, { free: true, keep: true, nowarp: true });
+      if (world) world.addPart('enemy_ship_' + i, own, c, { free: true, nowarp: true });   // [2026-12-13] 極太レーザーで壊せる（keep を外した）
       else { own.group.position.set(...c); scene.add(own.group); }
       const port = own.port.clone().add(own.group.position);   // 艦は回さないので、位置を足すだけ
       const squad = new Squad([0, 1, 2].map(k => new EnemyUnit(scene, T, i * 3 + k + 1)));
       squad.ship = i; squad.cool = 0;
-      this.ships.push({ own, port, dir: new THREE.Vector3(0, 0, -1) }); this.squads.push(squad);
+      this.ships.push({ own, port, dir: new THREE.Vector3(0, 0, -1), n0: own.boxes.length, sunk: false }); this.squads.push(squad);
     });
   }
   /** 撃てる相手（ミサイル・レーザーからは { pos, r, alive } に見える） */
@@ -370,13 +370,19 @@ export class EnemyFleet {
    */
   update(dt, player, pr, onHit, onLaunch) {
     if (!this.active) { return 0; }
+    // [2026-12-13] 艦の箱が4割を切ったら撃沈：その艦からは発艦しない（onSunk(艦の番号, 艦の中心) を1回呼ぶ）。出撃し直すと艦は戻る（world.restoreAll）
+    this.ships.forEach((sh, i) => {
+      const sunk = sh.own.boxes.length < sh.n0 * 0.4;
+      if (sunk && !sh.sunk && this.onSunk) this.onSunk(i, sh.port);
+      sh.sunk = sunk;
+    });
     const dFleet = player.pos.distanceTo(this.c);
     for (const s of this.squads) {
       if (s.state === 'off' && s.cool > 0) s.cool -= dt;
       if (s.state !== 'off' && dFleet > FLEET.recall) { s.state = 'off'; s.units.forEach(u => u.despawn()); }
     }
     if (dFleet < FLEET.wake && this.flying < FLEET.maxSquads) {
-      const ready = this.squads.filter(s => s.state === 'off' && s.cool <= 0)
+      const ready = this.squads.filter(s => s.state === 'off' && s.cool <= 0 && !this.ships[s.ship].sunk)
         .sort((a, b) => this.ships[a.ship].port.distanceTo(player.pos) - this.ships[b.ship].port.distanceTo(player.pos));
       const s = ready[0];
       if (s) { const sh = this.ships[s.ship]; s.launch(sh.port, sh.dir); s.cool = FLEET.cool; s.launched = true; if (onLaunch) onLaunch(s.ship); }

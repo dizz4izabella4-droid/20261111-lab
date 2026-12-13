@@ -84,7 +84,7 @@ export class TouchControls {
     const mb = root.querySelector('#tMod'); this.modLatch = false; this.latchUsed = false;
     // [2026-12-11] 切替：押すたびに兵装（ミサイル⇄極太）を切り替える。1回押すと十字下を1フレームだけ押したことにする
     mb.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.modPulse = 2; try { navigator.vibrate && navigator.vibrate(8); } catch (_) {} });
-    this.modBtn = mb;
+    this.modBtn = mb; mb.style.display = 'none';   // [2026-12-13] 武装は形態で決まるので「切替」は使わない
     root.querySelector('#tPause').addEventListener('pointerdown', (e) => { e.preventDefault(); this.onPause(); });
     // 一時停止画面に「ボタンの大きさ」を出す（#tSet があれば）
     const set = document.getElementById('tSet');

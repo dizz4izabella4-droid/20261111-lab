@@ -54,6 +54,7 @@ export class MissionM1 {
   /** 任務を終えて、ふだんの自由飛行に戻す */
   leave() {
     this.active = false; this.phase = 'off';
+    if (this.d.input) this.d.input.lockSet = null;   // [2026-12-13]
     this.d.world.setMission(false); this.d.bgm.silent = false;
     if (this.rockMesh) this.rockMesh.forEach(m => (m.visible = false));
     for (const w of this.d.wing) w.fast = false;
@@ -117,7 +118,7 @@ export class MissionM1 {
   _onEnd(n) {
     const d = this.d;
     if (n === 16) {   // リンと接続した一撃が撃てる（兵装はレーザーに自動で切り替える）
-      const w = d.weapons; w.lzLock = false; w.lzThickOnly = true; w.linkShot = true; w.lzState = ''; if (d.input) { d.input.allowLaser = true; d.input.wset = 'B'; }
+      const w = d.weapons; w.lzLock = false; w.lzThickOnly = true; w.linkShot = true; w.lzState = ''; if (d.input) { d.input.allowLaser = true; d.input.lockSet = 'B'; }   // [2026-12-13] 武装は形態で決まるので、強化の一撃の間はセットBに固定
       this.strikeReady = true; d.mlog('BOOSTED LASER READY ― LINK', 'w'); d.audio.beep(1400, 0.2);
     }
     if (n === 18) this._startHitEvent();               // 砲を止めたあと：ハルが寄ってきたところで、残った防衛射撃に撃たれる（結果の前の出来事）
@@ -223,7 +224,7 @@ export class MissionM1 {
     const d = this.d;
     this.cannonDown = true; this.running = false; this.clockAtHit = this.clock; this.charge.visible = false;
     d.weapons.lzLock = true; d.weapons.lzThickOnly = false; d.weapons.lzState = 'LINK OFF'; this.strikeReady = false;
-    setTimeout(() => { d.weapons.linkShot = false; if (d.input) d.input.wset = 'A'; }, 3000);   // 照射が終わってから接続を切る
+    setTimeout(() => { d.weapons.linkShot = false; if (d.input) d.input.lockSet = null; }, 3000);   // 照射が終わってから接続を切る
     d.cascade(this.cannon, at);
     for (let i = 0; i < 4; i++) setTimeout(() => d.explosions.sprite('breakup', at.clone().add(_v.set(Math.sin(i * 2.3), Math.cos(i * 1.9), Math.sin(i * 3.1)).multiplyScalar(60 + i * 40)), 520 + i * 120, 3.2), i * 450);
     d.audio.explosion(2); d.mlog('ORBITAL CANNON DOWN', 'g');

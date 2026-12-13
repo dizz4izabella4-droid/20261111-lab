@@ -230,7 +230,7 @@ async function boot() {
   // [2026-12-11] ワープの輪（行き先ごと）と、練習用の構造物（シード固定。母艦のまわり・名所・輪と重ならない）
   const warp = new Warp(world, { off: SHELVE_LANDMARKS });
   world.practiceCount = placePractice(world, [...warp.avoidBoxes(), [-1400, -900, -2600, 1400, 900, 1600]],
-    SHELVE_LANDMARKS ? { count: 14, rMin: 2000, rMax: 6500, yMax: 900, front: 1.3, margin: 350 } : {});
+    SHELVE_LANDMARKS ? { count: IS_PHONE ? 14 : 28, rMin: 2000, rMax: IS_PHONE ? 6500 : 8500, yMax: 900, front: 1.3, margin: 350 } : {});   // [2026-12-13] 壊せる物を増やす：PC は 28 個（スマホは 14 個のまま）
   world.update(world.spawn, true);
   // [2026-12-11] 試作：?proto=city のときだけ、上の街（pl_city）の見た目を作り直した版に差し替える（当たり判定は同じ）
   let protoCityG = null;
@@ -305,6 +305,11 @@ async function boot() {
   const drones = new Drones(scene);
   // [2026-12-12] 敵艦隊（戦場跡の奥で待機）と、僚機のライフル。敵機も標的と同じ形 { pos, r, alive } で武器に渡す
   const fleet = new EnemyFleet(scene, T, world), wingGuns = new WingGuns(scene);
+  // [2026-12-13] 敵艦を極太レーザーで壊し切った（箱が4割を切った）：大きな爆発を艦首から艦尾へ並べる。その艦からは発艦しなくなる
+  fleet.onSunk = (i, port) => {
+    mlog(`ENEMY SHIP ${i + 1} DOWN`, 'g'); audio.explosion(1.5); shake.add(0.5); input.rumble(0.8, 0.8, 500);
+    for (let k = 0; k < 6; k++) setTimeout(() => explosions.spawn(port.clone().add(V((Math.random() - 0.5) * 80, (Math.random() - 0.5) * 60, 30 + k * 60)), 40 + Math.random() * 30), k * 180);
+  };
   // [2026-12-12] 敵弾が近くをかすめたら通過音（左右は機体から見た向き）
   const _fbV = V(0, 0, 0), _fbQ = new THREE.Quaternion();
   const _scrDir = V(0, 0, -1), _scrQ = new THREE.Quaternion();   // [2026-12-13] 全周スクリーンの乱れ：当たった向き（機体基準）
