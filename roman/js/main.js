@@ -267,6 +267,7 @@ async function boot() {
     new Wingman(scene, buildMobileSuit(T, 'two'), V(-42, -6, 34), 'L2', new THREE.Color(1.4, 0.9, 0.4)),
     new Wingman(scene, buildMobileSuit(T, 'three'), V(42, -6, 34), 'L3', new THREE.Color(1.4, 0.6, 1.5)),
   ];
+  wing[0].role = 'haru'; wing[1].role = 'rin';   // [2026-12-13] 僚機の性格（wingmen.js の WING）
 
   let range = new Range(scene); range.group.visible = false; const baseRange = range; let courseName = null;
   let tune = null;
