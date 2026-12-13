@@ -5,6 +5,11 @@
 //  ・使う部分だけを切り出す（タイトル画面・鳥の翼・音・操作・映像の進行は使わない）
 //  ・時刻（空の色）は原本のマニュアル飛行と同じ式で進める（600秒で夕方まで行って戻る）
 //  ・PC（opts.pc）のときだけ：街の見える範囲 19→26 区画、水面の映り込みを 1/3→1/2 解像度、質感の異方性 4→16。スマホは原本のまま
+//  ・[2026-12-13] PC だけ さらに：雲の層を 5→8 枚に細かく（雲の厚みと濃さは同じ）、光の粒 520→900・花びら 260→420、浮島の形を細かく（分割 5→6）。
+//    これらは見つからなければ黙って飛ばす（原本が変わっても、ワープは失敗させず、画質の上乗せが無くなるだけ）
+//  ・[2026-12-13] 破壊：本人の言葉「基本的にオブジェクトは壊れないが、極太レーザーは、なんでも壊す」。
+//    原本の blockInfo（街の並び）を包んで、壊れた棟を抜く（見た目も当たり判定も同じ blockInfo から作られるので両方から消える）。
+//    浮島・崩れかけた巨大な環・環の遺構・漂う岩も、メッシュを隠し、当たり判定から外す。原本の文字は書き換えない
 const SRC = new URL('../../../icarus/index.html', import.meta.url);
 
 function cut(s, from, to) {
@@ -13,6 +18,14 @@ function cut(s, from, to) {
   return s.slice(i, j);
 }
 function swap(s, a, b) { if (s.indexOf(a) < 0) throw new Error('icarus: not found ' + a); return s.split(a).join(b); }
+/** 見つからなければ何もしない置き換え（PC の画質の上乗せ用）。pairs をすべて見つけたときだけ置き換える */
+function soft(s, pairs) { for (const [a] of pairs) if (s.indexOf(a) < 0) { console.warn('icarus: PC boost skipped (' + a + ')'); return s; } for (const [a, b] of pairs) s = s.split(a).join(b); return s; }
+// 壊れた棟を抜く：原本の blockInfo を包む（rebuildCity と当たり判定はこの名前で呼ぶので、両方から消える）。
+// DEAD：区画 "i,j" → 壊れた箱の番号のビット（1区画に箱は最大8個）
+const BREAK_HOOK = `const __bi0=blockInfo;const __DEAD=new Map();
+blockInfo=function(i,j){const n=__bi0(i,j);const m=__DEAD.get(i+','+j);if(!m||!n)return n;let w=0;
+  for(let k=0;k<n;k++){if(m&(1<<k))continue;if(w!==k){for(let q=0;q<8;q++)bbuf[w*8+q]=bbuf[k*8+q];for(let q=0;q<4;q++)sbuf[w*4+q]=sbuf[k*4+q];}w++;}
+  return w;};`;
 
 export async function loadIcarusSource(fetchText) {
   const html = fetchText ? await fetchText(SRC) : await (await fetch(SRC)).text();
@@ -26,11 +39,18 @@ export async function loadIcarusSource(fetchText) {
 /** 原本のコードを組み立てる（pc：PC用に画質を上げる） */
 export function assemble(sec, pc) {
   const core = sec['00-core.js'], game = sec['80-game.js'];
-  let assets = sec['00a-assets.js'], world = sec['01-world.js'];
+  let assets = sec['00a-assets.js'], world = sec['01-world.js'], fx = sec['04-fx.js'], scen = sec['04b-scenery.js'];
   if (pc) {
     assets = swap(assets, 'Math.min(4,renderer.capabilities.getMaxAnisotropy())', 'Math.min(16,renderer.capabilities.getMaxAnisotropy())');
     world = swap(world, 'const RAD=19', 'const RAD=26');
     world = world.replace(/const MAXI=(\d+)/, (m, n) => 'const MAXI=' + Math.ceil(+n * (26 * 26) / (19 * 19) / 100) * 100);
+    // 雲：同じ厚み（48m）と同じ濃さの変わり方を、5枚→8枚で細かく切る。重なる枚数が増えるぶん1枚の濃さを 5/8 に近づける
+    world = soft(world, [['CLOUD_Y=300,CLOUD_N=5', 'CLOUD_Y=300,CLOUD_N=8'], ['uLY:{value:CLOUD_Y+k*12}', 'uLY:{value:CLOUD_Y+k*48/7}'],
+      ['uScale:{value:0.00028+k*0.000035}', 'uScale:{value:0.00028+k*0.000035*4/7}'], ['uCover:{value:0.36+k*0.055}', 'uCover:{value:0.36+k*0.055*4/7}'],
+      ['m.position.y=CLOUD_Y+k*12', 'm.position.y=CLOUD_Y+k*48/7'], ['float a=d*0.84;', 'float a=d*0.84*0.66;']]);
+    fx = soft(fx, [['const N=520;', 'const N=900;']]);   // 光の粒
+    fx = soft(fx, [['const N=260;', 'const N=420;']]);   // 花びら
+    scen = soft(scen, [['new T.IcosahedronGeometry(1,5)', 'new T.IcosahedronGeometry(1,6)']]);   // 浮島の形
   }
   return [
     'const T=THREE;',
@@ -38,12 +58,15 @@ export function assemble(sec, pc) {
     cut(core, 'const U={', 'const scene='),
     'const scene=new T.Scene();',
     cut(core, '/* 全画面三角形 */', '/* ---------- ポストプロセス'),
-    assets, world, sec['04-fx.js'], sec['04b-scenery.js'],
+    assets, world, BREAK_HOOK, fx, scen,
     'const P={gradeS:new T.Vector3(),gradeH:new T.Vector3()};const G={ft:0};',
     cut(game, 'const KFR=[', '/* ---------- 飛行ルート'),
     cut(game, 'function applyAtmosphere(){', 'let cloudPuffed'),
     `return {scene,U,FXU,G,KS,ground,deepPlane,groundMat,cloudLayers,rebuildCity,BP,CLOUD_Y,blockInfo,bbuf,sbuf,ISL,COLS,RING,motes,petals,shafts,birds,sceneryUpdate,applyAtmosphere,
-      cityAt(){return [cityI,cityJ];}};`,
+      cityAt(){return [cityI,cityJ];},
+      blockRaw:__bi0,DEAD:__DEAD,
+      stoneMat:typeof stoneMat!=='undefined'?stoneMat:null,stoneMatInst:typeof stoneMatInst!=='undefined'?stoneMatInst:null,
+      waterMat:typeof waterMat!=='undefined'?waterMat:null,sprayMat:typeof sprayMat!=='undefined'?sprayMat:null};`,
   ].join('\n');
 }
 
@@ -57,6 +80,8 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
   const reflDiv = opts.pc ? 2 : 3;
   let reflectRT = null, t = 0, mt = 0, mist = 0;
   const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _d = new THREE.Vector3(), _u = new THREE.Vector3();
+  const brk = makeBreak(THREE, W);
+  let rbT = 0;
   /** dt：秒。camera：ORBITAL のカメラ。base：行き先の原点（ワールド座標）。H：描画の高さ（画素） */
   function update(dt, camera, base, H) {
     t += dt; mt += dt;
@@ -75,7 +100,8 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
     mist += (cm - mist) * Math.min(1, dt * 3); U.uMist.value = mist * 0.9;
     // 街・雲・水面を自機のまわりへ（原本 update）
     const ci = Math.round(x / W.BP), cj = Math.round(z / W.BP), [pi, pj] = W.cityAt();
-    if (ci !== pi || cj !== pj) W.rebuildCity(ci, cj);
+    if (ci !== pi || cj !== pj) { W.rebuildCity(ci, cj); brk.dirty = false; rbT = t; }
+    else if (brk.dirty && t - rbT > 0.08) { W.rebuildCity(ci, cj); brk.dirty = false; rbT = t; }   // 壊れた棟を見た目から抜く（照射中は 0.08 秒ごと）
     for (const m of W.cloudLayers) { m.position.x = x; m.position.z = z; }
     W.ground.position.x = Math.floor(x / 10) * 10; W.ground.position.z = Math.floor(z / 10) * 10;
     W.deepPlane.position.x = W.ground.position.x; W.deepPlane.position.z = W.ground.position.z;
@@ -112,5 +138,123 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
     r.setRenderTarget(target); r.clearDepth(); r.render(W.scene, cam);
     r.autoClear = auto;
   }
-  return { W, update, render, cam };
+  return { W, update, render, cam, targets: brk.targets, breakBeam: brk.breakBeam, restore: brk.restore };
+}
+
+/**
+ * [2026-12-13] 極太レーザーだけで壊れる（本人「基本的にオブジェクトは壊れないが、極太レーザーは、なんでも壊す」）。
+ * targets：浮島・環・環の遺構（当たり判定の箱 boxes、レーザーの当たりを見る箱 hit、隠すメッシュ objs）。
+ * 街の棟は W.DEAD（blockInfo の包み）で抜く。漂う岩は1つずつ大きさ0にする。座標はすべて舞台の中（行き先の原点から）。
+ */
+function makeBreak(THREE, W) {
+  const kids = W.scene.children;
+  const near = (o, x, y, z, e) => Math.abs(o.position.x - x) <= e && Math.abs(o.position.y - y) <= e && Math.abs(o.position.z - z) <= e;
+  const colBox = (c) => { const h = c.r * 0.75; return [c.x - h, c.y - h, c.z - h, c.x + h, c.y + h, c.z + h]; };
+  const used = new Set(), targets = [];
+  // 浮島：楕円体を箱3つで近づける（dest/icarus.js の当たり判定と同じ式）＋根の輪の球
+  W.ISL.forEach((I, idx) => {
+    const ry = (I.H + 0.07 * I.R) / 2 + 2, cy = I.y + 0.07 * I.R - ry + 2, rx = I.R + 2, boxes = [];
+    for (const [fx, fy] of [[0.7, 0.7], [0.95, 0.3], [0.42, 0.9]]) boxes.push([I.x - rx * fx, cy - ry * fy, I.z - rx * fx, I.x + rx * fx, cy + ry * fy, I.z + rx * fx]);
+    W.COLS.forEach((c, k) => { if (!used.has(k) && Math.abs(c.z - I.z) < 1 && Math.abs(c.x - I.x) <= 90 && c.y < I.y) { used.add(k); boxes.push(colBox(c)); } });
+    const objs = kids.filter(o => o.isMesh && !o.isInstancedMesh && (
+      (o.material === W.stoneMat && near(o, I.x, I.y, I.z, 0.5)) ||                                         // 島そのもの
+      ((o.material === W.waterMat || o.material === W.sprayMat) && Math.hypot(o.position.x - I.x, o.position.z - I.z) <= I.R + 1)));   // 滝としぶき
+    targets.push({ kind: 'island', idx, boxes, hit: boxes, objs, c: [I.x, I.y - I.H * 0.3, I.z], size: I.R, dead: false });
+  });
+  // 崩れかけた巨大な環：輪に沿った箱で当たりを見る（原本も当たり判定は持たないので boxes は空）
+  const R = W.RING;
+  if (R) {
+    // 環（石の輪と光る筋）と遺構（環の左下に垂れる柱）は同じ位置に置かれている。遺構は輪の左下だけにあるので、形の右端で見分ける
+    const atR = kids.filter(o => o.isMesh && near(o, R.x, R.y, R.z, 0.5) && o.geometry);
+    const right = (o) => { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); return o.geometry.boundingBox.max.x; };
+    const ring = atR.filter(o => right(o) > R.R * 0.5), ruin = atR.filter(o => right(o) <= R.R * 0.5 && o.material === W.stoneMat);
+    const hit = [];
+    for (let k = 0; k <= 30; k++) { const a = -0.6 + 5.0 * k / 30, x = R.x + Math.cos(a) * R.R, y = R.y + Math.sin(a) * R.R, h = R.tube + 4; hit.push([x - h, y - h, R.z - h, x + h, y + h, R.z + h]); }
+    targets.push({ kind: 'ring', boxes: [], hit, objs: ring, c: [R.x, R.y, R.z], size: R.R, dead: false });
+    const rb = []; W.COLS.forEach((c, k) => { if (!used.has(k)) { used.add(k); rb.push(colBox(c)); } });   // 残りの球は環の遺構（柱とまぐさ）
+    targets.push({ kind: 'ruin', boxes: rb, hit: rb, objs: ruin, c: [R.x, R.y - R.R - 40, R.z], size: 60, dead: false });
+  }
+  // 漂う岩（1つのインスタンスメッシュ）
+  const rocks = kids.find(o => o.isInstancedMesh && o.material === W.stoneMatInst) || null;
+  const rock0 = rocks ? rocks.instanceMatrix.array.slice() : null, rockDead = new Set();
+  const isl0 = W.U.uIsl.value.map(v => v.clone());
+
+  const st = { targets, dirty: false };
+  const _m = new THREE.Matrix4(), _rp = new THREE.Vector3(), _rq = new THREE.Quaternion(), _rs = new THREE.Vector3();
+  /** 区画 i,j の箱 k の外形（傾きを含む）。dest/icarus.js の当たり判定と同じく、水の下から立つ棟は −8m から */
+  function blockBox(o) {
+    const B = W.bbuf, x0 = B[o], y0 = B[o + 1], z0 = B[o + 2], x1 = B[o + 3], y1 = B[o + 4], z1 = B[o + 5], ex = B[o + 6], ez = B[o + 7];
+    return [x0 + Math.min(0, ex), y0 <= 0 ? -8 : y0, z0 + Math.min(0, ez), x1 + Math.max(0, ex), y1, z1 + Math.max(0, ez), y0];
+  }
+  /**
+   * 射線 P（舞台の中の位置）＋D・t（0〜L）、太さ Rmax で壊す。hit(box)：箱に当たれば射線上の距離、外れれば Infinity（呼ぶ側の当たり幅で見る）。
+   * 返り値：壊れた物の一覧 { c:[x,y,z] 中心, b:箱, big:大きな物か }
+   */
+  function breakBeam(P, D, L, Rmax, hit) {
+    const out = [];
+    // 街：射線が通る区画（高さ −40〜1100m の間だけ）
+    let t0 = 0, t1 = L;
+    if (Math.abs(D.y) > 1e-6) {
+      const ta = (-40 - P.y) / D.y, tb = (1100 - P.y) / D.y;
+      t0 = Math.max(0, Math.min(ta, tb)); t1 = Math.min(L, Math.max(ta, tb));
+    } else if (P.y < -40 || P.y > 1100) t1 = -1;
+    const BP = W.BP, rr = Rmax + 110, cells = new Set();
+    for (let t = t0; t <= t1 + 1e-3; t += 40) {
+      const x = P.x + D.x * t, z = P.z + D.z * t;
+      for (let i = Math.floor((x - rr) / BP); i <= Math.ceil((x + rr) / BP); i++)
+        for (let j = Math.floor((z - rr) / BP); j <= Math.ceil((z + rr) / BP); j++) cells.add(i * 100003 + j);
+    }
+    for (const key of cells) {
+      const j = ((key % 100003) + 100003 + 50001) % 100003 - 50001, i = Math.round((key - j) / 100003);
+      const n = W.blockRaw(i, j); if (!n) continue;
+      const id = i + ',' + j; let m = W.DEAD.get(id) || 0; const m0 = m;
+      const bx = []; for (let k = 0; k < n; k++) bx.push(blockBox(k * 8));
+      for (let k = 0; k < n; k++) if (!(m & (1 << k)) && hit(bx[k]) < Infinity) m |= 1 << k;
+      if (m === m0) continue;
+      // 壊れた箱の上に載っている箱（段状ビルの上の階・給水タンク・アンテナ・二棟に渡った床）も一緒に崩れる
+      for (let more = true; more;) {
+        more = false;
+        for (let k = 0; k < n; k++) {
+          if (m & (1 << k)) continue; const a = bx[k]; if (!(a[6] > 0.5)) continue;
+          for (let q = 0; q < n; q++) {
+            if (!(m & (1 << q))) continue; const b = bx[q];
+            if (a[6] >= b[6] + 0.5 && a[0] < b[3] && a[3] > b[0] && a[2] < b[5] && a[5] > b[2]) { m |= 1 << k; more = true; break; }
+          }
+        }
+      }
+      W.DEAD.set(id, m); st.dirty = true;
+      for (let k = 0; k < n; k++) if ((m & (1 << k)) && !(m0 & (1 << k))) { const b = bx[k]; out.push({ c: [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], b: b.slice(0, 6), big: false }); }
+    }
+    // 浮島・環・遺構
+    for (const T of targets) {
+      if (T.dead) continue;
+      let h = false; for (const b of T.hit) if (hit(b) < Infinity) { h = true; break; }
+      if (!h) continue;
+      T.dead = true; for (const o of T.objs) o.visible = false;
+      if (T.kind === 'island') W.U.uIsl.value[T.idx].set(0, -1e5, 0, 1);   // 街と雲に落ちる島の影も消す
+      out.push({ c: T.c.slice(), b: T.hit[0].slice(), big: true, size: T.size, parts: T.hit });
+    }
+    // 漂う岩
+    if (rocks) {
+      const A = rocks.instanceMatrix.array; let ch = false;
+      for (let k = 0; k < rocks.count; k++) {
+        if (rockDead.has(k)) continue;
+        _m.fromArray(A, k * 16); _m.decompose(_rp, _rq, _rs); const h = Math.max(_rs.x, _rs.y, _rs.z);
+        const b = [_rp.x - h, _rp.y - h, _rp.z - h, _rp.x + h, _rp.y + h, _rp.z + h];
+        if (hit(b) === Infinity) continue;
+        rockDead.add(k); _m.makeScale(0, 0, 0); _m.toArray(A, k * 16); ch = true;
+        out.push({ c: [_rp.x, _rp.y, _rp.z], b, big: false });
+      }
+      if (ch) rocks.instanceMatrix.needsUpdate = true;
+    }
+    return out;
+  }
+  /** 出撃し直したら元へ戻す */
+  function restore() {
+    W.DEAD.clear(); st.dirty = true;
+    for (const T of targets) { T.dead = false; for (const o of T.objs) o.visible = true; if (T.kind === 'island') W.U.uIsl.value[T.idx].copy(isl0[T.idx]); }
+    if (rocks && rockDead.size) { rocks.instanceMatrix.array.set(rock0); rocks.instanceMatrix.needsUpdate = true; rockDead.clear(); }
+  }
+  st.breakBeam = breakBeam; st.restore = restore;
+  return st;
 }

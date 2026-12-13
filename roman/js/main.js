@@ -434,6 +434,7 @@ async function boot() {
     for (const it of field.items) if (it.kind === 'hulk' && it.dead) { it.dead = false; it.r = it.baseR; }
     if (!S.range) { field.hulks.forEach(h => (h.group.visible = true)); wing.forEach(w => (w.model.visible = true)); }
     collapse.clear(); world.restoreAll(); world.group.visible = !S.range;   // レーザーで壊した構造物を戻す
+    for (const v of warp.dests.values()) if (v.stage && v.stage.restore) { v.stage.restore(); v._bk = null; }   // [2026-12-13] イカロスの街も戻す
     if (inM1()) { drones.setActive(false); fleet.setActive(false); mission.begin(); }   // [2026-12-11] 初回任務：甲板から始め直す（敵ドローンは出さない）
   }
   /** ワープ：箱庭の名所の手前から、僚機を連れて飛行中の状態で始める [2026-12-09] */
@@ -886,6 +887,7 @@ async function boot() {
             collapse.cascade(own, _cp, (x) => { const g = world.destroyBox(x); for (const y of g) S.near.delete(y); return g; }, cascBoom);
         }
       }
+      if (!thin && S.dest && S.dest.stage && S.dest.stage.breakBeam) n += icarusBreak(P, D, L, R, hitsBox);   // [2026-12-13] イカロスの街：極太だけが何でも壊す
       for (const it of field.items) {
         if (it.dead || !(it.r > 0)) continue;
         _v2.copy(it.pos).sub(P); const s = clamp(_v2.dot(D), 0, L);
@@ -903,6 +905,41 @@ async function boot() {
       }
     }
     if (n) { audio.explosion(Math.min(1.5, 0.35 + n * 0.08)); shake.add(Math.min(0.5, 0.08 * n)); }
+  }
+  // [2026-12-13] イカロスの街を極太レーザーで壊す。本人「基本的にオブジェクトは壊れないが、極太レーザーは、なんでも壊す」
+  // 舞台（dest/icarus_stage.js）が、街の棟・橋・高架・浮島・環・遺構・漂う岩を見た目と当たり判定から外す。ここは爆発と破片だけ
+  const _ib = [0, 0, 0, 0, 0, 0], _ibP = new THREE.Vector3();
+  let debGeo = null, debMat = null;
+  function icarusBreak(P, D, L, R, hitsBox) {
+    const Dd = S.dest, o = Dd.base;
+    _ibP.copy(P).sub(o);
+    const hit = (b) => { _ib[0] = b[0] + o.x; _ib[1] = b[1] + o.y; _ib[2] = b[2] + o.z; _ib[3] = b[3] + o.x; _ib[4] = b[4] + o.y; _ib[5] = b[5] + o.z; return hitsBox(_ib); };
+    const out = Dd.stage.breakBeam(_ibP, D, L, R, hit);
+    if (!out.length) return 0;
+    Dd._bk = null;   // 当たり判定を作り直す
+    if (!debGeo) { debGeo = new THREE.BoxGeometry(1, 1, 1); debMat = new THREE.MeshStandardMaterial({ color: 0x8c8178, roughness: 0.95, metalness: 0.05 }); }
+    const recs = [];
+    for (const h of out) {
+      const b = h.b, c = _v2.set(h.c[0] + o.x, h.c[1] + o.y, h.c[2] + o.z);
+      const sx = b[3] - b[0], sy = b[4] - b[1], sz = b[5] - b[2];
+      collapse.from.copy(c); collapse.dir = D;
+      if (h.big) {   // 浮島・環：大きな爆発をいくつも
+        explosions.spawn(c.clone(), 60);
+        for (const q of h.parts.slice(0, 6)) explosions.spawn(new THREE.Vector3((q[0] + q[3]) / 2 + o.x, (q[1] + q[4]) / 2 + o.y, (q[2] + q[5]) / 2 + o.z), 30);
+        audio.explosion(1.6); shake.add(0.7);
+      } else boomAt(c, clamp(Math.cbrt(sx * sy * sz) / 4, 3, 28));
+      // 破片：壊れた箱の中から、大きさに合わせた石の塊を飛ばす（collapse.js が回しながら小さくして消す）
+      const k = h.big ? 8 : Math.min(3, 1 + Math.floor(Math.cbrt(sx * sy * sz) / 20));
+      for (let i = 0; i < k && recs.length < 20; i++) {
+        const m = new THREE.Mesh(debGeo, debMat), f = h.big ? 0.12 : 0.35;
+        m.scale.set(Math.min(60, sx * f * (0.5 + Math.random())), Math.min(60, sy * f * (0.3 + Math.random() * 0.6)), Math.min(60, sz * f * (0.5 + Math.random())));
+        m.position.set(b[0] + sx * Math.random() + o.x, b[1] + sy * Math.random() + o.y, b[2] + sz * Math.random() + o.z);
+        m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+        recs.push({ o: m, i: -1 });
+      }
+    }
+    collapse.shatter(recs);
+    return out.length;
   }
   /** 誤射でゲームオーバー（kind: 'mother' 母艦／'wing' 僚機） */
   function gameOver(kind, at, w) {

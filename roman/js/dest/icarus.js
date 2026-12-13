@@ -9,13 +9,8 @@ export async function build(THREE, opts = {}) {
   const stage = await loadIcarusStage(THREE, opts.renderer, { pc: !!opts.pc });
   const W = stage.W;
   const group = new THREE.Group(); group.name = 'dest_icarus';
-  // ---- 原本の浮島（楕円体）と根の輪（球）を箱で近づける。動かないので最初に一度だけ
-  const fixed = [];
-  for (const I of W.ISL) {   // 原本 collide()：中心 cy、横 rx、縦 ry の楕円体
-    const ry = (I.H + 0.07 * I.R) / 2 + 2, cy = I.y + 0.07 * I.R - ry + 2, rx = I.R + 2;
-    for (const [fx, fy] of [[0.7, 0.7], [0.95, 0.3], [0.42, 0.9]]) fixed.push([I.x - rx * fx, cy - ry * fy, I.z - rx * fx, I.x + rx * fx, cy + ry * fy, I.z + rx * fx]);
-  }
-  for (const c of W.COLS) { const h = c.r * 0.75; fixed.push([c.x - h, c.y - h, c.z - h, c.x + h, c.y + h, c.z + h]); }
+  // ---- 原本の浮島（楕円体）・根の輪・環の遺構（球）の当たり判定は、舞台の targets が持つ（極太レーザーで壊れたら外れる）
+  const fixedBoxes = () => { const o = []; for (const T of stage.targets) if (!T.dead) for (const b of T.boxes) o.push(b.slice()); return o; };
   // ---- 街：自機のいる区画のまわり CR 区画の建物。原本 collide() と同じ扱い（水の下から立つ棟は −8m から、半壊の棟は上を10m 削る）
   const CR = 5;
   function boxesAt(lx, lz) {
@@ -37,7 +32,7 @@ export async function build(THREE, opts = {}) {
         }
       }
     }
-    return out.concat(fixed.map(b => b.slice()));
+    return out.concat(fixedBoxes());
   }
   const spawn = [-50, 260, 600], boxes = boxesAt(spawn[0], spawn[2]);
   const sunL = new THREE.DirectionalLight(0xffb070, 2.2); sunL.position.set(0, 400, -2000); sunL.target.position.set(0, 0, 0); group.add(sunL, sunL.target);
@@ -46,7 +41,7 @@ export async function build(THREE, opts = {}) {
     group, boxes, spawn, yaw: 0,   // 原本の飛行ルート（x=−50 の通り）の手前の空から −Z へ。浮島は z −2900〜−4950
     exit: { c: [100, 732, -3790], axis: 'z' }, exitR: 140,   // 帰りの輪：原本の飛行ルートの目的の門（崩れかけた巨大な環 RING、半径230）の中。本人「イカロスの目的地あたりに置いておくだけでいい」
     ground: () => 0, gravity: 3.0, wingFollow: true, keep: true,
-    stage, boxesAt,
+    stage, boxesAt,   // 壊す：stage.breakBeam（main.js の laserDestroy から極太のときだけ）、戻す：stage.restore
     stats: { boxes: boxes.length },
   };
 }
