@@ -8,9 +8,8 @@ let AC = null;
 // 打撃音は assets/se の「段の名前_1・_2」（_src/make_se.py で作る）。2通りを交互に鳴らし、高さも少しずつ変えて連打が同じ音に聞こえないようにする
 const SE_HIT = ['hit0', 'hit1', 'hit', 'hit2', 'hit3', 'hit4', 'hitC', 'heavy'], SE_RATE = [1, .97, 1.03];
 // 打撃以外の効果音も録音素材（Kenney の Impact Sounds・Interface Sounds・RPG Audio、CC0）。種類ごとに2通り。読めなければ下の合成音
-const SE_KIT = ['swing0', 'swing1', 'swing2', 'block0', 'block1', 'grab', 'tech', 'land', 'fall', 'crush', 'gong', 'decide', 'cancel', 'cursor', 'tick', 'beep', 'stamp'];
 const SE_BUF = {}, SE_N = {};
-function loadSe(a) { for (const k of SE_HIT.concat(SE_KIT)) for (const i of [0, 1]) fetch('../assets/se/' + k + '_' + (i + 1) + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(ab => a.decodeAudioData(ab, b => { (SE_BUF[k] = SE_BUF[k] || [])[i] = b; }, () => { })).catch(() => { }); }
+function loadSe(a) { for (const k of SE_HIT) for (const i of [0, 1]) fetch('../assets/se/' + k + '_' + (i + 1) + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(ab => a.decodeAudioData(ab, b => { (SE_BUF[k] = SE_BUF[k] || [])[i] = b; }, () => { })).catch(() => { }); }
 function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); loadSe(AC); loadVo(AC); } catch (e) { } } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
 /* ---------- 英語アナウンサーの声（2026-12-05。Kokoro am_adam、../assets/voice/<名前>.mp3。作り方は crime-fight/_src/make_voice.py。3本で共用） ----------
    対戦の ROUND・FIGHT!・K.O.・結果と、試合中の COUNTER などの文字に合わせて鳴らす。デモ・アトラクトでは鳴らさない。
@@ -29,148 +28,38 @@ function voice(keys, minor) { // keys：名前1つ、または続けて読む名
   VO.end = t;
 }
 
-/* ---------- 効果音の作り直し（2026-12-12、20回目） ----------
-   すべての音をまとめ用のつなぎ（SX.bus）→ 圧縮（音量を整えて迫力を出す）→ 出力、に通す。重い音は残響（SX.rv。作った響き）にも少し送る。
-   打撃は「立ち上がりのカチッ」「割れる音」「胴の鈍い音」「低い沈み込み」を重ね、強いほど低く長く・歪みと残響を足す。録音素材が読めていれば、それも薄く重ねる。
-   sfx(種類, 段)：段は打撃・ガードの強さ（0＝弱 … 4＝超必殺）や空振りの重さ。以前からの種類の名前（hit0〜hit4・hitC・hit・heavy・block・swing・ko・land・rc・super・beep・stamp）はそのまま使える */
-const SX = { bus: null, rv: null, nz: null, out: null };
-// 効果音の大きさ（設定の「効果音」：0＝切・1＝小・2＝中・3＝大）。localStorage crimeFightS.se
-const SE_VOL = [0, .45, .8, 1.15]; let seLv = 3; try { const v = localStorage.getItem('crimeFightS.se'); if (v != null && SE_VOL[+v] != null) seLv = +v; } catch (e) { }
-function setSeLv(lv) { seLv = lv; try { localStorage.setItem('crimeFightS.se', String(lv)); } catch (e) { } if (SX.out) SX.out.gain.value = SE_VOL[lv]; }
-function sxInit(a) {
-  if (SX.bus) return SX;
-  const comp = a.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = .002; comp.release.value = .16;
-  const out = a.createGain(); out.gain.value = SE_VOL[seLv]; comp.connect(out); out.connect(a.destination);
-  const bus = a.createGain(); bus.connect(comp);
-  const sr = a.sampleRate, len = sr * 1.4 | 0, ir = a.createBuffer(2, len, sr); // 響き：減っていく雑音を2ch（左右で別の乱数）
-  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.4) * Math.min(1, i / (sr * .008)); }
-  const cv = a.createConvolver(); cv.buffer = ir; const rv = a.createGain(); rv.gain.value = .55; rv.connect(cv); cv.connect(comp);
-  const nz = a.createBuffer(1, sr * 2, sr), nd = nz.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-  const curve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(x * 3.2) / Math.tanh(3.2); }
-  Object.assign(SX, { bus, rv, nz, curve, out }); return SX;
+/* 効果音は 2026-12-12 の作り直し・録音素材への差し替えの前の音に戻した（2026-12-13、利用者の指示）。
+   その後に増えた種類は近い元の音に読み替える。ここにないメニュー操作・ジャンプ・秒読みなどは鳴らさない（元は無音） */
+const SE_VOL = [0, .4, .7, 1]; let seLv = 3; try { const v = localStorage.getItem('crimeFightS.se'); if (v != null && SE_VOL[+v] != null) seLv = +v; } catch (e) { }
+function setSeLv(lv) { seLv = lv; try { localStorage.setItem('crimeFightS.se', String(lv)); } catch (e) { } }
+const SE_ALIAS = { hitP: 'hitC', jguard: 'block', parry: 'block', pparry: 'block', armor: 'block', crush: 'heavy', grab: 'heavy', tech: 'block', fall: 'land', di: 'rc', drush: 'rc' };
+function sfx(kind) {
+  if (!seLv) return; kind = SE_ALIAS[kind] || kind;
+  const a = AC; if (!a || a.state !== 'running') return;
+  const se = SE_BUF[kind];
+  if (se) { const n = SE_N[kind] = (SE_N[kind] || 0) + 1, buf = se[n % 2] || se[(n + 1) % 2]; const src = a.createBufferSource(); src.buffer = buf; src.playbackRate.value = SE_RATE[n % 3]; const v = a.createGain(); v.gain.value = SE_VOL[seLv]; src.connect(v); v.connect(a.destination); src.start(); return; }
+  const t = a.currentTime, g = a.createGain(); g.gain.value = .5 * SE_VOL[seLv]; g.connect(a.destination);
+  const noise = (dur, f, q, vol) => { const b = a.createBuffer(1, a.sampleRate * dur | 0, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+    const s = a.createBufferSource(); s.buffer = b; const fl = a.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = q; const gg = a.createGain(); gg.gain.value = vol; s.connect(fl); fl.connect(gg); gg.connect(g); s.start(t); };
+  const tone = (f1, f2, dur, vol, type) => { const o = a.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur); const gg = a.createGain(); gg.gain.setValueAtTime(vol, t); gg.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(gg); gg.connect(g); o.start(t); o.stop(t + dur); };
+  // 打撃音の段は hit0＝弱 … hit4＝超必殺。カウンター・パニッシュは hitC。打撃の合成音は録音素材が読めないときの代わり
+  if (kind === 'hit0') { noise(.06, 2600, 1, .7); tone(240, 120, .07, .45); }
+  else if (kind === 'hit1') { noise(.1, 1400, .9, .9); tone(170, 70, .14, .8); }
+  else if (kind === 'hit2') { noise(.18, 800, .7, 1.1); tone(120, 38, .28, 1.1); tone(70, 30, .35, .8); }
+  else if (kind === 'hit3') { noise(.2, 700, .6, 1.1); tone(130, 40, .3, 1); tone(400, 120, .2, .3, 'triangle'); }
+  else if (kind === 'hit4') { noise(.4, 500, .5, 1.2); tone(100, 28, .55, 1.2); tone(60, 25, .6, .9); }
+  else if (kind === 'hitC') { noise(.18, 800, .7, 1.1); tone(120, 38, .28, 1.1); tone(1900, 1300, .12, .22, 'square'); noise(.08, 4200, 2, .4); }
+  else if (kind === 'hit') { noise(.12, 900, .8, .9); tone(160, 50, .16, .8); }
+  else if (kind === 'heavy') { noise(.18, 600, .7, 1); tone(120, 35, .25, 1); }
+  else if (kind === 'block') { noise(.06, 2600, 2, .5); tone(700, 400, .05, .15, 'square'); }
+  else if (kind === 'swing') noise(.1, 1800, 1.2, .12);
+  else if (kind === 'ko') { tone(90, 30, .7, 1); noise(.4, 400, .6, .6); }
+  else if (kind === 'land') noise(.05, 300, 1, .15);
+  else if (kind === 'rc') { tone(300, 1200, .25, .4, 'triangle'); noise(.3, 3000, 1, .3); }
+  else if (kind === 'super') { tone(200, 900, .6, .5, 'sawtooth'); tone(100, 400, .6, .4); }
+  else if (kind === 'beep') tone(880, 880, .08, .2, 'square');
+  else if (kind === 'stamp') { tone(140, 60, .3, .9); noise(.15, 500, .8, .7); }
 }
-function sxOut(a, t, dur, vol, rev, attack, grit) { // 音量の形（すぐ立ち上がって指数で消える）＋行き先（つなぎ・残響・歪み）
-  const g = a.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + (attack || .002)); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
-  let head = g; if (grit) { const ws = a.createWaveShaper(); ws.curve = SX.curve; ws.oversample = '2x'; const pre = a.createGain(); pre.gain.value = grit; pre.connect(ws); ws.connect(g); head = pre; }
-  g.connect(SX.bus); if (rev) { const s = a.createGain(); s.gain.value = rev; g.connect(s); s.connect(SX.rv); }
-  return head;
-}
-function sxNoise(a, t, dur, type, f, q, vol, o) { // o：{ f2：周波数を動かす先, rev, attack, grit }
-  o = o || {}; const s = a.createBufferSource(); s.buffer = SX.nz; const fl = a.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (o.f2) fl.frequency.exponentialRampToValueAtTime(o.f2, t + dur); fl.Q.value = q;
-  s.connect(fl); fl.connect(sxOut(a, t, dur, vol, o.rev, o.attack, o.grit)); s.start(t, Math.random() * 1.5); s.stop(t + dur + .02);
-}
-function sxTone(a, t, f1, f2, dur, vol, type, o) { // o：{ rev, attack, grit, glide：音程が動く時間 }
-  o = o || {}; const os = a.createOscillator(); os.type = type || 'sine'; os.frequency.setValueAtTime(f1, t); if (f2 !== f1) os.frequency.exponentialRampToValueAtTime(f2, t + (o.glide || dur));
-  os.connect(sxOut(a, t, dur, vol, o.rev, o.attack, o.grit)); os.start(t); os.stop(t + dur + .02);
-}
-function sxSample(a, kind, vol) { // 録音素材（読めていれば）を薄く重ねる
-  const se = SE_BUF[kind]; if (!se) return; const n = SE_N[kind] = (SE_N[kind] || 0) + 1, buf = se[n % 2] || se[(n + 1) % 2]; if (!buf) return;
-  const src = a.createBufferSource(); src.buffer = buf; src.playbackRate.value = SE_RATE[n % 3]; const g = a.createGain(); g.gain.value = vol; src.connect(g); g.connect(SX.bus); src.start();
-}
-function smp(a, k, vol) { if (!SE_BUF[k]) return false; sxSample(a, k, vol); return true; } // 素材があれば鳴らして true
-const SX_HIT = { // 段ごとの値：割れる音の高さ・長さ、低音の始まり・終わり・長さ・音量、残響、歪み
-  crack: [2600, 2000, 1500, 1150, 900], crackD: [.045, .07, .11, .15, .22],
-  sub1: [190, 160, 130, 110, 95], sub2: [95, 70, 50, 40, 32], subD: [.07, .11, .2, .3, .5], subV: [.55, .75, 1, 1.15, 1.25],
-  rev: [.03, .06, .14, .24, .4], grit: [0, 0, 1.4, 2, 2.6]
-};
-function sxHit(a, t, tier, rnd) {
-  const H = SX_HIT, k = Math.max(0, Math.min(4, tier)), r = rnd || (.94 + Math.random() * .12);
-  sxNoise(a, t, .014, 'highpass', 4200, .7, .9 + k * .1); // 立ち上がりのカチッ
-  sxNoise(a, t, H.crackD[k], 'bandpass', H.crack[k] * r, .9, 1.1, { f2: H.crack[k] * .55, rev: H.rev[k] * .6 }); // 割れる音
-  sxNoise(a, t, H.crackD[k] * 1.3, 'lowpass', 1100 - k * 120, .7, .7 + k * .12, { rev: H.rev[k] }); // 胴の鈍い音
-  sxTone(a, t, H.sub1[k] * r, H.sub2[k], H.subD[k], H.subV[k], 'sine', { grit: H.grit[k], glide: H.subD[k] * .6 }); // 低い沈み込み
-  if (k >= 1) sxTone(a, t, 620 * r, 180, .045, .22 + k * .04, 'triangle'); // ペチッという肉の音
-  if (k >= 3) { sxNoise(a, t + .012, .35 + k * .08, 'lowpass', 420, .6, .55, { rev: .5 }); sxTone(a, t, 62, 28, .55 + k * .1, .7, 'sine', { grit: 1.4 }); } // 地鳴り
-}
-function sfx(kind, v) {
-  const a = AC; if (!a || a.state !== 'running' || !seLv) return; sxInit(a);
-  const t = a.currentTime + .004, n = (x, ...r) => sxNoise(a, t + x, ...r), o = (x, ...r) => sxTone(a, t + x, ...r);
-  const lv = v == null ? null : Math.max(0, Math.min(4, v | 0));
-  if (/^hit[0-4]$/.test(kind)) { const k = +kind[3]; sxSample(a, kind, .32 + k * .04); sxHit(a, t, k); return; }
-  switch (kind) {
-    case 'hit': sxSample(a, 'hit', .35); sxHit(a, t, 1); break;
-    case 'heavy': sxSample(a, 'heavy', .4); sxHit(a, t, 3); break;
-    case 'hitC': case 'hitP': { // カウンター・パニッシュカウンター：重い打撃に金属の「キン」と、もう一段の低音
-      const k = Math.max(2, lv == null ? 2 : lv), P = kind === 'hitP'; sxSample(a, 'hitC', .38); sxHit(a, t, k);
-      o(0, 2350, 2300, .28, .2, 'triangle', { rev: .35 }); o(0, 3170, 3100, .22, .13, 'triangle', { rev: .35 }); o(.004, 4700, 4600, .12, .07, 'square', { rev: .2 }); n(0, .06, 'highpass', 6500, .7, .6);
-      if (P) { o(.01, 1180, 1170, .5, .14, 'sine', { rev: .6 }); o(0, 75, 30, .7, .9, 'sine', { grit: 2.2 }); n(.02, .5, 'lowpass', 380, .6, .5, { rev: .6 }); }
-      break; }
-    case 'block': { // ガード：硬いものを叩く「ガッ」。強い技ほど低く重い
-      const k = lv == null ? 1 : lv; if (smp(a, k <= 1 ? 'block0' : 'block1', .45 + k * .07)) { o(0, 170 - k * 10, 95, .06 + k * .02, .3 + k * .06, 'sine'); break; } n(0, .012, 'highpass', 3800, .7, .7); n(0, .05 + k * .015, 'bandpass', 1700 - k * 180, 2.6, .9, { rev: .04 + k * .03 });
-      o(0, 900 - k * 80, 480, .035, .1, 'square'); o(0, 170 - k * 10, 95, .06 + k * .02, .45 + k * .08, 'sine', { grit: k >= 3 ? 1.2 : 0 });
-      break; }
-    case 'jguard': smp(a, 'block0', .3); n(0, .012, 'highpass', 4200, .7, .7); n(0, .06, 'bandpass', 2600, 4, .8, { rev: .2 }); o(0, 1760, 1760, .16, .14, 'triangle', { rev: .3 }); o(0, 150, 90, .06, .4); break; // ジャストガード：ガードに澄んだ音
-    case 'parry': // ドライブパリィ：水を弾くような光る音
-      sxSample(a, 'hit0', .15); n(0, .02, 'highpass', 5000, .7, .6); n(0, .14, 'bandpass', 3400, 3, .6, { f2: 5200, rev: .3 });
-      o(0, 1320, 1580, .22, .16, 'sine', { rev: .4 }); o(0, 1980, 2200, .18, .09, 'triangle', { rev: .4 }); o(0, 160, 100, .06, .35);
-      break;
-    case 'pparry': // パーフェクトパリィ：鐘の和音＋時間が止まる沈み込み
-      n(0, .02, 'highpass', 5000, .7, .8); o(0, 140, 60, .25, .9, 'sine', { grit: 1.2 });
-      [1318, 1975, 2637, 3951].forEach((f, i) => o(i * .012, f, f * 1.003, .9 - i * .12, .2 - i * .03, i % 2 ? 'triangle' : 'sine', { rev: .7, attack: .004 }));
-      o(.05, 700, 110, .6, .12, 'sine', { rev: .5 }); n(.02, .5, 'bandpass', 6000, 2, .25, { f2: 900, rev: .6 });
-      break;
-    case 'swing': case 'whiff': { // 空振りの風切り音：重い技ほど低く長い
-      const k = lv == null ? 1 : Math.min(2, lv), d = [.08, .13, .2][k], f = [1900, 1300, 800][k]; if (smp(a, 'swing' + k, [.3, .4, .5][k])) break;
-      n(0, d, 'bandpass', f * .55, 1.4, [.2, .28, .36][k], { f2: f * 1.5, attack: d * .35 }); if (k >= 1) n(0, d * 1.1, 'lowpass', 700, .8, .18, { attack: d * .4 });
-      break; }
-    case 'jump': n(0, .07, 'bandpass', 900, 1, .14, { f2: 1800, attack: .02 }); o(0, 120, 180, .06, .12); break;
-    case 'land': if (!smp(a, 'land', .3)) { n(0, .06, 'lowpass', 500, .8, .3); o(0, 110, 55, .07, .3); } break;
-    case 'fall': if (!smp(a, 'fall', .5)) { n(0, .1, 'lowpass', 400, .8, .4); o(0, 90, 45, .15, .6); } break; // 倒れて床に落ちた
-    case 'step': n(0, .04, 'lowpass', 700, .8, .12); break;
-    case 'grab': // つかみ：服をつかむ「バサッ」＋鈍い音
-      if (smp(a, 'grab', .6)) { o(0, 150, 80, .1, .4, 'sine'); break; } n(0, .09, 'bandpass', 1300, 1.2, .7, { f2: 700 }); n(0, .012, 'highpass', 3000, .7, .4); o(0, 150, 80, .1, .6, 'sine', { grit: 1 });
-      break;
-    case 'tech': // 投げ抜け：はじき合う2回の「パシッ」
-      if (smp(a, 'tech', .55)) break; [0, .05].forEach((x, i) => { n(x, .012, 'highpass', 4000, .7, .7); n(x, .06, 'bandpass', 2200 - i * 400, 3, .7, { rev: .15 }); o(x, 1500 - i * 300, 900, .05, .12, 'square'); });
-      o(.02, 2640, 2640, .2, .08, 'triangle', { rev: .3 });
-      break;
-    case 'drush': // ドライブラッシュ：緑の気がふくらむ「ゴォッ」
-      n(0, .32, 'bandpass', 500, 1.1, .55, { f2: 3200, attack: .03, rev: .2 }); o(0, 180, 520, .26, .22, 'sawtooth', { attack: .02 }); o(0, 90, 160, .25, .35, 'sine', { attack: .01 });
-      n(.06, .2, 'highpass', 5000, .7, .2, { attack: .05 });
-      break;
-    case 'di': // ドライブインパクト：溜めてから「ドンッ」
-      o(0, 70, 150, .32, .55, 'sawtooth', { grit: 1.8, attack: .03 }); n(0, .35, 'bandpass', 300, 1, .6, { f2: 1600, attack: .05, rev: .3 });
-      o(.02, 440, 880, .3, .12, 'triangle', { rev: .4 }); n(0, .03, 'highpass', 3500, .7, .7);
-      break;
-    case 'armor': // アーマーで受けた：金属のにぶい「ゴィン」
-      n(0, .015, 'highpass', 3500, .7, .7); o(0, 310, 290, .3, .3, 'square', { rev: .25 }); o(0, 465, 450, .25, .16, 'square', { rev: .25 }); o(0, 120, 70, .15, .6, 'sine', { grit: 1.4 });
-      break;
-    case 'crush': // クラッシュ・壁やられ：重い打撃に崩れる音
-      smp(a, 'crush', .5); sxSample(a, 'heavy', .4); sxHit(a, t, 4); n(.04, .5, 'bandpass', 900, .8, .45, { f2: 250, rev: .5 }); o(.02, 55, 25, .9, .9, 'sine', { grit: 2.4 });
-      break;
-    case 'fire': // 飛び道具を撃つ：気の弾が飛び出す「シュバッ」
-      n(0, .22, 'bandpass', 700, 1.3, .55, { f2: 2400, attack: .01, rev: .2 }); o(0, 420, 190, .25, .3, 'triangle', { rev: .2 }); o(0, 140, 70, .12, .45, 'sine'); n(0, .015, 'highpass', 4000, .7, .5);
-      break;
-    case 'fireBig': n(0, .35, 'bandpass', 450, 1.1, .7, { f2: 2000, attack: .01, rev: .35 }); o(0, 300, 120, .4, .35, 'sawtooth', { grit: 1.5, rev: .3 }); o(0, 90, 45, .3, .6, 'sine'); break;
-    case 'rc': // バースト・リバーサル・キャンセルなど：気がはじける音
-      n(0, .3, 'bandpass', 3000, 1, .45, { f2: 800, rev: .35 }); o(0, 300, 1250, .22, .3, 'triangle', { rev: .3 }); o(0, 110, 55, .3, .6, 'sine', { grit: 1.2 });
-      break;
-    case 'super': // スーパーアーツの暗転：上がっていく音＋光る和音
-      o(0, 110, 880, .55, .32, 'sawtooth', { rev: .35, attack: .05 }); n(0, .55, 'bandpass', 400, 1, .5, { f2: 5000, attack: .08, rev: .4 });
-      [880, 1320, 1760].forEach((f, i) => o(.45 + i * .015, f, f, .9, .14, 'triangle', { rev: .8, attack: .005 })); o(.45, 70, 35, .6, .9, 'sine', { grit: 1.8 });
-      break;
-    case 'ko': // K.O.：一番重い音。低い爆発と長い残響
-      smp(a, 'crush', .55); sxSample(a, 'heavy', .45); sxHit(a, t, 4); o(.02, 70, 22, 1.6, 1.1, 'sine', { grit: 2.8 }); n(.02, 1.3, 'lowpass', 700, .7, .8, { f2: 120, rev: .9 });
-      n(0, .25, 'bandpass', 2200, .8, .6, { f2: 600, rev: .7 }); [220, 330].forEach(f => o(.05, f, f * .98, 1.6, .12, 'triangle', { rev: .9, attack: .01 }));
-      break;
-    case 'round': // ラウンド開始：低い鐘
-      smp(a, 'gong', .3);
-      [110, 165, 220, 331].forEach((f, i) => o(i * .01, f, f * .995, 1.6 - i * .2, [.4, .25, .18, .1][i], i ? 'triangle' : 'sine', { rev: .8, attack: .006 })); n(0, .05, 'bandpass', 1800, 1.5, .4, { rev: .5 });
-      break;
-    case 'fight': // FIGHT!：短い金管風の和音で始まりを告げる
-      [220, 277, 330, 440].forEach(f => o(0, f, f, .5, .13, 'sawtooth', { rev: .45, attack: .01 })); o(0, 110, 55, .35, .7, 'sine', { grit: 1.6 }); n(0, .3, 'bandpass', 1200, .8, .4, { f2: 3500, rev: .4 });
-      break;
-    case 'cursor': if (!smp(a, 'cursor', .35)) o(0, 1760, 1760, .03, .1, 'triangle'); break; // 画面の操作音：カーソル・決定・戻る
-    case 'decide': if (smp(a, 'decide', .4)) break; o(0, 988, 988, .06, .12, 'square'); o(.05, 1480, 1480, .12, .1, 'triangle', { rev: .2 }); n(0, .01, 'highpass', 4000, .7, .3); break;
-    case 'cancel': if (smp(a, 'cancel', .4)) break; o(0, 660, 440, .1, .12, 'triangle'); break;
-    case 'tick': if (smp(a, 'tick', .4)) break; o(0, 1568, 1568, .05, .1, 'square'); o(0, 784, 784, .08, .08, 'triangle'); break; // 残り10秒の秒読み
-    case 'beep': if (smp(a, 'beep', .4)) break; o(0, 1046, 1046, .07, .14, 'square'); o(0, 2093, 2093, .05, .05, 'sine'); break;
-    case 'stamp': if (smp(a, 'stamp', .5)) break; o(0, 140, 60, .3, .9, 'sine', { grit: 1.3 }); n(0, .15, 'lowpass', 900, .8, .7, { rev: .3 }); n(0, .012, 'highpass', 3500, .7, .6); break;
-  }
-}
-
-// 画面のボタンを押したときの操作音（戻る・閉じるは低い音）
-document.addEventListener('pointerdown', e => { const b = e.target && e.target.closest && e.target.closest('button'); if (!b || !AC) return; sfx(/back|close|cancel|戻|閉|やめ/i.test((b.id || '') + b.textContent) ? 'cancel' : 'decide'); }, true);
 
 /* ---------- 入力（キーボード・タッチ・ゲームパッド。2回押しでダッシュ。P＋K同時押しで投げ） ---------- */
 let VS2 = false, FACE = false, FACE_ON = false; try { const v = localStorage.getItem('crimeFight.vs'); VS2 = v === '2' || v === 'f'; FACE = v === 'f'; } catch (e) { } // 同じ端末で2人対戦（FACE＝対面：1台をテーブルに置き、向かい合って遊ぶ。FACE_ON＝いま対面の画面）
