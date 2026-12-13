@@ -419,7 +419,7 @@ async function boot() {
 
   function setupLaunch() {
     bgm.set('launch');   // [2026-12-13] 甲板に戻るたび（帰艦・やり直しも）出撃準備の曲へ。音がまだ許可されていなければ何もしない
-    if (S.dest) { world.setDest(null); S.dest = null; field.meshes.forEach(m => (m.visible = true)); showDestUi(); }   // [2026-12-11] 行き先から出撃し直すときは、本編へ戻す
+    if (S.dest) { if (S.dest.fog) { scene.fog = S.fogPrev || null; S.fogPrev = null; } world.setDest(null); S.dest = null; field.meshes.forEach(m => (m.visible = true)); showDestUi(); }   // [2026-12-13] 霧も戻す   // [2026-12-11] 行き先から出撃し直すときは、本編へ戻す
     radioEp.newMission();   // [2026-12-11] 追加無線：ここから次の出撃準備までを1任務と数える
     player.reset();
     player.pos.set(CARRIER.catX[0], DECK_POS_Y, CARRIER.catStartZ); player.quat.identity();
@@ -560,7 +560,7 @@ async function boot() {
     if (d.length() > DEST_R) { player.vel.addScaledVector(d.normalize(), -160 * dt); return 'LEAVING AREA'; }
     return '';
   }
-  function showDestUi() { const b = $('destBack'); if (b) b.classList.toggle('hidden', !S.dest); }
+  function showDestUi() {}   // [2026-12-13] 一時停止の「各話選択へ」はどの話でも出す（以前は行き先の中だけ「ワープ元へ戻る」）
   /** ?dest=<id>：スタートからその行き先へ直接入る（戻ると、自由飛行のその行き先の輪の向こう側） */
   function startDest(id) {
     const gate = warp.gates.find(g => g.d.id === id); if (!gate) return false;
@@ -991,6 +991,7 @@ async function boot() {
     $('over').className = '';
     if (S.range) { setupRange(false); return; }
     for (const w of wing) w.model.visible = true;
+    if (S.episode === 'ep2' && startDest('icarus')) { bgm.set('flight'); return; }   // [2026-12-13] 第二話はイカロスの街からやり直す
     setupLaunch();
   }
   addEventListener('mousedown', () => { if (S.mode === 'over' && S.t > 2) S.overClick = true; });
@@ -1729,7 +1730,12 @@ async function boot() {
   function padMenus() {
     const g = input.gpHit;
     if (S.title) {
-      if (!S.starting && g.a && !startBtn.disabled) { S.starting = true; startBtn.click(); }
+      if (S.epOpen) {   // [2026-12-13] 各話選択：十字キー上下で選ぶ、Ⓐで決定、Ⓑで閉じる
+        if (g.down) { S.epSel = (S.epSel + 1) % 4; $('episodes').querySelectorAll('.epbtn').forEach((b, i) => b.classList.toggle('sel', i === S.epSel)); }
+        if (g.up) { S.epSel = (S.epSel + 3) % 4; $('episodes').querySelectorAll('.epbtn').forEach((b, i) => b.classList.toggle('sel', i === S.epSel)); }
+        if (g.a && !S.starting) { S.starting = true; $('episodes').querySelectorAll('.epbtn')[S.epSel].click(); }
+        if (g.b) { $('epBack').click(); }
+      } else if (g.a && !startBtn.disabled) { startBtn.click(); }
 
       return;
     }
@@ -1921,7 +1927,36 @@ async function boot() {
 
   // [2026-12-10] 開始の入口（スタート・ワープ・テスト場・チュートリアル）は最初の1回だけ受け付ける（650ms の暗転中の連打で二重に初期化していた）
   let entered = false; const enterOnce = () => { if (entered) return false; entered = true; return true; };
-  startBtn.addEventListener('click', () => {
+  // [2026-12-13] 本人「タイトル進んだら、チュートリアル　第一話　そしてフリーフライトと選べるように」「イカロスは第二話」。
+  // 「スタート」は各話選択を開く（?dest=<id> を付けたときだけ、今までどおりその行き先へ直接）
+  const epBox = $('episodes'), epBtns = [...epBox.querySelectorAll('.epbtn')];
+  S.epSel = 0;
+  const epMark = () => epBtns.forEach((b, i) => b.classList.toggle('sel', i === S.epSel));
+  const epOpen = (on) => { epBox.classList.toggle('hidden', !on); S.epOpen = on; if (on) epMark(); };
+  const epGo = (ep) => { S.episode = ep;
+    if (ep === 'tut') return startTut();
+    if (ep === 'ep1') return startM1();
+    if (ep === 'ep2') return startEp2();
+    return startFree();
+  };
+  epBtns.forEach((b, i) => { b.addEventListener('click', (e) => { e.stopPropagation(); epGo(b.dataset.ep); }); b.addEventListener('pointerenter', () => { S.epSel = i; epMark(); }); });
+  $('epBack').addEventListener('click', (e) => { e.stopPropagation(); epOpen(false); });
+  addEventListener('keydown', (e) => {
+    if (!S.title || !S.epOpen) return;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') { S.epSel = (S.epSel + 1) % epBtns.length; epMark(); e.preventDefault(); }
+    else if (e.code === 'ArrowUp' || e.code === 'KeyW') { S.epSel = (S.epSel + epBtns.length - 1) % epBtns.length; epMark(); e.preventDefault(); }
+    else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { epGo(epBtns[S.epSel].dataset.ep); e.preventDefault(); }
+    else if (e.code === 'Escape') epOpen(false);
+  });
+  startBtn.addEventListener('click', () => { if (DEST_Q) { S.episode = DEST_Q === 'icarus' ? 'ep2' : 'free'; return startFree(); } epOpen(true); });
+  const startEp2 = () => {
+    if (!enterOnce()) return;
+    audio.init(); bgm.set('launch'); input.requestLock(); fade(true);
+    setTimeout(() => { epOpen(false); $('title').classList.add('hidden'); S.title = false;
+      if (!startDest('icarus')) setupLaunch(); else bgm.set('flight');
+      hud.show(true); fade(false); }, 650);
+  };
+  function startFree() {
     if (!enterOnce()) return;
     audio.init(); bgm.set('launch');   // [2026-12-13] 出撃準備の間は「Steel Before The Launch」（以前は無音）
     input.requestLock();
@@ -1929,10 +1964,11 @@ async function boot() {
     setTimeout(() => {
       $('title').classList.add('hidden');
       S.title = false;
-      if (!(DEST_Q && startDest(DEST_Q))) setupLaunch();   // [2026-12-11] ?dest=<id>：その行き先へ直接
+      epOpen(false);
+      if (!(DEST_Q && startDest(DEST_Q))) setupLaunch(); else bgm.set('flight');   // [2026-12-11] ?dest=<id>：その行き先へ直接
       hud.show(true); fade(false);
     }, 650);
-  });
+  }
 
   const startCourse = (name) => {
     if (!enterOnce()) return;
@@ -1985,11 +2021,11 @@ async function boot() {
     colonyPos: _colony, carrierPos: V(0, 0, 0),
     cascade: (part, at) => collapse.cascade(part.own, at, (x) => { const g = world.destroyBox(x); for (const y of g) S.near.delete(y); return g; }, cascBoom),
     gameOver: (kind, at) => gameOver(kind, at), startLanding: () => startLanding('auto') });
-  { const mb = $('m1Start'); if (mb) mb.addEventListener('click', () => {
+  function startM1() {   // 第一話＝初回任務
     if (!enterOnce()) return;
     audio.init(); bgm.set('launch'); input.requestLock(); fade(true);   // [2026-12-13] 初回任務のブリーフィング・出撃準備の曲
-    setTimeout(() => { $('title').classList.add('hidden'); S.title = false; mission.enter(); setupLaunch(); hud.show(true); fade(false); }, 650);
-  }); }
+    setTimeout(() => { epOpen(false); $('title').classList.add('hidden'); S.title = false; mission.enter(); setupLaunch(); hud.show(true); fade(false); }, 650);
+  }
   const goLaunch = () => {
     if (!S.range || S.title) return;
     if (tune) tune.show(false);
@@ -1998,15 +2034,18 @@ async function boot() {
       bgm.set('launch'); setupLaunch(); fade(false); }, 650);   // [2026-12-13] 出撃準備の曲
   };
   { const lb = $('launchGo'); if (lb) lb.addEventListener('click', (e) => { e.stopPropagation(); goLaunch(); }); }
-  { const db = $('destBack'); if (db) db.addEventListener('click', (e) => { e.stopPropagation(); S.paused = false; $('pause').classList.add('hidden'); input.requestLock(); leaveDest(); }); }   // [2026-12-11]
+  { const db = $('destBack'); if (db) db.addEventListener('click', (e) => { e.stopPropagation();   // [2026-12-13] 各話選択へ戻る（ページを読み直して、開いたら各話選択を出す）
+    try { sessionStorage.setItem('roman.openEp', '1'); } catch (_) {}
+    const q = new URLSearchParams(location.search); q.delete('dest'); const qs = q.toString();
+    fade(true); setTimeout(() => location.replace(location.pathname + (qs ? '?' + qs : '')), 400); }); }
   // [2026-12-11] ?dest=<id>：別の公開URLとして、スタートからその行き先へ入る
   const DEST_Q = (() => { const q = new URLSearchParams(location.search).get('dest'); return DESTS.some(d => d.id === q) ? q : null; })();
   if (DEST_Q) startBtn.textContent = `スタート（ワープ先：${DESTS.find(d => d.id === DEST_Q).label}）`;
-  { const tb = $('tutBtn'); if (tb) tb.addEventListener('click', () => {
+  function startTut() {   // チュートリアル
     if (!enterOnce()) return;
     audio.init(); bgm.set('course:rock_slab'); input.requestLock(); fade(true);
-    setTimeout(() => { $('title').classList.add('hidden'); S.title = false; setupRange(true, 'rock_slab'); hud.show(true); fade(false); tut.start(); }, 650);
-  }); }
+    setTimeout(() => { epOpen(false); $('title').classList.add('hidden'); S.title = false; setupRange(true, 'rock_slab'); hud.show(true); fade(false); tut.start(); }, 650);
+  }
   $('bgmbox').addEventListener('click', (e) => e.stopPropagation());   // 触っても再開しない
   addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; } });
 
@@ -2016,6 +2055,7 @@ async function boot() {
   requestAnimationFrame(frame);
   loadMsg.textContent = '準備完了';
   startBtn.disabled = false;
+  try { if (sessionStorage.getItem('roman.openEp')) { sessionStorage.removeItem('roman.openEp'); epOpen(true); } } catch (_) {}   // [2026-12-13] 「各話選択へ」で戻ってきたとき
   window.__game = { get mission() { return mission; }, arms, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
