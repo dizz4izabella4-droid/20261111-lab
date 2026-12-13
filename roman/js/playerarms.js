@@ -61,7 +61,10 @@ export class PlayerArms {
     const st = this.weapons.stat;
     // [2026-12-12] 行は weapons の欄（セットA）にある
     this.wNd = st.querySelector('#wNd'); this.wOrb = st.querySelector('#wOrb');
+    this._extraProps = []; // [EMBER G3]
   }
+  addProps(set) { if (set && !this._extraProps.includes(set)) this._extraProps.push(set); } // [EMBER G3]
+  removeProps(set) { const i = this._extraProps.indexOf(set); if (i >= 0) this._extraProps.splice(i, 1); } // [EMBER G3]
 
   reset() {
     for (const n of this.nd) n.on = false; this.ndPos.fill(0); this.ndMesh.geometry.attributes.position.needsUpdate = true;
@@ -78,6 +81,10 @@ export class PlayerArms {
   blast(at, R, dmg) {
     for (const t of this.targets.list) { if (t.alive && t.pos.distanceTo(at) < R + (t.r || 0)) this._hit(t, dmg, t.pos); }
     if (this.props) for (const p of this.props.list) { if (p.alive && p.pos.distanceTo(at) < R + p.r) this.props.hit(p, dmg, p.pos); }
+    for (let ei = 0; ei < this._extraProps.length; ei++) { // [EMBER G3]
+      const ps = this._extraProps[ei]; // [EMBER G3]
+      for (const p of ps.list) { if (p.alive && p.pos.distanceTo(at) < R + p.r) ps.hit(p, dmg, p.pos); } // [EMBER G3]
+    } // [EMBER G3]
   }
   _hit(t, dmg, at) {
     if (!t.alive) return;
@@ -161,6 +168,15 @@ export class PlayerArms {
           if (!p.alive) continue; const R = p.r + hr * 0.5;
           if (segD2(n.q, n.p, p.pos) < R * R) { this.props.hit(p, dmg, n.p); n.on = false; break; }
         }
+        if (n.on && this._extraProps.length) { // [EMBER G3]
+          for (let ei = 0; ei < this._extraProps.length && n.on; ei++) { // [EMBER G3]
+            const ps = this._extraProps[ei]; // [EMBER G3]
+            for (const p of ps.list) { // [EMBER G3]
+              if (!p.alive) continue; const R = p.r + hr * 0.5; // [EMBER G3]
+              if (segD2(n.q, n.p, p.pos) < R * R) { ps.hit(p, dmg, n.p); n.on = false; break; } // [EMBER G3]
+            } // [EMBER G3]
+          } // [EMBER G3]
+        } // [EMBER G3]
         if (n.t <= 0) n.on = false;
       }
       if (n.on) {
@@ -224,6 +240,15 @@ export class PlayerArms {
         if (!p.alive) continue; const R = p.r + ORB.hitR;
         if (segD2(_pv, b.pos, p.pos) < R * R) { this.props.hit(p, 99, b.pos); b.on = false; boom = true; break; }
       }
+      if (b.on && this._extraProps.length) { // [EMBER G3]
+        for (let ei = 0; ei < this._extraProps.length && b.on; ei++) { // [EMBER G3]
+          const ps = this._extraProps[ei]; // [EMBER G3]
+          for (const p of ps.list) { // [EMBER G3]
+            if (!p.alive) continue; const R = p.r + ORB.hitR; // [EMBER G3]
+            if (segD2(_pv, b.pos, p.pos) < R * R) { ps.hit(p, 99, b.pos); b.on = false; boom = true; break; } // [EMBER G3]
+          } // [EMBER G3]
+        } // [EMBER G3]
+      } // [EMBER G3]
       if (b.t <= 0) b.on = false;
       if (!b.on) {
         b.spr.visible = false;

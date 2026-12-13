@@ -10,7 +10,7 @@ const MIO_URL = /(^|\/)ai_voice\/|\/audio\/AI\/|_mio\.mp3$/;
 // ロボット声の効き具合。ringMix を上げるほど機械っぽく、dry を下げるほど元の声が薄くなる
 export const ROBOT = { hp: 260, lp: 5200, peakHz: 1800, peakDb: 4, combMs: 7, combFb: 0.45, combMix: 0.55, ringHz: 55, ringMix: 0.55, dry: 0.75, out: 1.05 };
 export class AudioSys {
-  constructor() { this.ctx = null; this.ready = false; }
+  constructor() { this.ctx = null; this.ready = false; this.world = null; this._sig = null; this._urgNext = null; } // [EMBER G3]
 
   init() {
     if (this.ctx) { this.ctx.resume(); return; }
@@ -31,6 +31,7 @@ export class AudioSys {
     this.master = ctx.createGain(); this.master.gain.value = 0.85;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
     this.master.connect(comp); comp.connect(ctx.destination);
+    this.world = ctx.createGain(); this.world.gain.value = 1; this.world.connect(this.master); // [EMBER G3]
     // noise buffer
     const len = ctx.sampleRate * 2; const b = ctx.createBuffer(1, len, ctx.sampleRate); const d = b.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -42,7 +43,7 @@ export class AudioSys {
 
     const loop = (buf) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); return s; };
     // --- engine core
-    this.engBus = ctx.createGain(); this.engBus.gain.value = 0; this.engBus.connect(this.master);
+    this.engBus = ctx.createGain(); this.engBus.gain.value = 0; this.engBus.connect(this.world); // [EMBER G3]
     this.o1 = ctx.createOscillator(); this.o1.type = 'sawtooth'; this.o1.frequency.value = 44;
     this.o2 = ctx.createOscillator(); this.o2.type = 'sawtooth'; this.o2.frequency.value = 88.6;
     this.lp = ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 220; this.lp.Q.value = 4;
@@ -60,17 +61,17 @@ export class AudioSys {
     this.hG = ctx.createGain(); this.hG.gain.value = 0.02; hn.connect(this.hbp); this.hbp.connect(this.hG); this.hG.connect(this.engBus);
     // boost layer
     const bn = loop(this.noise); this.bbp = ctx.createBiquadFilter(); this.bbp.type = 'bandpass'; this.bbp.frequency.value = 1400; this.bbp.Q.value = 0.9;
-    this.bG = ctx.createGain(); this.bG.gain.value = 0; bn.connect(this.bbp); this.bbp.connect(this.bG); this.bG.connect(this.master);
+    this.bG = ctx.createGain(); this.bG.gain.value = 0; bn.connect(this.bbp); this.bbp.connect(this.bG); this.bG.connect(this.world); // [EMBER G3]
     this.sub = ctx.createOscillator(); this.sub.type = 'sine'; this.sub.frequency.value = 36; this.subG = ctx.createGain(); this.subG.gain.value = 0;
-    this.sub.connect(this.subG); this.subG.connect(this.master); this.sub.start();
+    this.sub.connect(this.subG); this.subG.connect(this.world); this.sub.start(); // [EMBER G3]
     // cockpit hum
-    const hum = ctx.createOscillator(); hum.frequency.value = 118; const humG = ctx.createGain(); humG.gain.value = 0.008; hum.connect(humG); humG.connect(this.master); hum.start();
+    const hum = ctx.createOscillator(); hum.frequency.value = 118; const humG = ctx.createGain(); humG.gain.value = 0.008; hum.connect(humG); humG.connect(this.world); hum.start(); // [EMBER G3]
     // radio static bed
     const sn = loop(this.noise); this.sbp = ctx.createBiquadFilter(); this.sbp.type = 'bandpass'; this.sbp.frequency.value = 2400; this.sbp.Q.value = 1.4;
-    this.sG = ctx.createGain(); this.sG.gain.value = 0; sn.connect(this.sbp); this.sbp.connect(this.sG); this.sG.connect(this.master);
+    this.sG = ctx.createGain(); this.sG.gain.value = 0; sn.connect(this.sbp); this.sbp.connect(this.sG); this.sG.connect(this.world); // [EMBER G3]
     // warning tone
     this.wo = ctx.createOscillator(); this.wo.type = 'square'; this.wo.frequency.value = 880; this.woG = ctx.createGain(); this.woG.gain.value = 0;
-    const wlp = ctx.createBiquadFilter(); wlp.frequency.value = 2500; this.wo.connect(wlp); wlp.connect(this.woG); this.woG.connect(this.master); this.wo.start();
+    const wlp = ctx.createBiquadFilter(); wlp.frequency.value = 2500; this.wo.connect(wlp); wlp.connect(this.woG); this.woG.connect(this.world); this.wo.start(); // [EMBER G3]
     this.ready = true;
     // 効果音ライブラリを読む（読めたものから使う）
     this.sb = {};
@@ -81,8 +82,8 @@ export class AudioSys {
   sfx(n, vol = 1, pan = 0, rate = 1) {
     if (!this.ready || !this.sb || !this.sb[n]) return false;
     const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.sb[n]; s.playbackRate.value = rate; g.gain.value = vol;
-    if (pan) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); s.connect(g); g.connect(p); p.connect(this.master); }
-    else { s.connect(g); g.connect(this.master); }
+    if (pan) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); s.connect(g); g.connect(p); p.connect(this.world); } // [EMBER G3]
+    else { s.connect(g); g.connect(this.world); } // [EMBER G3]
     s.start(); return s;
   }
   /** 鳴らし続ける音（ブースト・照射中・警告）。v=0で消える。読めていなければ false */
@@ -93,7 +94,7 @@ export class AudioSys {
       if (v <= 0) return true;
       const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.sb[n]; s.loop = true;
       s.loopStart = 0.05; s.loopEnd = this.sb[n].duration - 0.05;   // mp3 の前後のすき間を飛ばす
-      g.gain.value = 0; s.connect(g); g.connect(this.master); s.start(); L[n] = g;
+      g.gain.value = 0; s.connect(g); g.connect(this.world); s.start(); L[n] = g; // [EMBER G3]
     }
     this.set(L[n].gain, v, tc); return true;
   }
@@ -189,7 +190,7 @@ export class AudioSys {
   /** [2026-12-12 試遊] クイックブーストの音（「うるさい」の声で差し替え）。金属的な点火音をやめ、ガスを短く噴く「ボシュッ」＋低い押し出し。pan=左右 */
   qbJet(pan = 0) {
     if (!this.ready) return;
-    const c = this.ctx, t = this.t, p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); p.connect(this.master);
+    const c = this.ctx, t = this.t, p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); p.connect(this.world); // [EMBER G3]
     const s = this._src(); const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 260;
     const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.7; bp.frequency.setValueAtTime(1700, t); bp.frequency.exponentialRampToValueAtTime(650, t + 0.28);
     const g = c.createGain(); this._env(g, 0.008, 0.3, 0.26); s.connect(hp); hp.connect(bp); bp.connect(g); g.connect(p); s.stop(t + 0.4);
@@ -208,7 +209,7 @@ export class AudioSys {
       const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.6; bp.frequency.value = 900;
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
       const g = c.createGain(); g.gain.value = 0; const p = c.createStereoPanner();
-      s.connect(bp); bp.connect(lp); lp.connect(g); g.connect(p); p.connect(this.master);
+      s.connect(bp); bp.connect(lp); lp.connect(g); g.connect(p); p.connect(this.world); // [EMBER G3]
       const s2 = c.createBufferSource(); s2.buffer = this.brown; s2.loop = true; s2.start();
       const lp2 = c.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 220; const g2 = c.createGain(); g2.gain.value = 0;
       s2.connect(lp2); lp2.connect(g2); g2.connect(p);
@@ -237,7 +238,7 @@ export class AudioSys {
     bp.frequency.exponentialRampToValueAtTime(1400, this.t + 0.12);
     const g = this.ctx.createGain(); this._env(g, 0.004, 0.012 + 0.05 * k, 0.05 + 0.09 * k);
     const p = this.ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan));
-    s.connect(hp); hp.connect(bp); bp.connect(g); g.connect(p); p.connect(this.master); s.stop(this.t + 0.25);
+    s.connect(hp); hp.connect(bp); bp.connect(g); g.connect(p); p.connect(this.world); s.stop(this.t + 0.25); // [EMBER G3]
   }
 
   whoosh(pan = 0, strength = 1) {
@@ -246,7 +247,7 @@ export class AudioSys {
     f.frequency.setValueAtTime(3200, this.t); f.frequency.exponentialRampToValueAtTime(260, this.t + 0.6);
     const g = this.ctx.createGain(); this._env(g, 0.06, 0.55 * strength, 0.6);
     const p = this.ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan));
-    s.connect(f); f.connect(g); g.connect(p); p.connect(this.master); s.stop(this.t + 0.8);
+    s.connect(f); f.connect(g); g.connect(p); p.connect(this.world); s.stop(this.t + 0.8); // [EMBER G3]
   }
 
   impact(strength = 1) {
@@ -254,31 +255,31 @@ export class AudioSys {
     if (this.sfx('player_hit_01', Math.min(1.2, 0.35 + 0.6 * strength), 0, 0.85 + Math.random() * 0.2)) return;
     const s = this._src(); const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400;
     const g = this.ctx.createGain(); this._env(g, 0.005, 0.8 * strength, 0.35);
-    s.connect(f); f.connect(g); g.connect(this.master); s.stop(this.t + 0.5);
+    s.connect(f); f.connect(g); g.connect(this.world); s.stop(this.t + 0.5); // [EMBER G3]
     const o = this.ctx.createOscillator(); o.frequency.setValueAtTime(90, this.t); o.frequency.exponentialRampToValueAtTime(32, this.t + 0.3);
-    const og = this.ctx.createGain(); this._env(og, 0.005, 0.7 * strength, 0.4); o.connect(og); og.connect(this.master); o.start(); o.stop(this.t + 0.5);
+    const og = this.ctx.createGain(); this._env(og, 0.005, 0.7 * strength, 0.4); o.connect(og); og.connect(this.world); o.start(); o.stop(this.t + 0.5); // [EMBER G3]
     for (const fr of [430, 617, 971, 1333]) {
       const m = this.ctx.createOscillator(); m.type = 'square'; m.frequency.value = fr * (0.95 + Math.random() * 0.1);
       const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fr; bp.Q.value = 12;
       const mg = this.ctx.createGain(); this._env(mg, 0.002, 0.12 * strength, 0.5 + Math.random() * 0.4);
-      m.connect(bp); bp.connect(mg); mg.connect(this.master); m.start(); m.stop(this.t + 1);
+      m.connect(bp); bp.connect(mg); mg.connect(this.world); m.start(); m.stop(this.t + 1); // [EMBER G3]
     }
   }
 
   explosion(size = 1) {
     if (!this.ready) return;
     if (this.sfx(size >= 1.2 ? 'explosion_near_04' : size >= 0.55 ? 'explosion_near_01' : 'explosion_far_03', Math.min(1.3, 0.45 + 0.5 * size), 0, 0.92 + Math.random() * 0.16)) {
-      if (size >= 1.2) { const o = this.ctx.createOscillator(); o.frequency.setValueAtTime(55, this.t); o.frequency.exponentialRampToValueAtTime(22, this.t + 1); const og = this.ctx.createGain(); this._env(og, 0.01, 0.6 * Math.min(size, 2), 1); o.connect(og); og.connect(this.master); o.start(); o.stop(this.t + 1.3); }   // 大きい爆発は腹に響く低音を足す
+      if (size >= 1.2) { const o = this.ctx.createOscillator(); o.frequency.setValueAtTime(55, this.t); o.frequency.exponentialRampToValueAtTime(22, this.t + 1); const og = this.ctx.createGain(); this._env(og, 0.01, 0.6 * Math.min(size, 2), 1); o.connect(og); og.connect(this.world); o.start(); o.stop(this.t + 1.3); } // [EMBER G3]
       return;
     }
     const s = this._src(this.brown); const f = this.ctx.createBiquadFilter(); f.type = 'lowpass';
     f.frequency.setValueAtTime(2500, this.t); f.frequency.exponentialRampToValueAtTime(120, this.t + 1.6);
     const g = this.ctx.createGain(); this._env(g, 0.01, 1.2 * size, 1.8);
-    s.connect(f); f.connect(g); g.connect(this.master); s.stop(this.t + 2.2);
+    s.connect(f); f.connect(g); g.connect(this.world); s.stop(this.t + 2.2); // [EMBER G3]
     const n = this._src(); const nf = this.ctx.createBiquadFilter(); nf.type = 'highpass'; nf.frequency.value = 1200;
-    const ng = this.ctx.createGain(); this._env(ng, 0.005, 0.4 * size, 0.4); n.connect(nf); nf.connect(ng); ng.connect(this.master); n.stop(this.t + 0.6);
+    const ng = this.ctx.createGain(); this._env(ng, 0.005, 0.4 * size, 0.4); n.connect(nf); nf.connect(ng); ng.connect(this.world); n.stop(this.t + 0.6); // [EMBER G3]
     const o = this.ctx.createOscillator(); o.frequency.setValueAtTime(60, this.t); o.frequency.exponentialRampToValueAtTime(22, this.t + 1.2);
-    const og = this.ctx.createGain(); this._env(og, 0.01, 0.9 * size, 1.2); o.connect(og); og.connect(this.master); o.start(); o.stop(this.t + 1.5);
+    const og = this.ctx.createGain(); this._env(og, 0.01, 0.9 * size, 1.2); o.connect(og); og.connect(this.world); o.start(); o.stop(this.t + 1.5); // [EMBER G3]
   }
 
   boostKick() {
@@ -286,9 +287,9 @@ export class AudioSys {
     if (this.sfx('quick_boost_02', 0.9)) return;
     const s = this._src(); const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.8;
     f.frequency.setValueAtTime(400, this.t); f.frequency.exponentialRampToValueAtTime(2600, this.t + 0.35);
-    const g = this.ctx.createGain(); this._env(g, 0.02, 0.5, 0.5); s.connect(f); f.connect(g); g.connect(this.master); s.stop(this.t + 0.7);
+    const g = this.ctx.createGain(); this._env(g, 0.02, 0.5, 0.5); s.connect(f); f.connect(g); g.connect(this.world); s.stop(this.t + 0.7); // [EMBER G3]
     const o = this.ctx.createOscillator(); o.frequency.setValueAtTime(55, this.t); o.frequency.exponentialRampToValueAtTime(30, this.t + 0.4);
-    const og = this.ctx.createGain(); this._env(og, 0.01, 0.6, 0.4); o.connect(og); og.connect(this.master); o.start(); o.stop(this.t + 0.6);
+    const og = this.ctx.createGain(); this._env(og, 0.01, 0.6, 0.4); o.connect(og); og.connect(this.world); o.start(); o.stop(this.t + 0.6); // [EMBER G3]
   }
 
   catapult() {
@@ -298,10 +299,10 @@ export class AudioSys {
     const f = this.ctx.createBiquadFilter(); f.frequency.setValueAtTime(300, this.t); f.frequency.exponentialRampToValueAtTime(2400, this.t + 2.2);
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, this.t); g.gain.exponentialRampToValueAtTime(0.18, this.t + 0.3);
     g.gain.setValueAtTime(0.18, this.t + 2.0); g.gain.exponentialRampToValueAtTime(0.0001, this.t + 2.6);
-    o.connect(f); f.connect(g); g.connect(this.master); o.start(); o.stop(this.t + 2.7);
+    o.connect(f); f.connect(g); g.connect(this.world); o.start(); o.stop(this.t + 2.7); // [EMBER G3]
     const s = this._src(this.brown); const sg = this.ctx.createGain(); sg.gain.setValueAtTime(0.0001, this.t);
     sg.gain.exponentialRampToValueAtTime(0.9, this.t + 0.15); sg.gain.setValueAtTime(0.9, this.t + 2.0); sg.gain.exponentialRampToValueAtTime(0.0001, this.t + 2.6);
-    s.connect(sg); sg.connect(this.master); s.stop(this.t + 2.7);
+    s.connect(sg); sg.connect(this.world); s.stop(this.t + 2.7); // [EMBER G3]
     this.impact(0.6);
   }
 
@@ -316,14 +317,14 @@ export class AudioSys {
     o.frequency.setValueAtTime(toMS ? 180 : 320, t0); o.frequency.exponentialRampToValueAtTime(toMS ? 420 : 140, t0 + 0.42);
     const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 2;
     const g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.09, t0 + 0.05); g.gain.setValueAtTime(0.09, t0 + 0.38); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5);
-    o.connect(f); f.connect(g); g.connect(this.master); o.start(t0); o.stop(t0 + 0.55);
+    o.connect(f); f.connect(g); g.connect(this.world); o.start(t0); o.stop(t0 + 0.55); // [EMBER G3]
     for (const [dt, k] of [[0.12, 0.25], [0.26, 0.3], [0.48, 0.7]]) {
       const s = this._src(); const lp = c.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 2200; lp.Q.value = 3;
       const sg = c.createGain(); sg.gain.setValueAtTime(0.0001, t0 + dt); sg.gain.exponentialRampToValueAtTime(0.7 * k, t0 + dt + 0.004); sg.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.09);
-      s.connect(lp); lp.connect(sg); sg.connect(this.master); s.stop(t0 + dt + 0.12);
+      s.connect(lp); lp.connect(sg); sg.connect(this.world); s.stop(t0 + dt + 0.12); // [EMBER G3]
       const b = c.createOscillator(); b.frequency.setValueAtTime(120, t0 + dt); b.frequency.exponentialRampToValueAtTime(45, t0 + dt + 0.15);
       const bg = c.createGain(); bg.gain.setValueAtTime(0.0001, t0 + dt); bg.gain.exponentialRampToValueAtTime(0.6 * k, t0 + dt + 0.005); bg.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.2);
-      b.connect(bg); bg.connect(this.master); b.start(t0 + dt); b.stop(t0 + dt + 0.25);
+      b.connect(bg); bg.connect(this.world); b.start(t0 + dt); b.stop(t0 + dt + 0.25); // [EMBER G3]
     }
   }
 
@@ -344,7 +345,7 @@ export class AudioSys {
       this.chO2 = ctx.createOscillator(); this.chO2.type = 'sine'; this.chO2.frequency.value = 160;
       this.chF = ctx.createBiquadFilter(); this.chF.type = 'lowpass'; this.chF.frequency.value = 400; this.chF.Q.value = 6;
       this.chG = ctx.createGain(); this.chG.gain.value = 0;
-      this.chO.connect(this.chF); this.chO2.connect(this.chF); this.chF.connect(this.chG); this.chG.connect(this.master);
+      this.chO.connect(this.chF); this.chO2.connect(this.chF); this.chF.connect(this.chG); this.chG.connect(this.world); // [EMBER G3]
       this.chO.start(); this.chO2.start();
     }
     if (k > 0 && !this.chS) { this.chS = this.sfx('laser_charge_01', 0.7) || null; }   // 充填の音（ライブラリ）。合成音は音の高さで溜まり具合を足す
@@ -375,9 +376,9 @@ export class AudioSys {
     if (!a && !b) this.whoosh(0, 0.45);
     const c = this.ctx, t = this.t;
     const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(160 * r, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.11);
-    const og = c.createGain(); this._env(og, 0.004, 0.42, 0.12); o.connect(og); og.connect(this.master); o.start(t); o.stop(t + 0.2);
+    const og = c.createGain(); this._env(og, 0.004, 0.42, 0.12); o.connect(og); og.connect(this.world); o.start(t); o.stop(t + 0.2); // [EMBER G3]
     const s = this._src(); const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2200;
-    const g = c.createGain(); this._env(g, 0.002, 0.22, 0.07); s.connect(hp); hp.connect(g); g.connect(this.master); s.stop(t + 0.12);
+    const g = c.createGain(); this._env(g, 0.002, 0.22, 0.07); s.connect(hp); hp.connect(g); g.connect(this.world); s.stop(t + 0.12); // [EMBER G3]
   }
   orb() { if (!this.sfx('homing_shot_01', 0.75)) { this.beep(520, 0.14, 0.06); this.whoosh(0, 0.5); } }
   orbHit() { this.sfx('homing_hit_01', 0.6, 0, 0.9 + Math.random() * 0.2); }
@@ -391,6 +392,77 @@ export class AudioSys {
   beep(fr = 1200, dur = 0.06, vol = 0.05) {
     if (!this.ready) return;
     const o = this.ctx.createOscillator(); o.frequency.value = fr; const g = this.ctx.createGain(); this._env(g, 0.004, vol, dur);
-    o.connect(g); g.connect(this.master); o.start(); o.stop(this.t + dur + 0.05);
+    o.connect(g); g.connect(this.world); o.start(); o.stop(this.t + dur + 0.05); // [EMBER G3]
   }
+  muteWorld(on, fadeSec = 0.6) { // [EMBER G3]
+    if (!this.ready || !this.world) return; // [EMBER G3]
+    const v = on ? 0 : 1; // [EMBER G3]
+    if (fadeSec <= 0) this.world.gain.setValueAtTime(v, this.t); // [EMBER G3]
+    else this.set(this.world.gain, v, fadeSec / 3); // [EMBER G3]
+  } // [EMBER G3]
+  signal(level) { // [EMBER G3]
+    if (!this.ready) return; // [EMBER G3]
+    const lv = Math.max(0, Math.min(1, level || 0)); // [EMBER G3]
+    if (lv <= 0) { // [EMBER G3]
+      if (this._sig) { // [EMBER G3]
+        this.set(this._sig.bus.gain, 0, 0.4 / 3); // [EMBER G3]
+        this._sig.active = false; // [EMBER G3]
+        if (this._sig.timer) { clearInterval(this._sig.timer); this._sig.timer = null; } // [EMBER G3]
+      } // [EMBER G3]
+      return; // [EMBER G3]
+    } // [EMBER G3]
+    if (!this._sig) { // [EMBER G3]
+      const c = this.ctx, bus = c.createGain(); bus.gain.value = 0; bus.connect(this.master); // [EMBER G3]
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = 0.7; lp.connect(bus); // [EMBER G3]
+      const st = c.createBufferSource(); st.buffer = this.noise; st.loop = true; // [EMBER G3]
+      const sbp = c.createBiquadFilter(); sbp.type = 'bandpass'; sbp.frequency.value = 2100; sbp.Q.value = 1.8; // [EMBER G3]
+      const sg = c.createGain(); sg.gain.value = 0.008; // [EMBER G3]
+      st.connect(sbp); sbp.connect(sg); sg.connect(bus); st.start(); // [EMBER G3]
+      this._sig = { bus, lp, st, timer: null, active: false }; // [EMBER G3]
+    } // [EMBER G3]
+    this.set(this._sig.bus.gain, lv * 0.22, 0.4 / 3); // [EMBER G3]
+    if (!this._sig.active) { // [EMBER G3]
+      this._sig.active = true; // [EMBER G3]
+      this._sigNote(); // [EMBER G3]
+      this._sig.timer = setInterval(() => { if (this._sig && this._sig.active) this._sigNote(); }, 2400); // [EMBER G3]
+    } // [EMBER G3]
+  } // [EMBER G3]
+  _sigNote() { // [EMBER G3]
+    if (!this.ready || !this._sig) return; // [EMBER G3]
+    const c = this.ctx, t0 = this.t, lp = this._sig.lp; // [EMBER G3]
+    const notes = [[523.25, 0, 0.18, 0.28, 0.65], [440.0, 0.72, 0.20, 0.24, 1.25]]; // [EMBER G3]
+    for (const [fr, off, atk, pk, rel] of notes) { // [EMBER G3]
+      const st = t0 + off; // [EMBER G3]
+      const o1 = c.createOscillator(); o1.type = 'sine'; o1.frequency.value = fr; // [EMBER G3]
+      const o2 = c.createOscillator(); o2.type = 'triangle'; o2.frequency.value = fr; // [EMBER G3]
+      const g1 = c.createGain(), g2 = c.createGain(); // [EMBER G3]
+      g1.gain.setValueAtTime(0.0001, st); g1.gain.exponentialRampToValueAtTime(pk, st + atk); g1.gain.exponentialRampToValueAtTime(0.0001, st + atk + rel); // [EMBER G3]
+      g2.gain.setValueAtTime(0.0001, st); g2.gain.exponentialRampToValueAtTime(pk * 0.25, st + atk); g2.gain.exponentialRampToValueAtTime(0.0001, st + atk + rel); // [EMBER G3]
+      o1.connect(g1); g1.connect(lp); o2.connect(g2); g2.connect(lp); // [EMBER G3]
+      o1.start(st); o1.stop(st + atk + rel + 0.05); o2.start(st); o2.stop(st + atk + rel + 0.05); // [EMBER G3]
+    } // [EMBER G3]
+  } // [EMBER G3]
+  signalStop() { // [EMBER G3]
+    if (!this._sig) return; // [EMBER G3]
+    if (this._sig.timer) { clearInterval(this._sig.timer); this._sig.timer = null; } // [EMBER G3]
+    this._sig.active = false; // [EMBER G3]
+    if (this.ready) this._sig.bus.gain.setValueAtTime(0, this.t); // [EMBER G3]
+    try { this._sig.st.stop(); } catch (e) { /* */ } // [EMBER G3]
+    try { this._sig.bus.disconnect(); } catch (e) { /* */ } // [EMBER G3]
+    this._sig = null; // [EMBER G3]
+  } // [EMBER G3]
+  urgentBeep(urgency) { // [EMBER G3]
+    if (urgency == null) { this._urgNext = null; return; } // [EMBER G3]
+    if (!this.ready) return; // [EMBER G3]
+    const u = Math.max(0, Math.min(1, urgency)); // [EMBER G3]
+    const interval = 1.2 * Math.pow(0.18 / 1.2, u); // [EMBER G3]
+    const now = this.t; // [EMBER G3]
+    if (this._urgNext === null) this._urgNext = now; // [EMBER G3]
+    if (this._urgNext > now + interval) this._urgNext = now + interval; // [EMBER G3]
+    if (now >= this._urgNext) { // [EMBER G3]
+      this.beep(1400, 0.045, 0.06); // [EMBER G3]
+      this._urgNext += interval; // [EMBER G3]
+      if (this._urgNext < now) this._urgNext = now + interval; // [EMBER G3]
+    } // [EMBER G3]
+  } // [EMBER G3]
 }

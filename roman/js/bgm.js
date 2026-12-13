@@ -23,6 +23,7 @@ export class Bgm {
     this.audio = audio; this.scene = null; this.track = null; this.slots = [];
     this.order = Object.keys(TRACKS).filter(k => !TRACKS[k].scene); this.idx = -1;   // 飛行用の曲の順番
     this.vol = 0.7; this.on = true; this.duck = 1; this.started = false;
+    this._fadeMult = 1; this._fadeTarget = 1; this._fadeRate = 0; this._held = false; // [EMBER G3]
     try { const v = parseFloat(localStorage.getItem('roman.bgmVol')); if (!isNaN(v)) this.vol = Math.min(1, Math.max(0, v)); this.on = localStorage.getItem('roman.bgmOn') !== '0'; } catch (e) {}
   }
   save() { try { localStorage.setItem('roman.bgmVol', String(this.vol)); localStorage.setItem('roman.bgmOn', this.on ? '1' : '0'); } catch (e) {} }
@@ -36,6 +37,7 @@ export class Bgm {
   /** 場面を切り替える（audio.init() 後に呼ぶ） */
   set(scene) {
     if (!this.audio.ctx) return;
+    if (this._held) return; // [EMBER G3]
     this.scene = scene;
     const fixed = SCENE_TRACK[scene];
     if (!fixed && PLAYLIST) {   // 飛行用：流れていればそのまま続ける。場面の曲が流れていたら、飛行用の曲に替える
@@ -48,6 +50,7 @@ export class Bgm {
     this.started = true; this.track = key; this._play(key);
   }
   _play(key) {
+    if (this._held) return; // [EMBER G3]
     for (const s of this.slots) if (s && s.target > 0) s.target = 0;     // 今の曲を消していく
     const idx = this.slots.findIndex(s => s && s.target === 0 && s.fade <= 0.01);
     const i = idx >= 0 ? idx : (this.slots.length < 2 ? this.slots.length : 0);
@@ -59,11 +62,22 @@ export class Bgm {
   stop() { for (const s of this.slots) if (s) s.target = 0; this.started = false; }
   setVolume(v) { this.vol = Math.min(1, Math.max(0, v)); this.save(); }
   toggle(on) { this.on = on === undefined ? !this.on : on; this.save(); }
+  fadeTo(level, sec = 0) { // [EMBER G3]
+    const lv = Math.min(1, Math.max(0, level)); // [EMBER G3]
+    this._fadeTarget = lv; // [EMBER G3]
+    if (!sec || sec <= 0) { this._fadeMult = lv; this._fadeRate = 0; } // [EMBER G3]
+    else this._fadeRate = Math.abs(lv - this._fadeMult) / sec; // [EMBER G3]
+  } // [EMBER G3]
+  hold(on) { this._held = !!on; } // [EMBER G3]
   update(dt, ducking) {
     if (!this.audio.ctx) return;
     this.duck += ((ducking ? DUCK : 1) - this.duck) * Math.min(1, dt * (ducking ? 3 : 1.2));
     this.sil = (this.sil || 0) + Math.max(-dt / 2, Math.min(dt / 2, (this.silent ? 1 : 0) - (this.sil || 0)));   // [2026-12-11] 初回任務の帰り道は無音（2秒で消す）。本人のON/OFF設定は触らない
-    const master = (this.on ? this.vol * this.vol : 0) * (1 - this.sil);   // 音量は2乗カーブで滑らかに
+    if (this._fadeMult !== this._fadeTarget) { // [EMBER G3]
+      const step = this._fadeRate > 0 ? this._fadeRate * dt : 1; // [EMBER G3]
+      this._fadeMult += Math.max(-step, Math.min(step, this._fadeTarget - this._fadeMult)); // [EMBER G3]
+    } // [EMBER G3]
+    const master = (this.on ? this.vol * this.vol : 0) * (1 - this.sil) * this._fadeMult; // [EMBER G3]
     for (let i = 0; i < this.slots.length; i++) {
       const s = this.slots[i]; if (!s) continue;
       const rate = dt / XF;
@@ -71,7 +85,7 @@ export class Bgm {
       const t = TRACKS[s.key] || { gain: 1 };
       s.g.gain.setTargetAtTime(s.fade * master * this.duck * t.gain, this.audio.ctx.currentTime, 0.08);
       // ループ: 終わり際に、もう一方の枠で同じ曲を頭から重ねる
-      if (s.target > 0 && s.el.duration && s.el.currentTime > s.el.duration - XF) {
+      if (!this._held && s.target > 0 && s.el.duration && s.el.currentTime > s.el.duration - XF) { // [EMBER G3]
         const other = this.slots[1 - i];
         if (!other || other.target === 0) { const o = this._slot(1 - i); if (o) { let nk = s.key; if (PLAYLIST && !TRACKS[s.key].scene) { this.idx = (this.order.indexOf(s.key) + 1) % this.order.length; nk = this.order[this.idx]; this.track = nk; } o.key = nk; o.el.src = TRACKS[nk].src; o.el.currentTime = 0; o.target = 1; o.fade = 0; o.el.play().catch(() => {}); s.target = 0; } }
       }
