@@ -14,8 +14,8 @@ const TOP = { pos: V(-50, 330, -10), yaw: 0 };         // 上の着陸面の 80m
 // 操作の表示名（機器ごと）。mouse は「向き」
 const PAD = {
   cruise: { up: '右スティック上', down: '右スティック下', left: '左スティック左', right: '左スティック右', mouse: '左スティック（機首）', boost: 'RT', space: 'LT' },
-  ms: { up: '左スティック上', down: '左スティック下', left: '左スティック左', right: '左スティック右', space: '—（キーボードのみ）', sink: '—（キーボードのみ）', dash: 'LT / RT', mouse: '右スティック（向き）', boost: 'B（短く）', boostHold: 'B（長押し）' },
-  any: { xform: 'Y', attack: 'X', attack2: 'A', mod: '十字キー下（押してセット切替）' },
+  ms: { up: '左スティック上', down: '左スティック下', left: '左スティック左', right: '左スティック右', space: 'A', sink: '—（キーボードのみ）', dash: 'LT / RT', mouse: '右スティック（向き）', boost: '左スティック前＋A（短く）', boostHold: '左スティック前＋A（長押し）' },
+  any: { xform: 'Y', attack: 'X', attack2: 'B', mod: '十字キー下（押してセット切替）' },
 };
 const TOUCH = {
   cruise: { up: '右側を上へ', down: '右側を下へ', left: '左スティック左', right: '左スティック右', mouse: '左スティック（機首）', boost: 'ブースト', space: 'ブレーキ' },

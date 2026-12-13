@@ -7,8 +7,9 @@ import { loadKeys } from './keys.js';
 // Xbox  巡航形態: 左スティック=ピッチ・ロール / LB・RB=ヨー / 右スティック上下=スロットル
 //                 RT=ブースト / LT=エアブレーキ
 //       MS形態  : 右スティック=向き / 左スティック=前後（上で前進）・左右スライド / LT・RT=左右スラスター（押し込み量で強さ）
-//                 B=タップでクイックブースト・長押しでブースト / LB・RB=ロール   [2026-12-11 組み替え]
-//       攻撃    : X=攻撃①・A=攻撃②（両形態）。十字下＝武装セットの切替  [2026-12-12 試遊]
+//                 A=メインスラスター（地上はジャンプ）。前＋A＝クイックブースト・押し続けでブースト、後＋A＝後ろを向く / LB・RB=ロール   [2026-12-13]
+//       攻撃    : X=攻撃①。攻撃②＝巡航は A（B も可）、MS は B。十字下＝武装セットの切替  [2026-12-13]
+//       スマホの画面ボタン（仮想パッド）はこれまでどおり：B＝QB（長押しでブースト）、A＝攻撃②
 //                 セットA：①拡散レーザー（ニードル）②ホーミングレーザー（光弾）／ セットB：①ミサイル ②極太レーザー
 //                 （巡航のバレルロール・MS の AMBAC 反転は廃止。MS の旧 QB ボタン A は攻撃②に）
 //       共通    : Y=変形 / 左スティック押し込み=慣性ドリフト / 十字上=着艦 / 十字下=（視点は廃止）
@@ -83,7 +84,7 @@ export class Input {
       const b = bt(i); if (b && !this.gpPrev[i]) { this.gpHit[name] = true; this.padActive = true; } this.gpPrev[i] = b;
     }
     const ax = (i) => { const v = gp.axes[i] || 0; return Math.abs(v) < 0.12 ? 0 : v; };
-    const P = { ax, bt, val, lx: ax(0), ly: ax(1), rx: ax(2), ry: ax(3) };
+    const P = { ax, bt, val, lx: ax(0), ly: ax(1), rx: ax(2), ry: ax(3), virtual: !!gp.virtual };
     if (P.lx || P.ly || P.rx || P.ry || val(6) > 0.1 || val(7) > 0.1) this.padActive = true;
     return P;
   }
@@ -102,7 +103,7 @@ export class Input {
     if (k('ArrowUp')) pitch = -1; if (k('ArrowDown')) pitch = 1;
     if (k('ArrowLeft')) yaw = 1; if (k('ArrowRight')) yaw = -1;
     const shift = ka('boost');
-    let roll, thr = 0, boost = shift, brake = false, slideX = 0, slideY = 0, fwd = 0, rev = 0, dash = 0, qb = false, flip = false, barrel = 0;   // flip・barrel は廃止（常に0）[2026-12-12]
+    let roll, thr = 0, boost = shift, brake = false, slideX = 0, slideY = 0, fwd = 0, rev = 0, dash = 0, qb = false, flip = false, barrel = 0, mainThr = 0, jump = false;   // flip・barrel は廃止（常に0）[2026-12-12]
     if (ms) {
       roll = (ka('q') ? 1 : 0) - (ka('e') ? 1 : 0);   // [2026-12-11] MS も Q/E＝ロール（パッドの LB/RB と同じ）
       dash = (ka('thr') ? 1 : 0) - (ka('thl') ? 1 : 0);   // 左右スラスター（パッドの LT/RT と同じ）。右が＋
@@ -131,15 +132,31 @@ export class Input {
         const tr = P.val(BTN.rt), tl = P.val(BTN.lt);
         if (tr > 0.05 || tl > 0.05) dash = tr - tl;
         if (P.bt(BTN.lb)) roll = 1; if (P.bt(BTN.rb)) roll = -1;
-        if (P.bt(BTN.b)) boost = true;   // [2026-12-12] 振り返り（B）→ クイックブースト。タップ＝QB・長押し＝ブースト
-        if (g.b) qb = true;
+        if (P.virtual) {   // スマホの画面ボタンはこれまでどおり（B＝タップでQB・長押しでブースト、A＝攻撃②）
+          if (P.bt(BTN.b)) boost = true;
+          if (g.b) qb = true;
+        } else {
+          // [2026-12-13] Xbox の A＝メインスラスター。押した瞬間の左スティックで役目を決め、離すまで続ける
+          //   前に倒して A：その向きへの強いメインスラスター（押した瞬間＝クイックブースト、押し続け＝ブースト）
+          //   後ろに倒して A：後ろを向く（クイックターン）
+          //   それ以外（離している・横）：上へのメインスラスター（地上ではジャンプのように飛び上がる＝main.js）
+          const aOn = P.bt(BTN.a);
+          if (g.a) { const fy = -P.ly, sx = Math.abs(P.lx); this.aMode = fy > 0.5 && fy >= sx ? 'fwd' : -fy > 0.5 && -fy >= sx ? 'back' : 'up'; }
+          if (!aOn) this.aMode = null;
+          if (this.aMode === 'fwd') { boost = true; if (g.a) qb = true; }
+          else if (this.aMode === 'back') { if (g.a) flip = true; }
+          else if (this.aMode === 'up') { slideY = 1; mainThr = 1; if (g.a) jump = true; }
+        }
       } else {
+        this.aMode = null;
         if (P.lx || P.ly) { pitch = curve(P.ly); roll = -curve(P.lx); } // 巡航は飛行機式: 手前に引くと機首上げ
         if (P.bt(BTN.lb)) yaw = 1; if (P.bt(BTN.rb)) yaw = -1;
         if (P.ry) thr = -P.ry * 1.5;
         if (P.bt(BTN.rt)) boost = true; if (P.bt(BTN.lt)) brake = true;
       }
-      if (P.bt(BTN.x)) atk = true; if (P.bt(BTN.a)) atk2 = true; if (P.bt(BTN.down)) mod = true;   // [2026-12-12] A（旧バレルロール／旧QB）＝攻撃②
+      if (P.bt(BTN.x)) atk = true; if (P.bt(BTN.down)) mod = true;
+      // [2026-12-12] A＝攻撃②。[2026-12-13] Xbox の MS 形態は A がメインスラスターになったので、攻撃②は B（巡航は A・B どちらでも）
+      if (ms && !P.virtual) { if (P.bt(BTN.b)) atk2 = true; } else if (P.bt(BTN.a) || (!ms && !P.virtual && P.bt(BTN.b))) atk2 = true;
       if (g.y) xform = true; if (g.l3) drift = true; if (g.up) land = true;
     }
     o.pitch = clamp(pitch, -1, 1); o.yaw = clamp(yaw, -1, 1); o.roll = clamp(roll, -1, 1);
@@ -171,6 +188,7 @@ export class Input {
       else if (this.bOn) { const [x, y] = this.bDir || [0, 0]; if ((now - this.bOn) / 1000 < (this.dodgeTap || 0.22) && Math.hypot(x, y) > (this.dodgeTilt || 0.45)) o.dodge = { x, y }; this.bOn = 0; }
     } else this.bOn = 0;
     flip = flip || ha('turn') || !!(P && this.gpHit.r3 && !this.rangeMode);   // [2026-12-12] クイックターン：右スティック押し込み／Y キー（テスト場の R3 はやり直しのまま）
+    o.mainThr = mainThr; o.jump = jump;
     o.qb = qb; o.flip = flip; o.barrel = barrel; o.xform = xform; o.drift = drift; o.view = view; o.land = land;
     return o;
   }

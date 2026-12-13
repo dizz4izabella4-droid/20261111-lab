@@ -1186,6 +1186,22 @@ async function boot() {
     _pu.set(0, 1, 0).applyQuaternion(player.quat);
     _pq.setFromUnitVectors(_pu, n); _pI.identity().slerp(_pq, k); player.quat.premultiply(_pI).normalize();
   }
+  // [2026-12-13] 地面の上にいるか（着陸面に吸い付いている／行き先の地面・建物の屋上のすぐ上）。いれば n に地面の上向きを入れる
+  const _gn = V(0, 0, 0);
+  function groundUp(n) {
+    if (S.stick) { n.fromArray(S.stick.n); return true; }
+    const D = S.dest; if (!D || !D.ground) return false;
+    const p = player.pos, R = PLAYER_R, reach = R + 8;
+    const h = D.ground(p.x - D.base.x, p.z - D.base.z);
+    if (h != null && p.y - (D.base.y + h) < reach + 1.5) { n.set(0, 1, 0); return true; }
+    for (const bx of world.boxes) {
+      const b = bx.b, m = R * 0.5;
+      if (p.x < b[0] - m || p.x > b[3] + m || p.z < b[2] - m || p.z > b[5] + m) continue;
+      const dy = p.y - b[4]; if (dy > -2 && dy < reach) { n.set(0, 1, 0); return true; }
+    }
+    return false;
+  }
+  const rotInput = (inp) => Math.abs(inp.roll || 0) > 0.1 || Math.abs(inp.pitch || 0) > 0.15;
   function padGravity(dt) {
     const pads = padsNow(); if (!pads || !pads.length || dt <= 0) { S.stick = null; return; }
     if (S.stickCd > 0) S.stickCd -= dt;
@@ -1196,7 +1212,7 @@ async function boot() {
       if (vn > 40 || player.boosting || player.qb) { S.stick = null; S.stickCd = 0.8; mlog('LIFT OFF', 'k'); return; }
       player.vel.addScaledVector(_pn, -vn).multiplyScalar(Math.exp(-4 * dt));
       p.addScaledVector(_pn, PLAYER_R + 0.5 - _v.copy(p).sub(_pc).dot(_pn));
-      alignUp(_pn, 1 - Math.exp(-8 * dt));
+      // [2026-12-13] 吸い付き中の姿勢合わせは pilot() の地上の姿勢制御（ゆっくり・ロール優先）に任せる
       return '着陸中　クイックブースト（壁蹴り）かブーストで飛び立つ';
     }
     if (S.stickCd > 0) return;
@@ -1220,7 +1236,7 @@ async function boot() {
     // 速度ではなく位置を直接寄せる（MS の姿勢制御が速度を0へ戻そうとしても、引き寄せが消えないように）
     p.addScaledVector(_pn, -Math.min(bh - (PLAYER_R + 0.5), (25 + 140 * k) * dt));
     const vn = player.vel.dot(_pn); if (vn < -60) player.vel.addScaledVector(_pn, -60 - vn);   // 叩きつけない
-    alignUp(_pn, (1 - Math.exp(-3 * dt)) * k);
+    if (!rotInput(input.out)) alignUp(_pn, (1 - Math.exp(-3 * dt)) * k);   // [2026-12-13] ロール・ピッチ中は寄せない
     bh = _v.copy(p).sub(_pc.fromArray(best.c)).dot(_pn);
     if (bh < PLAYER_R + 3) {
       S.stick = best; player.vel.addScaledVector(_pn, -player.vel.dot(_pn));
@@ -1233,7 +1249,7 @@ async function boot() {
   const _lockV = V(0, 0, 0), _lockInp = {};
   const _thrR = V(0, 0, 0), _thrP = V(0, 0, 0), _thrV = V(0, 0, 0), THR_COL = new THREE.Color(1.6, 2.4, 3.2);   // [2026-12-12] 姿勢制御の噴射（回避・ターン）
   function pilot(dt, inp, chatty) {
-    if (weapons.locked()) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, qb: false }); }
+    if (weapons.locked()) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, qb: false, jump: false }); }
     input.rangeMode = !!S.range; input.dodgeTap = FLIGHT.dodgeTap; input.dodgeTilt = FLIGHT.dodgeTilt;
     if (inp.dodge && player.form === 'cruise') {   // [2026-12-12] 巡航のクイック回避（機体から見た左右・上下へ横滑り）
       _qd.set(inp.dodge.x, inp.dodge.y, 0).applyQuaternion(player.quat);
@@ -1250,16 +1266,23 @@ async function boot() {
       if (r && tut) tut.event(r);
       if (r === 'kick') {
         ace.kick('kick'); mlog('WALL KICK', 'k');
-        audio.impact(0.75); audio.qbJet(0); shake.add(0.55); input.rumble(1, 0.6, 220);   // [2026-12-12] QB の音を差し替え
+        audio.impact(0.75); audio.thrPulse(0, 1); shake.add(0.55); input.rumble(1, 0.6, 220);   // [2026-12-12] QB の音を差し替え
         particles.emit(kickP, _v.copy(kickN).multiplyScalar(18), 26, 70, dustCol, 1.6, 1.1);
         particles.emit(kickP, _v.set(0, 0, 0), 60, 30, new THREE.Color(3, 2, 1), 0.4, 0.35);
       } else if (r === 'qb') {
         ace.kick('qb'); mlog('QUICK BOOST');
-        audio.qbJet(-0.6 * clamp(_v.copy(_qd).applyQuaternion(_q.copy(player.quat).invert()).x, -1, 1)); shake.add(0.3); input.rumble(0.55, 0.5, 140);   // [2026-12-12 試遊] うるさい点火音→ガスの噴射音
+        audio.thrPulse(-0.6 * clamp(_v.copy(_qd).applyQuaternion(_q.copy(player.quat).invert()).x, -1, 1), 1); shake.add(0.3);   // [2026-12-13] QB の音＝スラスターと同じ噴射音 input.rumble(0.55, 0.5, 140);   // [2026-12-12 試遊] うるさい点火音→ガスの噴射音
       } else audio.beep(380, 0.08, 0.04);
     }
     S.pPrev.copy(player.pos);
     // 照射体制（チャージ中・照射中）は動けない：向きだけ変えられる。速度は素早く0へ、変形・ブースト・ドリフトも止める [2026-12-09 夜]
+    // [2026-12-13] 地上で A（上へのメインスラスター）を押した瞬間：ジャンプのように地面から飛び上がる
+    if (inp.jump && player.form === 'ms' && !player.xf && groundUp(_gn)) {
+      player.vel.addScaledVector(_gn, -Math.min(0, player.vel.dot(_gn))).addScaledVector(_gn, FLIGHT.jumpSpeed || 110);
+      if (S.stick) { S.stick = null; S.stickCd = 0.8; }
+      S.gv = 0; mlog('JUMP', 'k'); audio.thrPulse(0, 1); shake.add(0.2); input.rumble(0.45, 0.35, 180);
+      particles.emit(_thrP.copy(player.pos).addScaledVector(_gn, -(PLAYER_R + 1)), _thrV.copy(_gn).multiplyScalar(-40), 22, 40, dustCol, 1.2, 0.7);
+    }
     const lzLock = weapons.locked();
     if (lzLock) {
       const v0 = _lockV.copy(player.vel);
@@ -1287,6 +1310,8 @@ async function boot() {
         for (const sgn of [1, -1]) particles.emit(_thrP.copy(player.pos).addScaledVector(rt, sgn * 6), _thrV.copy(rt).multiplyScalar(sgn * 55).add(player.vel), 14, 22, THR_COL, 0.7, 0.45);
         audio.whoosh(0, 0.7); audio.impact(0.25); shake.add(0.25); input.rumble(0.35, 0.6, 300); }
     }
+    // [2026-12-13] 地上の姿勢制御：足の方（機体の下）がゆっくり地面へ向かう。ロール・ピッチを入れている間は効かせない（操作が勝つ）
+    if (player.form === 'ms' && !player.xf && !player.flip && !rotInput(inp) && groundUp(_gn)) alignUp(_gn, 1 - Math.exp(-(FLIGHT.groundAlign || 1.2) * dt));
   }
 
   // ---------------------------------------------------------------- landing autopilot
@@ -1763,7 +1788,7 @@ async function boot() {
     if (audio.ready) {   // [2026-12-12 試遊] 左右スラスター（全開ほど強い）とロールの噴射音
       const thrOn = !S.title && !S.paused && S.mode === 'flight' && player.form === 'ms' && !player.boosting && !weapons.locked();
       const li = input.out, dk = thrOn ? Math.abs(li.dash || 0) : 0;
-      audio.thruster(thrOn ? Math.sign(li.dash || 0) * Math.min(1, dk * 0.8 + dashFull(li.dash) * 0.4) : 0, thrOn ? Math.abs(li.roll || 0) * (0.6 + 0.4 * ((player.rollHold || 0) / FLIGHT.msRollSpool)) : 0);
+      audio.thruster(thrOn ? Math.sign(li.dash || 0) * Math.min(1, dk * 0.8 + dashFull(li.dash) * 0.4) : 0, thrOn ? Math.abs(li.roll || 0) * (0.6 + 0.4 * ((player.rollHold || 0) / FLIGHT.msRollSpool)) : 0, thrOn ? (li.mainThr || 0) : 0);   // [2026-12-13] 3つめ＝A の上へのメインスラスター
     }
     if (!S.title) {
       radio.update(dt);

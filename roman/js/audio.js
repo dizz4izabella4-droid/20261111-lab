@@ -200,7 +200,7 @@ export class AudioSys {
    * [2026-12-12 試遊] スラスターの噴射音（鳴らし続ける）。dash=左右スラスター（-1..1、全開ほど強い）、roll=ロールの噴射（0..1）。毎フレーム呼ぶ。0 で消える
    * 噴き始めに「プシュッ」（rcs）を足す。横移動は、噴いている側（進む向きの反対）に寄せて鳴らす
    */
-  thruster(dash = 0, roll = 0) {
+  thruster(dash = 0, roll = 0, main = 0) {
     if (!this.ready) return;
     const c = this.ctx;
     if (!this.thr) {
@@ -214,14 +214,20 @@ export class AudioSys {
       s2.connect(lp2); lp2.connect(g2); g2.connect(p);
       this.thr = { bp, g, g2, p, last: 0 };
     }
-    const T = this.thr, ad = Math.abs(dash), lv = Math.max(ad, roll * 0.75);
-    if (lv > 0.15 && T.last <= 0.15) this.rcs(1, ad > roll ? -Math.sign(dash) * 0.6 : 0);
+    // [2026-12-13] main＝A の上へのメインスラスター（0..1）。thrPulse（クイックブースト・ジャンプ）は同じ噴射音を短く強く
+    let pk = 0; if (this.thrP) { const u = (this.t - this.thrP.t0) / 0.45; if (u >= 1) this.thrP = null; else pk = this.thrP.k * (1 - u); }
+    const T = this.thr, ad = Math.abs(dash), lo = Math.max(ad, main * 0.8, pk), lv = Math.max(ad, roll * 0.75, main * 0.85, pk);
+    const pan = pk > ad && pk > roll ? this.thrP.pan : ad > roll ? -Math.sign(dash) * 0.45 : 0;
+    if (lv > 0.15 && T.last <= 0.15) this.rcs(1, pk > ad ? pan : ad > roll ? -Math.sign(dash) * 0.6 : 0);
     T.last = lv;
     this.set(T.g.gain, lv * 0.2, lv > 0 ? 0.04 : 0.12);
-    this.set(T.g2.gain, ad * ad * 0.35, ad > 0 ? 0.05 : 0.15);
+    this.set(T.g2.gain, lo * lo * 0.35, lo > 0 ? 0.05 : 0.15);
     this.set(T.bp.frequency, 700 + lv * 1300, 0.08);
-    this.set(T.p.pan, ad > roll ? -Math.sign(dash) * 0.45 : 0, 0.1);
+    this.set(T.p.pan, pan, 0.1);
   }
+
+  /** [2026-12-13] クイックブースト・壁蹴り・ジャンプの音：スラスターの噴射音（thruster）を短く強く鳴らす。pan＝左右、k＝強さ */
+  thrPulse(pan = 0, k = 1) { if (this.ready) this.thrP = { t0: this.t, k: Math.min(1, k), pan: Math.max(-1, Math.min(1, pan)) }; }
 
   /** 姿勢制御スラスター（RCS）の「プシュッ」。k=0〜1 の強さ、pan=左右 [Claude追記 2026-12-09] */
   rcs(k = 0.5, pan = 0) {
