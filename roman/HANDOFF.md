@@ -472,3 +472,8 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 鳴らし口は `main.js` の `wingSay(key, pri, p)`：初回任務・チュートリアル・射撃場・僚機が編隊にいないときは鳴らさない。pri 1 の反応は無線が空いているときだけ、前の反応から6秒あける。間隔は radio.js の COOLDOWN。
 - 場面：laser_clear（溜め開始）、laser_after（撃ち終えて約3秒）、wing_kill_haru/rin（僚機のライフル）、player_kill（自機の撃墜、60%）、enemy_launch（敵の発艦、機体AIのあと、70%）、enemy_pass（敵弾のかすめ、50%）、player_hit（敵弾の被弾）、drone_ram（体当たり）、hull_low（装甲35未満に入ったとき1回）、player_dodge（クイック回避、35%）、travel_start（ハル前・リン後ろの隊形に入った）、haru_acro（曲芸、30%・75秒あけ）、haru_dodge（回避ロール、50%・40秒あけ）。
 - 初回任務中は、かすめたときの near・razor・chain も鳴らさないようにした（台本29行だけの方針）。
+
+## 僚機の顔（2026-12-13、ブランチ orbital-winglines、未公開）
+- 絵：ユーザー支給の2枚（4×2）を `ui/faces/*.webp` 16枚（256px、合わせて約180KB）に切り分け。赤髪＝ハル、銀髪＝リンと仮定（逆なら radio.js の `FACE_OF` を入れ替える）。
+- 出し方：`radio.js` の `showFace(line)`。字幕の名前の左に72px（スマホは字幕ごと0.8倍）。僚機（L2/L3）の行だけ。表情は無線の key ごとの `KEY_MOOD`、初回任務は台本番号ごとの `M1_MOOD`、無ければ calm。
+- 通信風：css `#subs .face`。暗く・彩度を落とし、走査線と縁の暗がり、ノイズ（64pxの模様を一度だけ作って動かす）、ちらつき。顔が替わる瞬間だけ0.3秒乱れる。軽い画質（body.lowvis）ではノイズの層を止める。

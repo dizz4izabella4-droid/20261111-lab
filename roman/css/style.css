@@ -446,3 +446,22 @@ body.lowvis #hud svg .ln{stroke-width:2.6}
 body.lowvis #hud svg .ln2{stroke-width:2.8}
 body.lowvis .mk{font-size:12px}
 body.lowvis .mk .d{border-width:2.5px}
+
+/* [2026-12-13] 僚機の顔（radio.js showFace）。字幕の名前の左に小さく。通信らしく暗く、走査線とノイズを重ね、顔が替わるときだけ短く乱れる */
+#subs .face{display:none;position:relative;width:72px;height:72px;margin:0 10px 6px 0;vertical-align:bottom;overflow:hidden;
+  border:1px solid currentColor;box-shadow:0 0 8px rgba(0,0,0,.8);background:#050807}
+#subs .face.on{display:inline-block}
+#subs .face img{display:block;width:100%;height:100%;object-fit:cover;filter:brightness(.62) contrast(1.18) saturate(.7) sepia(.18);
+  animation:faceFlicker 2.3s steps(1) infinite}
+#subs .face::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.42) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+#subs .face .nz{position:absolute;inset:-32px;z-index:1;pointer-events:none;opacity:.16;mix-blend-mode:screen;background-size:64px 64px;
+  animation:faceNoise .45s steps(4) infinite}
+#subs .face.glitch img{animation:faceGlitch .32s steps(1) 1,faceFlicker 2.3s steps(1) infinite .32s}
+#subs .face.glitch .nz{opacity:.45}
+@keyframes faceNoise{0%{transform:translate(0,0)}25%{transform:translate(-17px,9px)}50%{transform:translate(11px,-21px)}75%{transform:translate(-25px,-6px)}100%{transform:translate(4px,14px)}}
+@keyframes faceFlicker{0%{opacity:1}31%{opacity:.86}33%{opacity:1}72%{opacity:.92}74%{opacity:1}}
+@keyframes faceGlitch{0%{transform:translateX(-6px);clip-path:inset(10% 0 55% 0);filter:brightness(1.1) hue-rotate(90deg)}
+  25%{transform:translateX(5px);clip-path:inset(48% 0 12% 0)}50%{transform:translateX(-2px);clip-path:inset(0 0 0 0);opacity:.6}
+  75%{transform:translateX(3px);clip-path:inset(30% 0 30% 0)}100%{transform:none;clip-path:none}}
+body.lowvis #subs .face .nz{display:none}

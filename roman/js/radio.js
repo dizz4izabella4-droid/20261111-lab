@@ -80,6 +80,31 @@ export const LINES = {
 const COOLDOWN = { laser_clear: 6, laser_after: 20, wing_kill_haru: 8, wing_kill_rin: 8, player_kill: 12, enemy_launch: 20, enemy_pass: 12, player_hit: 10, drone_ram: 10, player_dodge: 20, travel_start: 90, haru_acro: 75, haru_dodge: 40,   // [2026-12-13] 僚機セリフ（wing_lines.json）
   near: 9, razor: 14, chain: 25, hit: 6, roll: 30, drift_on: 4, drift_off: 4, boost_heat: 10, xform_ms: 1, xform_cruise: 1, shield_low: 15, hull_low: 25, dense: 30, leave: 15, chatter: 1, rtb_offer: 60 };
 
+// [2026-12-13] 僚機の顔（ui/faces/*.webp、ユーザー支給の絵を16枚に切り分けたもの）。字幕の名前の左に小さく、通信らしく暗くノイズを混ぜて出す（css #subs .face）
+// どの絵が誰か：赤髪＝ハル、銀髪＝リン（仮。逆なら FACE_OF の2つを入れ替えるだけ）
+export const FACE_OF = { L2: 'haru', L3: 'rin' };
+const FACE_FILE = {
+  haru: { calm: ['haru_calm'], smile: ['haru_happy'], grin: ['haru_wink'], shout: ['haru_shout'], surprise: ['haru_surprise'], serious: ['haru_serious'], strain: ['haru_strain'], pain: ['haru_pain'] },
+  rin: { calm: ['rin_neutral'], smile: ['rin_smile', 'rin_smile2'], grin: ['rin_smile2'], shout: ['rin_shout'], surprise: ['rin_surprise'], serious: ['rin_serious'], strain: ['rin_strain'], pain: ['rin_pain'] },
+};
+// 場面（無線の key）ごとの表情。[ハル（L2）の表情, リン（L3）の表情]。無い key は calm
+const KEY_MOOD = {
+  laser_clear: ['grin', 'serious'], laser_after: ['smile', 'calm'], wing_kill_haru: ['grin', 'grin'], wing_kill_rin: ['smile', 'smile'],
+  player_kill: ['smile', 'smile'], enemy_launch: ['serious', 'serious'], enemy_pass: ['surprise', 'serious'], player_hit: ['shout', 'strain'],
+  drone_ram: ['shout', 'shout'], hull_low: ['strain', 'strain'], player_dodge: ['grin', 'calm'], travel_start: ['grin', 'calm'],
+  haru_acro: ['grin', 'serious'], haru_dodge: ['grin', 'serious'], near: ['surprise', 'calm'], razor: ['surprise', 'surprise'],
+  chain: ['smile', 'calm'], roll: ['smile', 'calm'], dense: ['serious', 'serious'], landed: ['smile', 'smile'], down: ['pain', 'strain'],
+  wing_launch: ['smile', 'calm'], formation: ['smile', 'calm'], brief: ['smile', 'serious'], chatter: ['smile', 'calm'], hit: ['shout', 'strain'],
+};
+// 初回任務の台本（m1_lines.json の番号）ごとの表情
+const M1_MOOD = { 7: 'smile', 8: 'grin', 9: 'serious', 11: 'pain', 12: 'serious', 14: 'smile', 19: 'grin', 21: 'surprise', 23: 'smile', 24: 'smile', 27: 'serious', 28: 'smile' };
+function faceName(line) {
+  const who = FACE_OF[line.s]; if (!who) return null;
+  const m = line.f || (line.mid && M1_MOOD[line.mid]) || (line.key && KEY_MOOD[line.key] && KEY_MOOD[line.key][line.s === 'L2' ? 0 : 1]) || 'calm';
+  const list = FACE_FILE[who][m] || FACE_FILE[who].calm;
+  return list[Math.floor(Math.random() * list.length)];
+}
+
 export class Radio {
   constructor(audio) {
     this.audio = audio; this.queue = []; this.cur = null; this.cool = {}; this.gap = 0;
@@ -89,7 +114,33 @@ export class Radio {
     this.synth = window.speechSynthesis || null;
     if (this.synth) { this.pickVoices(); this.synth.onvoiceschanged = () => this.pickVoices(); }
     this.idx = {};
+    this.faceInit();
   }
+  /** [2026-12-13] 顔の枠を字幕に足す（名前の左）。ノイズの模様は一度だけ作って使い回す */
+  faceInit() {
+    try {
+      const f = this.faceEl = document.createElement('div'); f.className = 'face';
+      const img = this.faceImg = document.createElement('img'); img.alt = ''; img.decoding = 'async';
+      const n = document.createElement('i'); n.className = 'nz'; f.appendChild(img); f.appendChild(n);
+      this.el.insertBefore(f, this.who);
+      const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+      if (g) { const d = g.createImageData(64, 64); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); n.style.backgroundImage = `url(${c.toDataURL()})`; }
+    } catch (e) { this.faceEl = null; }
+  }
+  /** 僚機の行なら顔を出し、それ以外は隠す。顔が替わるときだけ短く乱れる */
+  showFace(line) {
+    const f = this.faceEl; if (!f) return;
+    const name = faceName(line);
+    if (!name) { f.classList.remove('on'); this.faceNow = null; return; }
+    const sp = SPK[line.s]; if (sp) f.style.color = sp.color;
+    if (name !== this.faceNow) {
+      this.faceImg.src = `ui/faces/${name}.webp`; this.faceNow = name;
+      f.classList.remove('glitch'); void f.offsetWidth; f.classList.add('glitch');
+    }
+    f.classList.add('on');
+  }
+  /** 顔の絵を先に読んでおく（16枚・合わせて約180KB） */
+  preloadFaces() { if (this.facesLoaded) return; this.facesLoaded = true; for (const w in FACE_FILE) for (const m in FACE_FILE[w]) for (const n of FACE_FILE[w][m]) { const i = new Image(); i.src = `ui/faces/${n}.webp`; } }
   pickVoices() {
     const all = this.synth.getVoices().filter(v => /^en[-_]/i.test(v.lang) || /^en$/i.test(v.lang));
     if (!all.length) return;
@@ -120,7 +171,7 @@ export class Radio {
           LINES[k] = have.concat(add);
         }
       } catch (e) { /* 無ければ従来どおり */ }
-      this.base = base; this.data = Object.keys(ln).length; return true;
+      this.base = base; this.data = Object.keys(ln).length; try { this.preloadFaces(); } catch (e) { /* */ } return true;
     } catch (e) { return false; }
   }
   setVoice(on) { this.voiceOn = on; if (!on) { if (this.cur && this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } if (this.synth) this.synth.cancel(); } }
@@ -140,7 +191,7 @@ export class Radio {
     this.cool[key] = now + (COOLDOWN[key] ?? 8);
     // cycle variants so repeats are rare
     const i = (this.idx[key] = ((this.idx[key] ?? Math.floor(Math.random() * vars.length)) + 1) % vars.length);
-    for (const line of vars[i]) this.queue.push({ ...line, pri });
+    for (const line of vars[i]) this.queue.push({ ...line, pri, key });   // key：顔の表情を選ぶため
     return true;
   }
   /** [Claude 2026-12-09] 機体AI（ディレクター）の発言を字幕に出す。done が解決するまで他の台詞は待つ。urgent なら今の無線を切る */
@@ -149,6 +200,7 @@ export class Radio {
     const sp = SPK[line.s] || SPK.AI;
     this.who.textContent = `${sp.tag}  ·  ${sp.ja}`; this.who.style.color = sp.color;
     this.ja.textContent = line.ja; this.en.textContent = line.en || '';
+    this.showFace(line);
     this.el.classList.add('on'); this.audio.squelch(false);
     const cur = this.cur = { t: 0, dur: line.dur ? line.dur + 0.4 : Math.max(1.6, line.ja.length * 0.15), speaking: true, ended: false, ext: true };
     if (done && this.voiceOn) { cur.dur = 30; done.then(() => { cur.ended = true; }); } else cur.speaking = false;
@@ -194,6 +246,7 @@ export class Radio {
     {
     this.who.textContent = `${sp.tag}  ·  ${sp.ja}`; this.who.style.color = sp.color;
     this.ja.textContent = line.ja; this.en.textContent = line.en;
+    this.showFace(line);
     this.el.classList.add('on');
     }
     this.audio.squelch(false); this.audio.static(true);
