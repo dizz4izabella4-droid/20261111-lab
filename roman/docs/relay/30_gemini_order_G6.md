@@ -40,7 +40,6 @@ PROHIBITIONS
 1. Do not edit any file other than the two listed. Do not rename or remove existing exports or numbers.
 2. No names or designs from other works. No network loads. No new dependencies.
 3. Do not use `eval`, `new Function`, or global variables.
-4. Do not touch, replace or lower the quality of the existing space scene, sky, stars, planets, lighting, post-processing (bloom, tone mapping), renderer, camera, fog, quality.js settings or the Icarus city stage (roman/js/dest/icarus_stage.js, icarus/index.html), except exactly what this order lists. If something you need seems to require such a change, do not make it; write it in ASSUMPTIONS.md instead.
 
 DELIVERABLES
 1. roman/js/hostiles.js and roman/js/descent.js in full.
