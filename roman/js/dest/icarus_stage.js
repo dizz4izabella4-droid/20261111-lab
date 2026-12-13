@@ -4,12 +4,15 @@
 // 原本から変えている所：
 //  ・使う部分だけを切り出す（タイトル画面・鳥の翼・音・操作・映像の進行は使わない）
 //  ・時刻（空の色）は原本のマニュアル飛行と同じ式で進める（600秒で夕方まで行って戻る）
-//  ・PC（opts.pc）のときだけ：街の見える範囲 19→26 区画、水面の映り込みを 1/3→1/2 解像度、質感の異方性 4→16。スマホは原本のまま
-//  ・[2026-12-13] PC だけ さらに：雲の層を 5→8 枚に細かく（雲の厚みと濃さは同じ）、光の粒 520→900・花びら 260→420、浮島の形を細かく（分割 5→6）。
+//  ・PC（opts.pc）のときだけ：質感の異方性 4→16 ほか（下）。スマホは原本のまま
+//  ・[2026-12-13] PC だけ さらに（M4 の Mac の目安）：街の範囲 34 区画、映り込みは画面と同じ解像度、雲の層を 5→12 枚に細かく（厚みと濃さは同じ）、
+//    光の粒 520→1400・花びら 260→700、浮島の形を細かく（分割 5→12）、環をなめらかに、漂う岩 260→520。
 //    これらは見つからなければ黙って飛ばす（原本が変わっても、ワープは失敗させず、画質の上乗せが無くなるだけ）
 //  ・[2026-12-13] 破壊：本人の言葉「基本的にオブジェクトは壊れないが、極太レーザーは、なんでも壊す」。
 //    原本の blockInfo（街の並び）を包んで、壊れた棟を抜く（見た目も当たり判定も同じ blockInfo から作られるので両方から消える）。
 //    浮島・崩れかけた巨大な環・環の遺構・漂う岩も、メッシュを隠し、当たり判定から外す。原本の文字は書き換えない
+// [2026-12-13] 本人「映像品質をmacM4レベルまで引き上げていい」：PC（画質「高」）の目安は M4 の Mac で滑らかに動くこと
+const PC_RAD = 34;   // 街の見える範囲（区画）。原本 19、前の PC 26
 const SRC = new URL('../../../icarus/index.html', import.meta.url);
 
 function cut(s, from, to) {
@@ -42,15 +45,17 @@ export function assemble(sec, pc) {
   let assets = sec['00a-assets.js'], world = sec['01-world.js'], fx = sec['04-fx.js'], scen = sec['04b-scenery.js'];
   if (pc) {
     assets = swap(assets, 'Math.min(4,renderer.capabilities.getMaxAnisotropy())', 'Math.min(16,renderer.capabilities.getMaxAnisotropy())');
-    world = swap(world, 'const RAD=19', 'const RAD=26');
-    world = world.replace(/const MAXI=(\d+)/, (m, n) => 'const MAXI=' + Math.ceil(+n * (26 * 26) / (19 * 19) / 100) * 100);
-    // 雲：同じ厚み（48m）と同じ濃さの変わり方を、5枚→8枚で細かく切る。重なる枚数が増えるぶん1枚の濃さを 5/8 に近づける
-    world = soft(world, [['CLOUD_Y=300,CLOUD_N=5', 'CLOUD_Y=300,CLOUD_N=8'], ['uLY:{value:CLOUD_Y+k*12}', 'uLY:{value:CLOUD_Y+k*48/7}'],
-      ['uScale:{value:0.00028+k*0.000035}', 'uScale:{value:0.00028+k*0.000035*4/7}'], ['uCover:{value:0.36+k*0.055}', 'uCover:{value:0.36+k*0.055*4/7}'],
-      ['m.position.y=CLOUD_Y+k*12', 'm.position.y=CLOUD_Y+k*48/7'], ['float a=d*0.84;', 'float a=d*0.84*0.66;']]);
-    fx = soft(fx, [['const N=520;', 'const N=900;']]);   // 光の粒
-    fx = soft(fx, [['const N=260;', 'const N=420;']]);   // 花びら
-    scen = soft(scen, [['new T.IcosahedronGeometry(1,5)', 'new T.IcosahedronGeometry(1,6)']]);   // 浮島の形
+    world = swap(world, 'const RAD=19', 'const RAD=' + PC_RAD);
+    world = world.replace(/const MAXI=(\d+)/, (m, n) => 'const MAXI=' + Math.ceil(+n * (PC_RAD * PC_RAD) / (19 * 19) / 100) * 100);
+    // 雲：同じ厚み（48m）と同じ濃さの変わり方を、5枚→12枚で細かく切る。重なる枚数が増えるぶん1枚の濃さを下げる（薄い所の合計が元と同じくらい）
+    world = soft(world, [['CLOUD_Y=300,CLOUD_N=5', 'CLOUD_Y=300,CLOUD_N=12'], ['uLY:{value:CLOUD_Y+k*12}', 'uLY:{value:CLOUD_Y+k*48/11}'],
+      ['uScale:{value:0.00028+k*0.000035}', 'uScale:{value:0.00028+k*0.000035*4/11}'], ['uCover:{value:0.36+k*0.055}', 'uCover:{value:0.36+k*0.055*4/11}'],
+      ['m.position.y=CLOUD_Y+k*12', 'm.position.y=CLOUD_Y+k*48/11'], ['float a=d*0.84;', 'float a=d*0.84*0.46;']]);
+    fx = soft(fx, [['const N=520;', 'const N=1400;']]);   // 光の粒
+    fx = soft(fx, [['const N=260;', 'const N=700;']]);    // 花びら
+    scen = soft(scen, [['new T.IcosahedronGeometry(1,5)', 'new T.IcosahedronGeometry(1,12)']]);   // 浮島の形（面の数 720→3380）
+    scen = soft(scen, [['TorusGeometry(RING.R,RING.tube,10,140,5.0)', 'TorusGeometry(RING.R,RING.tube,20,320,5.0)']]);   // 崩れかけた巨大な環をなめらかに
+    scen = soft(scen, [['const N=260;', 'const N=520;']]);   // 漂う岩（島と環のまわりの数は同じ。遠くに散らばる岩が増える）
   }
   return [
     'const T=THREE;',
@@ -77,7 +82,7 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
   const { U, KS, G } = W;
   const cam = new THREE.PerspectiveCamera(); cam.matrixAutoUpdate = false;
   const reflectCam = new THREE.PerspectiveCamera();
-  const reflDiv = opts.pc ? 2 : 3;
+  const reflDiv = opts.pc ? 1 : 3;   // 水面の映り込み：PC は画面と同じ解像度（原本 1/3）
   let reflectRT = null, t = 0, mt = 0, mist = 0;
   const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _d = new THREE.Vector3(), _u = new THREE.Vector3();
   const brk = makeBreak(THREE, W);
