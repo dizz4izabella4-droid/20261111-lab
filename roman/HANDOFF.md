@@ -482,3 +482,10 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 ## 2026-12-13 僚機セリフの声とミオのロボット声
 - 僚機セリフ113本の声（Macで Kokoro、build_wing_lines_voice.py）を conversation/audio/<L2|L3|CTRL>/w_*.mp3 と conversation/wing_voice.json に追加。wing_voice.json にある行は声あり、無い行は［文字のみ］。
 - 機体AIミオの声は js/audio.js の voice() で、URL が ai_voice/・audio/AI/・*_mio.mp3 のものだけ robot() を通す（再生時の加工。ファイルは元のまま）。効き具合は ROBOT の数字。
+
+## 2026-12-13 イカロスの街（ワープの行き先）
+- 本人の依頼「イカロスの舞台に、オービタルの主人公機及び僚機を登場させたい。別ページ可。ワープポイントでいい」。
+- js/dest/icarus.js：icarus/_src/src/01-world.js の街の並び（blockInfo・くぐれる崩壊構造物）をそのまま移植。見た目は色分けした箱＋原本の初期値の夕暮れの空・霧（原本の専用シェーダー・雲・浮島は移していない）。
+- js/warp.js：DESTS に icarus（always：名所をお蔵入りにしている間もこの輪だけ置く、wingFollow：僚機も一緒にワープ）。輪は母艦の右前 [700,250,-2200]。
+- js/main.js：wingAlong（僚機を隊形の位置へ移す）、wingLift（僚機が建物にめり込まないよう上へ逃がす）、行き先の霧（scene.fog を出入りで切り替え）。
+- 直接入る URL：roman/index.html?dest=icarus

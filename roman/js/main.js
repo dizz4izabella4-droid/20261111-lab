@@ -455,12 +455,15 @@ async function boot() {
     try { [info] = await Promise.all([warp.ensure(gate.d.id, { lite: quality.level === 'low' || quality.level === 'min' }), new Promise(r => setTimeout(r, 450))]); }
     catch (e) { console.error('warp', e); mlog('WARP FAILED', 'w'); fade(false); S.warping = false; return; }
     weapons.clearFlying(); arms.clearFlying();
-    for (const w of wing) if (w.state === 'formation' || w.state === 'launching') { w.state = 'hold'; w.vel.set(0, 0, 0); }
+    if (!info.wingFollow) for (const w of wing) if (w.state === 'formation' || w.state === 'launching') { w.state = 'hold'; w.vel.set(0, 0, 0); }
     world.setDest(gate.d.id);
     S.dest = Object.assign(info, { gate, dir: dir || -1 });
     // 本編は120km先でカメラの遠景40kmより外。常時描画のデブリも送らない。
     field.meshes.forEach(m => (m.visible = false));
     placePlayer(info.spawn, info.yaw, 160);
+    // [2026-12-13] 僚機も一緒に来る行き先（イカロスの街）：隊形の位置へ並べる。霧もその行き先の間だけ
+    if (info.wingFollow) wingAlong();
+    if (info.fog) { S.fogPrev = scene.fog; scene.fog = new THREE.Fog(info.fog.color, info.fog.near, info.fog.far); }
     world.update(player.pos, true);
     showDestUi(); S.warping = false; fade(false);
   }
@@ -469,17 +472,41 @@ async function boot() {
     const g = S.dest.gate, dir = S.dest.dir;
     fade(true); audio.whoosh(0, 1); mlog('WARP > 自由飛行', 'i');
     setTimeout(() => {
+      const follow = S.dest.wingFollow, hadFog = !!S.dest.fog;
       weapons.clearFlying(); arms.clearFlying(); world.setDest(null); S.dest = null;
+      if (hadFog) { scene.fog = S.fogPrev || null; S.fogPrev = null; }
       field.meshes.forEach(m => (m.visible = true));
       // くぐった輪の向こう側に、くぐった向きのまま出る
       placePlayer(_v.copy(g.c).add(V(0, 0, 300 * dir)), dir < 0 ? 0 : Math.PI, 160);
       for (const w of wing) if (w.state === 'hold') w.state = 'formation';
+      if (follow) wingAlong();
       world.update(player.pos, true); showDestUi(); S.warping = false; fade(false);
     }, 450);
+  }
+  /** [2026-12-13] 隊形にいる僚機を、自機の隊形の位置へ移す（一緒にワープする行き先の出入り） */
+  function wingAlong() {
+    for (const w of wing) if (w.state === 'formation' || w.state === 'launching') {
+      w.state = 'formation'; w.pos.copy(w.slot).applyQuaternion(player.quat).add(player.pos); w.vel.copy(player.vel); w.quat.copy(player.quat); w.trails.forEach(t => t.reset());
+    }
+  }
+  /** [2026-12-13] 一緒に来た僚機が建物にめり込まないよう、近くの箱の上へ逃がす（僚機の動きは障害物の街を想定していないため） */
+  function wingLift(dt) {
+    const B = world.boxes, m = 14;
+    for (const w of wing) {
+      if (w.state !== 'formation') continue;
+      const p = w.pos;
+      if (p.y < 1 + m) { p.y += (1 + m - p.y) * Math.min(1, dt * 6); if (w.vel.y < 0) w.vel.y = 0; }
+      for (let i = 0; i < B.length; i++) {
+        const b = B[i].b;
+        if (p.x < b[0] - m || p.x > b[3] + m || p.z < b[2] - m || p.z > b[5] + m || p.y < b[1] - m || p.y > b[4] + m) continue;
+        const top = b[4] + m; p.y += (top - p.y) * Math.min(1, dt * 6); if (w.vel.y < 0) w.vel.y = 0;
+      }
+    }
   }
   /** 行き先の中だけ：弱い重力・地面・空域の端 */
   function destPhysics(dt) {
     const D = S.dest; if (!D) return '';
+    if (D.wingFollow) wingLift(dt);
     // 機体の姿勢制御（MS の停止・巡航の速度の向きそろえ）に消されないよう、重力で落ちる速さ S.gv は別に持って位置に足す。
     // 上昇しているとき（自分の上向きの速さ 8m/s 以上）は打ち消されていく。落ちる速さの上限は 45m/s
     if (!S.stick) {
