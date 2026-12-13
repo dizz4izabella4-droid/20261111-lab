@@ -1,7 +1,7 @@
 # Gemini 指示書 G18：宇宙ステージの土台（G14 への追加）
 
 - 出すのは G14 を Claude が受け入れたあと。G15〜G17 と同時に出せる（さわるファイルが違う）。
-- 入力の zip（G18_inputs.zip）：Claude の `stage/integration`（G14 入り）から、下の INPUT FILES。relay の 60・73・75・78・81。D4〜D6 の絵があれば `art/` に。zip の先頭に はじめに.md（63 §4 の一文）。
+- 入力の zip（G18_inputs.zip）：Claude の `stage/integration`（G14 入り）から、下の INPUT FILES。relay の 60・73・75・78・88。D4〜D6 の絵があれば `art/` に。zip の先頭に はじめに.md（63 §4 の一文）。
 - 結果：Drive `My Drive/orbital-relay/gemini_G18/`。
 
 ## 貼り付け文
@@ -12,7 +12,7 @@ TASK G18: In the browser game ORBITAL (Three.js r187, plain ES modules, no build
 READ FIRST (in the zip)
 1. roman/docs/relay/73_space_stage_common.md: THE CONTRACT for this order. Sections 2 to 6 define what you build.
 2. roman/docs/relay/60_stage_common.md: the base contract the kit already follows.
-3. roman/docs/relay/75_stage_millring_design.md, 78_stage_tether_design.md, 81_stage_comet_design.md: the three stages that will use your additions (built later by other orders). Support everything they ask of the kit.
+3. roman/docs/relay/75_stage_millring_design.md, 78_stage_tether_design.md, 88_stage_comet_design.md: the three stages that will use your additions (built later by other orders). Support everything they ask of the kit.
 4. roman/js/stage/*.js: the kit made by G14. Read it fully before changing it.
 5. roman/js/main.js: alignUp, groundUp, destPhysics, the MS jump and wall-kick code. roman/js/space.js: the backdrop (read only).
 6. art/ (if present): concept art for the three space stages.
@@ -60,7 +60,7 @@ Step 4. In main.js add the hook lines, each marked // [STAGE G18]. Pseudo-code:
    Also make the MS jump use the surface normal when S.surfN is set (the jump code already reads the ground normal through groundUp; check it does). Use the real variable names from Step 1. When S.surfN is null nothing changes.
    Self-check: test (5).
 Step 5. Create stage_space.js: export function createSpaceLook(THREE, spaceBackdrop, renderer) returning { tint(color, k), dim(k), altitude(km), update(dt), reset() }. Tint and dim: ease toward the target with k' = k + (target - k) * (1 - exp(-3 dt)). Apply them by a full-screen multiply quad drawn right after the backdrop render (find where main.js renders space.scene; add one marked hook line there if needed). Altitude: see 73 §2 item 4.
-Step 6. Space mode in StageHost: if the build result has space: true, do not create the stage renderer, add the stage group to the main scene, and create the space look from Step 5. On leave, call reset().
+Step 6. Space mode in StageHost: if the build result has space: true, do not create the stage renderer, add the stage group to the main scene, and create the space look from Step 5. On leave, call reset(). Also add ctx.fogRange(near, far, color) (73 §2 item 2): keep target values and ease the scene fog toward them each frame with k = 1 - exp(-dt / 0.5); restore the previous scene.fog on leave.
 Step 7. Create stage_rocks.js: export class RockField { constructor(THREE, opts) ; add(pos, radius, kind) ; update(dt, camPos) ; ray(P, D, L, out) ; breakAt(index, power) ; get count() }.
    a. Shapes: 6 icospheres (detail 3, 2, 1 for LOD 0, 1, 2), each vertex moved along its normal by 0.25 * fbm3(v * 1.7 + seed) with fbm3 = 3 octaves of simplex noise. Recompute normals.
    b. One InstancedMesh per shape and LOD (18 at most). LOD by distance: < 400 m LOD0, < 1500 m LOD1, else LOD2; PC distances x1, phone x0.6.
@@ -101,7 +101,7 @@ Return one zip named G18_output.zip, or print every file in full in its own code
 If an input file is missing or in a different folder, search the whole zip (sub-folders and parent folders) and continue. Write what you did in ASSUMPTIONS.md. Do not stop and do not ask.
 
 INPUT FILES (in G18_inputs.zip; read them all first)
-- roman/docs/relay/73_space_stage_common.md, 60_stage_common.md, 75_stage_millring_design.md, 78_stage_tether_design.md, 81_stage_comet_design.md
+- roman/docs/relay/73_space_stage_common.md, 60_stage_common.md, 75_stage_millring_design.md, 78_stage_tether_design.md, 88_stage_comet_design.md
 - roman/js/stage/*.js (the kit), roman/js/main.js, warp.js, space.js, quality.js, util.js, weapons.js, wingmen.js, hostiles.js, enemies.js
 - art/ (if present)
 

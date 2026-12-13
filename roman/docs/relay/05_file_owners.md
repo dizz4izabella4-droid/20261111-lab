@@ -27,6 +27,7 @@
 | G25 | 僚機の見せ場（リンの一撃をたどる・ハルのスロー） | 新規 cine/wing_shots.js、rin_sniper.js の onShot・holdGlow、main.js は [CINE G25] |
 | G26 | 人助けの始まりと見送り | 新規 cine/rescue_shots.js、rescue/director.js と ev_*.js への足し算、main.js は [CINE G26] |
 | G27 | 空から宇宙へ（空の色・星・風の音・ステージの終わりの上昇） | 新規 cine/sky_exit.js、stage/stage_sky.js・stage/stage_host.js・ember/return_fx.js の差し込み（G18 のあと） |
+| G28 | 彗星の尾 | 新規 roman/js/stage/comet/ と roman/tests/stage/comet/ だけ |
 
 - 地上ステージ（G14〜G16、2026-12-14 追記）：設計は 60〜63、指示書は 64〜69。G14 は hostiles.js・enemies.js・wingmen.js・fx.js・audio.js・space.js・descent.js・dest/*・ember/*・rescue/* を書き換えない（読むだけ）。
 - audio.js と fx.js は G7 と G8 が両方さわる。どちらも「足すだけ」なら Claude が合体する。

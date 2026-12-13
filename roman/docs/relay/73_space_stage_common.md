@@ -2,7 +2,7 @@
 
 - 本人（2026-12-14）：「メインは宇宙」「どんどん指示書をつくっていって」「追加ステージ３つ採用」（回る採掘環・軌道エレベーター・彗星の尾）。
 - 地上ステージの決まり `60_stage_common.md` をそのまま使い、宇宙ならではの違いだけをここに書く。土台の追加は Gemini 指示書 G18（`74_gemini_order_G18_space_kit.md`、G14 のあと）。
-- 3つのステージ：回る採掘環 `75`、軌道エレベーター `78`、彗星の尾 `81`。
+- 3つのステージ：回る採掘環 `75`、軌道エレベーター `78`、彗星の尾 `88`。
 
 The rest is the contract for Gemini and Claude. English on purpose.
 
@@ -12,14 +12,14 @@ The rest is the contract for Gemini and Claude. English on purpose.
 |---|---|---|---|---|
 | millring | MILLSTONE | [360000, 0, 0] | 9000 | 75_stage_millring_design.md |
 | tether | LONG LINE | [0, 0, 360000] | 16000 | 78_stage_tether_design.md |
-| comet | WHITE WAKE | [-360000, 0, 0] | 12000 | 81_stage_comet_design.md |
+| comet | WHITE WAKE | [-360000, 0, 0] | 12000 | 88_stage_comet_design.md |
 
 All three are space stages: gravity 0, no ground (`ground` returns null), the normal space backdrop (space.js: Earth below, sun at SUN_DIR, stars) stays on.
 
 ## 2. Space mode of StageHost (built by G18)
 
 1. `build()` returns `space: true` and no `stage` (no own scene, no StagePass). Everything the stage owns goes into `group`, in the main scene, lit by the main scene's existing sun (main.js `sun`, colour 0xfff3e4, direction SUN_DIR from space.js) and its shadow map.
-2. `fog` (optional) as today (`info.fog`); the comet uses it.
+2. `fog` (optional) as today (`info.fog`). The game can change it every frame with `ctx.fogRange(near, far, color)` (sets the main scene's THREE.Fog near, far and colour, eased over 0.5 s; reset on leave). The comet uses it.
 3. The host keeps the space backdrop running; the stage may tint it through `ctx.space.tint(color, k)` (multiplies the backdrop's final colour, k 0..1, eased) and `ctx.space.dim(k)` (0..1, darkens stars and Earth for dust), both reset on leave.
 4. `ctx.space.altitude(km)` (tether only): moves the backdrop camera's altitude above Earth from 400 km toward 0 so the Earth grows; implemented in stage_space.js by scaling the backdrop camera offset, without editing space.js (space.js is owned by G7). If that is impossible without editing space.js, write the change as a patch file `space_altitude.patch.md` in REPORT.md for Claude to merge.
 
