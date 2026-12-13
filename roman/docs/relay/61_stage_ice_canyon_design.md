@@ -4,7 +4,8 @@
 - ひとことで：明るい昼、青い氷の峡谷の底を低く速く抜け、狭い所で砲台とドローンを片づけ、氷の堰をMSで開け、奥のハクロ氷精製港を取り戻す。約5分。失敗なし。
 - 見せ場の僚機：ハル（先を飛んで道筋を見せる）。リン（崖の上から群れを撃つ）。ミオ（崩せる氷を見つけて印を付ける）。
 - 流用：ハクロ氷精製港（dest/hakuro.js、形はそのまま）、MSの着地・ジャンプ・壁蹴り、極太レーザーの崩れ（collapse.js の考え方）、群れ・番機の見た目（hostiles.js）。
-- 共通の契約：`60_stage_common.md`。絵と素材：`63_stage_graphics_plan.md`。見た目の数値は D1 のコンセプトアートが届いたら合わせて直す。
+- 共通の契約：`60_stage_common.md`。絵と素材：`63_stage_graphics_plan.md`。
+- D1 のコンセプトアート（A1〜A5）が届いた（2026-12-14、Drive `stage_art/D1_concept/`）。絵に合わせて §2 の盆地（凍った湖）、§5（凍った湖・奥の氷瀑）、§12（絵の対応）を直した。
 
 The rest is the build spec for Gemini order G15 and Claude. English on purpose.
 
@@ -25,7 +26,7 @@ The rest is the build spec for Gemini order G15 and Claude. English on purpose.
 | S1 Glass Gate | 0 to 3000 | 330 + 70·sin(s/400) | 220 | 4 ice arches across the canyon at heights 120 to 200 m (s = 700, 1400, 2100, 2700), icicle curtains, overhangs, spindrift falling from the rim. No enemies. |
 | S2 Sentry Shelves | 3000 to 6000 | narrows linearly 280 → 120 (s 3000–4200), stays 120 to s = 5200, widens to 220 by 6000 | 220 | 6 gun pods on ice shelves (3 per wall), 3 ice caves that release swarm drones, 2 unstable arches (Mio marks them) above the cave mouths |
 | S3 Serac Falls and Ice Lock | 6000 to 9000 | 220–260 | 240 | 6 serac drops (scripted ice blocks falling from the rim ahead of the player), then the Ice Lock at s = 8600: a frozen dam across the canyon with a machine sluice gate |
-| S4 Basin and Port | 9000 to 12500 | opens to a 1600 m wide basin by s = 9600 | 240 at the basin edge, lowering to 60 | Hakuro ice refining port, 4 gun pods and 2 swarm groups occupying it, finish through the port's trench |
+| S4 Basin and Port | 9000 to 12500 | opens to a 1600 m wide basin by s = 9600 | 240 at the basin edge, lowering to 60 | Hakuro ice refining port, 4 gun pods and 2 swarm groups occupying it, finish through the port's trench. The basin floor around the port is a frozen lake (A4): flat glossy blue ice at y = 40 with frozen-in floes and snow drifts, never open water. Behind the basin (s 12 800 to 14 000) a glacier icefall wall rises to 700 m as the backdrop (A4). |
 
 Wall shape (cross-section at s): a vertical profile from floor to rim with three strata bands (sediment at heights 60, 130, 185 ±10), one overhang shelf 5–25 m deep at a random height per 200 m, cracks every 40–80 m, and noise ±8 m. Walls lean outward by 3° above 150 m so the sky strip is visible. Overhangs never reach closer than w(s)/2 − 25 to the centreline, so the centreline is always clear from y_floor + 15 to the rim.
 
@@ -64,6 +65,8 @@ Dev: `?stagephase=0..5` starts at the start of that phase (wingmen placed accord
 | serac block | 6 | 30–60 m chunks | 1–3 boxes after landing | thick laser | fractured blue-white ice, dust and shards when landing |
 | dam and sluice gate | 1 | 260 m high, full width; gate 90 × 70 m | boxes | gate: opens by pad; dam: thick laser hole | layered ice with a machine gate of iron plates, amber lamps, frost on bolts |
 | maintenance pad | 1 | 30 × 30 m | `groundAt` returns pad top | no | yellow-black edge stripes (decal), lit by two lamps |
+| frozen lake | basin (s > 9600, outside Hakuro's footprint) | flat sheet, about 1400 × 2400 m | the floor (y 40, `floorAt`) | no | polished blue-white ice (A4), sky reflection by fresnel from the analytic sky (no reflection render target), dark crack lines, frozen-in floes 5–40 m (instanced, 1–3 m tall), snow drifts along the shores; on phone the same without the crack detail |
+| glacier icefall (backdrop) | behind the basin, s 12 800–14 000, across 3 km | 700 m tall | `floorAt` includes its height (`icefallH`), so the player cannot fly through it; the airspace edge (14 km) is just behind it | no | seracs and crevasses in blue ice with snow on top (A4), one merged mesh with 3 LOD levels; shaded with the ice material |
 | pipes along the wall | S3–S4 | 3 m diameter runs to the port | none above the floor (high on the wall) | no | insulated pipes with frost, amber marker lamps every 50 m |
 
 ## 6. Collision
@@ -135,6 +138,18 @@ The perf path flies 1 → 2 → 3 → 6 → 4 → 5 in 60 s along C(s).
 | foes (instanced per kind) | 8 / 4 | 50 k / 15 k |
 | particles (snow streaks, spindrift, shards, sparkles) | 8 / 4 | 6000 / 1200 particles |
 | total | about 163 / 68 | about 2.3 M / 0.4 M |
+
+## 11b. Concept art map (D1, delivered 2026-12-14)
+
+| art | what to match |
+|---|---|
+| A1 canyon_establishing | measurement point 1: white plateau with cracks, the canyon as a dark blue cut, strata of blue ice and dark rock, spindrift off the rims, far ice mountains |
+| A2 canyon_floor_run | point 2: an arch spanning the canyon, spindrift falling from the rim in curtains, snow speed streaks near the floor |
+| A3 canyon_narrows_fight | point 3: snow-topped ice shelves on the wall with pods (red lamps), a cave mouth glowing blue inside with red eyes |
+| A4 canyon_port_basin | point 5: the basin opens to a frozen lake, terraces and tanks of the port, insulated pipes on a walkway along the right wall with amber lamps, a glacier icefall wall behind. The port's own buildings stay Hakuro's (reuse); only light, colour and the lake follow A4 |
+| A5 canyon_material_sheet | materials: clear blue ice with bubbles, layered strata ice, fresh snow, wind-packed snow, dark slate rock, icicles. Palette measured from the sheet: #1D4C72, #4D88B4, #B5DBEC, #E9EFF6, #99AEC4, #2F3138, #584D46, #2B5C9E, #C8DDEE, #FDEFDA |
+
+The craft drawn in A2 and A3 are placeholders; the game uses its own player, wingmen and foe models.
 
 ## 12. Files (G15; edit only these)
 

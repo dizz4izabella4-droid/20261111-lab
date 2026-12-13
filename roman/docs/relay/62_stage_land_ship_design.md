@@ -4,7 +4,8 @@
 - ひとことで：真昼の砂漠を進む全長720mの陸上艦を、動いている最中に止めて壊す。守りを削り、足（無限軌道）の覆いを割ってリンに撃たせ、甲板にMSで降りて放熱塔を止め、最後に艦首の炉を撃って艦が二つに割れる。約7分。失敗なし。
 - 見せ場の僚機：リン（覆いが割れた駆動軸を遠くから一撃）。ハル（艦の横すれすれを飛んで砲を引きつける）。ミオ（弱点の走査と残り数）。
 - 流用：敵の人型機（enemies.js の EnemyUnit・Squad）、群れの見た目（hostiles.js）、極太レーザーの崩れ（collapse.js の考え方）、MSの着地・ジャンプ、爆発（explosions）。
-- 共通の契約：`60_stage_common.md`（動く当たり判定は §7）。絵と素材：`63_stage_graphics_plan.md`。見た目の数値は D1 が届いたら合わせて直す。
+- 共通の契約：`60_stage_common.md`（動く当たり判定は §7）。絵と素材：`63_stage_graphics_plan.md`。
+- D1 のコンセプトアート（B1〜B5）が届いた（2026-12-14）。絵に合わせて、艦首をくさび形に、履帯を片側3基（駆動軸は前後の4基のまま）に、放熱塔を艦橋のすぐ前に並ぶ背の高い3本に、弁のくぼみの向きを横に変えた。砂漠に岩の露頭を足した。遊び方と数は変えていない。
 
 The rest is the build spec for Gemini order G16 and Claude. English on purpose.
 
@@ -14,6 +15,7 @@ The rest is the build spec for Gemini order G16 and Claude. English on purpose.
 - Desert: height function `duneH(x, z)` = large swells (amplitude 35 m, wavelength 1800 m, crests running along Z, perpendicular to the wind from −X) + dunes (amplitude 18 m, wavelength 260–420 m, crests slightly curved, sharp lee side facing +X) + ripples in the shader only (not in collision). Range about 0 to 90 m.
 - Ship track: a corridor 300 m wide around z = 0 where the height is smoothed to `pathH(x)` (gentle, slope under 2%), so the ship rides level. Track furrows (two pairs, 50 m wide each, 4 m deep) are drawn behind the ship as it moves (decal strip + height offset in the shader, not in collision).
 - Ship start x = −5200, end of path x = +6000 (11.2 km). At 30 m/s it takes 6 min 13 s; it slows as it is damaged, so a normal player stops it well before the end. If it reaches x = +6000 it stops on a ridge anyway (no fail) and the remaining phases continue in place.
+- Rock outcrops (B1, B3, B4 foregrounds): 30 clusters of dark red-brown layered rock, 20–80 m wide, 6–25 m tall, outside the 300 m track corridor; desert rock material (A10); 1–3 collision boxes each; a few near the measurement points so the foreground reads like the art.
 - Wrecks: 7 half-buried older hulls along the route (z = ±600 to ±2500), built from `buildHulk`-like boxes, tilted 8–25°, sand drifted against them; static boxes; thick laser breaks them.
 - Sandstorm wall: on the −Z horizon, a moving wall 6 km away, 1.2 km tall (visual only, horizon card + volume-like layered shader).
 
@@ -21,17 +23,17 @@ The rest is the build spec for Gemini order G16 and Claude. English on purpose.
 
 | part | ship-local box (x0..x1, y, z) | hp | notes |
 |---|---|---|---|
-| hull | −360..360, −70..0, −110..110 (stepped: bow tapers in 3 steps from x 240) | keep (thick laser chips armour plates, does not break the hull) | iron grey plates, oxide red bands, brass trim |
-| keel skirt | −340..340, −110..−70, −100..100 | keep | closes the gap under the hull (no flying under) |
-| track units ×4 | x −330..−30 and +30..330, z −110..−60 and +60..110, y −110..−60 | keep | animated tracks (UV scroll + wheel rotation), sand spray |
-| drive cover ×4 | 30 × 40 × 6 m plate on the outer side of each unit, centred | 30 | any weapon; when broken, exposes the hub |
+| hull | −360..360, −70..0, −110..110; the bow is a wedge (B1, B3): from x 230 to 360 the deck edge narrows to ±60 and the hull's lower edge rises from −70 to −30, so the bow reads as a sloped ram; the deck stays flat to x 300 | keep (thick laser chips armour plates, does not break the hull) | iron grey plates, oxide red bands, brass trim |
+| keel skirt | −340..300, −110..−70, −100..100 | keep | closes the gap under the hull (no flying under) |
+| track units ×6 (3 per side, B1, B2) | rear x −340..−140, middle x −100..100, front x +140..+300 (ends at the wedge); z −110..−60 and +60..110; y −110..−60 | keep | animated tracks (UV scroll + wheel rotation), sand spray; armoured skirts with oxide red bands and brass edges (B2). Only the rear and front units of each side have a drive (4 drives); the middle units are idlers and have no cover or hub |
+| drive cover ×4 | 30 × 40 × 6 m plate on the outer side of each drive unit (rear and front of each side), centred | 30 | any weapon; when broken, exposes the hub |
 | drive hub ×4 | glowing hub 18 m behind the cover | 1, `rin: true` | Rin snipes an exposed hub within 2–6 s; the player may shoot it too |
 | deck turrets ×8 | along both deck edges, x = −240, −120, 0, 120 at z = ±90, 14 × 8 × 14 m | 40 | fire red bolts (every 2.2 s, 520 m/s) at the nearest of player and Haru within 2000 m |
 | side hangars ×2 | z = ±110, x 20..170, door 120 × 40 m | keep | open to release swarm groups |
-| rear catapult | x −360..−300 on deck | keep | launches an enemy squad (enemies.js `Squad` of 3 `EnemyUnit`) |
-| radiator stacks ×3 | x = −120, 0, 120, z = 0; 26 × 60 × 26 m on deck, heat shimmer above | keep (shutters) | each has a maintenance valve inside a recess at deck level facing +X |
+| rear catapult | a launch rail on deck beside the tower: x −360..−240, z 50..76, rising 4 m toward the front (B3) | keep | launches an enemy squad (enemies.js `Squad` of 3 `EnemyUnit`) |
+| radiator stacks ×3 (B2, B3) | in a row just forward of the tower: x = −180, −120, −60, z = 0; base 26 × 26 m tapering to 16 × 12 m at the top, 110 m tall; vertical louvre fins on the ±X faces glowing orange, a red beacon on top, heat shimmer above | keep (shutters) | each has a maintenance valve inside a recess at deck level; the recess faces −Z for the stacks at −180 and −60 and +Z for the stack at −120, so each opens onto open deck |
 | valve ×3 | 8 × 8 m, inside a recess 14 m deep, 12 m tall at the stack's base | 20 | the recess walls block beams from the air (boxes); hittable only from about deck level (elevation under 15° within 250 m). The thick laser breaks a stack outright (alternative). |
-| command tower | x −320..−210, y 0..170, z −40..40 | keep | lights, antennae, the bridge glow |
+| command tower (B1–B4) | x −320..−210, y 0..170, z −40..40; a stepped pyramid with a wide overhanging bridge deck at y 120–135 and 3 antenna masts to 200 | keep | rows of amber windows, red beacons, the bridge glow |
 | bow core hatch | x 300..350, y −30..0, z −30..30 | — | opens in phase 4 |
 | bow core | sphere-ish box cluster r 20 inside the hatch | 60, any weapon | its destruction starts the breakup |
 
@@ -41,7 +43,7 @@ Size check against the player: deck at 110 m above the sand, the MS (16 m) is sm
 
 | phase | start | what happens | typical time |
 |---|---|---|---|
-| 0 approach | episode start | player at local (−8800, 450, 2500), heading +X, speed 280, wingmen in formation. The ship is a silhouette in the haze 3.5 km ahead (x −5200). say `start`. At 2.5 km Mio scans (outline flash on the four track units, three stacks and the core, 1.5 s, say `mio_scan`). | 0–25 s |
+| 0 approach | episode start | player at local (−8800, 450, 2500), heading +X, speed 280, wingmen in formation. The ship is a silhouette in the haze 3.5 km ahead (x −5200). say `start`. At 2.5 km Mio scans (outline flash on the four drive track units, three stacks and the core, 1.5 s, say `mio_scan`). | 0–25 s |
 | 1 defenses | player within 2500 m of the ship | Turrets wake (say `turrets_awake`). Hangars open and release swarm groups of 6, one side at a time, every 25 s, at most 2 groups alive. The catapult launches a squad every 30 s, at most 2 squads alive (say `squad_launch` on the first). Haru takes the decoy role: holdWing 0 along the ship's side 60 m off the hull at deck height, from bow to stern and back, rolling (`startAcro`); turrets prefer him half the time (say `haru_decoy`). Rin hangs back 800–1000 m (G8 rule) and snipes swarm drones and enemy fighters. Phase 2 starts when 5 turrets are down or 90 s passed. | 60–90 s |
 | 2 tracks | phase 1 done | Mio marks the four drive covers (marker cycles to the nearest). Breaking a cover exposes the hub (glow, say `hub_exposed` on the first); Rin one-shots it 2–6 s later (say `rin_hub`), unless the player already did. Each hub lost: that track unit stops and drags sand, the ship lurches (pitch 0.6°, 1.5 s), speed ×0.8. After 4: speed 25% of start (7.5 m/s), say `tracks_down`. Turrets and swarms continue at a slower rate (every 40 s). | 60–100 s |
 | 3 deck | phase 2 done | say `deck_order` (land on the deck). Markers on the three valves. Landing: any MS grounded on the deck is carried (60 §7). Two enemy units land on the deck and fight at low altitude. Haru and Rin hold above the deck (holdWing on the mover) and shoot drones. Each valve destroyed: that stack vents steam, its glow dies (say `stack_down`, once per stack). After 3: the ship stops (say `ship_stops`). | 60–120 s |
@@ -123,6 +125,18 @@ The perf path flies 1 → 2 → 3 → 5 → 6 in 60 s with the ship moving, and 
 | total | about 106 / 52 | about 1.8 M / 0.35 M |
 
 The ship's breakup adds up to 40 debris pieces (collapse-style) and 8 fire and smoke systems for 20 s; these stay inside the particle budget.
+
+## 9b. Concept art map (D1, delivered 2026-12-14)
+
+| art | what to match |
+|---|---|
+| B1 landship_establishing | point 1: the ship at three-quarter view, dust thrown from the tracks, double furrows behind, ribbed half-buried wrecks, rock outcrops in the foreground, the sandstorm wall on the horizon, mesas |
+| B2 landship_side_close | point 2: hangar doors with brass frames, diagonal oxide red bands on grey steel plates, brass pipes and trim, red lamps, turrets on the deck edge, the stacks' orange louvres behind |
+| B3 landship_deck_robot | point 3: flat plated deck with turrets, the tower and the three stacks, the robot for scale, the wedge bow edge |
+| B4 landship_breakup | point 4: the hull broken in two, the bow half nose-down in the sand, fires and orange glow at the break, a towering dust cloud |
+| B5 landship_material_sheet | materials: rippled sand, track-marked sand, riveted steel plates, flaking oxide red paint, worn brass, burnt metal. Palette measured from the sheet: #E1BF8E, #C38E57, #845737, #664632, #5484B8 (sky), #E5CEAE, #AC7344, #585651, #1E1F23, #7D2B23, #A2864B, #F93F2F (lamps), #FD863C (glow) |
+
+The robot in B3 is a placeholder; the game uses its own MS model.
 
 ## 10. Files (G16; edit only these)
 

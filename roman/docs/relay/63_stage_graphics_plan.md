@@ -3,7 +3,7 @@
 - 本人（2026-12-14）：「グラフィック強化し、いまの宇宙並みに作り込みたい。画像生成ほか、さまざま駆使して行う必要があると思うので、その設計や指示書も作成しておいて。」「限界値がmac m4で快適動作するまでだから、そのラインを見極めて。適宜スマホ用は負荷を考えて設計して。」
 - 上限の数値と測り方は `60_stage_common.md` §8（M4：95パーセンタイル16.7ms、描画回数は全体で400、三角形は全体で350万、ステージの画像は256MB／スマホ：33ms、120、60万、48MB）。
 - 誰が何を作るか：絵（コンセプトアート・空と遠景の板・マーク類）＝Dots の画像生成、写真の質感（雪・氷・岩・砂・鉄）＝CC0 の素材サイトから Claude が集める、光の計算と粒子と形を作るコード（シェーダ・地形・艦）＝Gemini、合体・圧縮・確認＝Claude。
-- 順番：D1（コンセプトアート、出した）→ 絵が届いたら Claude が設計の見た目を合わせる → D2（Dots）・T1（Claude）・G14（Gemini）を同時に → G14 が通ったら G15・G16 を同時に → Claude が合体して測る → 本人が M4 とスマホで `?perf=1` を回す。
+- 順番：D1（コンセプトアート、2026-12-14 に10枚届いた：Drive `stage_art/D1_concept/`）→ Claude が設計の見た目を合わせた（61 §11b、62 §9b）→ D2（Dots）・T1（Claude）・G14（Gemini）を同時に → G14 が通ったら G15・G16 を同時に → Claude が合体して測る → 本人が M4 とスマホで `?perf=1` を回す。
 
 The rest is the plan in English for the other AIs.
 
@@ -43,7 +43,14 @@ The space scene sets the bar: high-resolution photographic sky images, an HDR pi
 | A21 | particles (snow streaks, spindrift, sand streaks, dust plume, steam, fire, sparkles, shards) | both | Gemini (G14 systems, G15/G16 presets) | code + one shared 512² soft-sprite atlas generated in code | same, 256² | one draw per system |
 | A22 | heat haze | landship | Gemini (G14) | half-res pass inside the stage renderer | off | PC only |
 | A23 | blob shadows for player and wingmen | both | Gemini (G14) | decals | decals | phone's only shadows |
+| A25 | frozen lake in the canyon basin (polished ice, sky reflection by fresnel, cracks, floes) | canyon | Gemini (G15) | code, uses A03 colours | code (no cracks) | from A4; never open water |
+| A26 | glacier icefall backdrop behind the basin | canyon | Gemini (G15) | code, ice and snow materials | code (coarser) | from A4 |
+| A27 | desert rock outcrops (layered red-brown rock) | landship | Gemini (G16) | code, A10 material | same | from B1, B4 foregrounds |
 | A24 | ship, dam, gate, pods, turrets geometry | both | Gemini (G15/G16) | code (boxes + bevel trick) | code (fewer parts) | world style: boxes |
+
+Palettes measured from the D1 material sheets (use these for colour matching in T1 and for the fallback colours in stage_tex):
+- Canyon (A5): #1D4C72, #4D88B4, #B5DBEC, #E9EFF6, #99AEC4, #2F3138, #584D46, #2B5C9E, #C8DDEE, #FDEFDA.
+- Desert (B5): #E1BF8E, #C38E57, #845737, #664632, #5484B8, #E5CEAE, #AC7344, #585651, #1E1F23, #7D2B23, #A2864B, #F93F2F, #FD863C.
 
 Not used on purpose: photogrammetry meshes, third-party models, video, any asset whose licence is not CC0 or self-made.
 
