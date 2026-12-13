@@ -8,7 +8,7 @@
 | 番号 | 中身 | 出せる時期 | 本来の担当から外す部分 |
 |---|---|---|---|
 | S1 | 砂漠の地形の式 `desert_shape.js` とテスト（純粋な関数だけ） | 済（2026-12-14、Claude が確認して砂丘の間隔の式だけ直し、stage/base 0c875ab に取り込み） | G16 の Step 2 |
-| S2 | 峡谷の地形の式 `canyon_shape.js` とテスト（港の地面は差し込み口だけ） | 今すぐ（S1 確認済み） | G15 の Step 2 |
+| S2 | 峡谷の地形の式 `canyon_shape.js` とテスト（港の地面は差し込み口だけ） | 済（2026-12-14、Claude が確認して地面の縁の式だけ直し、stage/base 5544f5d に取り込み） | G15 の Step 2 |
 | S3 | 洋上の母艦の動き・バリアの楕円体と光線の交わり・押し出し・よろい戸の開閉・太陽の向きの式とテスト `ocean_math.js` | 送付済み（2026-12-14） | G17 の Step 2・3・5・6・7 の計算部分 |
 | S4 | T1 の写真の質感の変換（2K→1K・スマホ用512、AO・粗さ・金属を1枚にまとめる、一覧表と出典） | Dots RUN 1 のあと | 66 の手順3〜5（登録は Claude） |
 | S5 | D2 の画像の仕上げ（透明部分の整理、スマホ用の縮小。継ぎ目は本人の指示で後回し、2026-12-14） | Dots RUN 2・3 のあと | 63 の Claude の仕上げ |
@@ -124,6 +124,11 @@ ACCEPTANCE (Claude checks; all must be true)
 END OF TASK S1
 ```
 
+## S2 の結果（2026-12-14）
+- テッサの試験10本は合格（Node 22）。Claude が再実行して同じ結果。Claude の下書きの式と2万点で突き合わせて全関数一致（壁の箱だけ最大0.74 m の差。指示どおり t1 を含めて刻んだテッサの方が正しい）。
+- テッサの疑問1が本物だった：floorAt が「中心から幅の半分より外は縁の高さ」にしていたが、壁の面はそれより最大約12 m 外にある。壁ぎわの空いた空間の7割が地面の下の扱いになっていた（最大244 m）。縁の始まりを「いちばん外の壁面」より外（幅の半分＋上部の傾き＋8 m）に移した。壁の面と縁のあいだは壁の箱（奥行き60 m）が当たり判定を受け持つ。試験「壁ぎわの空いた空間は地面より上」を足して合格。下の貼り付け文の式も直した。
+- 疑問2（壁の箱の上端が縁より最大6 m 上）と疑問3（盆地の口の誤差8.4 m、上限9 m）は細かいので後回し（本人「細かいのは後回しに」）。
+
 ## S2 貼り付け文（2026-12-14）
 - 宛先：Claude テッサ（新しい Sonnet）。前提：なし（S1 は確認済み）。
 - 入力：Drive `My Drive/orbital-relay/tessa_S2/S2_inputs.zip`（61、68、S1 の完成品2本、はじめに.md）。
@@ -209,7 +214,7 @@ Step 8. Floor:
    export function floorAt(lx, lz):
      s = sOfZ(lz);
      if s < 0: f = RIM + 6 * noise(lx / 120, lz / 120).
-     else: d = Math.abs(lx - cx(lz)); f = d < width(s) / 2 ? canyonFloor(s) : rimAt(s) + 6 * noise(lx / 120, lz / 120).
+     else: d = Math.abs(lx - cx(lz)); edge = width(s) / 2 + Math.max(0, wallH(s) - 150) * Math.tan(3 * Math.PI / 180) + 8; f = d < edge ? canyonFloor(s) : rimAt(s) + 6 * noise(lx / 120, lz / 120).
      if PORT_FN: dx = Math.max(PX0 - lx, 0, lx - PX1); dz = Math.max(PZ0 - lz, 0, lz - PZ1); dist = Math.hypot(dx, dz);
        if dist < 150: p = PORT_FN(lx, lz); f = p + (f - p) * smoothstep(0, 150, dist).
      ice = icefallH(lx, lz); return ice > 0 ? Math.max(f, FLOOR_Y + ice) : f.
