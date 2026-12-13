@@ -465,4 +465,56 @@ export class AudioSys {
       if (this._urgNext < now) this._urgNext = now + interval; // [EMBER G3]
     } // [EMBER G3]
   } // [EMBER G3]
+
+  /** [G8] リンの狙撃発射音：短く鋭いクラック音（Web Audio 合成、this.world バス経由） */
+  rinShot(pan = 0) { // [G8]
+    if (!this.ready || !this.world) return; // [G8]
+    const c = this.ctx, t = this.t; // [G8]
+    const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); p.connect(this.world); // [G8]
+    // 1. 高域の鋭いスナップ（空気を切り裂くクラック）
+    const n = this._src(this.noise); // [G8]
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(1900, t); hp.frequency.exponentialRampToValueAtTime(900, t + 0.14); // [G8]
+    const pk = c.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 3400; pk.Q.value = 1.6; pk.gain.value = 7; // [G8]
+    const ng = c.createGain(); this._env(ng, 0.002, 0.65, 0.14); // [G8]
+    n.connect(hp); hp.connect(pk); pk.connect(ng); ng.connect(p); n.stop(t + 0.18); // [G8]
+    // 2. 金属的な高周波スイープ（電磁加速・ビーム放出の芯）
+    const o1 = c.createOscillator(); o1.type = 'triangle'; // [G8]
+    o1.frequency.setValueAtTime(3600, t); o1.frequency.exponentialRampToValueAtTime(720, t + 0.085); // [G8]
+    const g1 = c.createGain(); this._env(g1, 0.0015, 0.34, 0.095); // [G8]
+    o1.connect(g1); g1.connect(p); o1.start(t); o1.stop(t + 0.12); // [G8]
+    // 3. 締まった低中域の衝撃（一撃の重み）
+    const o2 = c.createOscillator(); o2.type = 'sine'; // [G8]
+    o2.frequency.setValueAtTime(250, t); o2.frequency.exponentialRampToValueAtTime(56, t + 0.11); // [G8]
+    const g2 = c.createGain(); this._env(g2, 0.002, 0.48, 0.12); // [G8]
+    o2.connect(g2); g2.connect(p); o2.start(t); o2.stop(t + 0.15); // [G8]
+  } // [G8]
+
+  /** [G8] リンの狙撃撃破時の遠距離爆発音（距離に応じたわずかな遅れと重低音、this.world バス経由） */
+  rinBoom(dist = 2000, pan = 0) { // [G8]
+    if (!this.ready || !this.world) return; // [G8]
+    const c = this.ctx, d = Math.max(200, Math.min(5500, dist || 2000)); // [G8]
+    const delay = Math.min(0.22, Math.max(0.03, d / 11000)); // [G8]
+    const t0 = this.t + delay; // [G8]
+    const att = Math.max(0.36, 1 - (d - 600) / 6200); // [G8]
+    const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); p.connect(this.world); // [G8]
+    // 1. 遠くで轟くブラウンノイズの余韻
+    const s = c.createBufferSource(); s.buffer = this.brown; s.start(t0, Math.random()); // [G8]
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; // [G8]
+    lp.frequency.setValueAtTime(920 * att + 220, t0); lp.frequency.exponentialRampToValueAtTime(85, t0 + 1.25); // [G8]
+    const sg = c.createGain(); // [G8]
+    sg.gain.setValueAtTime(0.0001, t0); sg.gain.exponentialRampToValueAtTime(0.95 * att, t0 + 0.025); sg.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.35); // [G8]
+    s.connect(lp); lp.connect(sg); sg.connect(p); s.stop(t0 + 1.45); // [G8]
+    // 2. 深い低域の衝撃波（遠くても爆発と分かるドォン）
+    const o = c.createOscillator(); o.type = 'sine'; // [G8]
+    o.frequency.setValueAtTime(76, t0); o.frequency.exponentialRampToValueAtTime(24, t0 + 0.9); // [G8]
+    const og = c.createGain(); // [G8]
+    og.gain.setValueAtTime(0.0001, t0); og.gain.exponentialRampToValueAtTime(0.75 * att, t0 + 0.018); og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.95); // [G8]
+    o.connect(og); og.connect(p); o.start(t0); o.stop(t0 + 1.05); // [G8]
+    // 3. 破片の散る中域の短い鳴り
+    const n = c.createBufferSource(); n.buffer = this.noise; n.start(t0 + 0.01, Math.random()); // [G8]
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(1100, t0 + 0.01); bp.frequency.exponentialRampToValueAtTime(320, t0 + 0.42); bp.Q.value = 1.1; // [G8]
+    const ng = c.createGain(); // [G8]
+    ng.gain.setValueAtTime(0.0001, t0 + 0.01); ng.gain.exponentialRampToValueAtTime(0.24 * att, t0 + 0.03); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.45); // [G8]
+    n.connect(bp); bp.connect(ng); ng.connect(p); n.stop(t0 + 0.5); // [G8]
+  } // [G8]
 }
