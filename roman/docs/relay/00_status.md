@@ -39,3 +39,9 @@
 - リング（ユーザーの言葉）：「リングは撃てるし壊せるがそれで終わり。何もわからないまま帰還。」
 - 実装：ユーザー「作っていってどんどん」→ Gemini への発注（G1〜G3）を解禁。G4 は Claude の K1 のあと。
 - main への反映・公開は、ユーザーの「公開」のあとだけ。
+
+## 2026-12-13 23:45 JST 追記（Claude）
+
+- 台本を字幕データにした：ブランチ `ember/base` の `roman/conversation/ember_lines.json`（台詞は初稿のまま、発火のキーを付けただけ）。
+- Gemini への発注：G1・G2・G3・G5・G6 を今すぐ同時に出せる（ユーザー「geminiはどんどん働かせて」）。G4 は Claude が G1〜G3・G5・G6 を `ember/integration` にまとめてから。
+- 各 zip の中身は各指示書の INPUT FILES（`ember/base` から）。成果は Drive `My Drive/orbital-relay/gemini_G<n>/`。
