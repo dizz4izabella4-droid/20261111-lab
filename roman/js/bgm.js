@@ -5,17 +5,23 @@ export const TRACKS = {
   // [2026-12-09] 歌入り2曲（届いた mp4 から音声だけを mp3 128kbps に）
   calling: { src: 'audio/bgm_calling_your_silent_name.mp3', gain: 0.7, title: 'Calling Your Silent Name', credit: '利用者提供' },
   gravity: { src: 'audio/bgm_gravity_fades.mp3', gain: 0.7, title: 'Gravity Fades', credit: '利用者提供' },
+  // [2026-12-13] 場面の曲（利用者提供、Gemini 生成。192kbps を 128kbps に）。届いた順に足す
+  grace: { src: 'audio/bgm_gravity_and_grace.mp3', gain: 0.7, title: 'Gravity And Grace', credit: '利用者提供', scene: true },
+  steel: { src: 'audio/bgm_steel_before_the_launch.mp3', gain: 0.7, title: 'Steel Before The Launch', credit: '利用者提供', scene: true },
+  // まだ届いていない：鏡の中の瞳（敵施設に入る直前・不穏なブリーフィング）／Tear Down the Grid（戦闘開始・ボス戦）／Hjärta av stål（強敵戦・雪原ステージ）
 };
-export const SCENE_TRACK = { default: 'distant_sun', title: 'calling', 'course:hakoniwa': 'gravity' };   // 例: title:'…', launch:'…', 'course:trench':'…', flight:'…', combat:'…'
+// [2026-12-13] 場面の曲：ここに書いた場面では必ずその曲。書いていない場面（発艦後の飛行・練習場など）は、これまでどおり飛行用の曲を順番に流す
+//   title：タイトル画面／launch：出撃準備（甲板・格納庫、初回任務のブリーフィング）。曲が届いたら facility・combat・boss・strong などを足す
+export const SCENE_TRACK = { title: 'grace', launch: 'steel' };
 // [2026-12-10] 曲順：true なら、最初の曲だけ全曲からランダムに選び、あとは登録順に次の曲へ（最後の次は最初）。場面が変わっても曲は切り替えない。false なら従来どおり場面ごとの曲。
-export const PLAYLIST = true;
+export const PLAYLIST = true;   // [2026-12-13] 飛行用の曲（scene の付いていない曲）だけに効く
 const XF = 4;          // ループ／切替のクロスフェード秒
 const DUCK = 0.55;     // 無線の声が鳴っている間の音量倍率。[2026-12-11 試遊] 0.3 は下がりすぎ、と本人。字幕だけの行では下げない（main.js が radio.speaking() を渡す）
 
 export class Bgm {
   constructor(audio) {
     this.audio = audio; this.scene = null; this.track = null; this.slots = [];
-    this.order = Object.keys(TRACKS); this.idx = -1;
+    this.order = Object.keys(TRACKS).filter(k => !TRACKS[k].scene); this.idx = -1;   // 飛行用の曲の順番
     this.vol = 0.7; this.on = true; this.duck = 1; this.started = false;
     try { const v = parseFloat(localStorage.getItem('roman.bgmVol')); if (!isNaN(v)) this.vol = Math.min(1, Math.max(0, v)); this.on = localStorage.getItem('roman.bgmOn') !== '0'; } catch (e) {}
   }
@@ -31,12 +37,13 @@ export class Bgm {
   set(scene) {
     if (!this.audio.ctx) return;
     this.scene = scene;
-    if (PLAYLIST) {
-      if (this.started) return;
+    const fixed = SCENE_TRACK[scene];
+    if (!fixed && PLAYLIST) {   // 飛行用：流れていればそのまま続ける。場面の曲が流れていたら、飛行用の曲に替える
+      if (this.started && this.track && !TRACKS[this.track].scene) return;
       this.idx = Math.floor(Math.random() * this.order.length);
       this.started = true; this.track = this.order[this.idx]; this._play(this.track); return;
     }
-    const key = SCENE_TRACK[scene] || SCENE_TRACK.default;
+    const key = fixed || this.order[0];
     if (this.started && key === this.track) return;
     this.started = true; this.track = key; this._play(key);
   }
@@ -66,7 +73,7 @@ export class Bgm {
       // ループ: 終わり際に、もう一方の枠で同じ曲を頭から重ねる
       if (s.target > 0 && s.el.duration && s.el.currentTime > s.el.duration - XF) {
         const other = this.slots[1 - i];
-        if (!other || other.target === 0) { const o = this._slot(1 - i); if (o) { let nk = s.key; if (PLAYLIST) { this.idx = (this.order.indexOf(s.key) + 1) % this.order.length; nk = this.order[this.idx]; this.track = nk; } o.key = nk; o.el.src = TRACKS[nk].src; o.el.currentTime = 0; o.target = 1; o.fade = 0; o.el.play().catch(() => {}); s.target = 0; } }
+        if (!other || other.target === 0) { const o = this._slot(1 - i); if (o) { let nk = s.key; if (PLAYLIST && !TRACKS[s.key].scene) { this.idx = (this.order.indexOf(s.key) + 1) % this.order.length; nk = this.order[this.idx]; this.track = nk; } o.key = nk; o.el.src = TRACKS[nk].src; o.el.currentTime = 0; o.target = 1; o.fade = 0; o.el.play().catch(() => {}); s.target = 0; } }
       }
       if (s.target === 0 && s.fade <= 0.001 && !s.el.paused) s.el.pause();
     }

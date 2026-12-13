@@ -403,6 +403,7 @@ async function boot() {
   const fade = (on) => { fadeEl.style.opacity = on ? 1 : 0; };
 
   function setupLaunch() {
+    bgm.set('launch');   // [2026-12-13] 甲板に戻るたび（帰艦・やり直しも）出撃準備の曲へ。音がまだ許可されていなければ何もしない
     if (S.dest) { world.setDest(null); S.dest = null; field.meshes.forEach(m => (m.visible = true)); showDestUi(); }   // [2026-12-11] 行き先から出撃し直すときは、本編へ戻す
     radioEp.newMission();   // [2026-12-11] 追加無線：ここから次の出撃準備までを1任務と数える
     player.reset();
@@ -1324,7 +1325,7 @@ async function boot() {
       player.vibration = 1.4;
       if (player.pos.z < CARRIER.bowZ) {
         S.mode = 'flight'; S.t = 0; player.throttle = 0.8; shake.add(0.25);
-        if (!bgm.started) bgm.set('flight');   // [2026-12-11 試遊] 曲は発艦したところから（流れていれば続ける）
+        bgm.set('flight');   // [2026-12-11 試遊] 曲は発艦したところから（流れていれば続ける）。[2026-12-13] 出撃準備の曲から飛行用の曲へ替わる
         S.wingSched = [[1.4, () => wing[0].launch()], [2.9, () => wing[1].launch()], [3.6, () => radio.say('wing_launch', 2, true)], [10, () => radio.say('formation', 2, true)], [16, () => radio.say('brief', 2, true)]];
         if (inM1()) { S.wingSched = [[1.4, () => wing[0].launch()], [2.9, () => wing[1].launch()]]; mission.onLaunched(); }   // [2026-12-11] 初回任務：僚機の無線は台本29行だけ
       }
@@ -1755,7 +1756,7 @@ async function boot() {
   let entered = false; const enterOnce = () => { if (entered) return false; entered = true; return true; };
   startBtn.addEventListener('click', () => {
     if (!enterOnce()) return;
-    audio.init(); bgm.stop();   // [2026-12-11 試遊] 曲は発艦してから（出撃準備の間は流さない）
+    audio.init(); bgm.set('launch');   // [2026-12-13] 出撃準備の間は「Steel Before The Launch」（以前は無音）
     input.requestLock();
     fade(true);
     setTimeout(() => {
@@ -1819,7 +1820,7 @@ async function boot() {
     gameOver: (kind, at) => gameOver(kind, at), startLanding: () => startLanding('auto') });
   { const mb = $('m1Start'); if (mb) mb.addEventListener('click', () => {
     if (!enterOnce()) return;
-    audio.init(); bgm.stop(); input.requestLock(); fade(true);   // [2026-12-11 試遊] 曲は発艦してから
+    audio.init(); bgm.set('launch'); input.requestLock(); fade(true);   // [2026-12-13] 初回任務のブリーフィング・出撃準備の曲
     setTimeout(() => { $('title').classList.add('hidden'); S.title = false; mission.enter(); setupLaunch(); hud.show(true); fade(false); }, 650);
   }); }
   const goLaunch = () => {
@@ -1827,7 +1828,7 @@ async function boot() {
     if (tune) tune.show(false);
     S.paused = false; $('pause').classList.add('hidden'); input.requestLock(); fade(true);
     setTimeout(() => { if (range && range.group) range.group.visible = false; S.range = false; carrier.group.visible = true; field.meshes.forEach(m => (m.visible = true));
-      bgm.stop(); setupLaunch(); fade(false); }, 650);   // [2026-12-11 試遊] 曲は発艦してから
+      bgm.set('launch'); setupLaunch(); fade(false); }, 650);   // [2026-12-13] 出撃準備の曲
   };
   { const lb = $('launchGo'); if (lb) lb.addEventListener('click', (e) => { e.stopPropagation(); goLaunch(); }); }
   { const db = $('destBack'); if (db) db.addEventListener('click', (e) => { e.stopPropagation(); S.paused = false; $('pause').classList.add('hidden'); input.requestLock(); leaveDest(); }); }   // [2026-12-11]
