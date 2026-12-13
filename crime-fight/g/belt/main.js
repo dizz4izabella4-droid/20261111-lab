@@ -73,14 +73,15 @@
     const t = coarse();
     return [
       ...(T().normals === 'two' ? [
-        ['必殺', '必殺ボタン：そのまま＝炎　前＝リヴォルヴァー　↓＝ヴァイパー（浮かせる。当たったら ↑ で追いかける）　後ろ＝トス　S押しながら＝ファフニール（↓＝前後を巻き込む渦／前＝投げ）　空中＝ブリンガー　P＋S押しながら＝タイランレイブ（テンション50）'],
+        ['必殺', '必殺ボタン＋方向　なし＝炎　前＝蹴り　↓＝対空（浮かせる）　後ろ＝トス'],
+        ['S必殺', 'S＋必殺＝突き（↓＝渦　前＝投げ）　空中＝急降下　（技表はポーズ）'],
         ['剣', 'S は剣。P＋S で投げる（素手になる）。↓＋P で足元の武器と持ち替え'],
       ] : [
         ['浮かせる', (t ? '↓を押しながら HS' : 'S＋I（下＋HS）') + ' → 当たったら ↑ で追いかける'],
         ['剣', 'S・HS は剣。P＋K で投げる（素手になる）。↓＋P で足元の武器と持ち替え'],
       ]),
       ['掴まれたら', 'ボタンを連打して耐える'],
-      ['テンション', T().normals === 'two' ? '50でRC（RCボタン）　100で 必殺＋RC＝一撃必殺' : '50でRC（P＋K＋S）　100で 必殺＋RC＝一撃必殺'],
+      ['テンション', T().normals === 'two' ? '50でRC・PS必殺　100で 必殺＋RC＝一撃必殺' : '50でRC（P＋K＋S）　100で 必殺＋RC＝一撃必殺'],
       cpu ? ['相棒', 'CPUが一緒に戦う。掴まれたら助けてくれる'] : np === 2 ? ['協力', '掴んだ敵は相方が殴る。浮いた敵を交互に叩くと得点と回復'] : ['つなぐ', '当てたら別のボタンへ。浮いた敵は何度も叩ける'],
       ...(np === 2 ? [['合体技', cpu ? '必殺（↓なし）を押すと、CPUが合わせて合体技' : '2人で同時に必殺（体力を少し使う）']] : []),
     ];
@@ -172,7 +173,7 @@
       ['空中で必殺', M.sp_bb.name, '急降下して叩きつける（1ジャンプ1回）'], ['P＋S＋必殺', M.sp_tr.name, 'テンション50。5連打'],
       ['後ろ＋P＋S', 'フォルトレスディフェンス', '押し返すガード（テンションを使う）'], ['ガード中に 前＋S', 'デッドアングルアタック', 'テンション50'],
       ['RC', 'ロマンキャンセル', 'テンション50。100で覚醒、必殺＋RC で一撃必殺'],
-      ['スマホ', 'S必殺・PS必殺ボタン', '1回押すだけで S＋必殺・P＋S＋必殺。スティックと合わせて ↓＝渦、前＝投げ'],
+      ['近道', 'S必殺・PS必殺', '1回押すだけで S＋必殺・P＋S＋必殺（スマホのボタン／キー K・I／パッド △・○）。↓＝渦、前＝投げ'],
     ];
     return '<h3>技表</h3><div style="max-height:62vh;overflow:auto;text-align:left;font-size:13px">' + rows.map(r => row(r[0], r[1], r[2])).join('') + '</div><div class="row" style="margin-top:8px"><button data-a="back">戻る</button></div>';
   }
@@ -180,9 +181,9 @@
     if (!w || ending) return;
     if (paused) { paused = false; menu.classList.remove('on'); return; }
     paused = true;
-    const mc = Object.keys(loadMedals()).length; showMenu('<h3>ポーズ</h3><p style="margin:0 0 6px">メダル ' + mc + ' / ' + MEDAL_LIST.length + '</p><div class="row"><button data-a="go">続ける</button><button data-a="re">最初から</button><button data-a="df">難しさ ' + T().diff.names[loadDiff()] + '</button>' + (unlocked() > 0 ? '<button data-a="s2">ステージ2から</button>' : '') + (unlocked() > 1 ? '<button data-a="s3">ステージ3から</button>' : '') + (unlocked() > 2 ? '<button data-a="s4">ボーナスから</button>' : '') + (T().normals === 'two' ? '<button data-a="moves">技表</button>' : '') + '<button data-a="lane">ライン表示 ' + (BELT.view.lane ? 'ON' : 'OFF') + '</button><button data-a="box">判定の箱 ' + (BELT.hud.boxes ? 'ON' : 'OFF') + '</button><button data-a="dev">開発表示 ' + (BELT.hud.dev ? 'ON' : 'OFF') + '</button><button data-a="ti">タイトルへ</button></div>' +
-      '<small>' + (T().normals === 'two' ? '通常技は P（弱）と S（強）の2つ。必殺ボタン：そのまま＝地走り炎、前＝バンディットリヴォルヴァー、↓＝ヴォルカニックヴァイパー（出だし無敵の対空・浮かせ）、後ろ＝トス、S を押しながら＝ファフニール（長い突き）、S＋↓＝ナイトレイドヴォルテックス（前後を巻き込む渦）、S＋前＝ぶっきらぼうに投げる（大ダメージの投げ）、空中＝バンディットブリンガー（急降下）、P＋S を押しながら＝タイランレイブ（テンション50を使う5連打）。<br>' : '') + '始めは剣を持っている：' + (T().normals === 'two' ? 'S（しゃがみ・空中も）は剣の攻撃で長く届く。P＋S で剣を投げて素手に' : 'S・HS（しゃがみ・空中も）は剣の攻撃で長く届く。P＋K で剣を投げて素手に') + '、落ちた剣は攻撃で拾える。剣を持ったまま ↓＋P で足元の武器と持ち替え。回復と点の物は触れれば取れる。<br>赤い樽は壊すと爆発（敵も自分も巻き込む。3つ並べて連鎖）。ステージ3は、床のコンベアが同じラインの人を流し、炎の柱は足元の赤い輪が光ったあとに燃える（ラインを変えるか跳べばよける）。<br>' + (T().normals === 'two' ? '後ろ＋P＋S でフォルトレスディフェンス' : '後ろ＋P＋K でフォルトレスディフェンス') + '（ガードした相手を押し返す。テンションを使う）、' + (T().normals === 'two' ? 'ガード中に 前＋S でデッドアングルアタック' : 'ガード中に 前＋HS でデッドアングルアタック') + '（テンション50）。下がり続けると NEGATIVE PENALTY。<br>テンション50でロマンキャンセル（RC）、100でRC＝覚醒必殺技、必殺＋RC＝一撃必殺。画面ロック中に吹き飛ばした敵は端に張り付き、叩くと WALL BREAK（ポジティブボーナス）。<br>難しさは「最初から」で変わります。武器は当てたあともう一度攻撃で2段目。でかい物（椅子・柱・ベンチ・標識・ロッカー）は攻撃を続けて3段、必殺で大回転、↓＋攻撃で投げる。<br>2人：同時に必殺で合体技。浮いた敵に当てたら↑でジャンプして追撃。掴まれたらボタン連打（2人なら相方が掴んだ敵を殴る）<br>' + (T().normals === 'two' ? 'キー：移動 矢印/WASD　P＝J S＝L 必殺＝P' : 'キー：移動 矢印/WASD　P＝J K＝K S＝L HS＝I D＝O 必殺＝P') + ' RC＝Space 奥へ＝Q 手前へ＝E 全方位＝U　（F3 開発表示・F4 判定の箱）</small>',
-      { go: pause, re: () => begin(Date.now() & 0x7fffffff), s2: () => begin(Date.now() & 0x7fffffff, { stage: 1 }), s3: () => begin(Date.now() & 0x7fffffff, { stage: 2 }), s4: () => begin(Date.now() & 0x7fffffff, { stage: 3 }), df: () => { try { localStorage.setItem(DIFF, String((loadDiff() + 1) % 3)); } catch (e) { } paused = false; pause(); }, ti: quit, moves: () => showMenu(movesHtml(), { back: () => { paused = false; pause(); } }), lane: () => { BELT.view.setLane(!BELT.view.lane); paused = false; pause(); }, box: () => { BELT.hud.toggleBoxes(); paused = false; pause(); }, dev: () => { BELT.hud.toggleDev(); paused = false; pause(); } });
+    const mc = Object.keys(loadMedals()).length; showMenu('<h3>ポーズ</h3><p style="margin:0 0 6px">メダル ' + mc + ' / ' + MEDAL_LIST.length + '</p><div class="row"><button data-a="go">続ける</button><button data-a="re">最初から</button><button data-a="df">難しさ ' + T().diff.names[loadDiff()] + '</button>' + (unlocked() > 0 ? '<button data-a="s2">ステージ2から</button>' : '') + (unlocked() > 1 ? '<button data-a="s3">ステージ3から</button>' : '') + (unlocked() > 2 ? '<button data-a="s4">ボーナスから</button>' : '') + (T().normals === 'two' ? '<button data-a="moves">技表</button>' : '') + '<button data-a="qual">画質 ' + BELT.view.qualityName + '</button><button data-a="lane">ライン表示 ' + (BELT.view.lane ? 'ON' : 'OFF') + '</button><button data-a="box">判定の箱 ' + (BELT.hud.boxes ? 'ON' : 'OFF') + '</button><button data-a="dev">開発表示 ' + (BELT.hud.dev ? 'ON' : 'OFF') + '</button><button data-a="ti">タイトルへ</button></div>' +
+      '<small>' + (T().normals === 'two' ? '通常技は P（弱）と S（強）の2つ。必殺ボタン：そのまま＝地走り炎、前＝バンディットリヴォルヴァー、↓＝ヴォルカニックヴァイパー（出だし無敵の対空・浮かせ）、後ろ＝トス、S を押しながら＝ファフニール（長い突き）、S＋↓＝ナイトレイドヴォルテックス（前後を巻き込む渦）、S＋前＝ぶっきらぼうに投げる（大ダメージの投げ）、空中＝バンディットブリンガー（急降下）、P＋S を押しながら＝タイランレイブ（テンション50を使う5連打）。<br>' : '') + '始めは剣を持っている：' + (T().normals === 'two' ? 'S（しゃがみ・空中も）は剣の攻撃で長く届く。P＋S で剣を投げて素手に' : 'S・HS（しゃがみ・空中も）は剣の攻撃で長く届く。P＋K で剣を投げて素手に') + '、落ちた剣は攻撃で拾える。剣を持ったまま ↓＋P で足元の武器と持ち替え。回復と点の物は触れれば取れる。<br>赤い樽は壊すと爆発（敵も自分も巻き込む。3つ並べて連鎖）。ステージ3は、床のコンベアが同じラインの人を流し、炎の柱は足元の赤い輪が光ったあとに燃える（ラインを変えるか跳べばよける）。<br>' + (T().normals === 'two' ? '後ろ＋P＋S でフォルトレスディフェンス' : '後ろ＋P＋K でフォルトレスディフェンス') + '（ガードした相手を押し返す。テンションを使う）、' + (T().normals === 'two' ? 'ガード中に 前＋S でデッドアングルアタック' : 'ガード中に 前＋HS でデッドアングルアタック') + '（テンション50）。下がり続けると NEGATIVE PENALTY。<br>テンション50でロマンキャンセル（RC）、100でRC＝覚醒必殺技、必殺＋RC＝一撃必殺。画面ロック中に吹き飛ばした敵は端に張り付き、叩くと WALL BREAK（ポジティブボーナス）。<br>難しさは「最初から」で変わります。武器は当てたあともう一度攻撃で2段目。でかい物（椅子・柱・ベンチ・標識・ロッカー）は攻撃を続けて3段、必殺で大回転、↓＋攻撃で投げる。<br>2人：同時に必殺で合体技。浮いた敵に当てたら↑でジャンプして追撃。掴まれたらボタン連打（2人なら相方が掴んだ敵を殴る）<br>' + (T().normals === 'two' ? 'キー：移動 矢印/WASD　P＝J S＝L 必殺＝P S必殺＝K PS必殺＝I' : 'キー：移動 矢印/WASD　P＝J K＝K S＝L HS＝I D＝O 必殺＝P') + ' RC＝Space 奥へ＝Q 手前へ＝E 全方位＝U　（F3 開発表示・F4 判定の箱）</small>',
+      { go: pause, re: () => begin(Date.now() & 0x7fffffff), s2: () => begin(Date.now() & 0x7fffffff, { stage: 1 }), s3: () => begin(Date.now() & 0x7fffffff, { stage: 2 }), s4: () => begin(Date.now() & 0x7fffffff, { stage: 3 }), df: () => { try { localStorage.setItem(DIFF, String((loadDiff() + 1) % 3)); } catch (e) { } paused = false; pause(); }, ti: quit, moves: () => showMenu(movesHtml(), { back: () => { paused = false; pause(); } }), lane: () => { BELT.view.setLane(!BELT.view.lane); paused = false; pause(); }, qual: () => { BELT.view.setQuality((BELT.view.quality + 1) % 3); paused = false; pause(); }, box: () => { BELT.hud.toggleBoxes(); paused = false; pause(); }, dev: () => { BELT.hud.toggleDev(); paused = false; pause(); } });
   }
   /* ---------- ランクと最高記録（1人と2人で別。localStorage crimeFight.beltBest） ----------
      ランク：クリアしたときだけ。時間（3分以内3・4分以内2・5分半以内1）＋最大コンボ（15以上2・8以上1）

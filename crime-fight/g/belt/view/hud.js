@@ -31,14 +31,15 @@ BELT.hud = (function () {
   // 画面全体を一瞬染める（RC・一撃必殺・WALL BREAK）
   let fl = null; function flash(col, life) { fl = { col, t: 0, life: life || .3 }; }
   // カットイン：斜めの帯に技の名前（覚醒必殺技・一撃必殺・合体技・ボスの覚醒）
-  let ci = null; function cutin(text, sub, col) { ci = { text, sub, col: col || '#ffd400', t: 0, life: 1.0 }; }
+  let ci = null; function cutin(text, sub, col, life) { ci = { text, sub, col: col || '#ffd400', t: 0, life: life || 1.0 }; }
+  const qe = () => BELT.view.qualityEff; // 画質（低は今までの見た目なので、新しい演出は標準以上だけ）
   const tlast = [0, 0];
   function onEvent(e) {
     switch (e.t) {
       case 'lock': say('敵が来る！', { col: '#ffd400' }); break;
       case 'boss': say('BOSS', { size: 1.8, col: '#ff4040', life: 2 }); break;
       case 'go': break; // GO→ は状態（goT）から描く
-      case 'sp': say(e.name, { y: .2, life: .8, size: .75, col: '#ffb24a' }); break; // 必殺技の名前
+      case 'sp': say(e.name, { y: .2, life: .8, size: .75, col: '#ffb24a' }); if (e.k === 'tr' && qe() >= 1) { cutin('タイランレイブ', 'TYRANT RAVE', '#ff5a4a', .6); flash('255,90,74', .3); } break; // 必殺技の名前（5連打の大技はカットインも）
       case 'toss': say(e.cross ? 'ライン越しTOSS！' : 'TOSS！', { col: '#5ad8ff', y: .55, life: .9 }); break;
       case 'grabEnd': say(e.how === 'help' ? '助けた！' : '振りほどいた！', { col: '#7f7', y: .5, life: .9 }); break;
       case 'relay': msgs = msgs.filter(m => !m.relay); say('リレー ×' + e.n + '　+' + e.pts + (e.heal ? '　体力回復' : ''), { col: e.heal ? '#7fffb0' : '#5ad8ff', y: .46, life: 1, size: .8, relay: true }); break;
@@ -98,6 +99,7 @@ BELT.hud = (function () {
     // コンボ（2人で1つ）
     const ce = w.en.find(e => e.id === w.coop.ent), combo = ce && ce.alive && ce.f.combo > 1 ? ce.f.combo : 0;
     { const th = [10, 20, 30, 50].filter(x => combo >= x).pop() || 0; // コンボのほめ言葉
+      if (th > praise && qe() >= 1) flash(th >= 30 ? '255,106,213' : '255,214,0', .12 + th / 250); // コンボの節目：画面が一瞬光る
       if (th > praise) say({ 10: 'GOOD!', 20: 'GREAT!!', 30: 'EXCELLENT!!', 50: 'UNBELIEVABLE!!!' }[th], { col: th >= 30 ? '#ff6ad5' : '#ffd400', y: .16, life: 1, size: .9 }); praise = combo ? Math.max(praise, th) : 0; }
     if (combo) { font(16, true); text(combo + ' HIT', W - 8 * u, 26 * u, '#ffd400', 'right'); font(7, true); text(Math.round(ce.f.comboDmg || 0) + ' DMG', W - 8 * u, 43 * u, '#fff', 'right'); if (w.coop.tossT > 0) { font(9, true); text('TOSS', W - 8 * u, 52 * u, (w.coop.tossT >> 2) & 1 ? '#5ad8ff' : '#fff', 'right'); } }
     // 掴まれている：残り時間と、することの案内
@@ -167,5 +169,5 @@ BELT.hud = (function () {
     for (const r of rects) { const x = r.x * dpr, y = r.y * dpr, ww = r.w * dpr, hh = r.h * dpr;
       if (r.rot) { cx.setTransform(-1, 0, 0, -1, x + ww, y + hh); cx.drawImage(off, 0, 0, ww, hh); cx.setTransform(1, 0, 0, 1, 0, 0); } else cx.drawImage(off, x, y, ww, hh); }
   }
-  return { init, start, stop, layout, draw, onEvent, say, howto, cutin, get card() { return card; }, toggleDev, toggleBoxes, get dev() { return dev; }, get boxes() { return boxes; }, get fps() { return fps; } };
+  return { init, start, stop, layout, draw, onEvent, say, howto, cutin, get cutinText() { return ci ? ci.text : null; }, get card() { return card; }, toggleDev, toggleBoxes, get dev() { return dev; }, get boxes() { return boxes; }, get fps() { return fps; } };
 })();

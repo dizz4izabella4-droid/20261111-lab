@@ -520,6 +520,13 @@ SPECIALS = r"""() => {
     let a = null, c = null; if (ss && tr) { press(ss, 41); a = BELT.controls.sample(CF_BELT.world)[0]; rel(ss, 41); BELT.controls.sample(CF_BELT.world); press(tr, 42); c = BELT.controls.sample(CF_BELT.world)[0]; rel(tr, 42); BELT.controls.sample(CF_BELT.world); }
     ok('タッチ：S+必殺・PS+必殺の近道ボタンがあり、K・HS・D のボタンは無い', !!ss && !!tr && !hs, { ss: !!ss, tr: !!tr, hs: !!hs });
     ok('タッチ：近道ボタンは1回の押しで S＋必殺 / P＋S＋必殺 の入力になる', a !== null && (a & (B.S | B.SP)) === (B.S | B.SP) && !(a & B.P) && (c & (B.P | B.S | B.SP)) === (B.P | B.S | B.SP), { a, c }); }
+  { const key = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }));
+    CF_BELT.restart(1); key('KeyK', true); const a = BELT.controls.sample(CF_BELT.world)[0]; key('KeyK', false); BELT.controls.sample(CF_BELT.world);
+    key('KeyI', true); const c = BELT.controls.sample(CF_BELT.world)[0]; key('KeyI', false); BELT.controls.sample(CF_BELT.world);
+    key('KeyL', true); const d = BELT.controls.sample(CF_BELT.world)[0]; key('KeyL', false); BELT.controls.sample(CF_BELT.world);
+    ok('キー：K＝S＋必殺、I＝P＋S＋必殺、L＝S だけ（2つのとき）', (a & (B.S | B.SP)) === (B.S | B.SP) && !(a & B.K) && (c & (B.P | B.S | B.SP)) === (B.P | B.S | B.SP) && (d & B.S) && !(d & B.SP), { a, c, d }); }
+  { CF_BELT.restart(1); const w = CF_BELT.world, tb = document.querySelector('.bctl button[data-b="TR"]'); w.pl[0].f.tension = 20; BELT.controls.sample(w); const off = tb.classList.contains('rdy'); w.pl[0].f.tension = BELT.TUNING.spTr.cost; BELT.controls.sample(w); const on = tb.classList.contains('rdy');
+    ok('PS必殺ボタンは、テンションが足りているときだけ光る', off === false && on === true, { off, on }); }
   { const s = setup(3.2); step(s, B.SP); let d = 0; for (let i = 0; i < 40; i++) { step(s); const q = s.w.proj.find(x => x.kind === 'flame'); if (q && !d) d = q.hit.dmg; }
     ok('地走り炎は強め（威力に flameMul が掛かる）', d >= 7 * BELT.TUNING.flameMul - .01 && d > 7, { d }); }
   Object.assign(AIT, aiWas); CF_BELT.restart(1); return out; }"""
@@ -532,11 +539,52 @@ TEAMSYNC = r"""() => {
   ok('2人：必殺ボタンだけなら合体技の待ちに入る', plain[0] === true && plain.length === 2, plain);
   ok('2人：前＋必殺・S＋必殺・↓＋必殺では合体技の待ちに入らない（相棒が割り込まない）', !fwd[0] && !sMod[0] && !down[0], { fwd, sMod, down });
   CF_BELT.restart(1); return out; }"""
+QUALITY = r"""() => {
+  const out = [], ok = (n, c, i) => out.push((c ? 'PASS ' : 'FAIL ') + n + (i === undefined ? '' : '  ' + JSON.stringify(i)));
+  const V = BELT.view, P = CF_CORE.PIX, lvl0 = P.lvl, q0 = V.quality, B = BELT.BIT;
+  P.setLevel(0); CF_BELT.restart(1); const w = CF_BELT.world; w.quiet = true;
+  V.setQuality(0); V.frame(0); const a = V.qualityInfo, e0 = V.qualityEff;
+  V.setQuality(1); V.frame(0); const b = V.qualityInfo, e1 = V.qualityEff;
+  V.setQuality(2); V.frame(0); const c = V.qualityInfo, e2 = V.qualityEff;
+  ok('画質：低は何も足さない（霧・ほこり・光の筋なし）', e0 === 0 && !a.fog && a.dust === 0 && a.shafts === 0, a);
+  ok('画質：標準は霧とほこり（光の筋はなし）', e1 === 1 && b.fog && b.dust > 0 && b.shafts === 0, b);
+  ok('画質：高は霧・多めのほこり・光の筋3枚', e2 === 2 && c.fog && c.dust > b.dust && c.shafts === 3, c);
+  ok('画質：壁の根元の影は標準・高にある（低にはない）', a.ao === false && b.ao === true && c.ao === true, { low: a.ao, std: b.ao, high: c.ao });
+  P.lvl = 1; V.frame(0); const m1 = V.qualityEff; P.lvl = 2; V.frame(0); const m2 = V.qualityEff, d2 = V.qualityInfo; P.lvl = 0; V.frame(0);
+  ok('画質：端末が重くて内部解像度が下がったら画質も自動で下がる（高→標準→低）', m1 === 1 && m2 === 0 && !d2.fog && d2.dust === 0 && V.qualityEff === 2, { m1, m2 });
+  V.setQuality(1); ok('画質：選んだ値が保存される（0〜2）', localStorage.getItem('crimeFightG.beltQuality') === '1' && V.qualityName === '標準');
+  const s = { w }; const h0 = BELT.world.hash(w); V.setQuality(2); V.frame(0); V.frame(0); V.setQuality(0); V.frame(0); const h1 = BELT.world.hash(w);
+  ok('画質：描画しても進行の状態は変わらない', h0 === h1);
+  CF_BELT.pause(); const bt = document.querySelector('#beltMenu button[data-a="qual"]'), before = V.quality; bt && bt.click(); const after = V.quality; const bt2 = document.querySelector('#beltMenu button[data-a="qual"]');
+  ok('ポーズの「画質」ボタンで 低→標準→高 と切り替わる', !!bt && after === (before + 1) % 3 && !!bt2 && bt2.textContent.includes(V.qualityName), { before, after, label: bt2 && bt2.textContent }); CF_BELT.pause();
+  { V.setQuality(2); CF_BELT.restart(1); const w2 = CF_BELT.world; w2.quiet = false; BELT.sim.spawn(w2, 'thug', 1); const p = w2.pl[0], e = w2.en.find(x => x.alive); w2.st.trig = 99; e.entered = true; e.lane = p.lane; p.f.facing = 1; e.f.x = p.f.x + .7; e.f.facing = -1; e.f.hp = e.hpMax = 999; V.frame(0); const g0 = V.qualityGlow;
+    BELT.sim.step(w2, [B.D | B.SP]); V.frame(0); const g1 = V.qualityGlow; for (let i = 0; i < 6; i++) V.frame(0); const g2 = V.qualityGlow;
+    ok('画質：必殺を出すとその位置から光がふわっと広がり、だんだん消える', g0 === 0 && g1 > .5 && g2 < g1 && g2 > 0, { g0, g1, g2 });
+    V.setQuality(0); CF_BELT.restart(1); const w3 = CF_BELT.world; w3.quiet = false; BELT.sim.spawn(w3, 'thug', 1); const p3 = w3.pl[0]; V.frame(0); BELT.sim.step(w3, [B.D | B.SP]); V.frame(0);
+    ok('画質：低では必殺の光は出ない', V.qualityGlow === 0, V.qualityGlow);
+    V.setQuality(1); CF_BELT.goStage(0, 1); V.frame(0); const ga0 = V.qualityGrade; CF_BELT.goStage(1, 1); V.frame(0); const ga1 = V.qualityGrade;
+    ok('画質：ステージごとに色調が違う（1面は暖色・2面は寒色寄り）', ga0 && ga1 && ga0[2] !== ga1[2] && ga1[2] > ga0[2], { ga0, ga1 }); }
+  { V.setQuality(2); CF_BELT.restart(1); const real = performance.now.bind(performance); let off = 0; performance.now = () => real() + off;
+    // 揺れは時間で動く（周期は約14秒）ので、1周期ぶんの時刻を取って、いちばん大きい差で比べる（実行した時刻の位相で結果が変わらないように）
+    const swing = rm => { V.setReducedMotion(rm); const xs = [0, 3.5, 7, 10.5].map(s => { off = s * 1000; V.frame(0); return CF_CORE.cam.position.x; }); off = 0; return Math.max(...xs) - Math.min(...xs); };
+    const sN = swing(false), sR = swing(true); performance.now = real;
+    const glowOf = rm => { V.setReducedMotion(rm); CF_BELT.restart(1); const w4 = CF_BELT.world; w4.quiet = false; BELT.sim.spawn(w4, 'thug', 1); const p4 = w4.pl[0], e4 = w4.en.find(x => x.alive); w4.st.trig = 99; e4.entered = true; e4.lane = p4.lane; p4.f.facing = 1; e4.f.x = p4.f.x + .7; e4.f.facing = -1; V.frame(0); BELT.sim.step(w4, [B.D | B.SP]); V.frame(0); return V.qualityGlow; };
+    const gN = glowOf(false), gR = glowOf(true); V.setReducedMotion(false);
+    ok('視覚効果を減らす設定：高のカメラの揺れが止まる（通常は動く）', sN > .02 && sR < 1e-6, { normal: sN, reduced: sR });
+    ok('視覚効果を減らす設定：必殺の光が弱まる', gR > 0 && gR < gN, { gN, gR }); }
+  { V.setReducedMotion(false); V.setQuality(0); V.frame(0); BELT.hud.onEvent({ t: 'sp', k: 'tr', name: 'タイランレイブ' }); const lowCut = BELT.hud.cutinText;
+    V.setQuality(1); CF_BELT.restart(1); V.frame(0); BELT.hud.onEvent({ t: 'sp', k: 'tr', name: 'タイランレイブ' }); const stdCut = BELT.hud.cutinText;
+    ok('演出：タイランレイブのカットインは標準以上だけ（低は出ない）', lowCut === null && stdCut === 'タイランレイブ', { lowCut, stdCut }); }
+  { V.setQuality(1); CF_BELT.restart(1); const w5 = CF_BELT.world; w5.quiet = false; BELT.sim.spawn(w5, 'thug', 1); const p5 = w5.pl[0], e5 = w5.en.find(x => x.alive); w5.st.trig = 99; e5.entered = true; e5.lane = p5.lane; p5.f.facing = 1; e5.f.x = p5.f.x + .7; e5.f.facing = -1; e5.f.hp = e5.hpMax = 999;
+    let thrown = null; const l0 = V.landCount; V.frame(0); w5.ev.length = 0; BELT.sim.step(w5, [B.D | B.SP]); for (let i = 0; i < 200; i++) { e5.ai.st = 'retreat'; e5.ai.t = -9999; BELT.sim.step(w5, [0]); V.frame(0); w5.ev.length = 0; }
+    const land = V.landCount - l0; try { w5.ev.push({ t: 'ko', x: 0, z: 0 }); V.frame(0); } catch (err) { thrown = String(err); }
+    ok('演出：倒れて床に落ちた瞬間を見つけて衝撃の演出（1回）・倒した演出が例外なく動く', land === 1 && thrown === null, { land, thrown }); }
+  V.setQuality(q0); P.lvl = lvl0; CF_BELT.restart(1); return out; }"""
 REPLAY = """() => { CF_BELT.restart(2); const w = CF_BELT.world; CF_BELT.bot(true);
   for (let i = 0; i < 3600 && !w.st.clear && !w.st.over; i++) BELT.sim.step(w, BELT.controls.sample(w));
   CF_BELT.bot(false); return [(CF_BELT.verify().ok ? 'PASS ' : 'FAIL ') + '同じ入力で再生して一致']; }"""
 
-TWO_JS = (SPECIALS, LANEVIEW, TEAMSYNC, REPLAY, CPU, STAGE2) # 本番の設定（通常技は P・S の2つ）で確かめるもの
+TWO_JS = (SPECIALS, LANEVIEW, QUALITY, TEAMSYNC, REPLAY, CPU, STAGE2) # 本番の設定（通常技は P・S の2つ）で確かめるもの
 
 def serve(route):
     path = route.request.url.split('?')[0].replace('http://localhost:8765', '')
@@ -549,10 +597,10 @@ def serve(route):
 results, errors = [], []
 with sync_playwright() as p:
     browser = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'])
-    for players, scripts in (('p=1', [JS, JS3, EXTRA1, EXTRA3, HEAVY, GG, GG2, SWORD, SPECIALS, LANEVIEW, REPLAY, JS5, JS6]), ('p=2', [JS2, JS4, EXTRA2, TEAMSYNC, REPLAY, MUSIC]), ('cpu=1', [CPU, REPLAY]), ('p=1', [STAGE2, STAGE3, HAZ, FOE, BONUS])):
+    for players, scripts in (('p=1', [JS, JS3, EXTRA1, EXTRA3, HEAVY, GG, GG2, SWORD, SPECIALS, LANEVIEW, QUALITY, REPLAY, JS5, JS6]), ('p=2', [JS2, JS4, EXTRA2, TEAMSYNC, REPLAY, MUSIC]), ('cpu=1', [CPU, REPLAY]), ('p=1', [STAGE2, STAGE3, HAZ, FOE, BONUS])):
         ctx = browser.new_context(viewport={'width': 390, 'height': 780})
         for pattern in ('**/three.min.js', '**/GLTFLoader.js', 'http://localhost:8765/**'): ctx.route(pattern, serve)
-        page = ctx.new_page(); page.on('pageerror', lambda e: errors.append(str(e)))
+        page = ctx.new_page(); page.on('pageerror', lambda e: errors.append(str(e))); page.on('console', lambda m: errors.append('console: ' + m.text[:200]) if m.type == 'error' and ('shader' in m.text.lower() or 'WebGLProgram' in m.text) else None) # シェーダーのコンパイルエラーも拾う（画面が壊れるため）
         page.goto(f'http://localhost:8765/crime-fight/g/index.html?mode=belt&seed=1&{players}')
         page.wait_for_function('window.CF_BELT && CF_BELT.world', timeout=120000); page.evaluate('() => CF_BELT.pause()')
         for js in scripts:

@@ -6,13 +6,16 @@ window.BELT = window.BELT || {};
 BELT.controls = (function () {
   const B = BELT.BIT;
   const held = [0, 0], latch = [0, 0], padBits = [0, 0], keys = {};
+  // 通常技が2つのときは K・HS のキー/ボタンを近道に使う（K＝S＋必殺、HS＝P＋S＋必殺）。D のキーは使わない
+  const bitOf = n => n === 'SS' ? (B.S | B.SP) : n === 'TR' ? (B.P | B.S | B.SP) : B[n];
+  const remap = n => BELT.TUNING.normals === 'two' ? (n === 'K' ? 'SS' : n === 'HS' ? 'TR' : n) : n;
   let panels = [], np = 1, on = false, bot = null;
   // キーボード：1人なら 矢印/WASD と J K L I O P ほか。2人なら 1P＝WASD 側、2P＝矢印＋テンキー
   const K1 = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D',
     KeyJ: 'P', KeyK: 'K', KeyL: 'S', KeyI: 'HS', KeyO: 'DU', KeyP: 'SP', Space: 'RC', KeyQ: 'LB', KeyE: 'LF', KeyU: 'ALL' };
   const K2 = { KeyA: [0, 'L'], KeyD: [0, 'R'], KeyW: [0, 'U'], KeyS: [0, 'D'], KeyF: [0, 'P'], KeyG: [0, 'K'], KeyH: [0, 'S'], KeyT: [0, 'HS'], KeyY: [0, 'DU'], KeyR: [0, 'SP'], KeyV: [0, 'RC'], KeyQ: [0, 'LB'], KeyE: [0, 'LF'], KeyC: [0, 'ALL'],
     ArrowLeft: [1, 'L'], ArrowRight: [1, 'R'], ArrowUp: [1, 'U'], ArrowDown: [1, 'D'], Numpad4: [1, 'P'], Numpad5: [1, 'K'], Numpad6: [1, 'S'], Numpad8: [1, 'HS'], Numpad9: [1, 'DU'], Numpad7: [1, 'SP'], Numpad0: [1, 'RC'], Numpad1: [1, 'LB'], Numpad3: [1, 'LF'], Numpad2: [1, 'ALL'] };
-  const keyOf = c => np === 2 ? K2[c] || null : K1[c] ? [0, K1[c]] : null;
+  const keyOf = c => { const m = np === 2 ? K2[c] || null : K1[c] ? [0, K1[c]] : null; return m ? [m[0], remap(m[1])] : null; };
   function onKey(e, down) {
     if (!on) return; if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (e.code === 'F2') return; // フレームレート表示は今のまま
@@ -21,7 +24,7 @@ BELT.controls = (function () {
     if (down && e.code === 'F3') { e.preventDefault(); BELT.hud.toggleDev(); return; }
     if (down && e.code === 'F4') { e.preventDefault(); BELT.hud.toggleBoxes(); return; }
     const m = keyOf(e.code); if (!m) return; e.preventDefault(); window.CF_CORE.audio();
-    keys[e.code] = down ? m : null; if (down) latch[m[0]] |= B[m[1]];
+    keys[e.code] = down ? m : null; if (down) latch[m[0]] |= bitOf(m[1]);
   }
   addEventListener('keydown', e => onKey(e, true), true); addEventListener('keyup', e => onKey(e, false), true);
   addEventListener('blur', () => { for (const k in keys) keys[k] = null; held[0] = held[1] = 0; });
@@ -31,7 +34,7 @@ BELT.controls = (function () {
     let l = []; try { l = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean); } catch (e) { }
     for (let i = 0; i < 2; i++) { const gp = l[i]; let b = 0; if (gp) { const p = n => gp.buttons[n] && gp.buttons[n].pressed, ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
       if (p(14) || ax < -.5) b |= B.L; if (p(15) || ax > .5) b |= B.R; if (p(12) || ay < -.6) b |= B.U; if (p(13) || ay > .6) b |= B.D;
-      for (const n in PAD) if (p(+n)) b |= B[PAD[n]]; if (p(9)) BELT.app.pause(); }
+      for (const n in PAD) if (p(+n)) b |= bitOf(remap(PAD[n])); if (p(9)) BELT.app.pause(); }
       padBits[i] = b; }
   }
   /* ---------- タッチの欄 ---------- */
@@ -73,7 +76,7 @@ body.belt #fps{bottom:auto!important;top:calc(var(--bTop) + var(--bH) + 4px)!imp
 .bbtn button.bSS,.bbtn button.bTR{line-height:1.15;font-size:12px}
 .bctl button{border-radius:12px;border:1px solid #444;background:#1c1c22;color:#ddd;font-weight:bold;touch-action:none;padding:0}
 .bctl button.on{background:#ffd400;color:#000}
-.bctl .bSP{color:#ff8a8a}.bctl .bRC{color:#ff6ad5}.bctl .bALL{color:#5ad8ff}.blane button{color:#bde}
+.bctl .bTR.rdy{border-color:#ff9a3a;box-shadow:0 0 10px #ff9a3a;background:#3a2410}.bctl .bSP{color:#ff8a8a}.bctl .bSS{color:#ffb86b}.bctl .bTR{color:#ff9a3a}.bctl .bRC{color:#ff6ad5}.bctl .bALL{color:#5ad8ff}.blane button{color:#bde}
 body.belt #c{left:var(--mx)!important;top:var(--bTop)!important;width:var(--mw)!important;height:var(--bH)!important;border-radius:0!important}
 body.belt #touch,body.belt #hud,body.belt #dev,body.belt #trPanel,body.belt #cabDeco,body.belt #bez,body.belt #fmid,body.belt #faceTop,body.belt #rot,body.belt #boxCv{display:none!important}
 #beltMenu{position:fixed;inset:0;display:none;z-index:30;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
@@ -93,7 +96,8 @@ body.belt #touch,body.belt #hud,body.belt #dev,body.belt #trPanel,body.belt #cab
   function sample(w) {
     readPads();
     const out = [0, 0];
-    for (const k in keys) if (keys[k]) out[keys[k][0]] |= B[keys[k][1]];
+    for (const k in keys) if (keys[k]) out[keys[k][0]] |= bitOf(keys[k][1]);
+    for (const p of panels) { const tb = p.el.querySelector('.bTR'), pl = w && w.pl && w.pl[p.pi]; if (tb && pl) tb.classList.toggle('rdy', pl.f.tension >= BELT.TUNING.spTr.cost); } // PS必殺：テンションが足りているときは光らせる
     for (const p of panels) { out[p.pi] |= p.dir; for (const b of p.btn.values()) out[p.pi] |= b; }
     for (let i = 0; i < 2; i++) { out[i] |= padBits[i] | latch[i]; latch[i] = 0; }
     if (bot) for (let i = 0; i < np; i++) if (bot[i]) out[i] = bot[i](w, i);
