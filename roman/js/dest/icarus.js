@@ -6,7 +6,7 @@
 import { loadIcarusStage } from './icarus_stage.js';
 
 export async function build(THREE, opts = {}) {
-  const stage = await loadIcarusStage(THREE, opts.renderer, { pc: !!opts.pc });
+  const stage = await loadIcarusStage(THREE, opts.renderer, { pc: !!opts.pc, phone: !!opts.phone });
   const W = stage.W;
   const group = new THREE.Group(); group.name = 'dest_icarus';
   // ---- 原本の浮島（楕円体）・根の輪・環の遺構（球）の当たり判定は、舞台の targets が持つ（極太レーザーで壊れたら外れる）

@@ -31,7 +31,7 @@ import { Targets } from './targets.js';
 import { Hostiles, HOSTILE } from './hostiles.js';   // [2026-12-13] 群れ（特攻自爆ドローン）・番機・浮遊物
 import { Bgm } from './bgm.js';
 import { TouchControls } from './touch.js';
-import { Quality, LEVELS, chooseQuality, qualityButtons, memFor, installTextureCap, LOWVIS, IS_PHONE } from './quality.js';
+import { Quality, LEVELS, chooseQuality, qualityButtons, memFor, installTextureCap, LOWVIS, IS_PHONE, PHONE_TUNE } from './quality.js';
 import { Input } from './input.js';
 import { Player, FLIGHT, FLIGHT_DEFAULT, dashFull } from './player.js';
 import { Range, RANGE_Z0 } from './range.js';
@@ -372,6 +372,8 @@ async function boot() {
     render(r, writeBuffer, readBuffer) { if (this.stage) this.stage.render(r, this.renderToScreen ? null : readBuffer); } }
   const stagePass = new StagePass();
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.42, 0.4, 1.3);
+  // [2026-12-13] スマホ：光のにじみ（ブルーム）を半分の解像度で作る（にじみはぼかしなので見た目はほぼ同じ、重さは約4分の1）
+  if (PHONE_TUNE) { const ss = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => ss(Math.max(2, Math.round(w / 2)), Math.max(2, Math.round(h / 2))); }
   const finalPass = new ShaderPass(FinalShader);
   { // 画面の実写素材（指示書22）。3枚そろって読めたときだけ切り替える
     const o = {}, tryO = () => { if (o.w && o.s && o.g) { const u = finalPass.uniforms; u.tWarn.value = o.w; u.tStatic.value = o.s; u.tGrain.value = o.g; u.useOv.value = 1; } };
@@ -470,7 +472,7 @@ async function boot() {
     if (S.warping || S.dest) return; S.warping = true;
     fade(true); audio.whoosh(0, 1); shake.add(0.3);   // [2026-12-13] ワープの案内（ログ・画面の案内文）は出さない
     let info;
-    try { [info] = await Promise.all([warp.ensure(gate.d.id, { lite: quality.level === 'low' || quality.level === 'min', renderer, pc: !IS_PHONE && quality.level === 'high' }), new Promise(r => setTimeout(r, 450))]); }
+    try { [info] = await Promise.all([warp.ensure(gate.d.id, { lite: quality.level === 'low' || quality.level === 'min', renderer, pc: !IS_PHONE && quality.level === 'high', phone: PHONE_TUNE }), new Promise(r => setTimeout(r, 450))]); }
     catch (e) { console.error('warp', e); mlog('WARP FAILED', 'w'); fade(false); S.warping = false; return; }
     weapons.clearFlying(); arms.clearFlying();
     if (!info.wingFollow) for (const w of wing) if (w.state === 'formation' || w.state === 'launching') { w.state = 'hold'; w.vel.set(0, 0, 0); }
@@ -483,6 +485,7 @@ async function boot() {
     if (info.wingFollow) wingAlong();
     if (info.fog) { S.fogPrev = scene.fog; scene.fog = new THREE.Fog(info.fog.color, info.fog.near, info.fog.far); }
     world.update(player.pos, true);
+    if (PHONE_TUNE) { drones.setActive(false); hostiles.setActive(false); }   // [2026-12-13] スマホ：行き先（120km先）では本編の敵を動かさない・描かない（もともと見えない距離）
     showDestUi(); S.warping = false; fade(false);
   }
   function leaveDest() {
@@ -497,6 +500,7 @@ async function boot() {
       // くぐった輪の向こう側に、くぐった向きのまま出る
       placePlayer(_v.copy(g.c).add(V(0, 0, 300 * dir)), dir < 0 ? 0 : Math.PI, 160);
       for (const w of wing) if (w.state === 'hold') w.state = 'formation';
+      if (PHONE_TUNE && !S.range && !inM1()) { drones.setActive(true); hostiles.setActive(true); }
       if (follow) wingAlong();
       world.update(player.pos, true); showDestUi(); S.warping = false; fade(false);
     }, 450);
@@ -1706,6 +1710,7 @@ async function boot() {
     bgm.update(Math.min(0.1, raw), radio.speaking() && !S.title && !S.paused);   // [2026-12-11 試遊] 声が鳴っているときだけ下げる
     if (touch) { touch.show(!S.title && !S.paused); touch.setForm(player.form, S.mode); touch.setSet(input.wset || "A"); }
     if (raw > 0 && raw < 1) { const P = S.perf; P.fps += (1 / raw - P.fps) * 0.1; P.ms += (raw * 1000 - P.ms) * 0.1; }
+    if (!S.paused && !TEST) quality.adapt(raw);   // [2026-12-13] スマホ：重さに合わせて解像度を自動で上下
     renderer.info.reset();
     if (input.hit('F3')) $('perf').classList.toggle('hidden');
     if (S._inr !== !!S.range) { S._inr = !!S.range; document.body.classList.toggle('inrange', S._inr); }   // 一時停止の「発艦へ」を出すか

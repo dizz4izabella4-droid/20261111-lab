@@ -109,7 +109,7 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
   swapTextures(THREE, renderer, U, !!opts.pc);
   const cam = new THREE.PerspectiveCamera(); cam.matrixAutoUpdate = false;
   const reflectCam = new THREE.PerspectiveCamera();
-  const reflDiv = opts.pc ? 1 : 3;   // 水面の映り込み：PC は画面と同じ解像度（原本 1/3）
+  const reflDiv = opts.pc ? 1 : opts.phone ? 4 : 3;   // 水面の映り込み：PC は画面と同じ解像度（原本 1/3）。[2026-12-13] スマホは 1/4（水面の揺らぎでぼけるので違いはほぼ見えない）
   let reflectRT = null, t = 0, mt = 0, mist = 0;
   const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _d = new THREE.Vector3(), _u = new THREE.Vector3();
   const brk = makeBreak(THREE, W);
