@@ -107,4 +107,4 @@
 | Gemini | G14 地上ステージの土台（67） | Drive gemini_G14/G14_inputs.zip（main 2ede147） | Drive gemini_G14/G14_output.zip | G11〜G13 は rescue/ だけ。G14 は stage/・warp.js・episodes.js・main.js の [STAGE G14] |
 | Gemini | G21 演出の土台（81） | Drive gemini_G21/G21_inputs.zip（main 2ede147） | Drive gemini_G21/G21_output.zip | cine/・bgm.js の1か所・main.js の [CINE G21]。G14 と同じファイルは main.js の別々の印つき差し込みだけ（合体は Claude） |
 | Dots | DOTS RUN 2 峡谷の画像6枚（92） | Drive stage_art/D1_concept/ | Drive stage_art/D2_images/ と dots_runs/ | RUN 1 と保存先が別。どちらが先でもよい |
-- S1 の確認待ち：テッサの S2（峡谷の式）・S3（洋上の計算）。G14 待ち：G15・G16・G17・G18。G14・G18 待ち：G19・G20・G28。G21 を main に入れたあと：G22〜G25。
+- S1 は確認済み（2026-12-14、stage/base 0c875ab、砂丘の間隔の式を直した）。テッサの S2（峡谷の式）・S3（洋上の計算）は今すぐ出せる（貼り付け文はこのあと 93 に書く）。G14 待ち：G15・G16・G17・G18。G14・G18 待ち：G19・G20・G28。G21 を main に入れたあと：G22〜G25。
