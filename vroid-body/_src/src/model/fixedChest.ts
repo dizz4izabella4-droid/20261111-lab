@@ -144,44 +144,50 @@ function refineChest(body: BodyMesh): BodyMesh {
     skinIndex: new Uint16Array(skinIndex), skinWeight: new Float32Array(skinWeight), parts };
 }
 
+/** The chest profile operates in the bundled body's local reference coordinates. */
+export function createFixedChestWarp(p: FixedChestSettings) {
+  const chestActive = FIXED_CHEST_SECTIONS.slice(0, 2).some(section => section.params.some(param => p[param.key] !== 0));
+  const reliefActive = p.fixedNippleRise > 0 || p.fixedAreolaRise > 0;
+  const centerX = CENTER_X + p.fixedNippleX, centerY = CENTER_Y + p.fixedNippleY;
+  const areolaRadius = p.fixedAreolaDiameter / 2;
+  const outward = Math.tan(p.chestOutward * RAD);
+  const nippleTilt = Math.tan(p.fixedNippleTilt * RAD);
+
+  function deform(x: number, y: number, z: number, includeRelief = true): V3 {
+    const side = x < 0 ? -1 : 1;
+    const u = Math.abs(x) - CENTER_X, v = y - CENTER_Y;
+    const dx = u / (u < 0 ? CENTER_X : 0.077);
+    const dy = v / (v < 0 ? 0.11 : 0.079);
+    const profile = Math.max(0, 1 - dx * dx - dy * dy);
+    const mask = profile ** 3 * smoothstep(0.025, 0.075, z);
+    let relief = 0;
+    if (includeRelief && reliefActive && z > 0.085) {
+      const nx = Math.abs(x) - centerX, ny = y - centerY;
+      const radius = Math.hypot(nx, ny);
+      const edge = areolaRadius * (0.9 - 0.6 * p.fixedAreolaEdge / 100);
+      const areola = p.fixedAreolaRise * (1 - smoothstep(edge, areolaRadius, radius));
+      const width = p.fixedNippleWidth / 2, height = p.fixedNippleHeight / 2;
+      const footing = Math.hypot(nx / width, ny / height);
+      const tipY = ny - p.fixedNippleRise * nippleTilt * (1 - smoothstep(0.25, 1, footing));
+      const taper = smoothstep(0, 1, 1 - (nx / width) ** 2 - (tipY / height) ** 2);
+      relief = (areola + p.fixedNippleRise * taper ** (1.5 - p.fixedNippleTip / 100)) * smoothstep(0.085, 0.105, z);
+    }
+    // Each contour term peaks within its own quadrant and fades into the chest wall.
+    const contour = 8 * (dy * dy * (dy >= 0 ? p.chestUpper : p.chestLower)
+      + dx * dx * (dx >= 0 ? p.chestOuter : p.chestInner));
+    return [
+      x + side * mask * (p.chestSpread + dx * p.chestWidthDelta * 2.2),
+      y + mask * (p.chestLift + dy * p.chestHeightDelta * 2.2),
+      z + mask * (p.chestDepthDelta + contour + p.chestApex * profile ** 4 - outward * u) + relief,
+    ];
+  }
+  return { deform, chestActive, reliefActive, centerX, centerY, areolaRadius };
+}
+
 export function createFixedChestEditor(original: BodyMesh): (settings: FixedChestSettings) => BodyMesh {
   let refined: BodyMesh | undefined;
   return p => {
-    const chestActive = FIXED_CHEST_SECTIONS.slice(0, 2).some(section => section.params.some(param => p[param.key] !== 0));
-    const reliefActive = p.fixedNippleRise > 0 || p.fixedAreolaRise > 0;
-    const centerX = CENTER_X + p.fixedNippleX, centerY = CENTER_Y + p.fixedNippleY;
-    const areolaRadius = p.fixedAreolaDiameter / 2;
-    const outward = Math.tan(p.chestOutward * RAD);
-    const nippleTilt = Math.tan(p.fixedNippleTilt * RAD);
-
-    function deform(x: number, y: number, z: number): V3 {
-      const side = x < 0 ? -1 : 1;
-      const u = Math.abs(x) - CENTER_X, v = y - CENTER_Y;
-      const dx = u / (u < 0 ? CENTER_X : 0.077);
-      const dy = v / (v < 0 ? 0.11 : 0.079);
-      const profile = Math.max(0, 1 - dx * dx - dy * dy);
-      const mask = profile ** 3 * smoothstep(0.025, 0.075, z);
-      let relief = 0;
-      if (reliefActive && z > 0.085) {
-        const nx = Math.abs(x) - centerX, ny = y - centerY;
-        const radius = Math.hypot(nx, ny);
-        const edge = areolaRadius * (0.9 - 0.6 * p.fixedAreolaEdge / 100);
-        const areola = p.fixedAreolaRise * (1 - smoothstep(edge, areolaRadius, radius));
-        const width = p.fixedNippleWidth / 2, height = p.fixedNippleHeight / 2;
-        const footing = Math.hypot(nx / width, ny / height);
-        const tipY = ny - p.fixedNippleRise * nippleTilt * (1 - smoothstep(0.25, 1, footing));
-        const taper = smoothstep(0, 1, 1 - (nx / width) ** 2 - (tipY / height) ** 2);
-        relief = (areola + p.fixedNippleRise * taper ** (1.5 - p.fixedNippleTip / 100)) * smoothstep(0.085, 0.105, z);
-      }
-      // Each contour term peaks within its own quadrant and fades into the chest wall.
-      const contour = 8 * (dy * dy * (dy >= 0 ? p.chestUpper : p.chestLower)
-        + dx * dx * (dx >= 0 ? p.chestOuter : p.chestInner));
-      return [
-        x + side * mask * (p.chestSpread + dx * p.chestWidthDelta * 2.2),
-        y + mask * (p.chestLift + dy * p.chestHeightDelta * 2.2),
-        z + mask * (p.chestDepthDelta + contour + p.chestApex * profile ** 4 - outward * u) + relief,
-      ];
-    }
+    const { deform, chestActive, reliefActive, centerX, centerY, areolaRadius } = createFixedChestWarp(p);
 
     const nipples = {
       pos: [centerX, -centerX].map(x => deform(x, centerY, surfaceDepth(original, x, centerY))),

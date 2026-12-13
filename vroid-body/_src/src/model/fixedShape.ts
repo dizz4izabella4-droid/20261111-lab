@@ -50,24 +50,26 @@ const index = (name: BoneName) => BONE_NAMES.indexOf(name);
 const radians = Math.PI / 180;
 const band = (x: number, center: number, radius: number) => 1 - smoothstep(0, radius, Math.abs(x - center));
 
+type ShapeRig = Pick<BodyMesh, 'bones' | 'height' | 'keyY' | 'crotchY'>;
+
 interface Arm {
   at: (x: number, y: number, z: number) => V3;
   bone: (point: V3, name: BoneName) => V3;
 }
 
-function armTransform(source: BodyMesh, p: BodyParams, side: 'l' | 'r', mapY: (y: number) => number): Arm {
+function armTransform(source: ShapeRig, p: BodyParams, base: BodyParams, side: 'l' | 'r', mapY: (y: number) => number): Arm {
   const sign = side === 'l' ? 1 : -1;
   const point = (name: 'upperarm' | 'forearm' | 'hand') => new Vector3(...source.bones[index(`${name}_${side}`)].head);
   const shoulder = point('upperarm'), elbow = point('forearm'), wrist = point('hand');
   const upperAxis = elbow.clone().sub(shoulder).normalize(), lowerAxis = wrist.clone().sub(elbow).normalize();
   const upperLength = elbow.distanceTo(shoulder), lowerLength = wrist.distanceTo(elbow);
-  const rotation = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), sign * (p.armAngle - defaults.armAngle) * radians);
-  const newShoulder = new Vector3(shoulder.x + sign * (p.shoulderWidth - defaults.shoulderWidth) / 2,
-    mapY(shoulder.y) - (p.shoulderDrop - defaults.shoulderDrop), shoulder.z + p.shoulderForward - defaults.shoulderForward);
-  const newElbow = newShoulder.clone().add(elbow.clone().sub(shoulder).addScaledVector(upperAxis, p.upperArmLength - defaults.upperArmLength).applyQuaternion(rotation));
-  const newWrist = newElbow.clone().add(wrist.clone().sub(elbow).addScaledVector(lowerAxis, p.forearmLength - defaults.forearmLength).applyQuaternion(rotation));
-  const upperRatio = p.upperArmCirc / defaults.upperArmCirc, elbowRatio = p.elbowCirc / defaults.elbowCirc;
-  const foreRatio = p.forearmCirc / defaults.forearmCirc, wristRatio = p.wristCirc / defaults.wristCirc;
+  const rotation = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), sign * (p.armAngle - base.armAngle) * radians);
+  const newShoulder = new Vector3(shoulder.x + sign * (p.shoulderWidth - base.shoulderWidth) / 2,
+    mapY(shoulder.y) - (p.shoulderDrop - base.shoulderDrop), shoulder.z + p.shoulderForward - base.shoulderForward);
+  const newElbow = newShoulder.clone().add(elbow.clone().sub(shoulder).addScaledVector(upperAxis, p.upperArmLength - base.upperArmLength).applyQuaternion(rotation));
+  const newWrist = newElbow.clone().add(wrist.clone().sub(elbow).addScaledVector(lowerAxis, p.forearmLength - base.forearmLength).applyQuaternion(rotation));
+  const upperRatio = p.upperArmCirc / base.upperArmCirc, elbowRatio = p.elbowCirc / base.elbowCirc;
+  const foreRatio = p.forearmCirc / base.forearmCirc, wristRatio = p.wristCirc / base.wristCirc;
   const local = new Vector3(), axis = new Vector3();
   const upperPoint = new Vector3(), lowerPoint = new Vector3();
   function along(start: Vector3, end: Vector3, newStart: Vector3, newEnd: Vector3, t: number, ratio: number, point: Vector3) {
@@ -117,15 +119,15 @@ function heightWarp(source: number[], target: number[], y: number): number {
   return y + lerp(startDelta, endDelta, easing);
 }
 
-function legTransform(source: BodyMesh, p: BodyParams, side: 'l' | 'r', mapY: (y: number) => number): Leg {
+function legTransform(source: ShapeRig, p: BodyParams, base: BodyParams, side: 'l' | 'r', mapY: (y: number) => number): Leg {
   const sign = side === 'l' ? 1 : -1;
   const hip = source.bones[index(`thigh_${side}`)].head;
   const knee = source.bones[index(`shin_${side}`)].head;
   const ankle = source.bones[index(`foot_${side}`)].head;
-  const spacing = sign * (p.hipJointSpacing - defaults.hipJointSpacing) / 2;
-  const kneeInset = sign * (p.kneeInset - defaults.kneeInset);
-  const thighScale = p.thighCirc / defaults.thighCirc, kneeScale = p.kneeCirc / defaults.kneeCirc;
-  const calfScale = p.calfCirc / defaults.calfCirc, ankleScale = p.ankleCirc / defaults.ankleCirc;
+  const spacing = sign * (p.hipJointSpacing - base.hipJointSpacing) / 2;
+  const kneeInset = sign * (p.kneeInset - base.kneeInset);
+  const thighScale = p.thighCirc / base.thighCirc, kneeScale = p.kneeCirc / base.kneeCirc;
+  const calfScale = p.calfCirc / base.calfCirc, ankleScale = p.ankleCirc / base.ankleCirc;
   return {
     at(x, y, z) {
       const thigh = y >= knee[1];
@@ -135,28 +137,28 @@ function legTransform(source: BodyMesh, p: BodyParams, side: 'l' | 'r', mapY: (y
       const scale = thigh ? lerp(kneeScale, thighScale, smoothstep(0, 0.82, t))
         : t < 0.70 ? lerp(ankleScale, calfScale, smoothstep(0, 0.7, t)) : lerp(calfScale, kneeScale, smoothstep(0.7, 1, t));
       const dx = spacing - kneeInset * (thigh ? 1 - t : 1);
-      const hipZ = p.hipJointForward - defaults.hipJointForward, kneeZ = p.kneeForward - defaults.kneeForward;
-      const ankleZ = p.ankleForward - defaults.ankleForward;
+      const hipZ = p.hipJointForward - base.hipJointForward, kneeZ = p.kneeForward - base.kneeForward;
+      const ankleZ = p.ankleForward - base.ankleForward;
       const dz = thigh ? lerp(kneeZ, hipZ, t) : lerp(ankleZ, kneeZ, t);
       const foot = 1 - smoothstep(ankle[1] * 0.35, ankle[1], Math.max(y, 0));
-      const width = lerp(scale, p.footWidth / defaults.footWidth, foot);
-      const depth = lerp(scale, p.footLength / defaults.footLength, foot);
+      const width = lerp(scale, p.footWidth / base.footWidth, foot);
+      const depth = lerp(scale, p.footLength / base.footLength, foot);
       return [
         x + dx + (x - centerX) * (width - 1),
         mapY(y),
         z + dz + (z - centerZ) * (depth - 1)
           + band(t, 0.68, 0.48) * smoothstep(0, 0.055, thigh ? z - centerZ : centerZ - z)
-          * (thigh ? p.thighFront - defaults.thighFront : defaults.calfBack - p.calfBack),
+          * (thigh ? p.thighFront - base.thighFront : base.calfBack - p.calfBack),
       ];
     },
   };
 }
 
-function torsoTransform(source: BodyMesh, p: BodyParams, mapY: (y: number) => number): (x: number, y: number, z: number) => V3 {
+function torsoTransform(source: ShapeRig, p: BodyParams, base: BodyParams, mapY: (y: number) => number, imported: boolean): (x: number, y: number, z: number) => V3 {
   const { hip, waist, underbust, shoulderJoint, neckBase } = source.keyY;
-  const d = (key: string) => p[key] - defaults[key];
+  const d = (key: string) => p[key] - base[key];
   const upper = (y: number) => smoothstep(underbust - 0.02, shoulderJoint, y) * (1 - smoothstep(shoulderJoint + 0.035, neckBase, y));
-  const navelY = source.crotchY + defaults.navelHeight;
+  const navelY = source.crotchY + base.navelHeight;
   const gluteY = hip - 0.01;
   const kneeLevel = source.bones[index('shin_l')].head[1];
   const clavicle = (q: BodyParams, x: number, y: number, z: number) => {
@@ -170,14 +172,14 @@ function torsoTransform(source: BodyMesh, p: BodyParams, mapY: (y: number) => nu
     const front = smoothstep(0.015, 0.075, z), back = smoothstep(0.015, 0.075, -z);
     const ax = Math.abs(x);
     const navelRadius = Math.hypot((x - q.navelOffsetX) / (q.navelWidth / 2),
-      (y - navelY - (q.navelHeight - defaults.navelHeight)) / (q.navelLength / 2));
+      (y - navelY - (q.navelHeight - base.navelHeight)) / (q.navelLength / 2));
     const navel = front * (-q.navelDepth * Math.exp(-0.75 * navelRadius ** 2) + q.navelRim * Math.exp(-((navelRadius - 0.8) ** 2) / 0.16));
     const scapula = q.backScapula * normalDot((ax - q.scapulaSpacing / 2) / (q.scapulaWidth / 2), (y - shoulderJoint + 0.065 - q.scapulaOffsetY) / (q.scapulaHeight / 2));
-    const backHeight = band(y, 1.12, 0.24);
+    const backHeight = band(y, imported ? shoulderJoint - 0.13 : 1.12, 0.24);
     const muscle = backHeight * q.backMuscleStrength / 100
       * (q.backMuscleDepth * normalDot((ax - q.backMuscleWidth / 2) / 0.023, 0) - q.backSpineGroove * normalDot(x / 0.012, 0));
     const bulge = normalDot((ax - 0.062 * q.gluteSeparation / 100) / (0.047 * q.gluteWidthScale / 100),
-      (y - gluteY - (q.hipHeight - defaults.hipHeight) * 0.55 - q.glutePositionY) / (0.067 * q.gluteHeightScale / 100));
+      (y - gluteY - (q.hipHeight - base.hipHeight) * 0.55 - q.glutePositionY) / (0.067 * q.gluteHeightScale / 100));
     const glutes = 0.014 * q.gluteRoundness / 100 * q.gluteProjectionScale / 100 * bulge;
     const cleft = (q.gluteCleft + 0.003) * normalDot(x / q.gluteCleftWidth, (y - gluteY) / 0.065);
     const coccyx = q.coccyxSmooth / 100 * 0.006 * normalDot(x / 0.035, (y - gluteY - 0.085) / 0.03);
@@ -189,9 +191,9 @@ function torsoTransform(source: BodyMesh, p: BodyParams, mapY: (y: number) => nu
     const ax = Math.abs(x), front = smoothstep(0, 0.075, z), back = smoothstep(0, 0.075, -z);
     const pelvis = band(y, hip, 0.15), middle = band(y, waist, 0.14), ribs = band(y, underbust, 0.14);
     const shoulder = upper(y) * smoothstep(0.045, 0.125, ax), neck = smoothstep(neckBase - 0.075, neckBase + 0.02, y);
-    const dimensions = pelvis * d('hipCirc') / defaults.hipCirc + middle * d('waistCirc') / defaults.waistCirc
-      + ribs * d('underbustCirc') / defaults.underbustCirc;
-    const neckShift = neck * d('neckBaseWidth') / defaults.neckBaseWidth;
+    const dimensions = pelvis * d('hipCirc') / base.hipCirc + middle * d('waistCirc') / base.waistCirc
+      + ribs * d('underbustCirc') / base.underbustCirc;
+    const neckShift = neck * d('neckBaseWidth') / base.neckBaseWidth;
     const hipDepth = pelvis * d('hipBackRatio') / 100;
     const trunk = smoothstep(kneeLevel, hip, y);
     const positionZ = trunk * (band(y, hip, 0.18) * -d('pelvisBack') / 1000
@@ -203,42 +205,78 @@ function torsoTransform(source: BodyMesh, p: BodyParams, mapY: (y: number) => nu
         + front * band(y, hip + 0.034, 0.13) * d('abdomenBaseHeight'))
         + trunk * 0.25 * (pelvis * d('pelvisRootLift') + ribs * d('chestJointLift')) / 1000
         + shoulder * (-d('shoulderDrop') + 0.00012 * d('shoulderRoundness') * band(y, shoulderJoint + 0.025, 0.06)),
-      z * (1 + 0.58 * dimensions + hipDepth * (back - front) + ribs * d('chestDepth') / defaults.chestDepth)
-        + positionZ + shoulder * d('shoulderForward') + relief(p, x, y, z) - relief(defaults, x, y, z),
+      z * (1 + 0.58 * dimensions + hipDepth * (back - front) + ribs * d('chestDepth') / base.chestDepth)
+        + positionZ + shoulder * d('shoulderForward') + relief(p, x, y, z) - relief(base, x, y, z),
     ];
   };
+}
+
+/** The same proportion controls can operate on a measured VRoid rig. */
+export function createFixedShapeWarp(source: ShapeRig, p: BodyParams, base = defaults, imported = false) {
+  const thigh = index('thigh_l'), knee = index('shin_l'), ankle = index('foot_l');
+  const oldY = [0, source.bones[ankle].head[1], source.bones[knee].head[1], source.bones[thigh].head[1], source.keyY.neckBase, source.height];
+  const d = (key: string) => p[key] - base[key];
+  const footLift = d('ankleHeight'), kneeLift = footLift + d('shinLength'), hipLift = kneeLift + d('thighLength');
+  const neckLift = hipLift + d('torsoHeight');
+  const heights = [0, oldY[1] + footLift, oldY[2] + kneeLift, oldY[3] + hipLift, oldY[4] + neckLift,
+    Math.max(oldY[4] + neckLift + 0.025, oldY[5] + neckLift + d('neckLength'))];
+  for (let i = 1; i < heights.length; i++) heights[i] = Math.max(heights[i], heights[i - 1] + 0.012);
+  const mapY = (y: number) => heightWarp(oldY, heights, y);
+  const leftArm = armTransform(source, p, base, 'l', mapY), rightArm = armTransform(source, p, base, 'r', mapY);
+  const leftLeg = legTransform(source, p, base, 'l', mapY), rightLeg = legTransform(source, p, base, 'r', mapY);
+  const torso = torsoTransform(source, p, base, mapY, imported);
+  const armActive = ['armAngle', 'shoulderWidth', 'shoulderDrop', 'shoulderForward', 'upperArmLength', 'upperArmCirc', 'elbowCirc', 'forearmLength', 'forearmCirc', 'wristCirc'].some(key => d(key))
+    || neckLift !== 0;
+  const legActive = ['hipJointSpacing', 'kneeInset', 'hipJointForward', 'kneeForward', 'ankleForward', 'thighCirc', 'kneeCirc',
+    'calfCirc', 'ankleCirc', 'footLength', 'footWidth', 'thighFront', 'calfBack'].some(key => d(key)) || oldY.some((y, i) => i < 4 && y !== heights[i]);
+  function point(x: number, y: number, z: number, armWeight: number, legWeight: number): V3 {
+    const side = x >= 0 ? 'l' : 'r';
+    const original: V3 = [x, y, z];
+    const a = armActive && armWeight ? (side === 'l' ? leftArm : rightArm).at(x, y, z) : original;
+    const l = legActive && legWeight ? (side === 'l' ? leftLeg : rightLeg).at(x, y, z) : original;
+    const torsoWeight = Math.max(0, 1 - armWeight - legWeight);
+    const t = torsoWeight ? torso(x, y, z) : original;
+    return original.map((value, j) => value + armWeight * (a[j] - value)
+      + legWeight * (l[j] - value) + torsoWeight * (t[j] - value)) as V3;
+  }
+
+  function joint(name: BoneName, position: V3): V3 {
+    const side = name.endsWith('_l') ? 'l' : 'r';
+    const kind = fixedShapeBoneKind(name);
+    if (kind === 'arm') return armActive ? (side === 'l' ? leftArm : rightArm).bone(position, name) : position;
+    if (kind === 'leg') return legActive ? (side === 'l' ? leftLeg : rightLeg).at(...position) : position;
+    const head: V3 = [position[0], mapY(position[1]), position[2]];
+    if (name === 'hips') { head[1] += d('pelvisRootLift') / 1000; head[2] -= d('pelvisBack') / 1000; }
+    if (name === 'spine') head[2] += d('lumbarForward') / 1000;
+    if (name === 'chest') { head[1] += Math.min(0.13, d('chestJointLift') / 1000); head[2] -= d('chestBack') / 1000; }
+    if (name === 'neck' || name === 'head') head[2] -= d('neckBack') / 1000;
+    return head;
+  }
+
+  return { point, joint, torso };
+}
+
+export function fixedShapeBoneKind(name: string) {
+  if (/^(upperarm|forearm|hand|thumb|index|middle|ring|pinky)_/.test(name)) return 'arm';
+  if (/^(thigh|shin|foot|toe)_/.test(name)) return 'leg';
+  return 'torso';
 }
 
 /** Shape the imported surface around its own rig. Existing values supply the
  * change from the preset center. The original triangles are kept throughout. */
 export function createFixedShapeEditor(source: BodyMesh) {
-  const thigh = index('thigh_l'), knee = index('shin_l'), ankle = index('foot_l');
-  const kinds = source.bones.map(bone => /^(upperarm|forearm|hand|thumb|index|middle|ring|pinky)_/.test(bone.name) ? 'arm'
-    : /^(thigh|shin|foot|toe)_/.test(bone.name) ? 'leg' : 'torso');
+  const kinds = source.bones.map(bone => fixedShapeBoneKind(bone.name));
   const neighbors = Array.from({ length: source.positions.length / 3 }, () => new Set<number>());
   for (let i = 0; i < source.indices.length; i += 3) for (let j = 0; j < 3; j++) {
     const a = source.indices[i + j], b = source.indices[i + (j + 1) % 3];
     neighbors[a].add(b);
     neighbors[b].add(a);
   }
-  const oldY = [0, source.bones[ankle].head[1], source.bones[knee].head[1], source.bones[thigh].head[1], source.keyY.neckBase, source.height];
 
   return (body: BodyMesh, p: BodyParams): BodyMesh => {
     if (!keys.some(key => p[key] !== defaults[key])) return body;
     const d = (key: string) => p[key] - defaults[key];
-    const footLift = d('ankleHeight'), kneeLift = footLift + d('shinLength'), hipLift = kneeLift + d('thighLength');
-    const neckLift = hipLift + d('torsoHeight');
-    const heights = [0, oldY[1] + footLift, oldY[2] + kneeLift, oldY[3] + hipLift, oldY[4] + neckLift,
-      Math.max(oldY[4] + neckLift + 0.025, oldY[5] + neckLift + d('neckLength'))];
-    for (let i = 1; i < heights.length; i++) heights[i] = Math.max(heights[i], heights[i - 1] + 0.012);
-    const mapY = (y: number) => heightWarp(oldY, heights, y);
-    const leftArm = armTransform(source, p, 'l', mapY), rightArm = armTransform(source, p, 'r', mapY);
-    const leftLeg = legTransform(source, p, 'l', mapY), rightLeg = legTransform(source, p, 'r', mapY);
-    const torso = torsoTransform(source, p, mapY);
-    const armActive = ['armAngle', 'shoulderWidth', 'shoulderDrop', 'shoulderForward', 'upperArmLength', 'upperArmCirc', 'elbowCirc', 'forearmLength', 'forearmCirc', 'wristCirc'].some(key => d(key))
-      || neckLift !== 0;
-    const legActive = ['hipJointSpacing', 'kneeInset', 'hipJointForward', 'kneeForward', 'ankleForward', 'thighCirc', 'kneeCirc',
-      'calfCirc', 'ankleCirc', 'footLength', 'footWidth', 'thighFront', 'calfBack'].some(key => d(key)) || oldY.some((y, i) => i < 4 && y !== heights[i]);
+    const { point, joint, torso } = createFixedShapeWarp(source, p);
     const positions = body.positions.slice();
     for (let i = 0; i < positions.length; i += 3) {
       const x = body.positions[i], y = body.positions[i + 1], z = body.positions[i + 2], w = i / 3 * 4;
@@ -248,15 +286,7 @@ export function createFixedShapeEditor(source: BodyMesh) {
         if (kind === 'arm') armWeight += body.skinWeight[j];
         if (kind === 'leg') legWeight += body.skinWeight[j];
       }
-      // With an untouched limb, preserve its surface exactly. The existing
-      // skin weights feather torso and limb transforms across the joints.
-      const side = x >= 0 ? 'l' : 'r';
-      const a = armActive && armWeight ? (side === 'l' ? leftArm : rightArm).at(x, y, z) : [x, y, z];
-      const l = legActive && legWeight ? (side === 'l' ? leftLeg : rightLeg).at(x, y, z) : [x, y, z];
-      const torsoWeight = Math.max(0, 1 - armWeight - legWeight);
-      const t = torsoWeight ? torso(x, y, z) : [x, y, z];
-      for (let j = 0; j < 3; j++) positions[i + j] += armWeight * (a[j] - body.positions[i + j])
-        + legWeight * (l[j] - body.positions[i + j]) + torsoWeight * (t[j] - body.positions[i + j]);
+      positions.set(point(x, y, z, armWeight, legWeight), i);
     }
 
     // Imported body already has continuous geometry. The seam controls smooth
@@ -286,17 +316,7 @@ export function createFixedShapeEditor(source: BodyMesh) {
       }
     }
 
-    const bones = body.bones.map((bone, i) => {
-      const side = bone.name.endsWith('_l') ? 'l' : 'r';
-      if (kinds[i] === 'arm') return armActive ? { ...bone, head: (side === 'l' ? leftArm : rightArm).bone(bone.head, bone.name) } : bone;
-      if (kinds[i] === 'leg') return legActive ? { ...bone, head: (side === 'l' ? leftLeg : rightLeg).at(...bone.head) } : bone;
-      const head: V3 = [bone.head[0], mapY(bone.head[1]), bone.head[2]];
-      if (bone.name === 'hips') { head[1] += d('pelvisRootLift') / 1000; head[2] -= d('pelvisBack') / 1000; }
-      if (bone.name === 'spine') head[2] += d('lumbarForward') / 1000;
-      if (bone.name === 'chest') { head[1] += Math.min(0.13, d('chestJointLift') / 1000); head[2] -= d('chestBack') / 1000; }
-      if (bone.name === 'neck' || bone.name === 'head') head[2] -= d('neckBack') / 1000;
-      return { ...bone, head };
-    });
+    const bones = body.bones.map(bone => ({ ...bone, head: joint(bone.name, bone.head) }));
 
     // Apply the change in surface normals to the imported smooth normals. This
     // retains the original shading outside the faces that actually moved.

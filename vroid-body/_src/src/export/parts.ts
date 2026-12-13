@@ -30,7 +30,7 @@ export function exportPart(data:ArrayBuffer, kind:OutputKind, roles:PartRoles):A
  const {j,bin}=decodeVroidGlb(data), parts=inspectParts(data);
  const role=(p:Part)=>roles[p.key]??p.role;
  if(parts.some(p=>role(p)==='unknown'))throw Error('出力範囲が未確認です。「出力の範囲を確認」で未分類の部位を指定してください。');
- if(!parts.some(p=>role(p)==='garment'))throw Error('服として分離する部位がありません。出力の範囲を確認してください。');
+ if(kind==='garment'&&!parts.some(p=>role(p)==='garment'))throw Error('服として分離する部位がありません。出力の範囲を確認してください。');
  if(!parts.some(p=>role(p)==='body'))throw Error('肌の部位が確認できないため、素体と服の分離を中止しました。');
  const sourceMeshes=j.meshes, selected:Json[]=[];
  j.nodes.forEach((n:Json,node:number)=>{
@@ -64,7 +64,7 @@ export function exportPart(data:ArrayBuffer, kind:OutputKind, roles:PartRoles):A
   source:{application:'vroid-body',version:'0.2',originalSource:extras.vroidBody?.source},
   format:kind==='garment'?'vroid-body-garment-glb-v1':'spare-body-glb-v1',
   units:'meters',up:'+Y',front:'+Z',left:'+X',headAttached:kind==='body',
-  vroidBody:{...extras.vroidBody,output:kind,skinCompleteness:kind==='body'?(extras.skinSupplement?'estimated-supplement-requires-review':'unverified-source-may-be-masked'):undefined}};
+  vroidBody:{...extras.vroidBody,output:kind,skinCompleteness:kind==='body'?(extras.skinSupplement?.method??'unverified-source-may-be-masked'):undefined}};
  j.scenes[j.scene??0].name=kind==='garment'?'garment':'body';
  j.scenes[j.scene??0].extras={...extras,...metadata};
  if(kind==='garment')delete j.scenes[j.scene??0].extras.heightMeters;
