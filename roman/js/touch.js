@@ -20,7 +20,7 @@ export class TouchControls {
   constructor(opts = {}) {
     this.active = false; this.onPause = opts.onPause || (() => {}); this.opts = opts; this.form = null;
     this.axes = [0, 0, 0, 0]; this.btn = new Array(16).fill(0); this.sticks = new Map();
-    this.yawBtn = 0; this.seen = []; this.rel = [];   // 短いタップの取りこぼし対策（下の pad() を参照）   // 巡航の右スティック左右 → LB/RB
+    this.steerMode = true; this.yawBtn = 0; this.seen = []; this.rel = [];   // 短いタップの取りこぼし対策（下の pad() を参照）   // 巡航の右スティック左右 → LB/RB
     const root = this.root = document.createElement('div'); root.id = 'touch';
     root.innerHTML = `
       <div class="tz tzL"><i class="tghost"></i></div><div class="tz tzR"></div>
@@ -125,7 +125,7 @@ export class TouchControls {
   /** 仮想ゲームパッド（Gamepad API互換の形）。操作中でなくても常に返す */
   pad() {
     let buttons = this.btn;
-    if (this.form === 'cruise') {
+    if (this.form === 'cruise' && !this.steerMode) {   // [2026-12-14 試遊] 巡航は左スティックで曲がるので、右スティックの左右はヨーにしない
       // 巡航：右スティックの左右をヨー（LB/RB）にする。少しの遊びをつけて、上下（スロットル）と混ざりにくくする
       const rx = this.axes[2];
       this.yawBtn = rx < -0.45 ? -1 : rx > 0.45 ? 1 : (Math.abs(rx) < 0.3 ? 0 : this.yawBtn);

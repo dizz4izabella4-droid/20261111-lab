@@ -3,9 +3,10 @@ import { clamp, damp, moveTowards } from './util.js';
 
 const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _t = new THREE.Vector3();
 const _dq = new THREE.Quaternion(), _iq = new THREE.Quaternion();
+const _sr = new THREE.Vector3(), _su = new THREE.Vector3(), _sw = new THREE.Vector3(), _sf = new THREE.Vector3(), _sh = new THREE.Vector3(), _sq = new THREE.Quaternion();   // [2026-12-14] スマホの巡航の旋回用
 
 export const FLIGHT = {
-  pitchRate: 1.75, yawRate: 1.15, rollRate: 3.3,
+  pitchRate: 1.75, yawRate: 1.15, rollRate: 3.3, steerYaw: 1.25, steerBank: 0.87,   // steer*：スマホの巡航（左スティックの方向へ曲がる）の旋回の速さ・傾き [2026-12-14]
   minSpeed: 50, cruiseSpeed: 300, boostSpeed: 800, brakeSpeed: 25,
   rollTime: 0.55, rollKick: 75,
   // translation (FA ON = nose-following; FA OFF = inertial drift)
@@ -101,6 +102,8 @@ export class Player {
     if (this.xf) { this.xf.t += dt; if (this.xf.t >= F.transformTime) { this.form = this.xf.to; this.xf = null; this.events.push('xformEnd'); } }
     const ms = this.form === 'ms', xfK = this.xf ? 0.5 : 1;
     this.throttle = clamp(this.throttle + inp.throttleDelta * dt * 0.6, 0, 1);
+    // [2026-12-14 試遊] スマホの巡航：右スティック上下で速さ。触った時の速さを基準に、上へ倒すほど速く・下へ倒すほど遅く（離すとその速さのまま）
+    if (inp.thrStick != null) { if (this._thrBase == null) this._thrBase = this.throttle; this.throttle = clamp(this._thrBase + inp.thrStick * 0.75, 0, 1); } else this._thrBase = null;
     this.qbCd -= dt; this.flipCd -= dt;
     // ---- boost gauge（MS形態は「押し続け」0.18秒以上でブースト）
     this.holdT = inp.boost ? this.holdT + dt : 0;
@@ -119,6 +122,20 @@ export class Player {
     if (ms) { tp = inp.pitch * F.msPitchRate; ty = inp.yaw * F.msYawRate; tr = inp.roll * F.msRollRate * (1 + (F.msRollThrust - 1) * (this.rollHold / F.msRollSpool)); resp = 12; }   // [2026-12-11] MS形態もロールあり（LB/RB・Q/E）
     else {
       tp = inp.pitch * F.pitchRate; ty = inp.yaw * F.yawRate; tr = inp.roll * F.rollRate; resp = 7;
+      if (inp.steer) {
+        // [2026-12-14 試遊] スマホの巡航：左右に倒すと、その方向へ水平に曲がる（世界の上下軸まわりの回転を機体の向きに直して足す）。
+        //   機体は曲がる方向へ自動で傾き（最大50°）、離すと水平に戻る
+        const sx = inp.steerX || 0, sy = inp.pitch || 0;
+        _sr.set(1, 0, 0).applyQuaternion(this.quat); _su.set(0, 1, 0).applyQuaternion(this.quat);
+        const bank = Math.atan2(_sr.y, _su.y), want = -sx * F.steerBank;
+        tr = clamp((want - bank) * 2.5, -1, 1) * F.rollRate;
+        // 上下も世界の水平な左右軸まわりに（傾いていても、上へ倒せば上へ）。機首が真上・真下に近いときは機体の軸のまま
+        _sf.set(0, 0, -1).applyQuaternion(this.quat); _sh.set(-_sf.z, 0, _sf.x); const hl = _sh.length();
+        _sw.set(0, -sx * F.steerYaw, 0);
+        if (hl > 0.15) { _sw.addScaledVector(_sh, sy * F.pitchRate / hl); tp = 0; }
+        _sw.applyQuaternion(_sq.copy(this.quat).invert());
+        tp += _sw.x; ty += _sw.y;
+      }
       if (this.boosting) { tp *= 0.72; ty *= 0.72; }
       if (this.brake) { tp *= 1.2; ty *= 1.2; }
       if (this.drift) { tp *= 1.12; ty *= 1.12; }
