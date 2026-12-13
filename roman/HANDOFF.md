@@ -478,3 +478,7 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 出し方：`radio.js` の `showFace(line)`。字幕の名前の左に72px（スマホは字幕ごと0.8倍）。僚機（L2/L3）の行だけ。表情は無線の key ごとの `KEY_MOOD`、初回任務は台本番号ごとの `M1_MOOD`、無ければ calm。
 - 通信風：css `#subs .face`。暗く・彩度を落とし、走査線と縁の暗がり、ノイズ（64pxの模様を一度だけ作って動かす）、ちらつき。顔が替わる瞬間だけ0.3秒乱れる。軽い画質（body.lowvis）ではノイズの層を止める。
 - 声（2026-12-13）：`conversation/tools/build_wing_lines_voice.py`（Macのノラ用）が `audio/<話者>/w_<key>_<案>_<行>.mp3` と `conversation/wing_voice.json`（{ id: 秒数 }）を作る。radio.js は wing_voice.json にある id の行だけ声ありにし、残りは字幕だけのまま。ファイルを置くだけで切り替わる。
+
+## 2026-12-13 僚機セリフの声とミオのロボット声
+- 僚機セリフ113本の声（Macで Kokoro、build_wing_lines_voice.py）を conversation/audio/<L2|L3|CTRL>/w_*.mp3 と conversation/wing_voice.json に追加。wing_voice.json にある行は声あり、無い行は［文字のみ］。
+- 機体AIミオの声は js/audio.js の voice() で、URL が ai_voice/・audio/AI/・*_mio.mp3 のものだけ robot() を通す（再生時の加工。ファイルは元のまま）。効き具合は ROBOT の数字。
