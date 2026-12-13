@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EndCard Viewer — EMBER LINE</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #141923;
+    color: #e6ecf5;
+    font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", "Noto Sans JP", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 24px;
+    box-sizing: border-box;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+  }
+  button {
+    font: inherit;
+    font-size: 14px;
+    letter-spacing: 0.12em;
+    padding: 10px 22px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+  }
+  button:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+  #log {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: rgba(230, 236, 245, 0.72);
+  }
+</style>
+</head>
+<body>
+  <div class="controls">
+    <button id="showDefault" type="button">END CARD を表示（標準 2.5s / 4s / 1.5s）</button>
+    <button id="showFast" type="button">短時間プレビュー（0.6s / 2s / 0.6s）</button>
+  </div>
+  <div id="log">待機中</div>
+
+  <script type="module">
+    import { EndCard } from '../../js/ember/endcard.js';
+
+    const card = new EndCard(document.body);
+    const log = document.getElementById('log');
+
+    function openCard(opts) {
+      log.textContent = '表示中（フェードイン完了後にクリック／タップ／任意のキーで早期終了）';
+      card.show('EMBER LINE', 'END', {
+        ...opts,
+        onDone: () => {
+          log.textContent = `onDone 発火（visible=${card.visible}）`;
+        },
+      });
+    }
+
+    document.getElementById('showDefault').addEventListener('click', () => {
+      openCard({ fadeIn: 2.5, hold: 4, fadeOut: 1.5 });
+    });
+
+    document.getElementById('showFast').addEventListener('click', () => {
+      openCard({ fadeIn: 0.6, hold: 2, fadeOut: 0.6 });
+    });
+  </script>
+</body>
+</html>

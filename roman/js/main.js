@@ -688,6 +688,7 @@ async function boot() {
   // 字幕は無線の字幕欄（日本語＋英語）。声は ai_voice（ミオの声のクリップをつなぐ）。無線（僚機・艦長）とは順番に話す。
   let tut = null;   // チュートリアル（下で作る）
   let mission = null;   // [2026-12-11] 初回任務（下で作る）。mission.active のときだけ動く
+  const _emV = new THREE.Vector3(), _emQ = new THREE.Quaternion();   // [EMBER G5] 自動帰還中に操作の動きを戻すための控え
   let descent = null, ember = null;   // [2026-12-13] EMBER LINE の降下（下で作る）   // [EMBER 骨組み] ember：第二話の進行役（下で作る）
   const curStart = () => { const e = epById(S.episode); return e ? e.start : null; };   // [2026-12-13] 今の話の始め方（episodes.js の start）
   // [2026-12-13] 開発者モード：タイトル画面右下の ⚙ で切り替え。オンの間は初回任務のクリア前でも全部解放（クリアの記録 roman.m1Cleared は書き換えない）
@@ -1423,7 +1424,7 @@ async function boot() {
         audio.thrPulse(-0.6 * clamp(_v.copy(_qd).applyQuaternion(_q.copy(player.quat).invert()).x, -1, 1), 1); shake.add(0.3);   // [2026-12-13] QB の音＝スラスターと同じ噴射音 input.rumble(0.55, 0.5, 140);   // [2026-12-12 試遊] うるさい点火音→ガスの噴射音
       } else audio.beep(380, 0.08, 0.04);
     }
-    S.pPrev.copy(player.pos);
+    S.pPrev.copy(player.pos); _emV.copy(player.vel); _emQ.copy(player.quat);   // [EMBER G5]
     // 照射体制（チャージ中・照射中）は動けない：向きだけ変えられる。速度は素早く0へ、変形・ブースト・ドリフトも止める [2026-12-09 夜]
     // [2026-12-13] 地上で A（上へのメインスラスター）を押した瞬間：ジャンプのように地面から飛び上がる
     if (inp.jump && player.form === 'ms' && !player.xf && groundUp(_gn)) {
@@ -1439,6 +1440,7 @@ async function boot() {
       player.vel.copy(v0).multiplyScalar(Math.exp(-dt * 5)); player.pos.copy(S.pPrev).addScaledVector(player.vel, dt);
     } else
     player.update(dt, inp);
+    if (ember && ember.autoOn) { player.pos.copy(S.pPrev); player.vel.copy(_emV); player.quat.copy(_emQ); S.gv = 0; }   // [EMBER G5] 自動で帰る間は、操作で動かさない（動かすのは autoflight.js だけ）
     {   // [2026-12-12] 止まる時の逆噴射：ブレーキを踏んだ瞬間に機首の前へ噴き、速いうちは細く噴き続ける
       const spd = player.vel.length(), fw = _thrR.set(0, 0, -1).applyQuaternion(player.quat);
       if (player.brake && !S.brkPrev && spd > 120) {
