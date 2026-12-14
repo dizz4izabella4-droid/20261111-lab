@@ -111,7 +111,7 @@ export class Player {
     const wantBoost = (ms ? this.holdT > 0.18 : inp.boost) && !this.boostLock && this.boost > 0 && !this.xf;
     if (!wantBoost && this.boosting && !ms) this.slideT = F.slideTime;   // [2026-12-12] ブーストを離した直後はしばらく慣性で滑る
     this.slideT = Math.max(0, (this.slideT || 0) - dt); const sk = this.slideT > 0 ? this.slideT / F.slideTime : 0;
-    if (wantBoost && !this.boosting) { this.events.push('boostStart'); if (!ms) this.vel.addScaledVector(this.fwd, F.boostKick); }
+    if (wantBoost && !this.boosting) { (this.boostLocal || (this.boostLocal = new THREE.Vector3())).set(0, 0, -1); this.events.push('boostStart'); if (!ms) this.vel.addScaledVector(this.fwd, F.boostKick); }
     this.boosting = wantBoost;
     if (this.boosting) { if (!F.unlimited) this.boost -= dt * F.boostDrain; this.boostDelay = 0.5; if (this.boost <= 0) { this.boost = 0; this.boostLock = true; this.events.push('overheat'); } }
     else { this.boostDelay -= dt; if (this.boostDelay <= 0) this.boost = Math.min(1, this.boost + dt * (this.boostLock ? F.boostLockRecharge : F.boostRecharge)); if (this.boostLock && this.boost > F.boostResume) this.boostLock = false; }
@@ -166,7 +166,14 @@ export class Player {
     if (this.qb) { this.vel.addScaledVector(this.qb.dir, this.qb.acc * Math.min(dt, this.qb.t)); this.qb.t -= dt; if (this.qb.t <= 0) this.qb = null; }
     if (ms) {
       // 目標速度: 左スティック/WASD のスライド＋前進・逆噴射。ブースト中は入力方向へ高速
-      if (this.boosting) this.inputDir(inp, this.boostDir);
+      // [2026-12-14] 本人「方向キーを倒しながらブーストしたら、スティックを離しても同方向にブースト維持。方向を再入力したらその方向に変更」：
+      //   ブースト中は最後に入れた向き（機体から見た向き）を覚えておき、手を離してもその向きへ。新しく倒したらその向きに替える
+      if (this.boosting) {
+        const bl = this.boostLocal || (this.boostLocal = new THREE.Vector3(0, 0, -1));
+        _t.set(inp.slideX + (inp.dash || 0), inp.slideY, -inp.fwd + inp.rev);
+        if (_t.lengthSq() >= 0.04) bl.copy(_t).normalize();
+        this.boostDir.copy(bl).applyQuaternion(this.quat);
+      }
       if (!this.xf) {
         let acc;
         if (this.boosting) { _u.copy(this.boostDir).multiplyScalar(F.msBoostSpeed); acc = F.msBoostAccel; }
