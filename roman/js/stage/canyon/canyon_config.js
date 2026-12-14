@@ -258,6 +258,7 @@ export const CONFIG = Object.freeze({
     clipmap: Object.freeze({
       size: 24000,
       center: Object.freeze([0, -6000]),
+      maskPad: 6,   // [2026-12-14] 雪原を描かない範囲（壁の帯の縁から外へ何m）。縁のリップ 20m の内側
     }),
     arches: Object.freeze({
       wallAnchor: 32,
@@ -646,6 +647,7 @@ export const TIER = Object.freeze({
     clipmapRes: 1024,
     clipmapLevels: 6,
     clipmapCell: 4,
+    clipmapMaskRes: 2048,
     archRadial: 8,
     conesPerCluster: 30,
     pipeTubularSegs: 300,
@@ -675,6 +677,7 @@ export const TIER = Object.freeze({
     clipmapRes: 512,
     clipmapLevels: 5,
     clipmapCell: 6,
+    clipmapMaskRes: 1024,
     archRadial: 6,
     conesPerCluster: 12,
     pipeTubularSegs: 120,
