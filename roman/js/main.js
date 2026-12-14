@@ -583,7 +583,7 @@ async function boot() {
     if (inM1()) { drones.setActive(false); fleet.setActive(false); hostiles.setActive(false); mission.begin(); }   // [2026-12-11] 初回任務：甲板から始め直す（敵ドローンは出さない）
     // [2026-12-13] EMBER LINE：甲板から降下の航路を出す。話と敵の配置はこれからなので、今は敵を出さない。街はここで読み込み始める
     if (descent) {
-      if (curStart() === 'descent' && !S.range) { descent.begin(pathFree); descent.prewarm(renderer, camera, scene); drones.setActive(false); hostiles.setActive(false); fleet.setActive(false); dscPreload(); if (ember) ember.begin(); }   // [EMBER 骨組み] [2026-12-14] prewarm：リング1でのフリーズ対策
+      if (curStart() === 'descent' && !S.range) { descent.begin(pathFree); descent.prewarm(renderer, camera, scene); if (S.dscInfo) warmStage(S.dscInfo); drones.setActive(false); hostiles.setActive(false); fleet.setActive(false); dscPreload(); if (ember) ember.begin(); }   // [EMBER 骨組み] [2026-12-14] prewarm：リング1でのフリーズ対策
       else { descent.stop(); descent.disarm(); if (ember) ember.stop(); }
     }
     if (rescue) rescue.reset();   // [RESCUE G10]
@@ -649,9 +649,31 @@ async function boot() {
   /** 街（イカロス）を発進準備の間に読み込んでおく（降下中に読み込みで止まらないように） */
   function dscPreload() {
     if (S.dscInfo || S.dscLoading) return; S.dscLoading = true; S.dscFail = false;
-    warp.ensure('icarus', destOpts()).then(i => { S.dscInfo = i; })
+    warp.ensure('icarus', destOpts()).then(i => { S.dscInfo = i; if (descent && descent.active) warmStage(i); })   // 降下の航路が出た後（炎の光が数に入った後）に作る。先に読めたときは下の begin の所で作る
       .catch(e => { console.error('descent preload', e); S.dscFail = true; mlog('街の空の読み込みに失敗', 'w'); })
       .finally(() => { S.dscLoading = false; });
+  }
+  /** [2026-12-15] 街の舞台の材質（シェーダー）を、甲板にいる間に前もって作る。
+   *  作っていないと、雲海の上へ出た瞬間に約30個まとめて作り、そこで画面が引っかかる。
+   *  舞台は画面効果の途中の絵（readBuffer）へ描くので、同じ描き先にしてから作る（描き先で材質の作りが変わるため） */
+  /*  本編の場面（自機・僚機など）も同じ：降下の演出カメラが外から自機・僚機を映した瞬間（炎の始まり、約17個）と、
+   *  街へ移って霧がかかった瞬間（霧ありの作り直し、約9個）に作っていた。霧なし・霧ありの両方を作っておく。
+   *  街へ移ると街の光（太陽・空の光）も数に入り材質が変わるので、その状態でも作る。
+   *  compile は隠れている物の材質も作る。見えるかどうかを変えると、隠れている光まで数えて別の材質になるので触らない */
+  function warmStage(info) {
+    const st = info && info.stage; if (!st || !st.W || !st.W.scene || st._warm) return; st._warm = true;
+    const comp = (sc, cam) => { const pr = renderer.compileAsync ? renderer.compileAsync(sc, cam) : renderer.compile(sc, cam); if (pr && pr.catch) pr.catch(e => console.warn('warm', e)); };
+    const prev = renderer.getRenderTarget(), fog0 = scene.fog, dest0 = world.destOn || null, gate = warp.gates.find(g => g.d.id === 'icarus');
+    try {
+      renderer.setRenderTarget(composer.readBuffer);
+      comp(st.W.scene, st.cam);
+      comp(scene, camera);
+      // 街の中の状態（街の光＝太陽と空の光が数に入る・霧あり）でも作る。終わったら元へ戻す
+      world.setDest(gate ? gate.d.id : 'icarus');
+      if (info.fog) scene.fog = new THREE.Fog(info.fog.color, info.fog.near, info.fog.far);
+      comp(scene, camera);
+    } catch (e) { console.warn('stage warm', e); }
+    finally { scene.fog = fog0; world.setDest(dest0); renderer.setRenderTarget(prev); }
   }
   /** 航路を決めるとき：a→b の間に構造物（遠くの区画も）・母艦・デブリが無いか */
   const _pa = V(0, 0, 0), _pbb = [0, 0, 0, 0, 0, 0];
