@@ -1,4 +1,4 @@
-# 宇宙ステージ3：彗星の尾（WHITE WAKE・仮。改名案 COLD WAKE、95 §1）設計書
+# 宇宙ステージ3：彗星の尾 COLD WAKE 設計書（2026-12-14 ユーザー決定で WHITE WAKE から改名。id は comet のまま）
 
 - 本人（2026-12-14）：「メインは宇宙」「追加ステージ３つ採用」「モデルが低いAIでも作れるように丁寧に書いていってね」。リンの狙撃（user's words）「一瞬　一撃　遠く　爆発でわかる」。
 - ひとことで：地球の近くを通る彗星で、敵の採取船が氷を盗んでいる。彗星のまわりは氷のちりで霧のように見通しが悪い。ミオの探知（ピン）で8秒ごとに敵の輪郭が光り、その一瞬に、霧の外にいるリンが遠くから一撃で落とす（霧の中では爆発の光だけが見える）。
@@ -163,10 +163,16 @@ Dev: `?stagephase=0..6` (1: (2600, 1300, 4400); 2: (1800, 900, 2200); 3: 900 m f
 | ping ring and outlines | 4 / 3 | — |
 | total | about 40 / 28 | about 1.3 M / 0.2 M; particles 6000 / 1200 (rig break-up and explosions borrow from the jets' share: while a burst is alive, jets emit at half rate) |
 
-## 13. Files (G28; edit only these)
+## 13. Files (G28; edit only these; layers per 100_stage_layers.md)
 
-- `stage/comet/comet_dest.js`: build() per 60 §4 and 73 §2; perfPoints.
-- `stage/comet/comet_nucleus.js`: the nucleus mesh and spheres, jets (cones, plumes, push), ice chunks.
-- `stage/comet/comet_rig.js`: the harvester rig, cables, anchors, turrets, core, flip and break-up.
-- `stage/comet/comet_game.js`: `CometGame`: zones and fog, pings, Rin's window, skimmers, phases, standing, wingmen, radio triggers, dev jump.
-- Tests in `roman/tests/stage/comet/`, view page `comet_view.html` there.
+- `stage/comet/comet_config.js` (config): every number of this design; `TIER.pc` / `TIER.phone` for counts and detail.
+- `stage/comet/comet_world.js` (world): the nucleus mesh and its 7 spheres, ice chunks, coma glow, dust; `zoneAt(p)` and the fog values per zone (sections 1 to 3, look only).
+- `stage/comet/comet_jets.js` (actor): the 5 jets: vents, cones, plumes, cycle, `pushAt(p)`.
+- `stage/comet/comet_rig.js` (actor): the harvester rig, anchors, cables, turrets, funnel, core; state (cable hp and cut, core open).
+- `stage/comet/comet_skimmers.js` (actor): skimmers and their bolts.
+- `stage/comet/comet_ping.js` (actor): Mio's ping ring and outlines; `revealed` set.
+- `stage/comet/comet_cine.js` (cine): the J0 eruption, the flip, the break-up, the finish and end card timing.
+- `stage/comet/comet_flow.js` (flow): the phase machine of section 7, trigger keys of section 10, wingman goals of section 9 (rinFoes from ping.revealed), markers and bars, `jump(n)`.
+- `stage/comet/comet_dest.js` and `comet_game.js` (glue): build() per 60 §4 and 73 §2 with perfPoints; `CometGame` update order and beam routing.
+- `roman/conversation/stage_comet_lines.json` (lines): every trigger key of section 10 under "keys" (when; speakers), "lines" empty (ChatGPT fills it).
+- Tests in `roman/tests/stage/comet/` (one per layer plus the order's tests), view page `comet_view.html` there.

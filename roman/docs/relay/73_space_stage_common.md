@@ -12,7 +12,7 @@ The rest is the contract for Gemini and Claude. English on purpose.
 |---|---|---|---|---|
 | millring | MILLSTONE | [360000, 0, 0] | 9000 | 75_stage_millring_design.md |
 | tether | LONG LINE | [0, 0, 360000] | 16000 | 78_stage_tether_design.md |
-| comet | WHITE WAKE | [-360000, 0, 0] | 12000 | 88_stage_comet_design.md |
+| comet | COLD WAKE | [-360000, 0, 0] | 12000 | 88_stage_comet_design.md |
 
 All three are space stages: gravity 0, no ground (`ground` returns null), the normal space backdrop (space.js: Earth below, sun at SUN_DIR, stars) stays on.
 

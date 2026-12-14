@@ -143,10 +143,14 @@ Dev: `?stagephase=0..4` puts the player at that phase's start (phase 2: standing
 
 Landing dust: when the MS lands, a slow ballistic dust ring (no air: particles fly in arcs and fall back, no drifting cloud), 60 particles on PC, 20 on phone.
 
-## 12. Files (G31; edit only these)
+## 12. Files (G31; edit only these; layers per 100_stage_layers.md)
 
-- `stage/fardish/fardish_dest.js`: build() per 60 §4; ground; boxes; perfPoints.
-- `stage/fardish/fardish_terrain.js`: the height function (shared by the mesh and `ground`), terrain mesh, stars, sun disc, the Earth.
-- `stage/fardish/fardish_dishes.js`: dishes, huts, pads, jammers, the central dish, tripod, receiver and housing.
-- `stage/fardish/fardish_game.js`: `FardishGame`: phases, jamming, pads, foes, wingmen, markers, bar, radio triggers, dev jump.
-- Tests in `roman/tests/stage/fardish/`, view page `fardish_view.html` there. Required tests include: `ground` matches the terrain mesh within 0.5 m at 1000 random points; J is 0 after all jammers are silenced; a pad hold of 2.9 s does nothing and 3 s silences; foes near Haru are always drawn; the Earth is invisible before phase 4 and at +4° at the end; 600 frames allocate nothing.
+- `stage/fardish/fardish_config.js` (config): every number of this design; `TIER.pc` / `TIER.phone`.
+- `stage/fardish/fardish_world.js` (world): the height function (shared by the mesh and `ground`), terrain mesh, stars, sun disc, the Earth, dishes, huts, the central dish, tripod, housing; boxes.
+- `stage/fardish/fardish_jammers.js` (actor): jammers, pads and their hold timers, the jamming value J.
+- `stage/fardish/fardish_foes.js` (actor): foes.
+- `stage/fardish/fardish_cine.js` (cine): the receiver coming alive, the Earth rise, the finish.
+- `stage/fardish/fardish_flow.js` (flow): phases, trigger keys, wingmen, markers, bar, `jump(n)`.
+- `stage/fardish/fardish_dest.js` and `fardish_game.js` (glue): build() per 60 §4 with ground, boxes and perfPoints; `FardishGame` update order and beam routing.
+- `roman/conversation/stage_fardish_lines.json` (lines): every trigger key under "keys", "lines" empty.
+- Tests in `roman/tests/stage/fardish/`, one test file per layer plus these; view page `fardish_view.html` there. Required tests include: `ground` matches the terrain mesh within 0.5 m at 1000 random points; J is 0 after all jammers are silenced; a pad hold of 2.9 s does nothing and 3 s silences; foes near Haru are always drawn; the Earth is invisible before phase 4 and at +4° at the end; 600 frames allocate nothing.

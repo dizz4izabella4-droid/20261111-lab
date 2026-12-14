@@ -169,10 +169,15 @@ Beams: game.beam uses Collider.ray first; a beam stops at the first structure.
 
 Phone: braces drawn only within 900 m; no real spot lights; welding points 8; inner deck plates without bevels.
 
-## 13. Files (G29; edit only these)
+## 13. Files (G29; edit only these; layers per 100_stage_layers.md)
 
-- `stage/drydock/drydock_dest.js`: build() per 60 §4 and 73 §2; perfPoints.
-- `stage/drydock/drydock_ship.js`: hull frames, keel, plating, decks, control room, bridge tower, shutter, node, turrets, flak pods; lights-out state; collider shapes.
-- `stage/drydock/drydock_dock.js`: towers, girders, braces, cranes, arms, clamps, actuators, workers, welding points, floodlights; collider shapes.
-- `stage/drydock/drydock_game.js`: `DrydockGame`: phases, release, shields, shutter cycle, foes, wingmen, radio triggers, dev jump.
-- Tests in `roman/tests/stage/drydock/`, view page `drydock_view.html` there.
+- `stage/drydock/drydock_config.js` (config): every number of this design; `TIER.pc` / `TIER.phone`.
+- `stage/drydock/drydock_world.js` (world; split into drydock_world_ship.js and drydock_world_dock.js if long): hull frames, keel, plating, decks, control room, bridge tower, towers, girders, braces, floodlights, sky and light; static colliders.
+- `stage/drydock/drydock_arms.js` (actor): cranes, arms, clamps, actuators, shields, release state per arm.
+- `stage/drydock/drydock_workers.js` (actor): workers and welding points.
+- `stage/drydock/drydock_defense.js` (actor): the shutter and its cycle, the node, turrets, flak pods.
+- `stage/drydock/drydock_cine.js` (cine): the lights-out, the release moments, the ship leaving, the finish.
+- `stage/drydock/drydock_flow.js` (flow): phases, trigger keys, wingmen, markers, bars, `jump(n)`.
+- `stage/drydock/drydock_dest.js` and `drydock_game.js` (glue): build() per 60 §4 and 73 §2 with perfPoints; `DrydockGame` update order and beam routing.
+- `roman/conversation/stage_drydock_lines.json` (lines): every trigger key under "keys", "lines" empty.
+- Tests in `roman/tests/stage/drydock/`, one test file per layer plus these; view page `drydock_view.html` there.

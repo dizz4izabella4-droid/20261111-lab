@@ -145,10 +145,15 @@ Beams: section 3 and 4.
 
 The scene is light on geometry; spend the PC margin on the sail shader (wrinkle normals, sun glint, bloom), not on more objects.
 
-## 12. Files (G30; edit only these)
+## 12. Files (G30; edit only these; layers per 100_stage_layers.md)
 
-- `stage/sunsail/sunsail_dest.js`: build() per 60 §4 and 73 §2; perfPoints.
-- `stage/sunsail/sunsail_fleet.js`: hulls, sails (film shader, folding), cables, boom, collector, shield shell, focus beam, turrets; collider shapes.
-- `stage/sunsail/sunsail_mirror.js`: the mirror rule (reflect, clip), the window test, the glare cone, the aim point Q, the reflected beam mesh.
-- `stage/sunsail/sunsail_game.js`: `SunsailGame`: phases, foes, wingmen, markers, bar, radio triggers, dev jump.
-- Tests in `roman/tests/stage/sunsail/`, view page `sunsail_view.html` there. Required tests include: a beam from P aimed at Q reflects off S3 and passes the window; a direct beam at C from anywhere outside the cone stops on the shell; the glare cone pushes the player out; 4 folded sails start phase 3; 600 frames allocate nothing.
+- `stage/sunsail/sunsail_config.js` (config): every number of this design (axes, positions, window, cone); `TIER.pc` / `TIER.phone`.
+- `stage/sunsail/sunsail_world.js` (world): the sun, sky, light, hulls, sail film shader, cables, boom, collector; static colliders.
+- `stage/sunsail/sunsail_mirror.js` (actor rules, pure maths): reflect, clip, the window test, the glare cone, the aim point Q; no meshes except the reflected beam.
+- `stage/sunsail/sunsail_sails.js` (actor): sail folding and its state per ship.
+- `stage/sunsail/sunsail_defense.js` (actor): shield shell, focus beam, turrets, foes.
+- `stage/sunsail/sunsail_cine.js` (cine): the focus-beam moments, the collector failing, the finish.
+- `stage/sunsail/sunsail_flow.js` (flow): phases, trigger keys, wingmen, markers, bar, `jump(n)`.
+- `stage/sunsail/sunsail_dest.js` and `sunsail_game.js` (glue): build() per 60 §4 and 73 §2 with perfPoints; `SunsailGame` update order and beam routing.
+- `roman/conversation/stage_sunsail_lines.json` (lines): every trigger key under "keys", "lines" empty.
+- Tests in `roman/tests/stage/sunsail/`, one test file per layer plus these; view page `sunsail_view.html` there. Required tests include: a beam from P aimed at Q reflects off S3 and passes the window; a direct beam at C from anywhere outside the cone stops on the shell; the glare cone pushes the player out; 4 folded sails start phase 3; 600 frames allocate nothing.
