@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp } from './util.js';
 import { Trail } from './fx.js';
 import { poseMS } from './ms.js';
+import { poseFlier, setShownForm } from './flier.js';   // [G40]
 import { RIN } from './rin_sniper.js'; // [G8]
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _a = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _up = new THREE.Vector3();
@@ -26,6 +27,7 @@ export class Wingman {
     this.model = model; this.slot = slot; this.name = name;
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.quat = new THREE.Quaternion();
     this.state = 'docked'; this.t = 0; this.bank = 0; this.prevVel = new THREE.Vector3();
+    this.showForm = 'ms'; this.st = { mode: 'crouch', angVel: null, boost: false, brake: false, throttle: 0, speed: 0 };   // [G40] showForm は main.js が自機の形に合わせて入れる
     scene.add(model);
     this.trails = model.userData.nozzles.main.map(() => new Trail(scene, 20, 0.3, trailColor));
     this.thr = 0.5; this.prevQ = new THREE.Quaternion(); this.av = new THREE.Vector3(); this.accel = 0;
@@ -138,9 +140,16 @@ export class Wingman {
     this.accel = this.state === 'formation' ? _a.length() : 0;
     this._fm = this.state === 'formation';
     const mode = this.state === 'docked' ? 'crouch' : this.state === 'launching' ? 'launch' : (this.state === 'disabled' || this.state === 'towed') ? 'limp' : 'fly';
-    poseMS(this.model, dt || 0.016, { mode, angVel: this.av, boost: this.thr > 1.05, brake: this.thr < 0.25, throttle: clamp(this.thr, 0, 1), speed: this.vel.length() });
+    const st = this.st; st.mode = mode; st.angVel = this.av; st.boost = this.thr > 1.05; st.brake = this.thr < 0.25; st.throttle = clamp(this.thr, 0, 1); st.speed = this.vel.length();
+    poseMS(this.model, dt || 0.016, st);
+    // [G40] 編隊中は自機と同じ形（巡航なら戦闘機）。任務の動き（囮・補給など）や発艦・停止中は人型
+    const fl = this.model.userData.flier;
+    const form = fl && this.state === 'formation' ? this.showForm : 'ms';
+    setShownForm(this.model, form);
+    if (form === 'cruise') poseFlier(fl, dt || 0.016, st);
     this.model.updateMatrixWorld();
     const on = this.state !== 'docked' && this.state !== 'lost' && this.state !== 'disabled' && this.state !== 'towed';
-    this.trails.forEach((tr, i) => { tr.intensity = on ? 0.16 : 0; tr.update(dt, this.model.userData.nozzles.main[i].getWorldPosition(_v), camPos); });
+    const noz = form === 'cruise' ? fl.userData.nozzles.main : this.model.userData.nozzles.main;
+    this.trails.forEach((tr, i) => { tr.intensity = on ? 0.16 : 0; tr.update(dt, noz[i].getWorldPosition(_v), camPos); });
   }
 }

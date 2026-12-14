@@ -11,6 +11,7 @@ import { panelTextures, rockTexture, solarTexture, containerTexture, setAniso } 
 import { createSpace, SUN_DIR } from './space.js';
 import { buildCarrier, CARRIER } from './models.js';
 import { buildMobileSuit, poseMS, MS_CROUCH_H, MS_STAND_H } from './ms.js';
+import { buildFlier, poseFlier, attachFlier, setShownForm } from './flier.js';   // [G40] 巡航形態の戦闘機
 import { DebrisField } from './debris.js';
 import { Cockpit } from './cockpit.js';
 import { AceFx, ACE } from './acefx.js';   // [2026-12-13] 操縦席から見えるエース感の演出
@@ -295,11 +296,14 @@ async function boot() {
   }
 
   const player = new Player();
-  const playerModel = buildMobileSuit(T, 'lead'); scene.add(playerModel);
+  // [G40] 機体は人型（MS）と戦闘機（巡航形態）の2つの見た目を持つ。戦闘機は人型の子で、見せる方を一瞬で切り替える
+  const msWithFlier = (s) => { const m = buildMobileSuit(T, s); attachFlier(m, buildFlier(T, s)); return m; };
+  const playerModel = msWithFlier('lead'); scene.add(playerModel);
+  const playerFlier = playerModel.userData.flier;
   const pTrails = playerModel.userData.nozzles.main.map(() => new Trail(scene, 26, 0.35));
   const wing = [
-    new Wingman(scene, buildMobileSuit(T, 'two'), V(-42, -6, 34), 'L2', new THREE.Color(1.4, 0.9, 0.4)),
-    new Wingman(scene, buildMobileSuit(T, 'three'), V(42, -6, 34), 'L3', new THREE.Color(1.4, 0.6, 1.5)),
+    new Wingman(scene, msWithFlier('two'), V(-42, -6, 34), 'L2', new THREE.Color(1.4, 0.9, 0.4)),
+    new Wingman(scene, msWithFlier('three'), V(42, -6, 34), 'L3', new THREE.Color(1.4, 0.6, 1.5)),
   ];
   wing[0].role = 'haru'; wing[1].role = 'rin';   // [2026-12-13] 僚機の性格（wingmen.js の WING）
   wing[0].onAcro = (kind, why) => { wingShots.onHaruAcro(kind, why); (why === 'dodge' ? wingSay('haru_dodge', 1, 0.5) : wingSay('haru_acro', 1, 0.3)); }; // [CINE G25] ハルの曲芸・回避ロールの無線（間引いて鳴らす）
@@ -2118,9 +2122,16 @@ async function boot() {
     // models & fx
     playerModel.position.copy(player.pos); playerModel.quaternion.copy(player.quat); playerModel.updateMatrixWorld();
     const pmode = S.title || S.mode === 'prep' ? 'crouch' : S.mode === 'launch' ? 'launch' : (S.mode === 'landing' && S.land && (S.land.phase === 'roll' || S.land.phase === 'stop')) ? 'stand' : 'fly';
-    poseMS(playerModel, dt || 0.016, { mode: pmode, angVel: player.angVel, boost: player.boosting || S.mode === 'launch', brake: player.brake && pmode === 'fly', throttle: player.throttle, speed: player.speed });
+    const pSt = { mode: pmode, angVel: player.angVel, boost: player.boosting || S.mode === 'launch', brake: player.brake && pmode === 'fly', throttle: player.throttle, speed: player.speed };
+    poseMS(playerModel, dt || 0.016, pSt);
+    // [G40] 巡航形態は戦闘機を見せる。変形の最初のフレームで切り替える（途中の動きはない）。発艦・着艦の停止・甲板・タイトルは人型
+    const pForm = pmode === 'fly' ? (player.xf ? player.xf.to : player.form) : 'ms';
+    setShownForm(playerModel, pForm);
+    if (pForm === 'cruise') poseFlier(playerFlier, dt || 0.016, pSt);
+    for (const w of wing) w.showForm = pForm;   // 僚機は編隊中、自機と同じ形を見せる
     playerModel.updateMatrixWorld();
-    pTrails.forEach((tr, i) => { tr.intensity = 0; tr.update(dt, playerModel.userData.nozzles.main[i].getWorldPosition(_v), camera.position); });
+    const pNoz = pForm === 'cruise' ? playerFlier.userData.nozzles.main : playerModel.userData.nozzles.main;
+    pTrails.forEach((tr, i) => { tr.intensity = 0; tr.update(dt, pNoz[i].getWorldPosition(_v), camera.position); });
     // RCS puffs (attitude verniers)
     if (dt > 0 && !S.title) {
       const rcsK = Math.abs(lastInp.pitch - S.prevInp.p) + Math.abs(lastInp.yaw - S.prevInp.y) + Math.abs(lastInp.roll - S.prevInp.r);
