@@ -1,62 +1,36 @@
-// millring_dest.js — Destination module for the mining ring space stage (`millring`, G19).
-// Follows 60_stage_common.md §4, 73_space_stage_common.md §2, and 75_stage_millring_design.md §1, §10.
+// millring_dest.js — Glue (destination module) for the mining ring space stage (`millring`).
+// Keeps identical exported names and signatures for main.js, warp.js, and StageHost.
 
-import { buildPlant, R_IN, CORE_Z } from './millring_plant.js';
-import { buildBelt, SPAWN_POS } from './millring_belt.js';
+import { CONFIG, TIER } from './millring_config.js';
+import { buildWorld } from './millring_world.js';
 import { MillringGame } from './millring_game.js';
 
-// Forward is (-sin(yaw), 0, -cos(yaw)) in main.js:603.
-// From spawn (2600, 300, 7600) facing origin (0, 0, 0) along (-2600, 0, -7600):
-// yaw = atan2(2600, 7600) ≈ +0.3296 rad.
-export const SPAWN_YAW = Math.atan2(SPAWN_POS[0], SPAWN_POS[2]);
-
-// 6 measurement points matching 75_stage_millring_design.md §10 (art M1–M6)
-export const PERF_POINTS = Object.freeze([
-  // 1. Establishing shot from spawn looking at the ring (M1)
-  { pos: [2600, 300, 7600], look: [0, 0, 0] },
-  // 2. Inside the belt looking at a big rock with the ring behind (M2)
-  { pos: [1500, 100, 4200], look: [0, 0, 0] },
-  // 3. At the spoke gap, 200 m from a passing spoke (M3)
-  { pos: [650, 650, 260], look: [0, 0, 0] },
-  // 4. Standing on pad 1 looking along the floor curving up into the sky (M4)
-  { pos: [R_IN - 22, -50, 0], look: [R_IN - 220, 620, 0] },
-  // 5. Inside the rail at z = 1200 looking toward the core (M5)
-  { pos: [0, 0, 1200], look: [0, 0, CORE_Z] },
-  // 6. Outside a side gap during the chain explosions (M6)
-  { pos: [240, 60, 1080], look: [0, 0, 1000] },
-]);
+export const SPAWN_YAW = CONFIG.spawn.yaw;
+export const PERF_POINTS = CONFIG.perfPoints;
 
 /**
  * Build the `millring` destination module.
  */
 export async function build(THREE, opts = {}) {
   const pc = opts.pc != null ? !!opts.pc : !opts.phone;
-  const seed = opts.seed ?? 4401;
+  const seed = opts.seed ?? CONFIG.dest.seed;
+  const tier = pc ? TIER.pc : TIER.phone;
 
-  const group = new THREE.Group();
-  group.name = 'millring_dest_group';
-
-  const plant = buildPlant(THREE, pc);
-  const belt = buildBelt(THREE, pc, seed);
-  group.add(plant.ringFrame, belt.group);
-
-  // Subtle rim / key light matching space lighting when viewed standalone
-  const sunLight = new THREE.DirectionalLight(0xFFF3E0, 2.4);
-  sunLight.position.set(5500, 4200, -7200);
-  const fillLight = new THREE.HemisphereLight(0x6688aa, 0x221d1a, 0.45);
-  group.add(sunLight, fillLight);
-
+  const world = buildWorld(THREE, { pc, seed });
+  const { group, plant, belt } = world;
   let activeGame = null;
+  const sp = CONFIG.spawn.pos;
+  const stCfg = CONFIG.stats;
 
   return {
     group,
     boxes: [],
-    spawn: [SPAWN_POS[0], SPAWN_POS[1], SPAWN_POS[2]],
+    spawn: [sp[0], sp[1], sp[2]],
     yaw: SPAWN_YAW,
     ground: () => null,
-    gravity: 0,
-    space: true,
-    radius: 9000,
+    gravity: CONFIG.dest.gravity,
+    space: CONFIG.dest.space,
+    radius: CONFIG.dest.radius,
     exit: null,
     wingFollow: true,
     keep: true,
@@ -92,26 +66,26 @@ export async function build(THREE, opts = {}) {
         }
       }
       const plantCalls = plant.meshes.length;
-      const fxCalls = 1 + 1 + 2; // dust + rock burst + slugs/streaks
-      const foeCalls = activeGame ? 5 : 0; // bolts + turrets + flak + active swarm
+      const fxCalls = stCfg.fxCalls;
+      const foeCalls = activeGame ? stCfg.foeCallsActive : 0;
       const outlineCalls = activeGame && activeGame.outline.active ? activeGame.outline.visibleCount : 0;
       const calls = plantCalls + rockCalls + fxCalls + foeCalls + outlineCalls;
-      const tris = Math.round(plantTris + rockTris + (pc ? 1600 : 400) * 2);
-      const texBytes = (pc ? 512 * 512 : 256 * 256) * 4 + (pc ? 128 * 128 : 64 * 64) * 4;
+      const tris = Math.round(plantTris + rockTris + tier.dustMax * stCfg.dustTrisPerParticle);
+      const texBytes =
+        (tier.texMainSize * tier.texMainSize + tier.texAuxSize * tier.texAuxSize) * stCfg.bytesPerTexel;
       return {
         calls,
         plantCalls,
         rockCalls,
         tris,
-        texMB: Number((texBytes / (1024 * 1024)).toFixed(2)),
+        texMB: Number((texBytes / stCfg.bytesPerMB).toFixed(stCfg.texMBDecimals)),
         colliderShapes: activeGame ? activeGame.collider.shapeCount : 0,
         rocksCount: belt.rocks.count,
       };
     },
     dispose() {
       if (activeGame) activeGame.dispose();
-      plant.dispose();
-      belt.dispose();
+      world.dispose();
     },
   };
 }
