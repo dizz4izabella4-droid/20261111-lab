@@ -4863,6 +4863,8 @@ G.define('photo', ['world', 'player', 'fx'], function (ctx) {
   // 初期版 killer_model の組み立て部分をそのまま関数にしたもの（何体でも作れる）
   // 新しい殺人犯（頭陀袋の殺人鬼）— dizz の指示で作り直し / Claude Sonnet 5.5, 2026-12
   // 関節は 19 個（スペアボディの骨格 17 本＋つま先 2 本と同じ並び。joints / skeleton で名前から取れる）。走りは人の走りの関節角から作り、可動域に収める。
+  // 動きは、映画（FBIものなど）の殺人犯の描き方と、実際の攻撃者の動きの資料を調べて設計した：派手にせず、ホラーのように遅くもしない。
+  //  まっすぐ目標を見たまま、ふつうより速い一定のペースで直進し、腕をしっかり振り、斧は体の横に持つ。近づくと素早く構え、短く速い一撃。
   // 初期版（棒人形のような体）を、大きな肩当て・立てた襟・革の帯・鎖つきベルト・猫背のこぶ・重いブーツ・布を巻いた斧、
   // 縫い目と赤く光る目のついた頭陀袋にした。骨格（関節の名前と位置）とポーズの計算は初期版のまま、姿勢はそのまま使える。
   function buildKillerV2(ctx) {
@@ -5367,19 +5369,24 @@ G.define('photo', ['world', 'player', 'fx'], function (ctx) {
     }
 
     // ----------------------------------------------------------------------
-    // 歩き（'charge'）：ゆっくり、重く、のしのし迫ってくる。可愛くならないよう、歩幅は人の歩きの大きさ（片足 約 0.7m）にし、
-    //  上半身は前にかがめて首を落とし、左腕はだらんと下げ、右手の斧は低く下げたまま来る。近づいたら（setRaise）斧を頭の上へ振り上げる。
+    // 歩き（'charge'）：映画（FBIものなど）の殺人犯・容疑者の動き。派手にも、ホラーのように遅くもしない。
+    //  調査の要点 — ① 怒り・攻撃の歩きは、ふつうより速く、歩幅が大きく、足の着き方が重く、肘を曲げて腕をしっかり振る（遅く猫背で腕を振らないのは「悲しい」歩き）。
+    //  ② 実際に襲う人は、目標をまっすぐ見たまま（トンネル視野）、一定の速さで直線に進む「ターゲティング・ペース」。目的に集中していて、周りを見ない。
+    //  ③ 手には力が入る（拳をにぎる）。武器は体の近くに持ち、近づいてから素早く構える。ひと振りは短く無駄がない。
+    //  ④ 演技では、静けさと抑制で怖さを出す。大げさな動きは使わない。
     //  t は「進んだ距離（m）」。1 周期（左足の接地 → 次の左足の接地）は strideLen m。足が地面をすべらない。
     //  1 周期の関節角（度）は、周期の割合 f のキーフレームで持ち、なめらかに補間する。右脚は f + 0.5。
     //  足首は 足の向き・股関節・膝 から計算し（足首 = 足の向き + 股関節 − 膝）、つま先の関節は蹴り出しで前足部を床につけたまま曲げる。
     //  腰の高さは、床についている脚の長さから決める（足が浮いたり床にめり込んだりしない）。
     // ----------------------------------------------------------------------
-    var strideLen = 1.4, walkAmp = 1, raiseAmt = 0; // 1 周期の長さ（m）、歩幅の大きさ、斧を上げる度合い（0 = 下げたまま、1 = 頭の上）
-    function setRunSpeed(v) { var k = clamp01((v - 1.2) / 1.2); strideLen = 1.4 + 0.5 * k; walkAmp = strideLen / 1.4; } // 速いほど歩幅が大きい
+    var strideLen = 1.6, walkAmp = 1, raiseAmt = 0; // 1 周期の長さ（m）、歩幅の大きさ、斧を構える度合い（0 = 体の横に下げたまま、1 = 肩の上に構えた）
+    function setRunSpeed(v) { var k = clamp01((v - 1.4) / 1.0); strideLen = 1.6 + 0.4 * k; walkAmp = strideLen / 1.6; } // 速いほど歩幅が大きい
     function setRaise(r) { raiseAmt = clamp01(r); }
-    var WALK_HIP = [[0, 28], [0.12, 16], [0.3, 0], [0.45, -12], [0.6, -16], [0.75, 8], [0.9, 26], [1, 28]];
-    var WALK_KNEE = [[0, 4], [0.1, 18], [0.3, 8], [0.45, 14], [0.6, 42], [0.72, 62], [0.85, 34], [0.95, 8], [1, 4]];
-    var WALK_FOOT = [[0, -18], [0.12, 0], [0.3, 0], [0.45, 12], [0.6, 38], [0.72, 22], [0.85, 5], [0.95, -12], [1, -18]];
+    var WALK_HIP = [[0, 34], [0.12, 20], [0.3, 2], [0.45, -14], [0.6, -20], [0.75, 10], [0.9, 31], [1, 34]];
+    var WALK_KNEE = [[0, 6], [0.1, 24], [0.3, 10], [0.45, 16], [0.6, 48], [0.72, 72], [0.85, 38], [0.95, 10], [1, 6]];
+    var WALK_FOOT = [[0, -22], [0.12, 0], [0.3, 0], [0.45, 14], [0.6, 42], [0.72, 24], [0.85, 6], [0.95, -14], [1, -22]];
+    var CARRY = { sh: -0.2, el: -0.45, ha: 0.3, z: -0.1 }; // 斧を体の横に低く持つ
+    var COCK = { sh: -1.9, el: -1.7, ha: 0, z: -0.25 };    // 斧を肩の上に構える（振りかぶる前）
     function cyc(keys, f) { // 周期的なキーフレームのなめらかな補間（Catmull-Rom）。keys の最後は f=1 で最初の値に戻る
       f -= Math.floor(f);
       var n = keys.length - 1, i = 0;
@@ -5398,7 +5405,7 @@ G.define('photo', ['world', 'player', 'fx'], function (ctx) {
       var jh = [J.hipL, J.hipR], jk = [J.kneeL, J.kneeR], ja = [J.ankleL, J.ankleR], jt = [J.toeL, J.toeR];
       for (side = 0; side < 2; side++) {
         fs = f + side * 0.5; fr = fs - Math.floor(fs);
-        h = 6 + (cyc(WALK_HIP, fs) - 6) * walkAmp; k = 4 + (cyc(WALK_KNEE, fs) - 4) * walkAmp; fp = cyc(WALK_FOOT, fs) * walkAmp;
+        h = 6 + (cyc(WALK_HIP, fs) - 6) * walkAmp; k = 6 + (cyc(WALK_KNEE, fs) - 6) * walkAmp; fp = cyc(WALK_FOOT, fs) * walkAmp;
         S(jh[side], -h * DEG, 0, 0);
         S(jk[side], k * DEG, 0, 0);
         S(ja[side], (fp + h - k) * DEG, 0, 0);
@@ -5409,23 +5416,24 @@ G.define('photo', ['world', 'player', 'fx'], function (ctx) {
         hipY = Math.max(hipY, reach + ground);
       }
       target[HIPS_Y] = Math.max(0.82, Math.min(0.98, hipY + 0.02)); // +0.02：ブーツの厚み（底・先芯）ぶん
-      var c = Math.cos(2 * PI * (f - 0.95)); // 腰と胸のひねり（逆向き。小さく、重く）
-      var sway = Math.sin(2 * PI * f);       // 体重が左右に乗り移る揺れ
-      S(J.hips, 0.03, -0.07 * c, 0.045 * sway);
-      S(J.spine, 0.16, 0.05 * c, -0.03 * sway);
-      S(J.chest, 0.08, 0.12 * c, -0.02 * sway);
-      S(J.neck, 0.02, -0.06 * c, 0.02 * sway);
-      S(J.head, 0.12, -0.06 * c + 0.08 * Math.sin(PI * f), 0.03 * sway); // うつむき加減に、ゆっくり首をふる
-      // 左腕：だらんと下げたまま、歩きに合わせてわずかに揺れるだけ
-      var armF = 3 - 0.5 * (cyc(WALK_HIP, f) - 6) * walkAmp;
-      S(J.shoulderL, -armF * DEG, 0, 0.07);
-      S(J.elbowL, -(14 + 6 * Math.sin(2 * PI * f)) * DEG, 0, 0);
-      S(J.handL, 0.05, 0, 0);
-      // 右腕：斧を持ったまま低く下げて来る。近づくと（raiseAmt）頭の上へ振り上げる
+      var c = Math.cos(2 * PI * (f - 0.95)); // 腰と胸のひねり（逆向き）
+      var sway = Math.sin(2 * PI * f);       // 体重の左右の乗り移り（小さく）
+      var heel = Math.max(0, Math.cos(4 * PI * (f - 0.02))); // 足の接地（重い一歩）で、上半身がわずかに沈む
+      S(J.hips, 0.02, -0.09 * c, 0.025 * sway);
+      S(J.spine, 0.07 + 0.012 * heel, 0.06 * c, -0.015 * sway);
+      S(J.chest, 0.05, 0.13 * c, -0.01 * sway);
+      S(J.neck, -0.02, -0.08 * c, 0);
+      S(J.head, -0.08, -0.05 * c, 0); // 顔は水平のまま、まっすぐ目標を見る（うつむかない・首をふらない）
+      // 左腕：ほぼ下げたまま、肘を軽く曲げて、控えめに振る（拳をにぎった腕。大げさに振らない）
+      var armF = 3 - 0.45 * walkAmp * (cyc(WALK_HIP, f) - 6);
+      S(J.shoulderL, -armF * DEG, 0, 0.1);
+      S(J.elbowL, -(26 + 6 * Math.sin(2 * PI * f)) * DEG, 0, 0);
+      S(J.handL, 0.1, 0, 0);
+      // 右腕：斧を体の近くに低く持ち、小さく揺らす。近づくと（raiseAmt）肩の上へ素早く構える
       var r = sstep(0, 1, raiseAmt);
-      S(J.shoulderR, lerp(-0.1 - 0.05 * Math.sin(2 * PI * f), -2.75, r), 0, lerp(-0.14, -0.22, r));
-      S(J.elbowR, lerp(-0.35, -0.9, r), 0, 0);
-      S(J.handR, lerp(0.25, -0.1, r), 0, 0);
+      S(J.shoulderR, lerp(CARRY.sh + 0.05 * Math.sin(2 * PI * f), COCK.sh, r), 0, lerp(CARRY.z, COCK.z, r));
+      S(J.elbowR, lerp(CARRY.el, COCK.el, r), 0, 0);
+      S(J.handR, lerp(CARRY.ha, COCK.ha, r), 0, 0);
     }
     // 足首を、床に足の裏がつく向きにそろえる（足首 = 股関節 − 膝）。走り以外の姿勢で使う
     function flatFeet() {
@@ -5442,13 +5450,13 @@ G.define('photo', ['world', 'player', 'fx'], function (ctx) {
       for (i = 0; i < SIZE; i++) target[i] = 0;
       target[HIPS_Y] = 0.95;
       switch (name) {
-        case 'idle':
-          S(J.spine, 0.05, 0, 0);
-          S(J.head, 0.1, 0.25 * Math.sin((2 * PI * t) / 4), 0);
-          S(J.shoulderR, -0.05, 0, -0.12);
-          S(J.elbowR, -0.35, 0, 0);
-          S(J.shoulderL, -0.1, 0, 0.12);
-          S(J.elbowL, -0.2, 0, 0);
+        case 'idle': // 待機：ほぼ静止。ときどき体重を移すだけ（動かない怖さ）。顔は目標のほうへ向けたまま
+          s = Math.sin((2 * PI * t) / 3.4);
+          S(J.hips, 0, 0, 0.02 * s);
+          S(J.spine, 0.05, 0, -0.01 * s);
+          S(J.head, -0.03, 0, 0);
+          S(J.shoulderR, CARRY.sh, 0, CARRY.z); S(J.elbowR, CARRY.el, 0, 0); S(J.handR, CARRY.ha, 0, 0);
+          S(J.shoulderL, -0.08, 0, 0.09); S(J.elbowL, -0.55, 0, 0); S(J.handL, 0.1, 0, 0);
           break;
         case 'threaten':
           target[HIPS_Y] = 0.93;
@@ -5464,19 +5472,19 @@ G.define('photo', ['world', 'player', 'fx'], function (ctx) {
           S(J.kneeL, 0.15, 0, 0);
           S(J.kneeR, 0.15, 0, 0);
           break;
-        case 'retreat':
-          p = (2 * PI * t) / 1.0;
-          target[HIPS_Y] = 0.94;
-          S(J.spine, 0.1, 0, 0);
-          S(J.head, 0.05, 0, 0);
-          S(J.shoulderR, -2.7, 0, -0.25);
-          S(J.elbowR, -0.6, 0, 0);
-          S(J.shoulderL, -1.0, 0, 0.25);
-          S(J.elbowL, -0.5, 0, 0);
-          S(J.hipL, 0.35 * Math.sin(p), 0, 0);
-          S(J.hipR, -0.35 * Math.sin(p), 0, 0);
-          S(J.kneeL, 0.4 * Math.max(0, Math.cos(p)), 0, 0);
-          S(J.kneeR, 0.4 * Math.max(0, -Math.cos(p)), 0, 0);
+        case 'retreat': // 一歩ずつ下がって間合いを取る。斧は体の前に構えたまま、左手は前へ
+          p = (2 * PI * t) / 0.8;
+          target[HIPS_Y] = 0.93;
+          S(J.spine, 0.12, 0, 0);
+          S(J.head, -0.06, 0, 0);
+          S(J.shoulderR, -1.1, 0, -0.18);
+          S(J.elbowR, -1.1, 0, 0);
+          S(J.shoulderL, -0.9, 0, 0.12);
+          S(J.elbowL, -1.2, 0, 0);
+          S(J.hipL, 0.3 * Math.sin(p), 0, 0);
+          S(J.hipR, -0.3 * Math.sin(p), 0, 0);
+          S(J.kneeL, 0.35 * Math.max(0, Math.cos(p)) + 0.1, 0, 0);
+          S(J.kneeR, 0.35 * Math.max(0, -Math.cos(p)) + 0.1, 0, 0);
           break;
         case 'cornered':
           target[HIPS_Y] = 0.9;
@@ -5494,64 +5502,75 @@ G.define('photo', ['world', 'player', 'fx'], function (ctx) {
         case 'charge':
           walkPose(t);
           break;
-        case 'attack_wind':
-          u = clamp01(t / 0.6);
+        case 'attack_wind': // 肩の上に構えた斧を、一瞬ぐっと引いて溜める（大きく振りかぶらない）。0.4 秒で溜まる
+          u = clamp01(t / 0.4);
           target[HIPS_Y] = 0.93;
-          S(J.spine, lerp(0.1, -0.15, u), 0, 0);
-          S(J.chest, 0, lerp(0, 0.3, u), 0);
-          S(J.head, 0, 0, 0);
-          S(J.shoulderR, lerp(-2.7, -3.1, u), 0, -0.2);
-          S(J.elbowR, lerp(-0.6, -1.2, u), 0, 0);
-          S(J.shoulderL, -1.0, 0, 0.3);
-          S(J.elbowL, -0.6, 0, 0);
-          S(J.hipL, -0.3, 0, 0);
-          S(J.hipR, 0.2, 0, 0);
-          S(J.kneeL, 0.2, 0, 0);
-          S(J.kneeR, 0.2, 0, 0);
+          S(J.spine, lerp(0.07, -0.06, u), 0, 0);
+          S(J.chest, 0.05, lerp(0, 0.3, u), 0);
+          S(J.head, -0.08, 0, 0);
+          S(J.shoulderR, lerp(COCK.sh, -2.5, u), 0, lerp(COCK.z, -0.2, u));
+          S(J.elbowR, lerp(COCK.el, -1.9, u), 0, 0);
+          S(J.handR, lerp(COCK.ha, -0.1, u), 0, 0);
+          S(J.shoulderL, lerp(-0.4, -0.9, u), 0, 0.15);
+          S(J.elbowL, lerp(-0.7, -1.0, u), 0, 0);
+          S(J.hipL, lerp(-0.3, -0.4, u), 0, 0);
+          S(J.hipR, lerp(0.15, 0.22, u), 0, 0);
+          S(J.kneeL, lerp(0.15, 0.25, u), 0, 0);
+          S(J.kneeR, lerp(0.15, 0.25, u), 0, 0);
           break;
-        case 'attack_swing':
-          e = smooth(clamp01(t / 0.25));
-          target[HIPS_Y] = lerp(0.93, 0.85, e);
-          S(J.spine, lerp(-0.15, 0.55, e), 0, 0);
-          S(J.chest, 0, lerp(0.3, -0.3, e), 0);
-          S(J.head, lerp(0, 0.2, e), 0, 0);
-          S(J.shoulderR, lerp(-3.1, -0.9, e), 0, lerp(-0.2, 0, e));
-          S(J.elbowR, lerp(-1.2, -0.2, e), 0, 0);
-          S(J.shoulderL, -0.5, 0, 0.3);
-          S(J.elbowL, -0.4, 0, 0);
-          S(J.hipL, -0.5, 0, 0);
-          S(J.hipR, 0.3, 0, 0);
-          S(J.kneeL, 0.4, 0, 0);
-          S(J.kneeR, 0.4, 0, 0);
+        case 'attack_swing': // 体重をのせた短く速い一撃（0.16 秒）。振り下ろしたあと、少しずつ構えに戻る
+          e = smooth(clamp01(t / 0.16));
+          k = sstep(0.35, 0.8, t); // 振り下ろしたあとの戻り
+          target[HIPS_Y] = lerp(0.93, 0.83, e) + 0.06 * k;
+          S(J.spine, lerp(-0.06, 0.5, e) - 0.28 * k, 0, 0);
+          S(J.chest, 0.05, lerp(0.3, -0.35, e) * (1 - k), 0);
+          S(J.head, lerp(-0.08, 0.1, e), 0, 0);
+          S(J.shoulderR, lerp(-2.5, -0.8, e) + 0.45 * k, 0, lerp(-0.2, 0, e));
+          S(J.elbowR, lerp(-1.9, -0.25, e) - 0.35 * k, 0, 0);
+          S(J.handR, lerp(-0.1, 0.2, e), 0, 0);
+          S(J.shoulderL, lerp(-0.9, -0.3, e), 0, 0.15);
+          S(J.elbowL, lerp(-1.0, -0.6, e), 0, 0);
+          S(J.hipL, lerp(-0.4, -0.55, e) * (1 - 0.5 * k), 0, 0);
+          S(J.hipR, lerp(0.22, 0.3, e), 0, 0);
+          S(J.kneeL, lerp(0.25, 0.5, e) * (1 - 0.4 * k), 0, 0);
+          S(J.kneeR, lerp(0.25, 0.45, e), 0, 0);
           break;
-        case 'hit':
-          s = Math.sin(PI * clamp01(t / 0.5));
-          target[HIPS_Y] = 0.92;
-          S(J.spine, lerp(0, -0.3, s), 0, 0);
-          S(J.head, lerp(0, -0.4, s), 0, 0);
-          S(J.shoulderR, -2.2, 0, 0);
-          S(J.elbowR, -0.7, 0, 0);
-          S(J.shoulderL, -0.4, 0, 0.3);
-          S(J.elbowL, -0.4, 0, 0);
-          S(J.hipL, -0.1, 0, 0);
-          S(J.hipR, -0.1, 0, 0);
-          S(J.kneeL, 0.2, 0, 0);
-          S(J.kneeR, 0.2, 0, 0);
+        case 'hit': // 撃たれた反応：体がはじかれてのけぞり、ひねり、左手が撃たれた所へ行く。足を一歩さげてこらえる
+          s = Math.sin(PI * clamp01(t / 0.4));
+          k = Math.sin(PI * clamp01((t - 0.05) / 0.55));
+          target[HIPS_Y] = 0.93 - 0.02 * s;
+          S(J.hips, 0, 0.22 * s, 0);
+          S(J.spine, lerp(0.07, -0.22, s), 0, 0.1 * s);
+          S(J.chest, 0.05, -0.18 * s, 0.1 * s);
+          S(J.head, lerp(-0.08, -0.3, s), 0.15 * s, 0);
+          S(J.shoulderR, lerp(lerp(CARRY.sh, COCK.sh, sstep(0, 1, raiseAmt)), -0.5, 0.25 * s), 0, lerp(CARRY.z, COCK.z, sstep(0, 1, raiseAmt)));
+          S(J.elbowR, lerp(CARRY.el, COCK.el, sstep(0, 1, raiseAmt)), 0, 0);
+          S(J.handR, lerp(CARRY.ha, COCK.ha, sstep(0, 1, raiseAmt)), 0, 0);
+          S(J.shoulderL, lerp(-0.1, -0.75, k), 0, 0.1);
+          S(J.elbowL, lerp(-0.5, -1.6, k), 0, 0);
+          S(J.hipL, lerp(0.05, 0.25, s), 0, 0);
+          S(J.hipR, lerp(0.05, -0.3, s), 0, 0);
+          S(J.kneeL, lerp(0.1, 0.35, s), 0, 0);
+          S(J.kneeR, lerp(0.1, 0.3, s), 0, 0);
           break;
-        case 'death':
-          k = clamp01(t / 1.2);
-          k2 = k * k;
-          S(J.hips, -1.5 * k2, 0, 0); // 後ろへ倒れる（頭が -Z へ）
-          target[HIPS_Y] = 0.95 - 0.73 * k2;
-          S(J.head, -0.2 * k2, 0, 0);
-          S(J.shoulderL, 0, 0, 0.9 * k2);
-          S(J.shoulderR, 0, 0, -0.9 * k2);
-          // 膝だけ曲げると、すねが床へ傾いて靴が床にめり込むため、太ももを同じ角度だけ前へ上げる（膝を立てた形）
-          S(J.hipL, -0.3 * k2, 0, 0);
-          S(J.hipR, -0.3 * k2, 0, 0);
-          S(J.kneeL, 0.3 * k2, 0, 0);
-          S(J.kneeR, 0.3 * k2, 0, 0);
+        case 'death': { // 撃たれて倒れる：のけぞって → 膝が折れて沈み → 後ろへ崩れ落ちる。腕と首は力が抜ける
+          var d1 = sstep(0, 0.18, t), d2 = sstep(0.1, 0.6, t), d3 = sstep(0.5, 1.3, t);
+          target[HIPS_Y] = 0.95 - 0.37 * d2 - 0.4 * d3;
+          S(J.hips, -1.5 * d3, 0, 0.15 * d3);
+          S(J.spine, -0.28 * d1 * (1 - d3) + 0.2 * d2 * (1 - d3), 0, 0);
+          S(J.head, -0.3 * d1 * (1 - d3) - 0.18 * d3, 0, 0.25 * d3);
+          S(J.shoulderL, -0.35 * d1 * (1 - d3), 0, 0.5 * d1 + 0.6 * d3);
+          S(J.shoulderR, -0.2 * d1 * (1 - d3), 0, -0.5 * d1 - 0.6 * d3);
+          S(J.elbowL, -0.5 * d1 - 0.2 * d3, 0, 0);
+          S(J.elbowR, -0.5 * d1 - 0.2 * d3, 0, 0);
+          S(J.hipL, -(1.0 * d2) * (1 - 0.5 * d3), 0, 0);
+          S(J.hipR, -(1.05 * d2) * (1 - 0.5 * d3), 0, 0);
+          S(J.kneeL, 1.75 * d2 * (1 - 0.3 * d3), 0, 0);
+          S(J.kneeR, 1.85 * d2 * (1 - 0.3 * d3), 0, 0);
+          S(J.ankleL, -0.45 * d2, 0, 0);
+          S(J.ankleR, -0.45 * d2, 0, 0);
           break;
+        }
       }
       if (name !== 'charge' && name !== 'death') flatFeet();
     }
@@ -5680,14 +5699,14 @@ G.define('photo', ['world', 'player', 'fx'], function (ctx) {
     // 弾は合計 52 発（17+1 と予備 2 本）。最悪（全部 手足）でも イージー 15 発／ノーマル 24 発／ハード 32 発で倒せる。
     var HP = 4, REACH = 1.5, HITR = 2.0, AMP = 0.25, MAXN = 8, SHOW_CLEAR = 3.5, SHOW_OUT = 3.2;
     var LEVELS = {
-      easy:   { key: 'easy',   label: 'イージー', en: 'EASY',   n: 6, lives: 5, speed: 0.7, wind: 0.9, maxActive: 2, gap: [2.6, 4.2], stun: 0.65, back: 0.9, dmg: { head: 4, torso: 2,   limb: 1.4 }, missOut: false },
-      normal: { key: 'normal', label: 'ノーマル', en: 'NORMAL', n: 7, lives: 3, speed: 0.95, wind: 0.7, maxActive: 2, gap: [1.8, 3.2], stun: 0.5,  back: 0.7, dmg: { head: 4, torso: 2,   limb: 1.2 }, missOut: false },
-      hard:   { key: 'hard',   label: 'ハード',   en: 'HARD',   n: 8, lives: 1, speed: 1.3, wind: 0.5, maxActive: 3, gap: [1.2, 2.4], stun: 0.35, back: 0.5, dmg: { head: 4, torso: 1.4, limb: 1   }, missOut: true }
+      easy:   { key: 'easy',   label: 'イージー', en: 'EASY',   n: 6, lives: 5, speed: 1.0, wind: 0.6, maxActive: 2, gap: [2.6, 4.2], stun: 0.65, back: 0.9, dmg: { head: 4, torso: 2,   limb: 1.4 }, missOut: false },
+      normal: { key: 'normal', label: 'ノーマル', en: 'NORMAL', n: 7, lives: 3, speed: 1.3, wind: 0.45, maxActive: 2, gap: [1.8, 3.2], stun: 0.5,  back: 0.7, dmg: { head: 4, torso: 2,   limb: 1.2 }, missOut: false },
+      hard:   { key: 'hard',   label: 'ハード',   en: 'HARD',   n: 8, lives: 1, speed: 1.7, wind: 0.35, maxActive: 3, gap: [1.2, 2.4], stun: 0.35, back: 0.5, dmg: { head: 4, torso: 1.4, limb: 1   }, missOut: true }
     };
     // 的の種類：速い的（体力3・速い・蛇行する・赤みがかる）／頑丈な的（体力7・遅い・怯みにくい・大きく青みがかる）
     var TYPES = {
       walker: { speed: 1,   hp: 4, kb: 1,    scale: 1,    tint: null,              weave: false },
-      runner: { speed: 1.4, hp: 3, kb: 1,    scale: 0.93, tint: [1, 0.62, 0.58],   weave: true },
+      runner: { speed: 1.35, hp: 3, kb: 1,    scale: 0.93, tint: [1, 0.62, 0.58],   weave: true },
       tank:   { speed: 0.7, hp: 7, kb: 0.35, scale: 1.22, tint: [0.68, 0.74, 0.92], weave: false },
       civ:    { speed: 0,   hp: 999, kb: 1,  scale: 0.97, tint: [0.55, 1, 0.62],   weave: false, civ: true }, // 人質：襲ってこない。撃つとペナルティ
       boss:   { speed: 0.75, hp: 12, kb: 0.15, stunMul: 0.4, scale: 1.5, tint: [0.62, 0.55, 0.72], weave: false } // ボス：大きい・遅いが体力が多い。半分以下で怒って速くなる
@@ -6198,7 +6217,7 @@ G.define('photo', ['world', 'player', 'fx'], function (ctx) {
           var ph = d.w * t + d.ph, f = Math.min(1, dt * 3);
           d.px += (d.hx + Math.sin(ph) * AMP - d.px) * f; d.pz += (d.hz - d.pz) * f; lean = -Math.cos(ph) * 0.07;
         } else if (d.mode === 'charge' && live) {
-          var tp2 = TYPES[d.type], em = d.enraged ? 1.3 : 1, v = level.speed * tp2.speed * em * dt; var det = d.detourDir && t < d.detourUntil; d.px += (det ? d.detourDir * 0.7 : nx) * v; d.pz += (det ? 0.7 : nz) * v; d.gait += v; d.stepD += v; d.m.setRunSpeed(level.speed * tp2.speed * em); d.m.setRaise((2.7 - dist) / 1.0); // 歩いた距離で足を動かす（地面をすべらない）。近づくと斧を振り上げはじめる
+          var tp2 = TYPES[d.type], em = d.enraged ? 1.3 : 1, v = level.speed * tp2.speed * em * dt; var det = d.detourDir && t < d.detourUntil; d.px += (det ? d.detourDir * 0.7 : nx) * v; d.pz += (det ? 0.7 : nz) * v; d.gait += v; d.stepD += v; d.m.setRunSpeed(level.speed * tp2.speed * em); d.m.setRaise((3.4 - dist) / 1.4); // 歩いた距離で足を動かす（地面をすべらない）。近づくと斧を振り上げはじめる
           if (tp2.weave) { var wv = Math.sin(t * 3 + d.ph) * 0.6 * dt; d.px -= nz * wv; d.pz += nx * wv; } // 速い的は左右に蛇行して近づく
           name = 'charge'; pt = d.gait;
           if (d.stepD > 0.7) { d.stepD = 0; snd('step_killer', d); } // 片足ぶん（約 0.7m）ごとに足音
@@ -6206,11 +6225,11 @@ G.define('photo', ['world', 'player', 'fx'], function (ctx) {
         } else if (d.mode === 'attack' && live) {
           d.atkT += dt;
           var wind = level.wind * (d.type === 'boss' ? (d.enraged ? 0.7 : 1.15) : 1);
-          if (d.atkT < wind) { name = 'attack_wind'; pt = d.atkT * (0.6 / wind); }
+          if (d.atkT < wind) { name = 'attack_wind'; pt = d.atkT * (0.4 / wind); }
           else {
             var sw = d.atkT - wind; name = 'attack_swing'; pt = sw;
             if (!d.struck && sw >= 0.12) { d.struck = true; snd('swing', d); if (dist <= HITR + (d.type === 'boss' ? 0.4 : 0)) playerHit(d); }
-            if (sw >= 0.35) d.mode = 'retreat';
+            if (sw >= 0.8) d.mode = 'retreat'; // 振り下ろしたあと、少し固まる（重い一撃のあとの隙）
           }
         } else if (d.mode === 'retreat' && live) {
           var hx = d.hx - d.px, hz = d.hz - d.pz, hd = Math.hypot(hx, hz);
