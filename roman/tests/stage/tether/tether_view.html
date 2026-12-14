@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORBITAL — Tether Stage Viewer (G20)</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #03060d;
+      color: #e6eef8;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+    }
+    #c {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #tintOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: #9FD0FF;
+      opacity: 0;
+    }
+    #panel {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      width: 310px;
+      background: rgba(8, 14, 24, 0.84);
+      border: 1px solid rgba(130, 185, 240, 0.32);
+      border-radius: 6px;
+      padding: 10px 12px;
+      backdrop-filter: blur(4px);
+      z-index: 10;
+    }
+    #panel h1 {
+      margin: 0 0 8px 0;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      color: #cfe8ff;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .label {
+      width: 100%;
+      font-size: 11px;
+      color: #9bb3cc;
+      margin-bottom: 2px;
+    }
+    button {
+      background: rgba(30, 46, 68, 0.9);
+      color: #e6eef8;
+      border: 1px solid rgba(140, 190, 240, 0.35);
+      border-radius: 4px;
+      padding: 4px 8px;
+      cursor: pointer;
+      font-size: 11px;
+    }
+    button:hover {
+      background: rgba(56, 86, 124, 0.95);
+    }
+    button.active {
+      background: #2b6cb0;
+      border-color: #9fd0ff;
+      color: #ffffff;
+    }
+    #stats {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.55;
+      background: rgba(4, 8, 16, 0.72);
+      border: 1px solid rgba(120, 170, 220, 0.2);
+      border-radius: 4px;
+      padding: 6px 8px;
+      white-space: pre;
+    }
+    #hint {
+      margin-top: 6px;
+      color: #8fa6bf;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../../node_modules/three/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="tintOverlay"></div>
+  <div id="panel">
+    <h1>TETHER STAGE VIEWER (G20)</h1>
+    <div class="row">
+      <div class="label">Quality Tier</div>
+      <button id="btnPC" class="active">PC</button>
+      <button id="btnPhone">Phone</button>
+    </div>
+    <div class="row" id="phaseBtns">
+      <div class="label">Phase Jump (?stagephase=0..6)</div>
+    </div>
+    <div class="row" id="perfBtns">
+      <div class="label">Measurement Points (T1..T6)</div>
+    </div>
+    <div id="stats">Loading...</div>
+    <div id="hint">Drag: look | WASD / Q / E: move | Shift: fast</div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { build, PERF_POINTS } from '../../../js/stage/tether/tether_dest.js';
+    import { altKm } from '../../../js/stage/tether/tether_game.js';
+
+    const canvas = document.getElementById('c');
+    const statsEl = document.getElementById('stats');
+    const tintEl = document.getElementById('tintOverlay');
+    const btnPC = document.getElementById('btnPC');
+    const btnPhone = document.getElementById('btnPhone');
+    const phaseBtnsEl = document.getElementById('phaseBtns');
+    const perfBtnsEl = document.getElementById('perfBtns');
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.info.autoReset = false;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x03060d);
+
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 1, 30000);
+
+    // Space lighting matching roman/js/space.js SUN_DIR
+    const sunDir = new THREE.Vector3(0.5, 0.15, 0.85).normalize();
+    const sun = new THREE.DirectionalLight(0xfff3e4, 4.0);
+    sun.position.copy(sunDir).multiplyScalar(8000);
+    scene.add(sun);
+    const hemi = new THREE.HemisphereLight(0x0c1424, 0x3b6fa8, 0.75);
+    scene.add(hemi);
+
+    // Free camera state
+    let yaw = 0;
+    let pitch = 0;
+    const keys = new Set();
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    function setCameraLook(posArr, lookArr) {
+      camera.position.set(posArr[0], posArr[1], posArr[2]);
+      camera.lookAt(lookArr[0], lookArr[1], lookArr[2]);
+      const euler = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
+      yaw = euler.y;
+      pitch = euler.x;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      yaw -= dx * 0.004;
+      pitch = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, pitch - dy * 0.004));
+    });
+    window.addEventListener('keydown', (e) => keys.add(e.code));
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+    window.addEventListener('resize', () => {
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+    });
+
+    // Stage runtime state
+    let isPC = true;
+    let currentDest = null;
+    let currentGame = null;
+    let currentAlt = 400;
+    let currentTintK = 0;
+
+    const fakePlayer = {
+      pos: new THREE.Vector3(700, 350, 1200),
+      vel: new THREE.Vector3(),
+      quat: new THREE.Quaternion(),
+      form: 'cruise',
+      xf: null,
+    };
+
+    function makeViewerCtx(pc) {
+      return {
+        THREE,
+        scene,
+        stageScene: null,
+        camera,
+        player: fakePlayer,
+        wing: [
+          { pos: new THREE.Vector3(650, 350, 1250), vel: new THREE.Vector3() },
+          { pos: new THREE.Vector3(750, 350, 1250), vel: new THREE.Vector3() },
+        ],
+        pc,
+        phone: !pc,
+        base: new THREE.Vector3(0, 0, 0),
+        dev: { on: true, phase: null },
+        say() {},
+        talking() { return false; },
+        push() {},
+        surface() {},
+        space: {
+          altitude(km) { currentAlt = km; },
+          tint(_col, k) {
+            currentTintK = k || 0;
+            tintEl.style.opacity = String(currentTintK);
+          },
+          dim() {},
+        },
+        addBoxes() {},
+        removeBoxes() {},
+        mover(name, boxes) {
+          return {
+            name,
+            boxes,
+            vel: new THREE.Vector3(),
+            move(dx, dy, dz) {
+              for (let i = 0; i < boxes.length; i++) {
+                const b = boxes[i];
+                b[0] += dx; b[1] += dy; b[2] += dz;
+                b[3] += dx; b[4] += dy; b[5] += dz;
+              }
+            },
+          };
+        },
+        holdWing() {},
+        wingShot() {},
+        rinSnipe() {},
+        marker: { set() {}, clear() {} },
+        bar: { set() {}, clear() {} },
+        hitPlayer() {},
+        explode() {},
+        shake() {},
+        end() {},
+      };
+    }
+
+    async function loadTier(pc) {
+      isPC = pc;
+      btnPC.classList.toggle('active', pc);
+      btnPhone.classList.toggle('active', !pc);
+      if (currentGame) {
+        currentGame.dispose();
+        currentGame = null;
+      }
+      if (currentDest && currentDest.group) {
+        scene.remove(currentDest.group);
+      }
+      currentDest = await build(THREE, { pc, phone: !pc, renderer });
+      scene.add(currentDest.group);
+      currentGame = currentDest.game(makeViewerCtx(pc));
+      currentGame.start();
+      setCameraLook(PERF_POINTS[0].pos, PERF_POINTS[0].look);
+    }
+
+    // Build Phase buttons 0..6
+    for (let p = 0; p <= 6; p++) {
+      const b = document.createElement('button');
+      b.textContent = `P${p}`;
+      b.addEventListener('click', () => {
+        if (!currentGame) return;
+        currentGame.jump(p);
+        camera.position.copy(fakePlayer.pos);
+        const lookY = p <= 1 ? 150 : p === 2 ? -2300 : p === 3 ? -7000 : p === 4 ? -8800 : -11960;
+        setCameraLook([fakePlayer.pos.x, fakePlayer.pos.y, fakePlayer.pos.z], [0, lookY, 0]);
+      });
+      phaseBtnsEl.appendChild(b);
+    }
+
+    // Build Measurement Point buttons T1..T6
+    PERF_POINTS.forEach((pt, idx) => {
+      const b = document.createElement('button');
+      b.textContent = `T${idx + 1}`;
+      b.title = pt.name;
+      b.addEventListener('click', () => {
+        setCameraLook(pt.pos, pt.look);
+      });
+      perfBtnsEl.appendChild(b);
+    });
+
+    btnPC.addEventListener('click', () => loadTier(true));
+    btnPhone.addEventListener('click', () => loadTier(false));
+
+    const fwd = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+    const moveEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+    let prevT = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - prevT) / 1000);
+      prevT = now;
+
+      // Free camera movement
+      moveEuler.set(pitch, yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(moveEuler);
+      fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+      right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      const spd = (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 1400 : 320;
+      if (keys.has('KeyW')) camera.position.addScaledVector(fwd, spd * dt);
+      if (keys.has('KeyS')) camera.position.addScaledVector(fwd, -spd * dt);
+      if (keys.has('KeyD')) camera.position.addScaledVector(right, spd * dt);
+      if (keys.has('KeyA')) camera.position.addScaledVector(right, -spd * dt);
+      if (keys.has('KeyE')) camera.position.addScaledVector(up, spd * dt);
+      if (keys.has('KeyQ')) camera.position.addScaledVector(up, -spd * dt);
+
+      fakePlayer.pos.copy(camera.position);
+      if (currentGame) currentGame.update(dt);
+
+      renderer.info.reset();
+      renderer.render(scene, camera);
+
+      const calls = renderer.info.render.calls;
+      const tris = renderer.info.render.triangles;
+      const texMB = currentDest ? (currentDest.parts.texBytes / (1024 * 1024)).toFixed(2) : '0.00';
+      const phaseStr = currentGame ? currentGame.phaseN : '-';
+      statsEl.textContent =
+        `Tier: ${isPC ? 'PC' : 'Phone'}  |  Phase: ${phaseStr}\n` +
+        `Draw calls: ${calls}  |  Tris: ${tris.toLocaleString()}\n` +
+        `Texture MB: ${texMB} MB\n` +
+        `Alt: ${altKm(camera.position.y).toFixed(1)} km  |  Glow: ${currentTintK.toFixed(2)}\n` +
+        `Cam: (${camera.position.x.toFixed(0)}, ${camera.position.y.toFixed(0)}, ${camera.position.z.toFixed(0)})`;
+    }
+
+    await loadTier(true);
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

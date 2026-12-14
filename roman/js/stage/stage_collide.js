@@ -100,9 +100,9 @@ export class Collider {
   _updateBounds(s) {
     s.worldCenter.copy(s.localCenter).applyMatrix4(s.currM);
     const e = s.currM.elements;
-    const sx = Math.hypot(e[0], e[1], e[2]);
-    const sy = Math.hypot(e[4], e[5], e[6]);
-    const sz = Math.hypot(e[8], e[9], e[10]);
+    const sx = Math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]); // [Claude 2026-12-14] sqrt: Math.hypot allocated per frame
+    const sy = Math.sqrt(e[4] * e[4] + e[5] * e[5] + e[6] * e[6]);
+    const sz = Math.sqrt(e[8] * e[8] + e[9] * e[9] + e[10] * e[10]);
     s.maxScale = sx > sy ? (sx > sz ? sx : sz) : (sy > sz ? sy : sz);
     if (s.maxScale < EPS) s.maxScale = 1;
   }
@@ -269,7 +269,7 @@ export class Collider {
       const dx = lp.x - qx;
       const dy = lp.y - qy;
       const dz = lp.z - qz;
-      const d = Math.hypot(dx, dy, dz);
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (d > RAY_EPS) {
         const inv = 1 / d;
         outN.set(dx * inv, dy * inv, dz * inv);
@@ -282,7 +282,7 @@ export class Collider {
     }
 
     // Hollow cylinder shell: axis = local +Z, radial [rIn, rOut], z in [-halfLen, +halfLen].
-    const rho = Math.hypot(lp.x, lp.y);
+    const rho = Math.sqrt(lp.x * lp.x + lp.y * lp.y);
     const rx = rho > RAY_EPS ? lp.x / rho : 1;
     const ry = rho > RAY_EPS ? lp.y / rho : 0;
     const cr = clamp(rho, s.rIn, s.rOut);

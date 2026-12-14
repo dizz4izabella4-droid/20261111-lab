@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ORBITAL — millring ビューア (G19)</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #06090f; color: #e8ecf2;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+    font-size: 13px;
+  }
+  #hud {
+    position: fixed; top: 10px; left: 10px; z-index: 10;
+    background: rgba(10, 14, 22, 0.82); border: 1px solid rgba(180, 210, 240, 0.22);
+    border-radius: 6px; padding: 10px 12px; max-width: 360px;
+    backdrop-filter: blur(6px);
+  }
+  #hud h1 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: #bfefff; }
+  .row { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; align-items: center; }
+  .label { width: 100%; font-size: 11px; color: #9ab0c6; margin-top: 4px; }
+  button {
+    background: #1c2636; color: #e8ecf2; border: 1px solid #3c4f6b;
+    border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 12px;
+  }
+  button:hover { background: #29384f; }
+  button.active { background: #2f6c8a; border-color: #8ee5ff; color: #fff; }
+  #stats {
+    margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(180, 210, 240, 0.18);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    line-height: 1.5; color: #d5e6f5;
+  }
+  #help { margin-top: 6px; font-size: 11px; color: #8da2b8; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="hud">
+  <h1>millring 単独ビューア (G19)</h1>
+  <div class="row">
+    <span class="label">品質ティア</span>
+    <button id="btn-pc" class="active">PC</button>
+    <button id="btn-phone">Phone</button>
+    <button id="btn-pause">一時停止</button>
+  </div>
+  <div class="row" id="phase-btns">
+    <span class="label">フェーズ (jump)</span>
+  </div>
+  <div class="row" id="point-btns">
+    <span class="label">計測点 (M1〜M6)</span>
+  </div>
+  <div id="stats">読み込み中...</div>
+  <div id="help">ドラッグ: 視点回転 / WASD+QE: 移動 / Shift: 高速移動</div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { build as buildMillring } from '../../../js/stage/millring/millring_dest.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050810);
+
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 2, 24000);
+const statsEl = document.getElementById('stats');
+const phaseBtnsEl = document.getElementById('phase-btns');
+const pointBtnsEl = document.getElementById('point-btns');
+const btnPc = document.getElementById('btn-pc');
+const btnPhone = document.getElementById('btn-phone');
+const btnPause = document.getElementById('btn-pause');
+
+// Free camera state
+const camEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+const keys = new Set();
+let dragging = false;
+let lastX = 0, lastY = 0;
+let paused = false;
+let currentPc = true;
+let dest = null;
+let game = null;
+let fakeCtx = null;
+
+function setCameraLook(posArr, lookArr) {
+  camera.position.set(posArr[0], posArr[1], posArr[2]);
+  camera.lookAt(lookArr[0], lookArr[1], lookArr[2]);
+  camEuler.setFromQuaternion(camera.quaternion, 'YXZ');
+}
+
+function makeViewerCtx(pc) {
+  const base = new THREE.Vector3(0, 0, 0);
+  const player = {
+    pos: new THREE.Vector3(2600, 300, 7600),
+    vel: new THREE.Vector3(),
+    form: 'cruise',
+    xf: false,
+  };
+  return {
+    THREE,
+    scene,
+    stageScene: null,
+    camera,
+    player,
+    wing: { units: [] },
+    pc,
+    phone: !pc,
+    base,
+    dev: { on: false, phase: null },
+    say() {},
+    talking() { return false; },
+    push() {},
+    surface() {},
+    holdWing() {},
+    wingShot() {},
+    rinSnipe() {},
+    marker: { set() {}, clear() {} },
+    bar: { set() {}, clear() {} },
+    hitPlayer() {},
+    explode() {},
+    shake() {},
+    sfx: null,
+    end() {},
+    space: { tint() {}, dim() {}, altitude() {} },
+    fogRange() {},
+  };
+}
+
+async function loadTier(pc) {
+  currentPc = pc;
+  btnPc.classList.toggle('active', pc);
+  btnPhone.classList.toggle('active', !pc);
+
+  if (dest) {
+    scene.remove(dest.group);
+    dest.dispose();
+    dest = null;
+    game = null;
+  }
+
+  dest = await buildMillring(THREE, { pc });
+  scene.add(dest.group);
+  fakeCtx = makeViewerCtx(pc);
+  game = dest.game(fakeCtx);
+  game.start();
+  setCameraLook(dest.perfPoints[0].pos, dest.perfPoints[0].look);
+}
+
+// Build phase buttons (0..6)
+for (let p = 0; p <= 6; p++) {
+  const b = document.createElement('button');
+  b.textContent = `P${p}`;
+  b.addEventListener('click', () => {
+    if (!game) return;
+    game.jump(p);
+    const pos = fakeCtx.player.pos;
+    setCameraLook([pos.x, pos.y, pos.z], [0, 0, p >= 4 ? 470 : 0]);
+  });
+  phaseBtnsEl.appendChild(b);
+}
+
+// Build measurement point buttons (1..6)
+for (let i = 0; i < 6; i++) {
+  const b = document.createElement('button');
+  b.textContent = `M${i + 1}`;
+  b.addEventListener('click', () => {
+    if (!dest) return;
+    const pt = dest.perfPoints[i];
+    if (pt) setCameraLook(pt.pos, pt.look);
+  });
+  pointBtnsEl.appendChild(b);
+}
+
+btnPc.addEventListener('click', () => loadTier(true));
+btnPhone.addEventListener('click', () => loadTier(false));
+btnPause.addEventListener('click', () => {
+  paused = !paused;
+  btnPause.textContent = paused ? '再開' : '一時停止';
+});
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+});
+window.addEventListener('pointerup', () => { dragging = false; });
+window.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  camEuler.y -= dx * 0.004;
+  camEuler.x = Math.max(-Math.PI * 0.49, Math.min(Math.PI * 0.49, camEuler.x - dy * 0.004));
+  camera.quaternion.setFromEuler(camEuler);
+});
+window.addEventListener('keydown', (e) => keys.add(e.code));
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const fwd = new THREE.Vector3();
+const right = new THREE.Vector3();
+const up = new THREE.Vector3(0, 1, 0);
+let prevT = performance.now();
+
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - prevT) * 0.001);
+  prevT = now;
+
+  // Free camera WASD + QE movement
+  const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 1400 : 380;
+  fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  if (keys.has('KeyW')) camera.position.addScaledVector(fwd, speed * dt);
+  if (keys.has('KeyS')) camera.position.addScaledVector(fwd, -speed * dt);
+  if (keys.has('KeyD')) camera.position.addScaledVector(right, speed * dt);
+  if (keys.has('KeyA')) camera.position.addScaledVector(right, -speed * dt);
+  if (keys.has('KeyE')) camera.position.addScaledVector(up, speed * dt);
+  if (keys.has('KeyQ')) camera.position.addScaledVector(up, -speed * dt);
+
+  if (game && !paused) {
+    game.update(dt);
+  }
+  renderer.render(scene, camera);
+
+  if (dest) {
+    const info = renderer.info.render;
+    const st = dest.stats();
+    statsEl.textContent =
+      `Tier: ${currentPc ? 'PC' : 'Phone'} | Phase: ${game ? game.phase : '-'}\n` +
+      `Draw calls: ${info.calls} (est ${st.calls}, plant ${st.plantCalls})\n` +
+      `Triangles: ${info.triangles.toLocaleString()} (est ${st.tris.toLocaleString()})\n` +
+      `Texture MB: ${st.texMB.toFixed(2)} MB | Shapes: ${st.colliderShapes}\n` +
+      `Cam: (${camera.position.x.toFixed(0)}, ${camera.position.y.toFixed(0)}, ${camera.position.z.toFixed(0)})`;
+  }
+}
+
+await loadTier(true);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
