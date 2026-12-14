@@ -2,6 +2,8 @@
 // Loads roman/textures/stage/<stageId>/<pc|sp>/<name>_{col,nrm,orm}.webp.
 // Never throws on missing files or headless Node environments.
 
+import { lookLevel } from './stage_look.js';
+
 export const STAGE_PALETTES = {
   canyon: [0x1D4C72, 0x4D88B4, 0xB5DBEC, 0xE9EFF6, 0x99AEC4, 0x2F3138, 0x584D46, 0x2B5C9E, 0xC8DDEE, 0xFDEFDA],
   desert: [0xE1BF8E, 0xC38E57, 0x845737, 0x664632, 0x5484B8, 0xE5CEAE, 0xAC7344, 0x585651, 0x1E1F23, 0x7D2B23, 0xA2864B, 0xF93F2F, 0xFD863C],
@@ -46,6 +48,49 @@ function configureTex(THREE, tex, isColor, pc) {
   return tex;
 }
 
+function makeTileableHeight(dim, seed, octaves) {
+  const out = new Float32Array(dim * dim);
+  const hash = (ix, iy, sc) => {
+    let s = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(sc, 1442695041) + seed) >>> 0;
+    s = Math.imul(s ^ (s >>> 13), 1274126177) >>> 0;
+    return ((s ^ (s >>> 16)) >>> 0) / 4294967295;
+  };
+  let amp = 0.55;
+  let ampSum = 0;
+  let freq = 4;
+  for (let o = 0; o < octaves; o++) {
+    ampSum += amp;
+    for (let y = 0; y < dim; y++) {
+      const fy = (y / dim) * freq;
+      const iy0 = Math.floor(fy);
+      const ty = fy - iy0;
+      const uy = ty * ty * (3 - 2 * ty);
+      const y0 = iy0 % freq;
+      const y1 = (y0 + 1) % freq;
+      const row = y * dim;
+      for (let x = 0; x < dim; x++) {
+        const fx = (x / dim) * freq;
+        const ix0 = Math.floor(fx);
+        const tx = fx - ix0;
+        const ux = tx * tx * (3 - 2 * tx);
+        const x0 = ix0 % freq;
+        const x1 = (x0 + 1) % freq;
+        const a = hash(x0, y0, freq);
+        const b = hash(x1, y0, freq);
+        const c = hash(x0, y1, freq);
+        const d = hash(x1, y1, freq);
+        const v = (a + (b - a) * ux) + ((c + (d - c) * ux) - (a + (b - a) * ux)) * uy;
+        out[row + x] += v * amp;
+      }
+    }
+    freq *= 2;
+    amp *= 0.5;
+  }
+  const inv = 1 / ampSum;
+  for (let i = 0; i < out.length; i++) out[i] *= inv;
+  return out;
+}
+
 function makeFallbackTex(THREE, kind, meanHex, pc) {
   let r, g, b;
   if (kind === 'col') {
@@ -58,27 +103,78 @@ function makeFallbackTex(THREE, kind, meanHex, pc) {
   }
 
   if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+    const tLook = lookLevel('texFallbackDetail', { pc });
+    const dim = tLook >= 2 ? 128 : FALLBACK_SIZE;
     const canvas = document.createElement('canvas');
-    canvas.width = FALLBACK_SIZE;
-    canvas.height = FALLBACK_SIZE;
+    canvas.width = dim;
+    canvas.height = dim;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      ctx.fillStyle = `rgb(${r},${g},${b})`;
-      ctx.fillRect(0, 0, FALLBACK_SIZE, FALLBACK_SIZE);
-      if (kind === 'col') {
-        // Subtle deterministic grain so flat fallbacks still read with texture
-        const img = ctx.getImageData(0, 0, FALLBACK_SIZE, FALLBACK_SIZE);
+      if (tLook >= 1) {
+        const h = makeTileableHeight(dim, (meanHex ^ 0x9e3779b9) >>> 0, tLook >= 2 ? 3 : 2);
+        const img = ctx.createImageData(dim, dim);
         const d = img.data;
-        let s = (meanHex ^ 0x9e3779b9) >>> 0;
-        for (let i = 0; i < d.length; i += 4) {
-          s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-          const n = ((s >>> 24) / 255 - 0.5) * 14;
-          d[i] = Math.max(0, Math.min(255, r + n));
-          d[i + 1] = Math.max(0, Math.min(255, g + n));
-          d[i + 2] = Math.max(0, Math.min(255, b + n));
-          d[i + 3] = 255;
+        const mask = dim - 1;
+        if (kind === 'col') {
+          let s = (meanHex ^ 0x9e3779b9) >>> 0;
+          for (let i = 0; i < dim * dim; i++) {
+            s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+            const fine = ((s >>> 24) / 255 - 0.5) * 10;
+            const delta = (h[i] - 0.5) * 38 + fine;
+            const o4 = i * 4;
+            d[o4] = Math.max(0, Math.min(255, r + delta));
+            d[o4 + 1] = Math.max(0, Math.min(255, g + delta));
+            d[o4 + 2] = Math.max(0, Math.min(255, b + delta));
+            d[o4 + 3] = 255;
+          }
+        } else if (kind === 'nrm') {
+          const strength = tLook >= 2 ? 2.4 : 1.6;
+          for (let y = 0; y < dim; y++) {
+            const ym = ((y - 1) & mask) * dim;
+            const yp = ((y + 1) & mask) * dim;
+            const row = y * dim;
+            for (let x = 0; x < dim; x++) {
+              const xm = (x - 1) & mask;
+              const xp = (x + 1) & mask;
+              const dx = (h[row + xp] - h[row + xm]) * strength;
+              const dy = (h[yp + x] - h[ym + x]) * strength;
+              const invL = 1 / Math.hypot(dx, dy, 1);
+              const o4 = (row + x) * 4;
+              d[o4] = Math.max(0, Math.min(255, Math.round((-dx * invL * 0.5 + 0.5) * 255)));
+              d[o4 + 1] = Math.max(0, Math.min(255, Math.round((-dy * invL * 0.5 + 0.5) * 255)));
+              d[o4 + 2] = Math.max(0, Math.min(255, Math.round((invL * 0.5 + 0.5) * 255)));
+              d[o4 + 3] = 255;
+            }
+          }
+        } else {
+          for (let i = 0; i < dim * dim; i++) {
+            const hv = h[i];
+            const o4 = i * 4;
+            d[o4] = Math.max(0, Math.min(255, Math.round(202 + hv * 53)));
+            d[o4 + 1] = Math.max(0, Math.min(255, Math.round(212 + (1 - hv) * 34)));
+            d[o4 + 2] = 0;
+            d[o4 + 3] = 255;
+          }
         }
         ctx.putImageData(img, 0, 0);
+      } else {
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillRect(0, 0, dim, dim);
+        if (kind === 'col') {
+          // Subtle deterministic grain so flat fallbacks still read with texture
+          const img = ctx.getImageData(0, 0, dim, dim);
+          const d = img.data;
+          let s = (meanHex ^ 0x9e3779b9) >>> 0;
+          for (let i = 0; i < d.length; i += 4) {
+            s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+            const n = ((s >>> 24) / 255 - 0.5) * 14;
+            d[i] = Math.max(0, Math.min(255, r + n));
+            d[i + 1] = Math.max(0, Math.min(255, g + n));
+            d[i + 2] = Math.max(0, Math.min(255, b + n));
+            d[i + 3] = 255;
+          }
+          ctx.putImageData(img, 0, 0);
+        }
       }
       const tex = new THREE.CanvasTexture(canvas);
       return configureTex(THREE, tex, kind === 'col', pc);

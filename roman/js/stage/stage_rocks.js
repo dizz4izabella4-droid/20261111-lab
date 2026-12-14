@@ -3,6 +3,7 @@
 // Zero per-frame allocations.
 
 import { Burst } from './stage_fx.js';
+import { lookLevel } from './stage_look.js';
 
 // ---- 3D Simplex Noise (Gustavson) for deterministic rock displacement ----
 const F3 = 1 / 3;
@@ -112,12 +113,13 @@ const KIND_COLORS = [
   0x847668, // iron-dust
 ];
 
-function buildRockGeometry(THREE, shapeIdx, detail) {
+function buildRockGeometry(THREE, shapeIdx, detail, useAO = false) {
   const geo = new THREE.IcosahedronGeometry(1, detail);
   const pos = geo.attributes.position;
   const seedX = (shapeIdx + 1) * 13.7;
   const seedY = (shapeIdx + 1) * 29.3;
   const seedZ = (shapeIdx + 1) * 47.1;
+  const colors = useAO ? new Float32Array(pos.count * 3) : null;
 
   for (let i = 0; i < pos.count; i++) {
     const vx = pos.getX(i);
@@ -130,18 +132,29 @@ function buildRockGeometry(THREE, shapeIdx, detail) {
     const disp = 0.25 * fbm3(nx * 1.7 + seedX, ny * 1.7 + seedY, nz * 1.7 + seedZ);
     const r = 1 + disp;
     pos.setXYZ(i, nx * r, ny * r, nz * r);
+    if (colors) {
+      // Baked crevice AO: recessed valleys darker, exposed ridges slightly brighter
+      const ao = Math.max(0.72, Math.min(1.12, 0.94 + disp * 0.65));
+      const i3 = i * 3;
+      colors[i3] = ao;
+      colors[i3 + 1] = ao;
+      colors[i3 + 2] = ao;
+    }
   }
   pos.needsUpdate = true;
+  if (colors) geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
   return geo;
 }
 
-function createTumbleMaterial(THREE, baseColor, timeUniform) {
+function createTumbleMaterial(THREE, baseColor, timeUniform, rockLook = 0) {
   const mat = new THREE.MeshStandardMaterial({
     color: baseColor,
     roughness: 0.92,
     metalness: 0.08,
+    vertexColors: rockLook >= 1,
   });
+  const detailOn = rockLook >= 2;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uRockTime = timeUniform;
     shader.vertexShader = shader.vertexShader
@@ -149,7 +162,7 @@ function createTumbleMaterial(THREE, baseColor, timeUniform) {
         '#include <common>',
         `#include <common>
         attribute vec4 aTumble;
-        uniform float uRockTime;
+        uniform float uRockTime;${detailOn ? '\nvarying vec3 vRockLocal;' : ''}
         vec3 rockRotAxis(vec3 v, vec3 k, float ang) {
           float c = cos(ang);
           float s = sin(ang);
@@ -165,13 +178,42 @@ function createTumbleMaterial(THREE, baseColor, timeUniform) {
       )
       .replace(
         '#include <begin_vertex>',
-        `#include <begin_vertex>
+        `#include <begin_vertex>${detailOn ? '\nvRockLocal = transformed;' : ''}
         float _rAng = uRockTime * aTumble.w;
         vec3 _rAxis = normalize(aTumble.xyz + vec3(0.0, 0.0001, 0.0));
         transformed = rockRotAxis(transformed, _rAxis, _rAng);`,
       );
+    if (detailOn) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          varying vec3 vRockLocal;`,
+        )
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          float _rkG1 = sin(vRockLocal.x * 19.0 + vRockLocal.y * 7.0) * sin(vRockLocal.y * 23.0 - vRockLocal.z * 11.0) * sin(vRockLocal.z * 17.0 + vRockLocal.x * 13.0);
+          float _rkG2 = sin(vRockLocal.x * 41.0) * cos(vRockLocal.y * 37.0) * sin(vRockLocal.z * 43.0);
+          float _rkMicro = _rkG1 * 0.65 + _rkG2 * 0.35;
+          diffuseColor.rgb *= (0.95 + 0.11 * _rkMicro);`,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+          roughnessFactor = clamp(roughnessFactor - 0.09 * _rkMicro, 0.45, 0.98);`,
+        )
+        .replace(
+          '#include <dithering_fragment>',
+          `{
+            float _rkRim = pow(1.0 - clamp(abs(dot(normalize(vNormal), vec3(0.0, 0.0, 1.0))), 0.0, 1.0), 3.2);
+            gl_FragColor.rgb += vec3(0.09, 0.11, 0.14) * _rkRim;
+          }
+          #include <dithering_fragment>`,
+        );
+    }
   };
-  mat.customProgramCacheKey = () => 'stage_rock_tumble_v1';
+  mat.customProgramCacheKey = () => (detailOn ? 'stage_rock_tumble_v2' : 'stage_rock_tumble_v1');
   return mat;
 }
 
@@ -204,12 +246,13 @@ export class RockField {
     this._tumbleAttrs = [];
     this._counts = new Int32Array(SHAPE_COUNT * LOD_COUNT);
 
+    const rockLook = lookLevel('rockDetailLook', opts);
     const capPerMesh = this.maxRocks + this.poolSize;
     for (let s = 0; s < SHAPE_COUNT; s++) {
-      const mat = createTumbleMaterial(THREE, opts.color ?? KIND_COLORS[s % KIND_COLORS.length], this._timeU);
+      const mat = createTumbleMaterial(THREE, opts.color ?? KIND_COLORS[s % KIND_COLORS.length], this._timeU, rockLook);
       this._mats.push(mat);
       for (let l = 0; l < LOD_COUNT; l++) {
-        const geo = buildRockGeometry(THREE, s, LOD_DETAILS[l]);
+        const geo = buildRockGeometry(THREE, s, LOD_DETAILS[l], rockLook >= 1);
         const tumbleArr = new Float32Array(capPerMesh * 4);
         const tumbleAttr = new THREE.InstancedBufferAttribute(tumbleArr, 4);
         geo.setAttribute('aTumble', tumbleAttr);

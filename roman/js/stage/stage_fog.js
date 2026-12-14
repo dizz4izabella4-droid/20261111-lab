@@ -1,6 +1,8 @@
 // Shared height fog & aerial perspective (GLSL + CPU) for ground stages (G14).
 // Uses the exact same exponential height-fog and Mie in-scatter formula on GPU and CPU.
 
+import { lookLevel } from './stage_look.js';
+
 export const STAGE_FOG_UNIFORM_DECL = /* glsl */ `
 uniform vec3 uStageFogColor;
 uniform vec3 uStageSunColor;
@@ -25,6 +27,31 @@ export const STAGE_FOG_FRAG_CHUNK = /* glsl */ `
   float _sfAmt = clamp(1.0 - exp(-max(0.0, _sfOpt)), 0.0, 1.0);
   float _sfSun = max(dot(_sfView, normalize(uStageSunDir)), 0.0);
   vec3 _sfCol = mix(uStageFogColor, uStageSunColor, clamp(pow(_sfSun, 8.0) * uStageFogInscatter, 0.0, 1.0));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, _sfCol, _sfAmt);
+}
+`;
+
+const STAGE_FOG_ENHANCED_FRAG_CHUNK = /* glsl */ `
+{
+  vec3 _sfVec = vStageWP - cameraPosition;
+  float _sfDist = length(_sfVec);
+  vec3 _sfView = _sfDist > 0.0001 ? (_sfVec / _sfDist) : vec3(0.0, 0.0, -1.0);
+  float _sfH = max(0.0001, uStageFogFalloff);
+  float _sfDy = vStageWP.y - cameraPosition.y;
+  float _sfOpt = abs(_sfDy) > 0.01
+    ? uStageFogDensity * _sfDist * (exp(-_sfH * (cameraPosition.y - uStageFogBaseY)) - exp(-_sfH * (vStageWP.y - uStageFogBaseY))) / (_sfH * _sfDy)
+    : uStageFogDensity * _sfDist * exp(-_sfH * (cameraPosition.y - uStageFogBaseY));
+  float _sfAmt = clamp(1.0 - exp(-max(0.0, _sfOpt)), 0.0, 1.0);
+  float _sfSun = max(dot(_sfView, normalize(uStageSunDir)), 0.0);
+  float _sfScatter = pow(_sfSun, 8.0) * uStageFogInscatter;
+  vec3 _sfBaseCol = uStageFogColor;
+  if (uStageFogLook > 0.01) {
+    // Broad Mie forward-scatter lobe + subtle cool altitude aerial perspective (PC high)
+    _sfScatter += pow(_sfSun, 2.5) * 0.22 * uStageFogInscatter * uStageFogLook;
+    float _sfHigh = clamp((vStageWP.y - uStageFogBaseY) * 0.0012, 0.0, 1.0);
+    _sfBaseCol = mix(_sfBaseCol, _sfBaseCol * vec3(0.92, 0.97, 1.06), 0.16 * _sfHigh * uStageFogLook);
+  }
+  vec3 _sfCol = mix(_sfBaseCol, uStageSunColor, clamp(_sfScatter, 0.0, 1.0));
   gl_FragColor.rgb = mix(gl_FragColor.rgb, _sfCol, _sfAmt);
 }
 `;
@@ -54,6 +81,7 @@ export function makeFogUniforms(THREE, o = {}) {
     heightFalloff: { value: o.heightFalloff ?? 0.0012 },
     baseY: { value: o.baseY ?? 0 },
     inscatter: { value: o.inscatter ?? 0.55 },
+    lookBoost: { value: lookLevel('fogAerialDepth', o, true) >= 2 ? 1.0 : 0.0 },
   };
 }
 
@@ -105,9 +133,13 @@ export function applyStageFog(material, u) {
   const prevCompile = material.onBeforeCompile;
   const prevCacheKey = material.customProgramCacheKey;
 
+  const fogLookU = u.lookBoost || { value: lookLevel('fogAerialDepth', undefined, true) >= 2 ? 1.0 : 0.0 };
+  const useEnhanced = fogLookU.value > 0.01;
+
   material.customProgramCacheKey = () => {
     const base = typeof prevCacheKey === 'function' ? prevCacheKey.call(material) : '';
-    return base ? `${base}|stage_fog_v1` : 'stage_fog_v1';
+    const tag = useEnhanced ? 'stage_fog_v2' : 'stage_fog_v1';
+    return base ? `${base}|${tag}` : tag;
   };
 
   material.onBeforeCompile = (sh, renderer) => {
@@ -120,6 +152,7 @@ export function applyStageFog(material, u) {
     sh.uniforms.uStageFogFalloff = u.heightFalloff;
     sh.uniforms.uStageFogBaseY = u.baseY;
     sh.uniforms.uStageFogInscatter = u.inscatter;
+    if (useEnhanced) sh.uniforms.uStageFogLook = fogLookU;
 
     if (!sh.vertexShader.includes('vStageWP')) {
       sh.vertexShader = `varying vec3 vStageWP;\n${sh.vertexShader}`;
@@ -152,13 +185,15 @@ export function applyStageFog(material, u) {
     }
 
     if (!sh.fragmentShader.includes('uStageFogDensity')) {
-      sh.fragmentShader = `${STAGE_FOG_UNIFORM_DECL}\n${sh.fragmentShader}`;
+      const decl = useEnhanced ? `${STAGE_FOG_UNIFORM_DECL}\nuniform float uStageFogLook;` : STAGE_FOG_UNIFORM_DECL;
+      const chunk = useEnhanced ? STAGE_FOG_ENHANCED_FRAG_CHUNK : STAGE_FOG_FRAG_CHUNK;
+      sh.fragmentShader = `${decl}\n${sh.fragmentShader}`;
       if (sh.fragmentShader.includes('#include <fog_fragment>')) {
-        sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', STAGE_FOG_FRAG_CHUNK);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', chunk);
       } else {
         const idx = sh.fragmentShader.lastIndexOf('}');
         if (idx >= 0) {
-          sh.fragmentShader = `${sh.fragmentShader.slice(0, idx)}\n${STAGE_FOG_FRAG_CHUNK}\n}`;
+          sh.fragmentShader = `${sh.fragmentShader.slice(0, idx)}\n${chunk}\n}`;
         }
       }
     }

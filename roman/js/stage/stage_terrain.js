@@ -2,6 +2,7 @@
 // triplanar/biplanar slope+height terrain material with macro variation (G14).
 
 import { applyStageFog } from './stage_fog.js';
+import { lookLevel } from './stage_look.js';
 
 const GRID_N = 64;
 const GRID_HALF = GRID_N / 2; // 32
@@ -331,9 +332,10 @@ export function TerrainMaterial(THREE, layers = [], o = {}) {
     uSparkleGain: { value: (pc && o.snowSparkle) ? 1.0 : 0.0 },
   };
 
+  const tLook = lookLevel('terrainDetailShade', o);
   mat.userData.terrainUniforms = uniforms;
 
-  const cacheTag = `terrain_${pc ? 'tri' : 'bi'}_${hasL1 ? 1 : 0}_${hasL2 ? 1 : 0}_${o.sandRipples ? 1 : 0}_${pc && o.snowSparkle ? 1 : 0}`;
+  const cacheTag = `terrain_${pc ? 'tri' : 'bi'}_${hasL1 ? 1 : 0}_${hasL2 ? 1 : 0}_${o.sandRipples ? 1 : 0}_${pc && o.snowSparkle ? 1 : 0}${tLook > 0 ? `_lk${tLook}` : ''}`;
   mat.customProgramCacheKey = () => cacheTag;
 
   mat.onBeforeCompile = (sh) => {
@@ -443,6 +445,7 @@ ${triFn}
       float _tMacroC = 0.85 + 0.30 * _tNoise(_twp.xz / 400.0);
       float _tMacroR = 0.10 * (_tNoise(_twp.xz / 300.0) - 0.5);
       _tCol *= _tMacroC;
+      ${tLook >= 1 ? `_tCol *= mix(0.72, 1.0, clamp(_tOrm.r, 0.0, 1.0));` : ''}
       diffuseColor.rgb *= _tCol;
       float _tRough = clamp(_tOrm.g + _tMacroR, 0.08, 1.0);
       float _tMetal = _tOrm.b;
@@ -461,6 +464,22 @@ ${triFn}
       sh.fragmentShader = sh.fragmentShader.replace(
         '#include <metalnessmap_fragment>',
         `#include <metalnessmap_fragment>\nmetalnessFactor = _tMetal;`,
+      );
+    }
+
+    if (tLook >= 2 && sh.fragmentShader.includes('#include <normal_fragment_maps>')) {
+      sh.fragmentShader = sh.fragmentShader.replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        {
+          float _tNrmFade = 1.0 - smoothstep(900.0, 2600.0, length(vTerrainWP - cameraPosition));
+          if (_tNrmFade > 0.01) {
+            vec3 _tNrm = _samplePlanar(uNrm0, _twp, _tw, 1.0 / max(1.0, uScale0)) * 2.0 - 1.0;
+            ${hasL1 ? `if (_tW1 > 0.05) { _tNrm = mix(_tNrm, _samplePlanar(uNrm1, _twp, _tw, 1.0 / max(1.0, uScale1)) * 2.0 - 1.0, _tW1); }` : ''}
+            ${hasL2 ? `if (_tW2 > 0.05) { _tNrm = mix(_tNrm, _samplePlanar(uNrm2, _twp, _tw, 1.0 / max(1.0, uScale2)) * 2.0 - 1.0, _tW2); }` : ''}
+            normal = normalize(normal + vec3(_tNrm.x, 0.0, _tNrm.y) * (0.38 * _tNrmFade));
+          }
+        }`,
       );
     }
 

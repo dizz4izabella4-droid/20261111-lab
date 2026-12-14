@@ -2,12 +2,16 @@
 // dust sheets (3..5 camera-facing noise quads with angle fade) (G18). Zero per-frame allocations.
 
 import { getSharedAtlas, FX_CELL } from './stage_fx.js';
+import { lookLevel } from './stage_look.js';
 
 const DUST_VERT = /* glsl */ `
 attribute vec3 aPos;
 attribute vec2 aSizeAlpha;
+uniform float uLookLevel;
+uniform float uHalfBox;
 varying vec2 vUv;
 varying float vAlpha;
+varying float vEdgeFade;
 
 void main() {
   float sz = aSizeAlpha.x;
@@ -15,6 +19,12 @@ void main() {
   // Cell 0 (soft dot) in 4x4 shared atlas
   vUv = (uv + vec2(0.0, 3.0)) * 0.25;
   vec4 mvCenter = modelViewMatrix * vec4(aPos, 1.0);
+  if (uLookLevel > 0.5) {
+    float dist = length(mvCenter.xyz);
+    vEdgeFade = smoothstep(4.0, 22.0, dist) * (1.0 - smoothstep(uHalfBox * 0.72, uHalfBox * 0.98, dist));
+  } else {
+    vEdgeFade = 1.0;
+  }
   mvCenter.xy += position.xy * sz;
   gl_Position = projectionMatrix * mvCenter;
 }
@@ -24,14 +34,20 @@ const DUST_FRAG = /* glsl */ `
 uniform sampler2D uAtlas;
 uniform vec3 uColor;
 uniform float uBright;
+uniform float uLookLevel;
 varying vec2 vUv;
 varying float vAlpha;
+varying float vEdgeFade;
 
 void main() {
   vec4 t = texture2D(uAtlas, vUv);
-  float a = t.a * vAlpha * uBright;
+  float a = t.a * vAlpha * uBright * vEdgeFade;
   if (a < 0.01) discard;
-  gl_FragColor = vec4(uColor * uBright, a);
+  vec3 col = uColor;
+  if (uLookLevel > 1.5) {
+    col = mix(col, col * vec3(1.12, 1.04, 0.92), clamp((uBright - 0.3) * 1.1, 0.0, 1.0));
+  }
+  gl_FragColor = vec4(col * uBright, a);
 }
 `;
 
@@ -70,11 +86,14 @@ export class SpaceDust {
     const col = new THREE.Color(opts.color ?? 0xd8e6f8);
     const atlas = getSharedAtlas(THREE, this.pc);
 
+    const dLook = lookLevel('dustDepthLook', opts);
     this.mat = new THREE.ShaderMaterial({
       uniforms: {
         uAtlas: { value: atlas },
         uColor: { value: col },
         uBright: { value: 0.3 },
+        uLookLevel: { value: dLook },
+        uHalfBox: { value: this.box * 0.5 },
       },
       vertexShader: DUST_VERT,
       fragmentShader: DUST_FRAG,
@@ -241,15 +260,26 @@ uniform sampler2D uNoise;
 uniform vec3 uColor;
 uniform float uOpacity;
 uniform float uTime;
+uniform float uLookLevel;
 varying vec2 vUv;
 
 void main() {
   vec2 uv1 = vUv + vec2(uTime * 0.008, -uTime * 0.005);
-  float n = texture2D(uNoise, uv1).a;
-  float edge = 1.0 - smoothstep(0.35, 0.5, length(vUv - 0.5));
+  float n1 = texture2D(uNoise, uv1).a;
+  float n = n1;
+  vec3 col = uColor;
+  float r = length(vUv - 0.5);
+  float edge = 1.0 - smoothstep(uLookLevel > 0.5 ? 0.30 : 0.35, 0.5, r);
+  if (uLookLevel > 1.5) {
+    // Dual counter-drifting volumetric dust layer with subtle sunlit rim warmth (PC high)
+    vec2 uv2 = vUv * 1.45 + vec2(-uTime * 0.0055, uTime * 0.0042) + vec2(0.37, 0.61);
+    float n2 = texture2D(uNoise, uv2).a;
+    n = clamp(n1 * 0.62 + n2 * 0.48, 0.0, 1.0);
+    col = mix(col, col * vec3(1.10, 1.05, 0.98), clamp(n2 * 0.7, 0.0, 1.0));
+  }
   float a = n * edge * uOpacity;
   if (a < 0.005) discard;
-  gl_FragColor = vec4(uColor, a);
+  gl_FragColor = vec4(col, a);
 }
 `;
 
@@ -279,6 +309,7 @@ export class DustSheets {
     this._sheets = [];
 
     const col = new THREE.Color(opts.color ?? 0x9bb8d4);
+    const sLook = lookLevel('dustDepthLook', opts);
     for (let i = 0; i < count; i++) {
       const mat = new THREE.ShaderMaterial({
         uniforms: {
@@ -286,6 +317,7 @@ export class DustSheets {
           uColor: { value: col },
           uOpacity: { value: this.baseOpacity },
           uTime: { value: i * 3.7 },
+          uLookLevel: { value: sLook },
         },
         vertexShader: SHEET_VERT,
         fragmentShader: SHEET_FRAG,
