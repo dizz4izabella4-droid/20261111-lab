@@ -3,6 +3,7 @@ import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boxUV, rng } from './util.js';
 import { glowTexture, textTexture, windowTexture } from './textures.js';
+import { lookMode } from './models_look.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -32,6 +33,124 @@ function prep(g) { let x = g.index ? g.toNonIndexed() : g; if (!x.attributes.uv)
 function merge(list) { return mergeGeometries(list.map(prep)); }
 function cyl(rt, rb, len, seg, open = false) { const g = new THREE.CylinderGeometry(rt, rb, len, seg, 1, open); g.rotateX(Math.PI / 2); return g; }
 
+// Procedural texture caches for G39 look upgrades (lazy-created, zero network loads)
+const _deckMarkCache = {};
+function deckMarkTexture(mode) {
+  if (_deckMarkCache[mode]) return _deckMarkCache[mode];
+  if (typeof document === 'undefined') return null;
+  const W = mode === 'pc' ? 1024 : 512, H = mode === 'pc' ? 2048 : 1024;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const sx = W / 102, sy = H / 720;
+  const gx = (x) => (x + 51) * sx;
+  const gz = (z) => (z + 425) * sy;
+
+  // Deck edge safety stripes
+  g.strokeStyle = 'rgba(235,186,42,0.78)';
+  g.lineWidth = Math.max(2, 0.65 * sx);
+  g.setLineDash([14 * sy, 10 * sy]);
+  for (const ex of [-48.5, 48.5]) {
+    g.beginPath(); g.moveTo(gx(ex), gz(-418)); g.lineTo(gx(ex), gz(288)); g.stroke();
+  }
+  g.setLineDash([]);
+
+  // Catapult lanes (x = -28, +28)
+  for (let ci = 0; ci < 2; ci++) {
+    const cx = ci === 0 ? -28 : 28;
+    // Outer lane boundary lines
+    g.strokeStyle = 'rgba(232,238,245,0.52)';
+    g.lineWidth = Math.max(1.5, 0.42 * sx);
+    for (const dx of [-7.4, 7.4]) {
+      g.beginPath(); g.moveTo(gx(cx + dx), gz(-415)); g.lineTo(gx(cx + dx), gz(260)); g.stroke();
+    }
+    // Center dashed launch line
+    g.strokeStyle = 'rgba(240,245,250,0.68)';
+    g.lineWidth = Math.max(1.5, 0.55 * sx);
+    g.setLineDash([12 * sy, 14 * sy]);
+    g.beginPath(); g.moveTo(gx(cx), gz(-415)); g.lineTo(gx(cx), gz(246)); g.stroke();
+    g.setLineDash([]);
+    // Forward launch chevrons pointing toward -Z (top of canvas)
+    g.strokeStyle = 'rgba(235,190,48,0.62)';
+    g.lineWidth = Math.max(1.5, 0.5 * sx);
+    for (let z = 190; z >= -360; z -= 85) {
+      g.beginPath();
+      g.moveTo(gx(cx - 4.6), gz(z + 9));
+      g.lineTo(gx(cx), gz(z - 5));
+      g.lineTo(gx(cx + 4.6), gz(z + 9));
+      g.stroke();
+    }
+    // Launch box & blast hazard bar behind catStartZ
+    g.fillStyle = 'rgba(220,160,30,0.45)';
+    g.fillRect(gx(cx - 6.8), gz(256), 13.6 * sx, 3.2 * sy);
+    // Bay stencil numbers
+    g.fillStyle = 'rgba(238,242,248,0.65)';
+    g.font = `bold ${Math.round(4.6 * sx)}px Rajdhani, sans-serif`;
+    g.textAlign = 'center';
+    g.fillText(ci === 0 ? 'CAT 01' : 'CAT 02', gx(cx), gz(236));
+  }
+
+  // Central landing lane (x = 0, z = -60..+290)
+  g.strokeStyle = 'rgba(245,180,55,0.58)';
+  g.lineWidth = Math.max(1.5, 0.55 * sx);
+  g.setLineDash([16 * sy, 14 * sy]);
+  g.beginPath(); g.moveTo(gx(0), gz(-55)); g.lineTo(gx(0), gz(285)); g.stroke();
+  g.setLineDash([]);
+  // Touchdown arrestor bars
+  g.fillStyle = 'rgba(235,238,245,0.42)';
+  for (let z = 250; z >= 120; z -= 32) {
+    g.fillRect(gx(-9.5), gz(z), 6.5 * sx, 1.4 * sy);
+    g.fillRect(gx(3.0), gz(z), 6.5 * sx, 1.4 * sy);
+  }
+  // Bow foul line
+  g.fillStyle = 'rgba(215,52,42,0.62)';
+  g.fillRect(gx(-47), gz(-418), 94 * sx, 2.2 * sy);
+
+  const tx = new THREE.CanvasTexture(c);
+  tx.colorSpace = THREE.SRGBColorSpace;
+  tx.anisotropy = mode === 'pc' ? 8 : 4;
+  _deckMarkCache[mode] = tx;
+  return tx;
+}
+
+const _plumeTexCache = {};
+function plumeTexture(mode) {
+  if (_plumeTexCache[mode]) return _plumeTexCache[mode];
+  if (typeof document === 'undefined') return null;
+  const S = mode === 'pc' ? 256 : 128;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  // v=0 (bottom, y=S) is nozzle exit; v=1 (top, y=0) is far tail fade-out
+  const gr = g.createLinearGradient(0, S, 0, 0);
+  gr.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+  gr.addColorStop(0.06, 'rgba(230,245,255,1.0)');
+  gr.addColorStop(0.28, 'rgba(130,195,255,0.72)');
+  gr.addColorStop(0.65, 'rgba(65,115,245,0.22)');
+  gr.addColorStop(1.0, 'rgba(30,60,180,0.0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, S, S);
+  // Subtle plasma shock bands
+  g.fillStyle = 'rgba(220,240,255,0.16)';
+  for (let i = 0; i < 4; i++) {
+    const y = S * (0.82 - i * 0.16);
+    g.fillRect(0, y, S, S * 0.035);
+  }
+  const tx = new THREE.CanvasTexture(c);
+  tx.colorSpace = THREE.SRGBColorSpace;
+  tx.wrapS = THREE.RepeatWrapping;
+  tx.wrapT = THREE.ClampToEdgeWrapping;
+  _plumeTexCache[mode] = tx;
+  return tx;
+}
+
+let _navGlowTex = null;
+function navGlowTexture() {
+  if (_navGlowTex) return _navGlowTex;
+  _navGlowTex = glowTexture(64, [[0, 'rgba(255,255,255,1)'], [0.3, 'rgba(255,255,255,0.45)'], [1, 'rgba(255,255,255,0)']]);
+  return _navGlowTex;
+}
+
 // ======================================================================
 // Fighter (length ~19 m, nose toward -Z)
 // ======================================================================
@@ -54,11 +173,37 @@ function skin(file, mats, fn) {
 
 export function buildFighter(t, schemeName = 'lead') {
   const S = SCHEMES[schemeName];
-  const armor = (color) => new THREE.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.42, map: t.fighter.map, bumpMap: t.fighter.bump, bumpScale: 1.2, roughnessMap: t.fighter.rough });
+  const pbrMode = lookMode('fighterMaterialPBR');
+  const panelMode = lookMode('fighterPanelDetail');
+  const abMode = lookMode('fighterAfterburner');
+
+  const armor = (color) => {
+    if (pbrMode === 'pc') {
+      return new THREE.MeshPhysicalMaterial({
+        color, metalness: 0.38, roughness: 0.36, clearcoat: 0.45, clearcoatRoughness: 0.28, envMapIntensity: 1.25,
+        map: t.fighter.map, bumpMap: t.fighter.bump, bumpScale: 1.2, roughnessMap: t.fighter.rough,
+      });
+    }
+    const m = new THREE.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.42, map: t.fighter.map, bumpMap: t.fighter.bump, bumpScale: 1.2, roughnessMap: t.fighter.rough });
+    if (pbrMode === 'lite') { m.envMapIntensity = 1.15; m.roughness = 0.39; }
+    return m;
+  };
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x2a2e35, metalness: 0.75, roughness: 0.38, map: t.fighter.map, bumpMap: t.fighter.bump, bumpScale: 0.8 });
+  if (pbrMode === 'pc') { frameMat.metalness = 0.82; frameMat.roughness = 0.32; frameMat.envMapIntensity = 1.35; }
+  else if (pbrMode === 'lite') { frameMat.envMapIntensity = 1.2; }
+
+  const glassMat = pbrMode === 'pc'
+    ? new THREE.MeshPhysicalMaterial({
+      color: 0x081624, metalness: 0.9, roughness: 0.04, clearcoat: 1.0, clearcoatRoughness: 0.04,
+      iridescence: 0.65, iridescenceIOR: 1.45, envMapIntensity: 1.8, emissive: 0x061524,
+    })
+    : new THREE.MeshStandardMaterial({ color: 0x08121c, metalness: 1.0, roughness: 0.05, emissive: 0x05101a });
+  if (pbrMode === 'lite') glassMat.envMapIntensity = 1.5;
+
   const M = {
     white: armor(S.white), main: armor(S.main), accent: armor(S.accent), trim: armor(S.trim),
-    frame: new THREE.MeshStandardMaterial({ color: 0x2a2e35, metalness: 0.75, roughness: 0.38, map: t.fighter.map, bumpMap: t.fighter.bump, bumpScale: 0.8 }),
-    glass: new THREE.MeshStandardMaterial({ color: 0x08121c, metalness: 1.0, roughness: 0.05, emissive: 0x05101a }),
+    frame: frameMat,
+    glass: glassMat,
     glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 1.1, 2.4), toneMapped: true }),
     eye: new THREE.MeshBasicMaterial({ color: new THREE.Color(...S.eye) }),
   };
@@ -98,6 +243,47 @@ export function buildFighter(t, schemeName = 'lead') {
   parts.eye.push(new THREE.BoxGeometry(0.9, 0.08, 0.05).translate(0, 0.35, -7.45));
   parts.eye.push(new THREE.BoxGeometry(0.06, 0.06, 0.06).translate(0, 0.55, -7.2));
 
+  // [G39] Fighter panel detail (merged into existing buckets: zero extra draw calls)
+  if (panelMode !== 'off') {
+    // Canopy structural arch & central bow frame
+    parts.frame.push(new THREE.BoxGeometry(1.18, 0.09, 0.14).translate(0, 1.48, -2.95));
+    parts.frame.push(new THREE.BoxGeometry(0.1, 0.12, 2.4).rotateX(0.14).translate(0, 1.42, -3.7));
+    // Under-wing hardpoint pylons
+    both('frame', new THREE.BoxGeometry(0.18, 0.52, 2.1).translate(4.1, -0.42, 3.6));
+    both('white', new THREE.BoxGeometry(0.28, 0.18, 2.4).translate(4.1, -0.68, 3.55));
+    if (panelMode === 'pc') {
+      // Secondary outer wing pylons
+      both('frame', new THREE.BoxGeometry(0.14, 0.4, 1.5).translate(6.2, -0.5, 4.9));
+      // Fuselage RCS attitude thruster housings (fore & aft)
+      both('frame', new THREE.BoxGeometry(0.24, 0.28, 0.42).translate(1.42, 0.42, -4.4));
+      both('frame', new THREE.BoxGeometry(0.26, 0.3, 0.48).translate(1.62, 0.35, 5.8));
+      // Dorsal radiator louvers
+      for (let k = 0; k < 4; k++) {
+        parts.frame.push(new THREE.BoxGeometry(1.05, 0.08, 0.28).rotateX(-0.35).translate(0, 1.66, 0.6 + k * 1.15));
+      }
+      // Nose pitot probe & ventral sensor chin pod
+      parts.frame.push(cyl(0.04, 0.025, 0.95, 8).translate(0, -0.17, -10.75));
+      parts.frame.push(new THREE.BoxGeometry(0.46, 0.22, 1.35).translate(0, -0.82, -5.8));
+      parts.trim.push(new THREE.BoxGeometry(0.32, 0.08, 0.22).translate(0, -0.88, -6.48));
+      // Upper wing accent strake fairings
+      both('accent', new THREE.BoxGeometry(0.22, 0.16, 2.2).translate(5.2, -0.02, 4.1));
+    }
+  }
+
+  // [G39] Nozzle internal vector petals (merged into frame on PC)
+  if (abMode === 'pc') {
+    for (const sx of [-1.95, 1.95]) {
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        const p = new THREE.BoxGeometry(0.26, 0.08, 0.95);
+        p.translate(0, 0.84, 0);
+        p.rotateZ(a);
+        p.translate(sx, -0.45, 8.75);
+        parts.frame.push(p);
+      }
+    }
+  }
+
   const group = new THREE.Group();
   for (const k in parts) {
     if (!parts[k].length) continue;
@@ -105,11 +291,47 @@ export function buildFighter(t, schemeName = 'lead') {
     mesh.castShadow = k !== 'glow' && k !== 'eye'; mesh.receiveShadow = mesh.castShadow;
     group.add(mesh);
   }
+
+  // [G39] Fighter additive afterburner plume cones (1 draw call)
+  if (abMode !== 'off') {
+    const abParts = [];
+    const seg = abMode === 'pc' ? 16 : 10;
+    for (const sx of [-1.95, 1.95]) {
+      abParts.push(cyl(0.14, 0.62, abMode === 'pc' ? 3.2 : 2.5, seg, true).translate(sx, -0.45, abMode === 'pc' ? 10.1 : 9.75));
+      if (abMode === 'pc') {
+        abParts.push(cyl(0.06, 0.38, 2.2, 12, true).translate(sx, -0.45, 9.6));
+      }
+    }
+    const pTex = plumeTexture(abMode);
+    const abMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0.85, 1.35, 2.8),
+      map: pTex || null,
+      transparent: true,
+      opacity: abMode === 'pc' ? 0.78 : 0.65,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const abMesh = new THREE.Mesh(merge(abParts), abMat);
+    group.add(abMesh);
+  }
+
   // wing-tip nav lights
   const navG = new THREE.SphereGeometry(0.12, 8, 6);
   const red = new THREE.Mesh(navG, new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 0.3, 0.2) })); red.position.set(-9.1, -0.37, 6.4);
   const grn = new THREE.Mesh(navG, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 6, 0.8) })); grn.position.set(9.1, -0.37, 6.4);
   group.add(red, grn);
+
+  // [G39] Soft nav-light bloom sprites (PC only)
+  if (abMode === 'pc') {
+    const gt = navGlowTexture();
+    const rSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, color: new THREE.Color(2.4, 0.25, 0.15), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    rSp.position.copy(red.position); rSp.scale.setScalar(1.1);
+    const gSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, color: new THREE.Color(0.2, 2.4, 0.45), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    gSp.position.copy(grn.position); gSp.scale.setScalar(1.1);
+    group.add(rSp, gSp);
+  }
+
   group.userData.nozzles = [V(-1.95, -0.45, 9.2), V(1.95, -0.45, 9.2)];
   group.userData.navLights = [red, grn];
   return group;
@@ -136,6 +358,12 @@ export const CARRIER = {
 };
 
 export function buildCarrier(t) {
+  const deckMode = lookMode('carrierDeckDetails');
+  const superMode = lookMode('carrierSuperstructure');
+  const plumeMode = lookMode('carrierEnginePlume');
+  const hullArmorMode = lookMode('carrierHullArmor');
+  const lightAtmMode = lookMode('carrierLightAtmosphere');
+
   const group = new THREE.Group();
   const hullMat = new THREE.MeshStandardMaterial({ color: 0x8d96a3, metalness: 0.55, roughness: 0.55, map: t.hull.map, bumpMap: t.hull.bump, bumpScale: 2.0, roughnessMap: t.hull.rough });
   const deckMat = new THREE.MeshStandardMaterial({ color: 0xa8adb4, metalness: 0.4, roughness: 0.6, map: t.deck.map, bumpMap: t.deck.bump, bumpScale: 1.5, roughnessMap: t.deck.rough });
@@ -145,6 +373,12 @@ export function buildCarrier(t) {
     deckMat.map = tx; deckMat.bumpMap = null; deckMat.roughnessMap = null; deckMat.needsUpdate = true; });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x3b4048, metalness: 0.7, roughness: 0.45, map: t.hull.map, bumpMap: t.hull.bump, bumpScale: 1.5 });
   const redMat = new THREE.MeshStandardMaterial({ color: 0x9c1c22, metalness: 0.3, roughness: 0.5, map: t.hull.map });
+  if (hullArmorMode !== 'off') {
+    hullMat.envMapIntensity = 1.25;
+    darkMat.envMapIntensity = 1.3;
+    redMat.envMapIntensity = 1.15;
+    deckMat.envMapIntensity = 1.15;
+  }
   skin('tex_carrier_body', [hullMat], (m) => { m.color.set(0xd2d8e0); });
   skin('tex_carrier_hull_dark', [darkMat], (m) => { m.color.set(0xd8d8d8); });
   skin('tex_carrier_trim_red', [redMat], (m) => { m.color.set(0xe6dcdc); });
@@ -188,6 +422,152 @@ export function buildCarrier(t) {
   while (gi < gN) { const z = -230 + r() * 480, k = (z + 300) / 630; const sy = 2 + r() * 2; putG((r() - 0.5) * 80, -(35 + k * 5) - sy / 2 + 0.3, z, 2 + r() * 6, sy, 2 + r() * 8); }
   gm.castShadow = gm.receiveShadow = true; group.add(gm);
 
+  // [G39] Hull armor ribs, conduits & radiator fins (1 InstancedMesh draw)
+  if (hullArmorMode !== 'off') {
+    const rA = rng(509);
+    const ribN = hullArmorMode === 'pc' ? 320 : 80;
+    const ribMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.72, roughness: 0.42, envMapIntensity: 1.3 });
+    const ribMesh = new THREE.InstancedMesh(gb, ribMat, ribN);
+    const _rc = new THREE.Color();
+    let ri = 0;
+    const putR = (x, y, z, sx, sy, sz, shade) => {
+      if (ri >= ribN) return;
+      m4.compose(p.set(x, y, z), q.identity(), s.set(sx, sy, sz));
+      ribMesh.setMatrixAt(ri, m4);
+      _rc.setRGB(shade * 0.42, shade * 0.46, shade * 0.52);
+      ribMesh.setColorAt(ri, _rc);
+      ri++;
+    };
+    const ribSteps = hullArmorMode === 'pc' ? 28 : 10;
+    // Transverse hull ribs along main flanks
+    for (let i = 0; i < ribSteps; i++) {
+      const z = -270 + (i / Math.max(1, ribSteps - 1)) * 560;
+      const hx = hullHalf(z) + 0.6;
+      for (const side of [-1, 1]) putR(side * hx, 0, z, 1.4, 34, 2.2, 0.75 + rA() * 0.25);
+    }
+    // Longitudinal sponson conduits & radiator fins
+    const sponSteps = hullArmorMode === 'pc' ? 22 : 8;
+    for (let i = 0; i < sponSteps; i++) {
+      const z = -185 + (i / Math.max(1, sponSteps - 1)) * 415;
+      for (const side of [-1, 1]) {
+        putR(side * 106.8, -14, z, 1.5, 10, 2.6, 0.55 + rA() * 0.2);
+        if (hullArmorMode === 'pc') putR(side * 84, -29.2, z, 16, 1.4, 2.2, 0.6 + rA() * 0.2);
+      }
+    }
+    // Dorsal & bow armor collars + ventral radiator fins
+    while (ri < ribN) {
+      const z = -260 + rA() * 540;
+      const side = rA() < 0.5 ? -1 : 1;
+      putR(side * (hullHalf(z) + 0.4), (rA() - 0.5) * 28, z, 1.2, 1.6 + rA() * 3, 10 + rA() * 24, 0.65 + rA() * 0.35);
+    }
+    ribMesh.instanceMatrix.needsUpdate = true;
+    if (ribMesh.instanceColor) ribMesh.instanceColor.needsUpdate = true;
+    ribMesh.castShadow = hullArmorMode === 'pc';
+    ribMesh.receiveShadow = true;
+    group.add(ribMesh);
+  }
+
+  // [G39] Superstructure detail (bridge mullions, comms mast, turrets, hangar bay)
+  let radarMesh = null;
+  if (superMode !== 'off') {
+    // Rotating phased-array radar bar atop island mast
+    const radGeo = merge([
+      new THREE.BoxGeometry(16, 2.2, 1.8),
+      new THREE.BoxGeometry(2.4, 3.2, 2.4).translate(-7.5, 0, 0),
+      new THREE.BoxGeometry(2.4, 3.2, 2.4).translate(7.5, 0, 0),
+    ]);
+    radarMesh = new THREE.Mesh(radGeo, darkMat);
+    radarMesh.position.set(85, 122.5, 100);
+    radarMesh.castShadow = superMode === 'pc';
+    radarMesh.receiveShadow = true;
+    group.add(radarMesh);
+
+    // Bow & sponson stern hangar bay openings with warm amber work-light strips
+    const bayLights = [
+      new THREE.BoxGeometry(26, 0.7, 0.7).translate(0, -14, -459.5),
+      new THREE.BoxGeometry(24, 0.8, 0.8).translate(-84, 14, 250.5),
+      new THREE.BoxGeometry(24, 0.8, 0.8).translate(84, 14, 250.5),
+      new THREE.BoxGeometry(24, 0.8, 0.8).translate(-84, -14, 250.5),
+      new THREE.BoxGeometry(24, 0.8, 0.8).translate(84, -14, 250.5),
+    ];
+    if (superMode === 'pc') {
+      // Bridge secondary illuminated console strip & observation frame
+      bayLights.push(new THREE.BoxGeometry(16, 1.1, 0.5).translate(85, 76, 59.6));
+      for (const mx of [-6.5, 0, 6.5]) darkParts.push(new THREE.BoxGeometry(0.65, 4.2, 0.9).translate(85 + mx, 86, 59.5));
+      darkParts.push(new THREE.BoxGeometry(22, 0.9, 2.2).translate(85, 88.2, 59.2));
+      darkParts.push(new THREE.BoxGeometry(22, 0.9, 2.2).translate(85, 83.8, 59.2));
+      // Comms mast cross-arms & sensor pods
+      darkParts.push(new THREE.BoxGeometry(14, 0.8, 0.8).translate(85, 118, 100));
+      darkParts.push(new THREE.BoxGeometry(10, 0.7, 0.7).translate(85, 112, 100));
+      darkParts.push(new THREE.BoxGeometry(6, 0.7, 0.7).translate(80, 110, 75));
+      hullParts.push(new THREE.BoxGeometry(4.5, 3.2, 5.5).translate(74, 68, 72));
+      hullParts.push(new THREE.BoxGeometry(4.5, 3.2, 5.5).translate(96, 68, 118));
+    }
+    const bayLightMesh = new THREE.Mesh(merge(bayLights), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.55, 0.65) }));
+    group.add(bayLightMesh);
+
+    // Instanced point-defense twin turrets on sponsons (PC only)
+    if (superMode === 'pc') {
+      const turGeo = merge([
+        new THREE.CylinderGeometry(2.6, 3.2, 2.0, 10),
+        new THREE.BoxGeometry(3.4, 1.8, 3.6).translate(0, 1.4, -0.3),
+        cyl(0.24, 0.28, 4.8, 8).translate(-0.75, 1.6, -3.4),
+        cyl(0.24, 0.28, 4.8, 8).translate(0.75, 1.6, -3.4),
+      ]);
+      const turSpots = [
+        [-84, 29, -170, 0.35], [-84, 29, -40, 0.65], [-84, 29, 95, 0.85], [-84, 29, 210, 1.1],
+        [84, 29, -170, -0.35], [84, 29, -40, -0.65], [84, 29, 175, -0.9], [84, 29, 230, -1.1],
+      ];
+      const turMesh = new THREE.InstancedMesh(turGeo, darkMat, turSpots.length);
+      const _eu = new THREE.Euler();
+      for (let i = 0; i < turSpots.length; i++) {
+        const [tx, ty, tz, ry] = turSpots[i];
+        m4.compose(p.set(tx, ty, tz), q.setFromEuler(_eu.set(0, ry, 0)), s.set(1, 1, 1));
+        turMesh.setMatrixAt(i, m4);
+      }
+      turMesh.castShadow = turMesh.receiveShadow = true;
+      group.add(turMesh);
+    }
+  }
+
+  // [G39] Flight deck markings, jet blast deflectors & launch rails
+  if (deckMode !== 'off') {
+    const dmTex = deckMarkTexture(deckMode);
+    if (dmTex) {
+      const dm = new THREE.Mesh(
+        new THREE.PlaneGeometry(102, 720),
+        new THREE.MeshStandardMaterial({ map: dmTex, transparent: true, roughness: 0.65, metalness: 0.15, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
+      );
+      dm.rotation.x = -Math.PI / 2;
+      dm.position.set(0, 40.03, -65);
+      dm.receiveShadow = true;
+      group.add(dm);
+    }
+    // Jet blast deflectors: raised behind CAT 01 (player bay), flush-stowed on CAT 02 (clear of tandem wingman launch path)
+    const jbdParts = [
+      new THREE.BoxGeometry(14, 4.4, 1.1).rotateX(0.52).translate(CARRIER.catX[0], 41.7, CARRIER.catStartZ + 14),
+      new THREE.BoxGeometry(14, 0.35, 4.6).translate(CARRIER.catX[1], 40.18, CARRIER.catStartZ + 14),
+    ];
+    if (deckMode === 'pc') {
+      for (const ox of [-4.2, 4.2]) {
+        jbdParts.push(new THREE.BoxGeometry(0.7, 3.2, 0.7).rotateX(-0.55).translate(CARRIER.catX[0] + ox, 41.1, CARRIER.catStartZ + 16.2));
+      }
+    }
+    add(merge(jbdParts), darkMat, deckMode === 'pc');
+
+    // Catapult launch rail channels & deck safety curbing (PC only)
+    if (deckMode === 'pc') {
+      const railParts = [];
+      for (const cx of CARRIER.catX) {
+        for (const ox of [-1.8, 1.8]) railParts.push(new THREE.BoxGeometry(0.45, 0.24, 675).translate(cx + ox, 40.12, -88));
+      }
+      for (const ex of [-51.4, 51.4]) {
+        railParts.push(new THREE.BoxGeometry(1.1, 0.65, 724).translate(ex, 40.32, -65));
+      }
+      add(merge(railParts), darkMat, false);
+    }
+  }
+
   const hullMesh = add(merge(hullParts), hullMat);
   add(merge(darkParts), darkMat);
   add(merge(redParts), redMat);
@@ -207,6 +587,61 @@ export function buildCarrier(t) {
   for (const sx of [-34, 34]) for (const sy of [-17, 17]) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: engGlowTex, color: new THREE.Color(0.7, 0.9, 1.6), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     sp.position.set(sx, sy, 398); sp.scale.setScalar(48); group.add(sp);
+  }
+
+  // [G39] Multi-layer carrier engine plumes & internal turbine stator rings
+  let plumeOuter = null, plumeInner = null;
+  if (plumeMode !== 'off') {
+    if (plumeMode === 'pc') {
+      const turbParts = [];
+      for (const sx of [-34, 34]) for (const sy of [-17, 17]) {
+        turbParts.push(cyl(9.5, 9.5, 2.4, 20, true).translate(sx, sy, 389));
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          const v = new THREE.BoxGeometry(1.1, 13.5, 2.0);
+          v.rotateZ(a);
+          v.translate(sx, sy, 389);
+          turbParts.push(v);
+        }
+      }
+      add(merge(turbParts), nozMat, false);
+    }
+    const pTex = plumeTexture(plumeMode);
+    const outerParts = [], innerParts = [];
+    const seg = plumeMode === 'pc' ? 24 : 16;
+    const outLen = plumeMode === 'pc' ? 92 : 74;
+    for (const sx of [-34, 34]) for (const sy of [-17, 17]) {
+      // Placed relative to z = 392 so scaling z expands cleanly from the nozzle exit
+      outerParts.push(cyl(6.2, 13.8, outLen, seg, true).translate(sx, sy, outLen * 0.5));
+      if (plumeMode === 'pc') innerParts.push(cyl(2.4, 8.8, 58, 18, true).translate(sx, sy, 29));
+    }
+    const outMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0.65, 1.15, 2.7),
+      map: pTex || null,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    plumeOuter = new THREE.Mesh(merge(outerParts), outMat);
+    plumeOuter.position.z = 394;
+    group.add(plumeOuter);
+
+    if (innerParts.length) {
+      const inMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(1.4, 2.0, 3.6),
+        map: pTex || null,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      plumeInner = new THREE.Mesh(merge(innerParts), inMat);
+      plumeInner.position.z = 394;
+      group.add(plumeInner);
+    }
   }
 
   // window strips & bridge glass
@@ -241,6 +676,26 @@ export function buildCarrier(t) {
   lightPos.forEach(([x, y, z], i) => { m4.makeTranslation(x, y, z); lights.setMatrixAt(i, m4); lights.setColorAt(i, new THREE.Color(0, 0, 0)); });
   group.add(lights);
 
+  // [G39] Soft additive halo cards over deck guide lights (PC only)
+  let lightHalos = null;
+  if (lightAtmMode === 'pc') {
+    const hg = new THREE.PlaneGeometry(4.2, 5.6);
+    hg.rotateX(-Math.PI / 2);
+    const hmat = new THREE.MeshBasicMaterial({
+      map: engGlowTex, color: 0xffffff, transparent: true, opacity: 0.55,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    lightHalos = new THREE.InstancedMesh(hg, hmat, lightPos.length);
+    const _zCol = new THREE.Color(0, 0, 0);
+    for (let i = 0; i < lightPos.length; i++) {
+      const [x, y, z] = lightPos[i];
+      m4.makeTranslation(x, y + 0.25, z);
+      lightHalos.setMatrixAt(i, m4);
+      lightHalos.setColorAt(i, _zCol);
+    }
+    group.add(lightHalos);
+  }
+
   // blinking running lights
   const runPos = [];
   for (const sx of [-1, 1]) for (let z = -420; z <= 290; z += 60) runPos.push([sx * 52, 40.6, z]);
@@ -253,8 +708,20 @@ export function buildCarrier(t) {
   // catapult shuttle
   const shuttle = new THREE.Mesh(new THREE.BoxGeometry(5, 1.4, 9), darkMat); shuttle.position.set(CARRIER.catX[0], 40.7, CARRIER.catStartZ); group.add(shuttle);
 
+  // [G39] Shuttle status beacon (attached as child of shuttle so it tracks launch travel)
+  let shuttleBeaconMat = null;
+  if (lightAtmMode !== 'off') {
+    shuttleBeaconMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 0.9, 0.2) });
+    const sb = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.35, 0.9), shuttleBeaconMat);
+    sb.position.set(0, 0.85, 3.6);
+    shuttle.add(sb);
+  }
+
   const occluders = [hullMesh, deck];
 
+  // Preallocated scratch colors for zero-alloc per-frame updateLights
+  const _c = new THREE.Color();
+  const _cHalo = new THREE.Color();
   let blinkT = 0;
   return {
     group, lights, lightPos, rmesh, shuttle, occluders,
@@ -262,28 +729,48 @@ export function buildCarrier(t) {
     updateLights(dt, mode, phase) {
       blinkT += dt;
       rmesh.material.color.setRGB(8, 1, 0.8).multiplyScalar(Math.sin(blinkT * 3) > 0.6 ? 1 : 0.04);
-      const c = new THREE.Color();
+      if (radarMesh) radarMesh.rotation.y += dt * 0.75;
+      if (plumeOuter) {
+        const pf = 1.0 + 0.045 * Math.sin(blinkT * 23.0) + 0.025 * Math.sin(blinkT * 41.0);
+        plumeOuter.scale.z = pf;
+        if (plumeInner) plumeInner.scale.z = 1.0 + 0.07 * Math.sin(blinkT * 37.0 + 1.1);
+      }
+      if (shuttleBeaconMat) {
+        if (mode === 'launch') shuttleBeaconMat.color.setRGB(0.6, 3.2, 4.0);
+        else if (mode === 'ready') {
+          const rk = 0.45 + 0.55 * Math.sin(blinkT * 10.0);
+          shuttleBeaconMat.color.setRGB(0.25 * rk, 3.2 * rk, 1.3 * rk);
+        } else {
+          const ik = 0.55 + 0.45 * Math.sin(blinkT * 2.5);
+          shuttleBeaconMat.color.setRGB(1.6 * ik, 0.95 * ik, 0.2 * ik);
+        }
+      }
       for (let i = 0; i < lightPos.length; i++) {
         const [x, , z, kind] = lightPos[i];
         if (kind === 1) { // landing lane: amber sweep toward bow
-          const k = Math.max(0, Math.sin((z * 0.03) + blinkT * 6)); c.setRGB(3.5 * k + 0.25, 2.0 * k + 0.12, 0.3 * k); }
+          const k = Math.max(0, Math.sin((z * 0.03) + blinkT * 6)); _c.setRGB(3.5 * k + 0.25, 2.0 * k + 0.12, 0.3 * k); }
         else {
           const isCat1 = x < 0;
           if (mode === 'launch' && isCat1) {
             const head = CARRIER.catStartZ - phase * 700;
             const k = z > head ? 0.4 : Math.max(0, 1 - (head - z) / 140);
-            c.setRGB(0.4 * k, 6 * k + 0.3, 2.2 * k + 0.15);
+            _c.setRGB(0.4 * k, 6 * k + 0.3, 2.2 * k + 0.15);
           } else if (mode === 'ready' && isCat1) {
             const k = (Math.sin(z * 0.06 + blinkT * 9) * 0.5 + 0.5);
-            c.setRGB(0.2, 3.0 * k + 0.6, 1.2 * k + 0.2);
+            _c.setRGB(0.2, 3.0 * k + 0.6, 1.2 * k + 0.2);
           } else {
             const k = Math.sin(z * 0.02 - blinkT * 2) > 0.92 ? 1 : 0.0;
-            c.setRGB(0.3 + 2.5 * k, 0.6 + 2.2 * k, 1.2 + 1.5 * k);
+            _c.setRGB(0.3 + 2.5 * k, 0.6 + 2.2 * k, 1.2 + 1.5 * k);
           }
         }
-        lights.setColorAt(i, c);
+        lights.setColorAt(i, _c);
+        if (lightHalos) {
+          _cHalo.copy(_c).multiplyScalar(0.38);
+          lightHalos.setColorAt(i, _cHalo);
+        }
       }
       lights.instanceColor.needsUpdate = true;
+      if (lightHalos && lightHalos.instanceColor) lightHalos.instanceColor.needsUpdate = true;
     },
   };
 }
@@ -292,12 +779,17 @@ export function buildCarrier(t) {
 // Wreck hulks (landmarks in the debris field)
 // ======================================================================
 export function buildHulk(t, seed, mat) {
+  const intMode = lookMode('hulkInteriorDetail');
+  const glowMode = lookMode('hulkEmergencyGlow');
+
   const r = rng(seed);
+  // Independent PRNG for G39 details so original geometry & collision chunks stay bit-identical
+  const r2 = (intMode !== 'off' || glowMode !== 'off') ? rng((seed ^ 0x9e3779b9) >>> 0) : null;
   const group = new THREE.Group();
   const chunks = [];
   const W = 70 + r() * 40, H = 46 + r() * 20;
   const n = 3 + (r() * 2 | 0);
-  const hullG = [], darkG = [];
+  const hullG = [], darkG = [], emerG = [];
   let z = 0;
   for (let i = 0; i < n; i++) {
     const len = 70 + r() * 90;
@@ -324,6 +816,46 @@ export function buildHulk(t, seed, mat) {
         b.translate((r() - 0.5) * w0 * 0.85, (r() - 0.5) * h0 * 0.85, end + dir * L * 0.45);
         darkG.push(b);
       }
+      // [G39] Fractured bulkhead interior decks, cross-bracing & conduits (merged into darkG)
+      if (intMode !== 'off') {
+        const deckLayers = intMode === 'pc' ? 2 : 1;
+        for (let dl = 0; dl < deckLayers; dl++) {
+          const dy = (dl - (deckLayers - 1) * 0.5) * (h0 * 0.34);
+          const fl = new THREE.BoxGeometry(w0 * 0.72, 1.3, 14 + r2() * 12).toNonIndexed();
+          fl.rotateX((r2() - 0.5) * 0.14);
+          fl.translate((r2() - 0.5) * 4, dy, end + dir * (4 + r2() * 6));
+          darkG.push(fl);
+        }
+        const strutN = intMode === 'pc' ? 4 : 2;
+        for (let k = 0; k < strutN; k++) {
+          const L = 12 + r2() * 22;
+          const p = cyl(0.55, 0.55, L, 6).toNonIndexed();
+          p.rotateX((r2() - 0.5) * 0.9); p.rotateY((r2() - 0.5) * 0.9);
+          p.translate((r2() - 0.5) * w0 * 0.65, (r2() - 0.5) * h0 * 0.65, end + dir * (L * 0.4));
+          darkG.push(p);
+        }
+      }
+      // [G39] Emergency beacons & smoldering deck slits at fractured ends
+      if (glowMode !== 'off') {
+        const bn = glowMode === 'pc' ? 4 : 2;
+        for (let k = 0; k < bn; k++) {
+          const isSlit = k % 2 === 0;
+          const eg = isSlit
+            ? new THREE.BoxGeometry(4.5 + r2() * 5, 0.9, 1.1).toNonIndexed()
+            : new THREE.BoxGeometry(1.4, 1.4, 1.4).toNonIndexed();
+          eg.translate((r2() - 0.5) * w0 * 0.65, (r2() - 0.5) * h0 * 0.58, end + dir * (1.2 + r2() * 3.5));
+          emerG.push(eg);
+        }
+      }
+    }
+    // [G39] Broken dorsal sensor mast on hulk section (PC only)
+    if (intMode === 'pc' && r2() < 0.65) {
+      const mH = 16 + r2() * 20;
+      const mast = new THREE.BoxGeometry(1.6, mH, 1.6).toNonIndexed();
+      mast.rotateZ((r2() - 0.5) * 0.65);
+      mast.rotateX((r2() - 0.5) * 0.45);
+      mast.translate((r2() - 0.5) * w0 * 0.45, h0 * 0.5 + mH * 0.35, len * (0.25 + r2() * 0.5));
+      darkG.push(mast);
     }
     // greebles on top / sides
     for (let k = 0; k < 40; k++) {
@@ -343,6 +875,8 @@ export function buildHulk(t, seed, mat) {
     // apply same matrix to the dark parts created for this section
     for (let k = darkG._done || 0; k < darkG.length; k++) darkG[k].applyMatrix4(m4);
     darkG._done = darkG.length;
+    for (let k = emerG._done || 0; k < emerG.length; k++) emerG[k].applyMatrix4(m4);
+    emerG._done = emerG.length;
     // collision spheres along the section
     const steps = Math.max(2, Math.round(len / (Math.min(w0, h0) * 0.8)));
     for (let k = 0; k <= steps; k++) {
@@ -353,7 +887,12 @@ export function buildHulk(t, seed, mat) {
   }
   const mesh = new THREE.Mesh(merge(hullG), mat); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
   const dmat = new THREE.MeshStandardMaterial({ color: 0x2c3037, metalness: 0.7, roughness: 0.5, map: t.hulk.map });
+  if (glowMode !== 'off') dmat.envMapIntensity = 1.25;
   const dmesh = new THREE.Mesh(merge(darkG), dmat); dmesh.castShadow = dmesh.receiveShadow = true; group.add(dmesh);
+  if (emerG.length) {
+    const emesh = new THREE.Mesh(merge(emerG), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.6, 1.05, 0.35) }));
+    group.add(emesh);
+  }
   // electrical sparks
   const gt = glowTexture(64, [[0, 'rgba(255,230,190,1)'], [0.35, 'rgba(255,150,70,0.45)'], [1, 'rgba(255,90,30,0)']]);
   const sparks = [];
