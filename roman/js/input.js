@@ -101,7 +101,10 @@ export class Input {
     const o = this.out;
     const ms = form === 'ms';
     const P = this._readPad();
-    const useMouse = !(P && this.padActive);
+    // [2026-12-14] 本人「コントローラー接続中はマウス操作弾いて」：本物のコントローラーがつながっている間はマウス（操縦桿・ボタン・ホイール）を読まない。スマホの仮想パッドは従来どおり
+    const realPad = !!(P && !P.virtual);
+    const useMouse = !(P && this.padActive) && !realPad;
+    if (realPad) { this.stick.x = 0; this.stick.y = 0; this.wheel = 0; this.mouseL = this.mouseM = this.mouseR = false; }
     // ---- keyboard / mouse
     let pitch = useMouse ? -curve(this.stick.y) : 0, yaw = useMouse ? -curve(this.stick.x) : 0;
     if (k('ArrowUp')) pitch = -1; if (k('ArrowDown')) pitch = 1;
