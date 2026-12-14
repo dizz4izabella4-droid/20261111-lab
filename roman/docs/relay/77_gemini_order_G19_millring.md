@@ -1,11 +1,13 @@
 # Gemini 指示書 G19：回る採掘環（MILLSTONE・仮）
 
 - 出すのは G14 と G18 を Claude が受け入れたあと。D4 の絵が届いていること。
-- 入力の zip（G19_inputs.zip）：Claude の `stage/integration`（G14・G18 入り）から、下の INPUT FILES。relay の 60・63・73・75 と D4 の絵。zip の先頭に はじめに.md（63 §4 の一文）。
+- 入力の zip（G19_inputs.zip）：Claude の `stage/base`（85c8002、G14・G18 入り、公開版と同じ）から、下の INPUT FILES。relay の 60・63・73・75 と D4 の絵。zip の先頭に はじめに.md（63 §4 の一文）。
 - 結果：Drive `My Drive/orbital-relay/gemini_G19/`。
 - 本人「モデルが低いAIでも作れるように丁寧に」→ 手順（STEPS）を細かく、数と式をそのまま書いた。
 
-## 貼り付け文
+- 2026-12-14 作成済み：Drive `orbital-relay/gemini_G19/G19_inputs.zip`（2.9 MB）。貼り付け文は project-files `orbital/paste/G19_paste.txt`。
+
+
 
 ```
 TASK G19: In the browser game ORBITAL (Three.js r187, plain ES modules, no build step), build the space stage "mining ring" (stage id `millring`) on top of the stage kit in roman/js/stage/ (made by orders G14 and G18, in the zip). Top-quality visuals equal to the game's space scene on PC within the Apple M4 budget, and a phone version designed for its load.
