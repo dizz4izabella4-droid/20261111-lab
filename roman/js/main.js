@@ -65,7 +65,8 @@ import { KeyConfig } from './keycfg.js';
 import { Tutorial } from './tutorial.js';
 import { RadioEpisodes, RADIO_EP } from './radio_ep.js';
 import { LAYOUT } from './hakoniwa.js';
-import { MissionM1 } from './mission_m1.js';   // [2026-12-11] 初回任務
+import { MissionM1 } from './mission_m1.js';
+import { PadNav } from './padnav.js';   // [2026-12-14] メニューをコントローラーで   // [2026-12-11] 初回任務
 
 const $ = (id) => document.getElementById(id);
 
@@ -2014,17 +2015,23 @@ async function boot() {
     S.perfT = (S.perfT || 0) + raw; if (S.perfT > 0.5) { S.perfT = 0; $('perf').textContent = `FPS ${S.perf.fps.toFixed(0)}  ${S.perf.ms.toFixed(1)}ms  draw ${S.perf.calls}  tri ${(S.perf.tris / 1000).toFixed(0)}k  px×${renderer.getPixelRatio()}   [F3]`; }
   }
   // パッドでのタイトル・一時停止・調整パネル操作
+  const padNav = new PadNav();
   function padMenus() {
     const g = input.gpHit;
+    // [2026-12-14] 本人「メニューも全部コントローラーで選べるように」：手前に開いている画面から順に、十字キーで選んでⒶで押す・Ⓑで戻る（js/padnav.js）
+    const lr = input.pad ? (input.pad.buttons[15]?.pressed || input.pad.axes[0] > 0.6 ? 1 : input.pad.buttons[14]?.pressed || input.pad.axes[0] < -0.6 ? -1 : 0) : 0;
+    const over = padNav.pick([$('kcfg'), $('qsel'), $('courses'), $('warps')]);
+    if (over) { padNav.update(over, g, lr); return; }
     if (S.title) {
+      if (!S.epOpen) { if (startBtn.disabled) padNav.clear(); else padNav.update($('title'), g, lr, startBtn); return; }
+      padNav.clear();
       if (S.epOpen) {   // [2026-12-13] 各話選択：十字キー上下で選ぶ、Ⓐで決定、Ⓑで閉じる
         const eb = [...$('episodes').querySelectorAll('.epbtn')].filter(x => x.style.display !== 'none'), en = eb.length;   // [2026-12-14] 開発者モードで隠した話は飛ばす   // [2026-12-13] 話の数は episodes.js の一覧から
         if (g.down) { S.epSel = (S.epSel + 1) % en; eb.forEach((b, i) => b.classList.toggle('sel', i === S.epSel)); }
         if (g.up) { S.epSel = (S.epSel + en - 1) % en; eb.forEach((b, i) => b.classList.toggle('sel', i === S.epSel)); }
         if (g.a && !S.starting) { S.starting = true; eb[S.epSel].click(); }
         if (g.b) { $('epBack').click(); }
-      } else if (g.a && !startBtn.disabled) { startBtn.click(); }
-
+      }
       return;
     }
     if (tune && tune.open) {
@@ -2037,7 +2044,9 @@ async function boot() {
     }
     if (g.view && S.range && tune) { if (input.locked) document.exitPointerLock(); tune.show(true); S.paused = true; $('pause').classList.remove('hidden'); return; }
     if (g.y && S.paused && S.range) { goLaunch(); return; }   // [2026-12-10] テスト場の一時停止中、Y で発艦へ
-    if (g.menu) { S.paused = !S.paused; $('pause').classList.toggle('hidden', !S.paused); }
+    if (g.menu) { S.paused = !S.paused; $('pause').classList.toggle('hidden', !S.paused); padNav.clear(); return; }
+    if (S.paused && !$('pause').classList.contains('hidden')) padNav.update($('pause'), g, lr, null, () => { S.paused = false; $('pause').classList.add('hidden'); padNav.clear(); });
+    else padNav.clear();
   }
   function simulate(dt) {
     S.time += dt;

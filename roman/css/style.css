@@ -528,3 +528,6 @@ body.touchmode #subs .en{font-size:calc(9px * var(--subS,1));margin-top:2px}
 body.touchmode #subs .face{position:fixed;left:calc(env(safe-area-inset-left,0px) + 10px);top:132px;width:44px;height:44px;margin:0}
 body.touchmode #subs .who{position:fixed;left:calc(env(safe-area-inset-left,0px) + 10px);top:132px;margin:0;font-size:9px;letter-spacing:.1em;padding:1px 5px;max-width:100px;white-space:nowrap;overflow:hidden}
 body.touchmode #subs .face.on ~ .who{top:180px}
+
+/* [2026-12-14] コントローラーで選んでいるボタン（js/padnav.js） */
+.padsel{outline:2px solid var(--hud,#7fd)!important;outline-offset:2px;box-shadow:0 0 14px rgba(120,255,210,.45)!important}
