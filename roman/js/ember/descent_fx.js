@@ -538,10 +538,13 @@ export function createDescentFx({ scene, audio = null, phone = false }) {
 
   // Dynamic re-entry glow light illuminating hull & nearby wingmen (PC only for max 30fps headroom on phone)
   const heatLight = phone ? null : new THREE.PointLight(0xff7a22, 0, 140, 1.4);
+  // [2026-12-14 フリーズ対策] 光は root の外（シーン直下）に置き、EMBER LINE の間は常に「数に入った」ままにする。
+  // 降下が始まった瞬間に光の数が変わると、three.js が画面のすべての材質を作り直し、PC で長く止まる（リング1でのフリーズ）。
   if (heatLight) {
-    heatLight.position.set(0, 1.5, -14);
-    leadGroup.add(heatLight);
+    heatLight.visible = false;
+    if (scene && scene.add) scene.add(heatLight);
   }
+  const _hlOff = new THREE.Vector3(0, 1.5, -14);
   root.add(leadGroup);
 
   // Wingmen sheaths (2)
@@ -667,9 +670,20 @@ export function createDescentFx({ scene, audio = null, phone = false }) {
       wingRibbons[0].initialized = false;
       wingRibbons[1].initialized = false;
     },
+    /** [2026-12-14] 降下のある話の間だけ光を数に入れる（話の始まりの暗転中に切り替える） */
+    armLight(on) { if (heatLight) { heatLight.visible = !!on; heatLight.intensity = 0; } },
+    /** [2026-12-14] 炎の材質を前もって作っておく（降下の始まりで止まらないように） */
+    prewarm(renderer, camera, mainScene) {
+      if (!renderer || !renderer.compile || !camera) return;
+      const vis = [];
+      root.traverse(o => { vis.push([o, o.visible]); o.visible = true; });
+      try { renderer.compile(root, camera, mainScene || scene); } catch (e) { console.warn('descent fx prewarm', e); }
+      for (const [o, v] of vis) o.visible = v;
+    },
     setActive(on) {
       root.visible = !!on;
       if (!on) {
+        if (heatLight) heatLight.intensity = 0;
         cloudGroup.visible = false;
         synth.update(0, 0, 0, true);
       }
@@ -719,6 +733,7 @@ export function createDescentFx({ scene, audio = null, phone = false }) {
       sparkMat.uniforms.uPeak.value = peak;
 
       if (heatLight) {
+        heatLight.position.copy(_hlOff).applyQuaternion(player.quat).add(player.pos);
         heatLight.intensity = heat * (18 + peak * 28 + flicker * 12);
         heatLight.color.setRGB(1.0, 0.42 + heat * 0.35 + peak * 0.22, 0.12 + peak * 0.72);
       }
@@ -783,8 +798,8 @@ export function createDescentFx({ scene, audio = null, phone = false }) {
       cloudGroup.visible = cloudDensity > 0.01;
       if (cloudGroup.visible) {
         cloudMat.uniforms.uOpacity.value = Math.min(0.62, cloudDensity * 0.58);
-        if (sunColor) cloudMat.uniforms.uSunColor.copy(sunColor);
-        if (shadeColor) cloudMat.uniforms.uShadeColor.copy(shadeColor);
+        if (sunColor) cloudMat.uniforms.uSunColor.value.copy(sunColor);
+        if (shadeColor) cloudMat.uniforms.uShadeColor.value.copy(shadeColor);
 
         const speed = Math.max(180, player.vel ? player.vel.length() : 280);
         for (let i = 0; i < cloudCount; i++) {

@@ -112,9 +112,13 @@ export class Descent {
     this.lastFlicker = 0; this.lastShake = 0; this.lastCloud = 0;
     this.arriveBase.set(0, 0, 0);
     this.cam.reset();
-    if (this.fx) { this.fx.resetTrails(); this.fx.setActive(false); }
+    if (this.fx) { this.fx.resetTrails(); this.fx.setActive(false); if (this.fx.armLight) this.fx.armLight(true); }
     this.glow(0, 0, 0);
   }
+  /** [2026-12-14] 話の始まり（暗転中）に、炎の材質を前もって作る */
+  prewarm(renderer, camera, scene) { if (this.fx && this.fx.prewarm) this.fx.prewarm(renderer, camera, scene); }
+  /** [2026-12-14] 降下の無い話へ移るとき：炎の光を数から外す */
+  disarm() { if (this.fx && this.fx.armLight) this.fx.armLight(false); }
 
   stop() {
     this.phase = 'off'; this.autoOn = false; this.hold = false; // [EMBER G7]

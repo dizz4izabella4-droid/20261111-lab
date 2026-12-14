@@ -583,8 +583,8 @@ async function boot() {
     if (inM1()) { drones.setActive(false); fleet.setActive(false); hostiles.setActive(false); mission.begin(); }   // [2026-12-11] 初回任務：甲板から始め直す（敵ドローンは出さない）
     // [2026-12-13] EMBER LINE：甲板から降下の航路を出す。話と敵の配置はこれからなので、今は敵を出さない。街はここで読み込み始める
     if (descent) {
-      if (curStart() === 'descent' && !S.range) { descent.begin(pathFree); drones.setActive(false); hostiles.setActive(false); fleet.setActive(false); dscPreload(); if (ember) ember.begin(); }   // [EMBER 骨組み]
-      else { descent.stop(); if (ember) ember.stop(); }
+      if (curStart() === 'descent' && !S.range) { descent.begin(pathFree); descent.prewarm(renderer, camera, scene); drones.setActive(false); hostiles.setActive(false); fleet.setActive(false); dscPreload(); if (ember) ember.begin(); }   // [EMBER 骨組み] [2026-12-14] prewarm：リング1でのフリーズ対策
+      else { descent.stop(); descent.disarm(); if (ember) ember.stop(); }
     }
     if (rescue) rescue.reset();   // [RESCUE G10]
   }
