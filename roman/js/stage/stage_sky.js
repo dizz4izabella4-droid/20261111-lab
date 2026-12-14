@@ -1,6 +1,8 @@
 // Analytic sky dome with Rayleigh/Mie scattering, sun disk, cirrus layer,
 // high-altitude space darkening (6-15 km), and optional horizon cards / ridgeline (G14).
 
+import { lookLevel } from './stage_look.js';
+
 const SKY_VERT = /* glsl */ `
 varying vec3 vDir;
 void main() {
@@ -21,6 +23,7 @@ uniform float uTime;
 uniform float uCamY;
 uniform float uAltKm;
 uniform float uCirrus;
+uniform float uLookLevel;
 varying vec3 vDir;
 
 float hash21(vec2 p) {
@@ -71,6 +74,14 @@ void main() {
   float elev = max(v.y, 0.0);
   float hPow = pow(1.0 - elev, 3.0);
   vec3 sky = mix(uZenith, uHorizon, hPow);
+  if (uLookLevel > 0.5) {
+    // Warm horizon scattering belt (low-angle Mie/Chappuis band)
+    float hBand = exp(-elev * 11.0) * (1.0 - altK);
+    float sunBelt = pow(max(mu, 0.0), 2.5);
+    vec3 beltCol = mix(uHorizon, uSunColor, 0.32 + 0.42 * sunBelt);
+    float beltGain = (uLookLevel > 1.5 ? 1.0 : 0.72);
+    sky = mix(sky, beltCol, clamp(hBand * (0.14 + 0.18 * sunBelt) * beltGain, 0.0, 0.45));
+  }
   float spaceMix = altK * (1.0 - 0.6 * (1.0 - elev));
   sky = mix(sky, spaceCol, clamp(spaceMix, 0.0, 1.0));
 
@@ -83,6 +94,14 @@ void main() {
   float aboveMask = smoothstep(-0.04, 0.02, v.y);
   float mie = min(4.0, 0.02 / pow(max(0.0001, 1.0001 - mu), 1.2));
   sky += uSunColor * mie * aboveMask * (1.0 - altK * 0.35);
+
+  if (uLookLevel > 1.5 && altK < 0.95) {
+    // Secondary soft solar aureole & subtle anti-solar zenith contrast (PC high)
+    float aureole = exp(-max(0.0, 1.0 - mu) * 28.0) * 0.42;
+    sky += uSunColor * aureole * aboveMask * (1.0 - altK * 0.5);
+    float anti = max(-mu, 0.0);
+    sky *= mix(1.0, 0.93, anti * elev * (1.0 - altK));
+  }
 
   // cos(0.53 deg) = 0.9999572, cos(0.45 deg) = 0.9999692
   float disk = smoothstep(0.9999572, 0.9999692, mu) * 40.0;
@@ -98,6 +117,18 @@ void main() {
       float cAlpha = 0.35 * smoothstep(0.02, 0.2, v.y) * (1.0 - altK) * uCirrus * streak;
       vec3 cCol = mix(vec3(0.92, 0.95, 1.0), uSunColor, clamp(pow(max(mu, 0.0), 4.0) * 0.65, 0.0, 1.0));
       sky = mix(sky, cCol, clamp(cAlpha, 0.0, 0.55));
+    }
+    if (uLookLevel > 1.5) {
+      // Second high-altitude wispy cirrus veil with silver-lining forward scatter (PC high)
+      float t2 = (12200.0 - uCamY) / v.y;
+      if (t2 > 0.0 && t2 < 180000.0) {
+        vec2 cp2 = v.xz * t2 * 0.000055 + uWind * uTime * 0.00026 + vec2(3.7, -2.1);
+        float n2 = fbm(cp2 * vec2(1.9, 0.95));
+        float wisp = smoothstep(0.52, 0.86, n2);
+        float a2 = 0.24 * smoothstep(0.04, 0.28, v.y) * (1.0 - altK) * uCirrus * wisp;
+        vec3 cCol2 = mix(vec3(0.95, 0.97, 1.0), uSunColor, clamp(pow(max(mu, 0.0), 3.0) * 0.8, 0.0, 1.0));
+        sky = mix(sky, cCol2, clamp(a2, 0.0, 0.42));
+      }
     }
   }
 
@@ -135,6 +166,7 @@ uniform vec3 uSunColor;
 uniform vec3 uSunDir;
 uniform float uSeed;
 uniform float uRidgeAmp;
+uniform float uLookLevel;
 varying vec2 vUv;
 varying vec3 vLocalDir;
 
@@ -158,8 +190,21 @@ void main() {
   float ang = vUv.x * 6.2831853;
   float h = 0.12 + ridge(ang);
   float alpha = smoothstep(h + 0.015, h - 0.015, vUv.y);
-  if (alpha < 0.01) discard;
   float sunAmt = max(dot(normalize(vLocalDir), normalize(uSunDir)), 0.0);
+  if (uLookLevel > 1.5) {
+    // Distant second mountain silhouette for atmospheric depth (PC high)
+    float hBack = 0.16 + ridge(ang + 1.37) * 1.18;
+    float alphaBack = smoothstep(hBack + 0.02, hBack - 0.02, vUv.y);
+    float combA = max(alpha * 0.92, alphaBack * 0.58);
+    if (combA < 0.01) discard;
+    vec3 baseFront = mix(uFogColor * 0.78, uFogColor * 0.98, smoothstep(0.0, h, vUv.y));
+    vec3 colFront = mix(baseFront, uSunColor, pow(sunAmt, 6.0) * 0.30);
+    vec3 colBack = mix(uFogColor * 0.92, uSunColor, pow(sunAmt, 4.0) * 0.22);
+    vec3 col = mix(colBack, colFront, alpha);
+    gl_FragColor = vec4(col, combA);
+    return;
+  }
+  if (alpha < 0.01) discard;
   vec3 base = mix(uFogColor * 0.82, uFogColor, smoothstep(0.0, h, vUv.y));
   vec3 col = mix(base, uSunColor, pow(sunAmt, 6.0) * 0.28);
   gl_FragColor = vec4(col, alpha * 0.92);
@@ -186,6 +231,7 @@ export function createSky(THREE, o = {}) {
   const sunColor = o.fogU ? o.fogU.sunColor.value : toColor(THREE, o.sunColor, 0xFDEFDA);
   const sunDir = o.fogU ? o.fogU.sunDir.value.clone() : toDir(THREE, o.sunDir);
   const wind = Array.isArray(o.wind) ? o.wind : [18, 6];
+  const skyLook = lookLevel('skyAtmoScatter', o);
 
   const uniforms = {
     uZenith: { value: toColor(THREE, o.zenith, 0x1D4C72) },
@@ -198,6 +244,7 @@ export function createSky(THREE, o = {}) {
     uCamY: { value: 0 },
     uAltKm: { value: 0 },
     uCirrus: { value: o.cirrus ?? 1.0 },
+    uLookLevel: { value: skyLook },
   };
 
   const geo = new THREE.SphereGeometry(far * 0.9, 32, 20);
@@ -226,8 +273,21 @@ export function createSky(THREE, o = {}) {
 
   if (cardTexList.length > 0) {
     const count = Math.max(8, Math.min(16, o.horizonCount ?? 12));
-    const cardW = (2 * Math.PI * ringR) / count * 1.08;
-    const qGeo = new THREE.PlaneGeometry(cardW, ringH);
+    // Cards are bent onto the ring (constant distance), overlap their
+    // neighbours by OVER and cross-fade there, and fade out at the bottom,
+    // so neither the skyline nor the ground edge steps at card joins.
+    const OVER = 1.25;
+    const cardW = (2 * Math.PI * ringR) / count * OVER;
+    const edgeU = (OVER - 1) / OVER;
+    const qGeo = new THREE.PlaneGeometry(cardW, ringH, 24, 1);
+    const qp = qGeo.attributes.position;
+    for (let i = 0; i < qp.count; i++) {
+      const phi = qp.getX(i) / ringR;
+      qp.setX(i, Math.sin(phi) * ringR);
+      qp.setZ(i, ringR - Math.cos(phi) * ringR);
+    }
+    qp.needsUpdate = true;
+    qGeo.computeBoundingSphere();
     disposables.push(qGeo);
     const mats = cardTexList.map((tx) => {
       const m = new THREE.MeshBasicMaterial({
@@ -236,7 +296,20 @@ export function createSky(THREE, o = {}) {
         transparent: true,
         depthWrite: false,
         fog: false,
+        side: THREE.DoubleSide,
       });
+      m.onBeforeCompile = (shader) => {
+        shader.uniforms.uCardEdge = { value: edgeU };
+        shader.uniforms.uCardBottom = { value: o.horizonCardBottom ?? 0.3 };
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform float uCardEdge;\nuniform float uCardBottom;')
+          .replace('#include <map_fragment>', `#include <map_fragment>
+#ifdef USE_MAP
+  diffuseColor.a *= smoothstep(0.0, uCardEdge, vMapUv.x) * smoothstep(0.0, uCardEdge, 1.0 - vMapUv.x);
+  diffuseColor.a *= smoothstep(0.0, uCardBottom, vMapUv.y);
+#endif`);
+      };
+      m.customProgramCacheKey = () => 'horizonCardFade';
       disposables.push(m);
       return m;
     });
@@ -259,6 +332,7 @@ export function createSky(THREE, o = {}) {
         uSunDir: { value: sunDir },
         uSeed: { value: o.ridgeSeed ?? 1.7 },
         uRidgeAmp: { value: o.ridgeAmp ?? 0.55 },
+        uLookLevel: { value: skyLook },
       },
       vertexShader: RIDGE_VERT,
       fragmentShader: RIDGE_FRAG,

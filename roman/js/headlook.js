@@ -74,8 +74,11 @@ export class HeadLook {
 }
 
 /** 首の動きのボタン列（オン・オフ）。el に入れる */
-export function headLookButtons(el, head) {
-  el.innerHTML = '<span>首の動き：</span><button type="button" data-v="1">オン</button><button type="button" data-v="0">オフ</button>'
+export function headLookButtons(el, head, en = false) {   // en：タイトル画面は英語（2026-12-14 ノラ）
+  el.innerHTML = en
+    ? '<span>Head motion:</span><button type="button" data-v="1">ON</button><button type="button" data-v="0">OFF</button>'
+      + '<em>ON = the view turns toward where you turn and toward the deck when landing (sights and enemy marks stay with the craft, speed and ammo follow your head). Turn it OFF if you get motion sick</em>'
+    : '<span>首の動き：</span><button type="button" data-v="1">オン</button><button type="button" data-v="0">オフ</button>'
     + '<em>オン＝旋回の先や着艦する甲板の方を自然に見ます（照準・敵の印は機体側、速度や残りの弾は頭についてきます）。酔いやすい人はオフ</em>';
   el.addEventListener('click', (e) => e.stopPropagation());   // 一時停止画面：触っても再開しない
   const sync = () => el.querySelectorAll('button').forEach(b => b.classList.toggle('sel', (b.dataset.v === '1') === head.on));

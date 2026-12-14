@@ -134,10 +134,10 @@
   },
   "zone_form": {
    "1": [
-    "Recommend switching to mobile suit form. Sideslip gives better maneuvering."
+    "Recommend switching to Assault Form. Sideslip gives better maneuvering."
    ],
    "0": [
-    "Switch to mobile suit form!"
+    "Switch to Assault Form!"
    ]
   },
   "boundary": {
@@ -381,7 +381,7 @@
   },
   "form": {
    "巡航形態": "cruise form",
-   "MS形態": "mobile suit form"
+   "アサルトフォーム": "Assault Form"
   },
   "sev": {
    "軽微": "minor",

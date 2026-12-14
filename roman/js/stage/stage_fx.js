@@ -1,5 +1,7 @@
 // GPU-instanced stage particle systems, shared procedural soft-sprite atlas,
-// blob shadows, and PC half-res heat haze (G14). Zero per-frame allocations.
+// blob shadows, and PC half-res heat haze (G14 / G38). Zero per-frame allocations.
+
+import { LOOK, lookLevel } from './stage_look.js';
 
 const ATLAS_CELLS = 4; // 4x4 grid = 16 cells
 
@@ -17,8 +19,10 @@ export const FX_CELL = {
 
 let _atlasPC = null;
 let _atlasSP = null;
+let _atlasPCPlain = null;
+let _atlasSPPlain = null;
 
-function paintAtlasCell(ctx, cellIdx, size) {
+function paintAtlasCell(ctx, cellIdx, size, rich = false) {
   const col = cellIdx % ATLAS_CELLS;
   const row = Math.floor(cellIdx / ATLAS_CELLS);
   const ox = col * size;
@@ -34,63 +38,170 @@ function paintAtlasCell(ctx, cellIdx, size) {
 
   if (cellIdx === FX_CELL.DOT) {
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-    g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.5, 'rgba(255,255,255,0.5)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
+    if (rich) {
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.28, 'rgba(255,255,255,0.82)');
+      g.addColorStop(0.62, 'rgba(255,255,255,0.28)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+    } else {
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.5, 'rgba(255,255,255,0.5)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+    }
     ctx.fillStyle = g;
     ctx.fillRect(ox, oy, size, size);
   } else if (cellIdx === FX_CELL.STREAK) {
-    const g = ctx.createLinearGradient(ox + 2, cy, ox + size - 2, cy);
-    g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.25, 'rgba(255,255,255,0.9)');
-    g.addColorStop(0.75, 'rgba(255,255,255,0.9)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(ox + 2, cy - size * 0.08, size - 4, size * 0.16);
+    if (rich) {
+      // Tapered lance profile with bright core and soft feathery ends
+      const g = ctx.createLinearGradient(ox + 2, cy, ox + size - 2, cy);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.2, 'rgba(255,255,255,0.55)');
+      g.addColorStop(0.5, 'rgba(255,255,255,1)');
+      g.addColorStop(0.8, 'rgba(255,255,255,0.55)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(ox + 2, cy);
+      ctx.quadraticCurveTo(cx, cy - size * 0.13, ox + size - 2, cy);
+      ctx.quadraticCurveTo(cx, cy + size * 0.13, ox + 2, cy);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      const g = ctx.createLinearGradient(ox + 2, cy, ox + size - 2, cy);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.25, 'rgba(255,255,255,0.9)');
+      g.addColorStop(0.75, 'rgba(255,255,255,0.9)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(ox + 2, cy - size * 0.08, size - 4, size * 0.16);
+    }
   } else if (cellIdx === FX_CELL.SPARK) {
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.7);
-    g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.25, 'rgba(255,245,210,0.85)');
-    g.addColorStop(1, 'rgba(255,200,120,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(ox, oy, size, size);
+    if (rich) {
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.85);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.18, 'rgba(255,250,232,0.95)');
+      g.addColorStop(0.45, 'rgba(255,222,165,0.45)');
+      g.addColorStop(1, 'rgba(255,190,110,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(ox, oy, size, size);
+      // Subtle 4-point star glint
+      ctx.save();
+      ctx.translate(cx, cy);
+      for (let i = 0; i < 2; i++) {
+        ctx.rotate(i * Math.PI * 0.5);
+        const sg = ctx.createLinearGradient(-r * 0.85, 0, r * 0.85, 0);
+        sg.addColorStop(0, 'rgba(255,255,255,0)');
+        sg.addColorStop(0.5, 'rgba(255,255,255,0.72)');
+        sg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(-r * 0.85, -size * 0.025, r * 1.7, size * 0.05);
+      }
+      ctx.restore();
+    } else {
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.7);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.25, 'rgba(255,245,210,0.85)');
+      g.addColorStop(1, 'rgba(255,200,120,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(ox, oy, size, size);
+    }
   } else if (cellIdx === FX_CELL.FLAKE) {
     ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-    ctx.lineWidth = Math.max(1.5, size * 0.05);
+    ctx.lineWidth = Math.max(1.5, size * (rich ? 0.042 : 0.05));
     for (let i = 0; i < 3; i++) {
       const a = (i * Math.PI) / 3;
+      const ca = Math.cos(a), sa = Math.sin(a);
       ctx.beginPath();
-      ctx.moveTo(cx - Math.cos(a) * r * 0.75, cy - Math.sin(a) * r * 0.75);
-      ctx.lineTo(cx + Math.cos(a) * r * 0.75, cy + Math.sin(a) * r * 0.75);
+      ctx.moveTo(cx - ca * r * 0.75, cy - sa * r * 0.75);
+      ctx.lineTo(cx + ca * r * 0.75, cy + sa * r * 0.75);
       ctx.stroke();
+      if (rich) {
+        // Tiny crystalline side barbs
+        for (const sgn of [-1, 1]) {
+          const bx = cx + ca * r * 0.45 * sgn;
+          const by = cy + sa * r * 0.45 * sgn;
+          for (const da of [-0.6, 0.6]) {
+            const ba = a + da;
+            ctx.beginPath();
+            ctx.moveTo(bx, by);
+            ctx.lineTo(bx + Math.cos(ba) * r * 0.22 * sgn, by + Math.sin(ba) * r * 0.22 * sgn);
+            ctx.stroke();
+          }
+        }
+      }
     }
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.5);
-    g.addColorStop(0, 'rgba(255,255,255,0.9)');
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * (rich ? 0.6 : 0.5));
+    g.addColorStop(0, 'rgba(255,255,255,0.92)');
+    g.addColorStop(0.55, 'rgba(255,255,255,0.28)');
     g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g;
     ctx.fillRect(ox, oy, size, size);
   } else if (cellIdx === FX_CELL.SAND) {
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.55);
-    g.addColorStop(0, 'rgba(255,255,255,0.95)');
-    g.addColorStop(0.7, 'rgba(255,255,255,0.6)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(ox, oy, size, size);
+    if (rich) {
+      // Soft irregular grain cluster
+      const offs = [[0, 0, 0.48], [-0.14, -0.08, 0.32], [0.16, 0.1, 0.30]];
+      for (let i = 0; i < offs.length; i++) {
+        const px = cx + offs[i][0] * r;
+        const py = cy + offs[i][1] * r;
+        const pr = r * offs[i][2];
+        const g = ctx.createRadialGradient(px, py, 0, px, py, pr);
+        g.addColorStop(0, 'rgba(255,255,255,0.88)');
+        g.addColorStop(0.65, 'rgba(255,255,255,0.42)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(ox, oy, size, size);
+      }
+    } else {
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.55);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)');
+      g.addColorStop(0.7, 'rgba(255,255,255,0.6)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(ox, oy, size, size);
+    }
   } else if (cellIdx === FX_CELL.SHARD) {
-    ctx.fillStyle = 'rgba(255,255,255,0.95)';
     ctx.beginPath();
     ctx.moveTo(cx, cy - r * 0.85);
     ctx.lineTo(cx + r * 0.45, cy + r * 0.15);
     ctx.lineTo(cx - r * 0.1, cy + r * 0.85);
     ctx.lineTo(cx - r * 0.55, cy - r * 0.1);
     ctx.closePath();
-    ctx.fill();
+    if (rich) {
+      // Faceted crystal gradient with crisp highlight
+      const g = ctx.createLinearGradient(cx - r * 0.55, cy - r * 0.85, cx + r * 0.45, cy + r * 0.85);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.45, 'rgba(235,244,255,0.92)');
+      g.addColorStop(1, 'rgba(175,195,220,0.82)');
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.lineWidth = Math.max(1, size * 0.025);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r * 0.85);
+      ctx.lineTo(cx - r * 0.1, cy + r * 0.85);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.fill();
+    }
   } else if (cellIdx === FX_CELL.RING) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-    ctx.lineWidth = Math.max(2, size * 0.08);
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.7, 0, Math.PI * 2);
-    ctx.stroke();
+    if (rich) {
+      // Softly feathered luminous shockwave ring
+      const g = ctx.createRadialGradient(cx, cy, r * 0.42, cx, cy, r * 0.94);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.42, 'rgba(255,255,255,0.32)');
+      g.addColorStop(0.65, 'rgba(255,255,255,0.96)');
+      g.addColorStop(0.84, 'rgba(255,255,255,0.34)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(ox, oy, size, size);
+    } else {
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = Math.max(2, size * 0.08);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.7, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   } else {
     // Smoke puff + 8 variants (cells 2 and 8..15)
     let seed = (cellIdx + 1) * 9301 + 49297;
@@ -98,17 +209,26 @@ function paintAtlasCell(ctx, cellIdx, size) {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return (seed >>> 8) / 16777216;
     };
-    const puffs = 5;
+    const puffs = rich ? 7 : 5;
     for (let i = 0; i < puffs; i++) {
       const a = rnd() * Math.PI * 2;
-      const dist = rnd() * r * 0.32;
-      const pr = r * (0.45 + rnd() * 0.35);
+      const dist = rnd() * r * (rich ? 0.36 : 0.32);
+      const pr = r * (0.42 + rnd() * 0.35);
       const px = cx + Math.cos(a) * dist;
       const py = cy + Math.sin(a) * dist;
       const g = ctx.createRadialGradient(px, py, 0, px, py, pr);
-      g.addColorStop(0, 'rgba(255,255,255,0.34)');
-      g.addColorStop(0.6, 'rgba(255,255,255,0.14)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
+      if (rich) {
+        // Subtle sunlit upper-left / shaded lower-right volumetric cue
+        const lit = 228 + Math.round(Math.max(-1, Math.min(1, -(px - cx) / r * 0.55 - (py - cy) / r * 0.75)) * 27);
+        const shade = Math.max(190, Math.min(255, lit));
+        g.addColorStop(0, `rgba(${shade},${shade},${shade},0.34)`);
+        g.addColorStop(0.55, `rgba(${shade},${shade},${shade},0.16)`);
+        g.addColorStop(1, `rgba(${shade},${shade},${shade},0)`);
+      } else {
+        g.addColorStop(0, 'rgba(255,255,255,0.34)');
+        g.addColorStop(0.6, 'rgba(255,255,255,0.14)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+      }
       ctx.fillStyle = g;
       ctx.fillRect(ox, oy, size, size);
     }
@@ -120,8 +240,14 @@ function paintAtlasCell(ctx, cellIdx, size) {
  * Get or create the shared procedural 4x4 soft-sprite atlas texture.
  */
 export function getSharedAtlas(THREE, pc = true) {
-  if (pc && _atlasPC) return _atlasPC;
-  if (!pc && _atlasSP) return _atlasSP;
+  const rich = !!LOOK.fxSoftAtlas;
+  if (rich) {
+    if (pc && _atlasPC) return _atlasPC;
+    if (!pc && _atlasSP) return _atlasSP;
+  } else {
+    if (pc && _atlasPCPlain) return _atlasPCPlain;
+    if (!pc && _atlasSPPlain) return _atlasSPPlain;
+  }
 
   const dim = pc ? 512 : 256;
   const cellPx = dim / ATLAS_CELLS;
@@ -134,7 +260,7 @@ export function getSharedAtlas(THREE, pc = true) {
     const ctx = canvas.getContext('2d');
     if (ctx) {
       ctx.clearRect(0, 0, dim, dim);
-      for (let i = 0; i < 16; i++) paintAtlasCell(ctx, i, cellPx);
+      for (let i = 0; i < 16; i++) paintAtlasCell(ctx, i, cellPx, rich);
       tex = new THREE.CanvasTexture(canvas);
     }
   }
@@ -149,8 +275,13 @@ export function getSharedAtlas(THREE, pc = true) {
   tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.needsUpdate = true;
 
-  if (pc) _atlasPC = tex;
-  else _atlasSP = tex;
+  if (rich) {
+    if (pc) _atlasPC = tex;
+    else _atlasSP = tex;
+  } else {
+    if (pc) _atlasPCPlain = tex;
+    else _atlasSPPlain = tex;
+  }
   return tex;
 }
 
@@ -158,6 +289,8 @@ const SPRITE_VERT = /* glsl */ `
 attribute vec3 aPos;
 attribute vec4 aCol;
 attribute vec2 aSizeCell;
+uniform float uStreakMode;
+uniform vec3 uStreakDir;
 varying vec2 vUv;
 varying vec4 vCol;
 
@@ -169,9 +302,17 @@ void main() {
   vUv = (uv + vec2(cx, 3.0 - cy)) * 0.25;
   vCol = aCol;
 
-  // Camera-facing billboard in view space
+  // Camera-facing billboard in view space (or wind-aligned streak when uStreakMode > 0.5)
   vec4 mvCenter = modelViewMatrix * vec4(aPos, 1.0);
-  mvCenter.xy += position.xy * sz;
+  if (uStreakMode > 0.5) {
+    vec2 vDir = (modelViewMatrix * vec4(uStreakDir, 0.0)).xy;
+    float dLen = length(vDir);
+    vec2 axis = dLen > 0.001 ? (vDir / dLen) : vec2(1.0, 0.0);
+    vec2 perp = vec2(-axis.y, axis.x);
+    mvCenter.xy += axis * (position.x * sz * 2.15) + perp * (position.y * sz * 0.58);
+  } else {
+    mvCenter.xy += position.xy * sz;
+  }
   gl_Position = projectionMatrix * mvCenter;
 }
 `;
@@ -179,6 +320,7 @@ void main() {
 const SPRITE_FRAG = /* glsl */ `
 uniform sampler2D uAtlas;
 uniform float uOpacity;
+uniform float uBoost;
 varying vec2 vUv;
 varying vec4 vCol;
 
@@ -186,7 +328,7 @@ void main() {
   vec4 t = texture2D(uAtlas, vUv);
   float a = t.a * vCol.a * uOpacity;
   if (a < 0.01) discard;
-  gl_FragColor = vec4(t.rgb * vCol.rgb, a);
+  gl_FragColor = vec4(t.rgb * vCol.rgb * uBoost, a);
 }
 `;
 
@@ -202,6 +344,8 @@ export class InstancedSprites {
     this.defaultCell = opts.cell ?? FX_CELL.DOT;
     this.gravity = opts.gravity ?? 0;
     this.drag = opts.drag ?? 0;
+    this._glowLook = lookLevel('fxBurstFireGlow', opts);
+    this.growRate = opts.growRate ?? 0;
 
     // CPU simulation arrays
     this.pos = new Float32Array(this.max * 3);
@@ -210,6 +354,7 @@ export class InstancedSprites {
     this.maxLife = new Float32Array(this.max);
     this.col = new Float32Array(this.max * 4);
     this.sizeCell = new Float32Array(this.max * 2);
+    this._baseAlpha = new Float32Array(this.max);
 
     const baseGeo = new THREE.PlaneGeometry(1, 1);
     const geo = new THREE.InstancedBufferGeometry();
@@ -231,10 +376,14 @@ export class InstancedSprites {
     this.geo = geo;
 
     const atlas = getSharedAtlas(THREE, opts.pc !== false);
+    const hdrBoost = (this._glowLook >= 2 && opts.additive) ? 1.35 : 1.0;
     this.mat = new THREE.ShaderMaterial({
       uniforms: {
         uAtlas: { value: atlas },
         uOpacity: { value: opts.opacity ?? 0.85 },
+        uStreakMode: { value: 0.0 },
+        uStreakDir: { value: new THREE.Vector3(1, 0, 0) },
+        uBoost: { value: hdrBoost },
       },
       vertexShader: SPRITE_VERT,
       fragmentShader: SPRITE_FRAG,
@@ -272,7 +421,9 @@ export class InstancedSprites {
     this.vel[i3] = vx; this.vel[i3 + 1] = vy; this.vel[i3 + 2] = vz;
     this.life[i] = life;
     this.maxLife[i] = life > 0 ? life : 1;
-    this.col[i4] = r; this.col[i4 + 1] = g; this.col[i4 + 2] = b; this.col[i4 + 3] = a;
+    this._baseAlpha[i] = a;
+    this.col[i4] = r; this.col[i4 + 1] = g; this.col[i4 + 2] = b;
+    this.col[i4 + 3] = this._glowLook >= 1 ? a * 0.15 : a;
     this.sizeCell[i2] = size;
     this.sizeCell[i2 + 1] = cell;
     return i;
@@ -302,6 +453,8 @@ export class InstancedSprites {
     }
     const damp = this.drag > 0 ? Math.exp(-this.drag * dt) : 1;
     const grav = this.gravity * dt;
+    const glowLook = this._glowLook;
+    const grow = glowLook >= 2 ? this.growRate : 0;
     let i = 0;
     while (i < this.count) {
       this.life[i] -= dt;
@@ -315,6 +468,7 @@ export class InstancedSprites {
           this.vel[i3] = this.vel[l3]; this.vel[i3 + 1] = this.vel[l3 + 1]; this.vel[i3 + 2] = this.vel[l3 + 2];
           this.life[i] = this.life[last];
           this.maxLife[i] = this.maxLife[last];
+          this._baseAlpha[i] = this._baseAlpha[last];
           this.col[i4] = this.col[l4]; this.col[i4 + 1] = this.col[l4 + 1]; this.col[i4 + 2] = this.col[l4 + 2]; this.col[i4 + 3] = this.col[l4 + 3];
           this.sizeCell[i2] = this.sizeCell[l2]; this.sizeCell[i2 + 1] = this.sizeCell[l2 + 1];
         }
@@ -330,9 +484,16 @@ export class InstancedSprites {
       this.pos[i3] += this.vel[i3] * dt;
       this.pos[i3 + 1] += this.vel[i3 + 1] * dt;
       this.pos[i3 + 2] += this.vel[i3 + 2] * dt;
-      // Smooth fade near end of life
       const frac = this.life[i] / this.maxLife[i];
-      if (frac < 0.25) {
+      if (glowLook >= 1) {
+        const ageFrac = 1.0 - frac;
+        const fadeIn = ageFrac < 0.12 ? (ageFrac / 0.12) : 1.0;
+        const fadeOut = frac < 0.30 ? (frac / 0.30) : 1.0;
+        this.col[i * 4 + 3] = this._baseAlpha[i] * fadeIn * fadeOut;
+        if (grow > 0) {
+          this.sizeCell[i * 2] += this.sizeCell[i * 2] * grow * dt;
+        }
+      } else if (frac < 0.25) {
         this.col[i * 4 + 3] = frac * 4.0;
       }
       i++;
@@ -367,6 +528,12 @@ export class Streaks extends InstancedSprites {
     this.cr = c[0]; this.cg = c[1]; this.cb = c[2];
     this.size = o.size ?? 1.8;
     this._seeded = false;
+    this._streakLook = lookLevel('fxMotionStreaks', { pc });
+    if (this._streakLook >= 2) {
+      const wLen = Math.hypot(this.wx, this.wy, this.wz) || 1;
+      this.mat.uniforms.uStreakMode.value = 1.0;
+      this.mat.uniforms.uStreakDir.value.set(this.wx / wLen, this.wy / wLen, this.wz / wLen);
+    }
   }
 
   update(dt, camPos) {
@@ -392,6 +559,8 @@ export class Streaks extends InstancedSprites {
     // Keep count matched to cap
     if (this.count > this.cap) this.count = this.cap;
     const n = this.count;
+    const softEdge = this._streakLook >= 1;
+    const invHalf = half > 0 ? 1 / half : 0;
     for (let i = 0; i < n; i++) {
       const i3 = i * 3;
       let px = this.pos[i3] + this.vel[i3] * dt;
@@ -404,6 +573,14 @@ export class Streaks extends InstancedSprites {
       if (pz - camPos.z > half) pz -= this.box;
       else if (pz - camPos.z < -half) pz += this.box;
       this.pos[i3] = px; this.pos[i3 + 1] = py; this.pos[i3 + 2] = pz;
+      if (softEdge) {
+        const dx = Math.abs(px - camPos.x);
+        const dy = Math.abs(py - camPos.y);
+        const dz = Math.abs(pz - camPos.z);
+        const edge = (dx > dy ? (dx > dz ? dx : dz) : (dy > dz ? dy : dz)) * invHalf;
+        const fade = edge > 0.72 ? Math.max(0, (1.0 - edge) / 0.28) : 1.0;
+        this.col[i * 4 + 3] = 0.7 * fade;
+      }
     }
     this._uploadRange();
   }
@@ -422,6 +599,7 @@ export class Curtains extends InstancedSprites {
       gravity: 4.5,
       drag: 0.35,
       opacity: o.opacity ?? 0.42,
+      growRate: 0.22,
     });
     this.rims = o.rims || []; // [[x0,y0,z0,x1,y1,z1], ...]
     this.rate = o.rate ?? (pc ? 140 : 40);
@@ -467,6 +645,7 @@ export class Plume extends InstancedSprites {
       gravity: -2.0,
       drag: 0.6,
       opacity: o.opacity ?? 0.5,
+      growRate: 0.30,
     });
     this.rate = o.rate ?? (pc ? 160 : 45);
     const c = o.color || [0.82, 0.70, 0.52];
@@ -513,6 +692,7 @@ export class Burst extends InstancedSprites {
       gravity: 14,
       drag: 0.45,
       opacity: o.opacity ?? 0.85,
+      growRate: 0.18,
     });
   }
 
@@ -525,10 +705,40 @@ export class Burst extends InstancedSprites {
     else if (kind === 'soot') { r = 0.18; g = 0.17; b = 0.16; cell = FX_CELL.SMOKE_VAR0 + 2; spd = 35; sz = 20; life = 2.6; }
     if (tint) { r = tint.r ?? r; g = tint.g ?? g; b = tint.b ?? b; }
 
-    for (let i = 0; i < n; i++) {
+    let rem = n;
+    if (this._glowLook >= 2 && kind === 'fire' && rem >= 3) {
+      // Expanding shockwave ring + incandescent core flash within the same particle budget
+      this.spawn(
+        pos.x, pos.y, pos.z,
+        0, 6 * scale, 0,
+        0.38,
+        sz * 1.45 * scale,
+        1.0, 0.88, 0.62, 0.85,
+        FX_CELL.RING,
+      );
+      this.spawn(
+        pos.x, pos.y, pos.z,
+        0, 10 * scale, 0,
+        0.32,
+        sz * 1.25 * scale,
+        1.0, 0.95, 0.78, 0.95,
+        FX_CELL.SPARK,
+      );
+      rem -= 2;
+    }
+
+    const coreCount = (this._glowLook >= 1 && kind === 'fire') ? Math.max(1, (rem * 0.25) | 0) : 0;
+    for (let i = 0; i < rem; i++) {
       const a = Math.random() * Math.PI * 2;
       const el = (Math.random() - 0.2) * Math.PI * 0.5;
       const s = spd * (0.4 + Math.random() * 0.8) * scale;
+      let pr = r, pg = g, pb = b;
+      if (i < coreCount) {
+        // Warmer incandescent core embers
+        pr = Math.min(1, r + 0.08);
+        pg = Math.min(1, g + 0.26);
+        pb = Math.min(1, b + 0.24);
+      }
       this.spawn(
         pos.x, pos.y, pos.z,
         Math.cos(a) * Math.cos(el) * s,
@@ -536,7 +746,7 @@ export class Burst extends InstancedSprites {
         Math.sin(a) * Math.cos(el) * s,
         life * (0.6 + Math.random() * 0.6),
         sz * (0.6 + Math.random() * 0.8) * scale,
-        r, g, b, 0.9,
+        pr, pg, pb, 0.9,
         cell,
       );
     }
@@ -559,17 +769,24 @@ export class Sparkles extends InstancedSprites {
     this.pc = pc;
     this.radius = o.radius ?? 180;
     this._seeded = false;
+    this._sparkleLook = lookLevel('fxMotionStreaks', { pc });
   }
 
   update(dt, camPos, groundFn) {
     if (!this.pc || !camPos || this.cap <= 0) return;
+    const rich = this._sparkleLook >= 2;
     if (!this._seeded) {
       this._seeded = true;
       for (let i = 0; i < this.cap; i++) {
         const rx = camPos.x + (Math.random() - 0.5) * this.radius * 2;
         const rz = camPos.z + (Math.random() - 0.5) * this.radius * 2;
         const gy = groundFn ? (groundFn(rx, rz) ?? 0) : 0;
-        this.spawn(rx, gy + 0.6, rz, 0, 0, 0, 10, 0.8 + Math.random() * 1.1, 1.0, 0.98, 0.92, Math.random(), FX_CELL.SPARK);
+        let r = 1.0, g = 0.98, b = 0.92;
+        if (rich) {
+          if ((i & 1) === 0) { r = 0.84; g = 0.94; b = 1.0; }
+          else { r = 1.0; g = 0.96; b = 0.84; }
+        }
+        this.spawn(rx, gy + 0.6, rz, 0, 0, 0, 10, 0.8 + Math.random() * 1.1, r, g, b, Math.random(), FX_CELL.SPARK);
       }
     }
     if (this.count > this.cap) this.count = this.cap;
@@ -586,8 +803,9 @@ export class Sparkles extends InstancedSprites {
         this.pos[i3 + 1] = gy + 0.6;
         this.pos[i3 + 2] = rz;
       }
-      // Subtle twinkle
-      this.col[i * 4 + 3] = 0.25 + 0.75 * Math.abs(Math.sin(i * 1.7 + this.life[i] * 5.0));
+      // Subtle twinkle (sharper crystalline specular peak when fxMotionStreaks is high)
+      const s = Math.abs(Math.sin(i * 1.7 + this.life[i] * 5.0));
+      this.col[i * 4 + 3] = rich ? (0.18 + 0.82 * s * s) : (0.25 + 0.75 * s);
       this.life[i] += dt;
     }
     this._uploadRange();
@@ -679,6 +897,7 @@ const HAZE_FRAG = /* glsl */ `
 uniform sampler2D tDiffuse;
 uniform float uTime;
 uniform float uStrength;
+uniform float uLookLevel;
 varying vec2 vUv;
 
 float h21(vec2 p) {
@@ -699,14 +918,28 @@ float vn(vec2 p) {
 
 void main() {
   vec2 uv = vUv;
+  float low = 0.0;
   if (uStrength > 0.0001) {
     // Stronger shimmer near bottom of frame (closer to hot ground)
-    float low = smoothstep(0.65, 0.0, uv.y);
+    low = smoothstep(0.65, 0.0, uv.y);
     float n1 = vn(uv * vec2(26.0, 42.0) + vec2(0.0, -uTime * 3.8)) - 0.5;
     float n2 = vn(uv * vec2(52.0, 74.0) + vec2(uTime * 1.4, -uTime * 5.2)) - 0.5;
-    uv += vec2(n1, n2) * uStrength * low;
+    if (uLookLevel > 0.5) {
+      // Edge-tapered convection shimmer to prevent border clamping artifacts
+      float edgeMask = smoothstep(0.0, 0.08, uv.x) * smoothstep(1.0, 0.92, uv.x) * smoothstep(0.0, 0.05, uv.y);
+      float wave = sin(uv.y * 55.0 - uTime * 6.5) * 0.16;
+      uv += vec2(n1 + wave, n2) * uStrength * low * edgeMask;
+    } else {
+      uv += vec2(n1, n2) * uStrength * low;
+    }
   }
-  gl_FragColor = texture2D(tDiffuse, clamp(uv, vec2(0.001), vec2(0.999)));
+  vec4 col = texture2D(tDiffuse, clamp(uv, vec2(0.001), vec2(0.999)));
+  if (uLookLevel > 1.5 && uStrength > 0.0001) {
+    // Subtle warm desert-mirage luminance lift near the hot horizon
+    float mirage = low * smoothstep(0.0, 0.0025, uStrength);
+    col.rgb += vec3(0.025, 0.014, 0.002) * mirage;
+  }
+  gl_FragColor = col;
 }
 `;
 
@@ -720,6 +953,7 @@ export class HeatHaze {
     this.enabled = o.enabled !== false && o.pc !== false;
     this.maxHeight = o.maxHeight ?? 60;
     this.amplitude = o.amplitude ?? 0.003;
+    this._hazeLook = lookLevel('fxHeatHazeEdge', { pc: o.pc !== false }, true);
     this._rt = null;
     this._w = 0;
     this._h = 0;
@@ -733,6 +967,7 @@ export class HeatHaze {
         tDiffuse: { value: null },
         uTime: { value: 0 },
         uStrength: { value: 0 },
+        uLookLevel: { value: this._hazeLook },
       },
       vertexShader: HAZE_VERT,
       fragmentShader: HAZE_FRAG,

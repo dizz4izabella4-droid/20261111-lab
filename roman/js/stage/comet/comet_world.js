@@ -377,8 +377,10 @@ function createComaGlow(THREE) {
       varying vec3 vNrm;
       varying vec3 vView;
       void main() {
-        float rim = pow(clamp(1.0 - abs(dot(normalize(vNrm), normalize(vView))), 0.0, 1.0), uPower);
-        gl_FragColor = vec4(uColor * rim, rim * uOpacity);
+        // [2026-12-14] 縁だけ光る式だと外から見て輪郭のくっきりした半透明の球に見えた。中心ほど濃く縁で0に消える柔らかい光にする
+        float facing = clamp(abs(dot(normalize(vNrm), normalize(vView))), 0.0, 1.0);
+        float glow = pow(facing, uPower) * 0.6;
+        gl_FragColor = vec4(uColor * glow, glow * uOpacity);
       }
     `,
     transparent: true,

@@ -81,7 +81,7 @@ const TPL={
  zone_exit:{0:["{zname}、離脱。"],1:["{zname}を抜けました。"]},
  zone_speed:{0:["{zname}、減速！"],1:["{zname}内で速度{v}メートル毎秒。減速を推奨します。"],
   2:["{call}、{zname}内の速度が{v}メートル毎秒です。片側の余裕は{margin}メートル、{cruise}メートル毎秒以下を推奨します。"]},
- zone_form:{1:["MS形態への変形を推奨します。横滑りで小回りが利きます。"],0:["MS形態へ変形を！"]},
+ zone_form:{1:["アサルトフォームへの変形を推奨します。横滑りで小回りが利きます。"],0:["アサルトフォームへ変形を！"]},
  boundary:{0:["空域限界、反転！"],1:["箱庭の端まで残り{rem}メートル。引き返してください。"],2:["{call}、空域の端まで残り{rem}メートルです。反転を推奨します。"]},
  contact:{0:["敵、{clock}、{dist}！"],1:["敵機{n}、{clock}方向、距離{dist}。"],2:["{call}、{clock}方向に敵機{n}を捕捉。距離{dist}です。交戦準備を推奨します。"]},
  rear:{0:["後方！{clock}！"],1:["背後に敵機。{clock}方向です。"],2:["{call}、後方{clock}に敵機が回り込んでいます。振り切ることを推奨します。"]},
@@ -135,7 +135,7 @@ export class AIDirector {
     if(ev==='kill'){ S.kills++; this.rapport=clamp(this.rapport+.02); if(d.type==='drone') topic='kill_drone'; }
     if(ev==='near') S.near++;
     if(ev==='boost_empty') S.boostEmpty++;
-    if(ev==='xform'){ S.xform++; d.form=(d.mode==='cruise')?'巡航形態':'MS形態'; }
+    if(ev==='xform'){ S.xform++; d.form=(d.mode==='cruise')?'巡航形態':'アサルトフォーム'; }
     this.load=clamp(this.load+E.load);
     this._q(topic,'reaction',E.U,d);
   }

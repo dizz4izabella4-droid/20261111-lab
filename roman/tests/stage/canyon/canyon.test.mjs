@@ -39,6 +39,9 @@ if (typeof globalThis.document === 'undefined') {
     createRadialGradient: () => fakeGrad,
     getImageData: (_x, _y, w, h) => ({ data: new Uint8ClampedArray((w || 1) * (h || 1) * 4) }),
     putImageData: noop,
+    quadraticCurveTo: noop,
+    bezierCurveTo: noop,
+    createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray((w || 1) * (h || 1) * 4) }),
   };
   globalThis.document = {
     createElement(tag) {

@@ -598,8 +598,8 @@
    {
     "id": "xform_ms_a_0",
     "s": "AI",
-    "en": "Mobile suit mode.",
-    "ja": "MS形態。",
+    "en": "Assault Form.",
+    "ja": "アサルトフォーム。",
     "dur": 1.5
    }
   ],
@@ -607,8 +607,8 @@
    {
     "id": "xform_ms_b_0",
     "s": "AI",
-    "en": "Switching to mobile suit form.",
-    "ja": "MS形態へ移行します。",
+    "en": "Switching to Assault Form.",
+    "ja": "アサルトフォームへ移行します。",
     "dur": 2.3
    }
   ],
@@ -634,8 +634,8 @@
    {
     "id": "xform_ms_e_0",
     "s": "AI",
-    "en": "MS mode, locked in.",
-    "ja": "MS形態、固定完了。",
+    "en": "Assault Form, locked in.",
+    "ja": "アサルトフォーム、固定完了。",
     "dur": 1.9
    }
   ]

@@ -3,12 +3,60 @@
 <head>
 <meta charset="utf-8">
 <title>オービタル | izのおもちゃ箱</title>
-<meta name="claude:search" content="3D space flight action game in the browser. Pilot an original humanoid mobile suit: launch from an orbital carrier's catapult, fly with two wingmen through a debris belt above Earth with aurora and sunlight, and dodge rocks for close-call points from a panoramic all-around monitor cockpit that sways with G-forces. Includes radio chatter in English voice with Japanese subtitles, boost, air brake, inertial drift, barrel rolls and auto-landing.">
+<meta name="claude:search" content="3D space flight action game in the browser. Pilot an original craft that switches between Orbit Form (fighter) and Assault Form (humanoid): launch from an orbital carrier's catapult, fly with two wingmen through a debris belt above Earth with aurora and sunlight, and dodge rocks for close-call points from a panoramic all-around monitor cockpit that sways with G-forces. Includes radio chatter in English voice with Japanese subtitles, boost, air brake, inertial drift, barrel rolls and auto-landing.">
 
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rajdhani@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/share-tech-mono@5/400.css">
 <link rel="stylesheet" href="css/style.css">
+<style>
+/* [G41] Tutorial course selection buttons (#tut only) */
+#tut .tc {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 6px;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, "Segoe UI", Roboto, sans-serif;
+}
+#tut[data-ph="intro"] .tc {
+  display: flex;
+}
+#tut .tc button {
+  flex: 1 1 0;
+  min-width: 112px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid rgba(110, 225, 255, 0.45);
+  border-radius: 4px;
+  background: rgba(10, 28, 42, 0.85);
+  color: #e6f7ff;
+  font: 600 13px/1.25 system-ui, -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+#tut .tc button:hover,
+#tut .tc button:focus-visible {
+  background: rgba(24, 72, 102, 0.92);
+  border-color: rgba(150, 240, 255, 0.85);
+  outline: none;
+}
+#tut .tc button.sel {
+  background: rgba(34, 118, 158, 0.95);
+  border-color: #8cf2ff;
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(96, 232, 255, 0.45);
+}
+@media (pointer: coarse) {
+  #tut .tc button {
+    min-height: 44px;
+    padding: 9px 12px;
+    font-size: 14px;
+  }
+}
+</style>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
@@ -74,56 +122,56 @@
   <div class="tbox">
     <div class="small">IZ TOY BOX — SPACE FLIGHT ACTION</div>
     <h1>ORBITAL</h1>
-    <div class="sub">箱庭フライト（デブリ帯とグリッドの練習場の自由飛行）</div>
-    <div id="loadmsg">読み込み中…</div>
-    <button id="start" disabled>スタート</button>
+    <div class="sub">箱庭フライト</div>
+    <div id="loadmsg">Loading…</div>
+    <button id="start" disabled>START</button>
     <!-- [2026-12-13] 本人「タイトル進んだら、チュートリアル　第一話　そしてフリーフライトと選べるように」「テレビアニメのような各話制」。テストしやすいよう最初から全部選べる -->
     <div id="episodes" class="hidden"><div class="epbox">
       <div class="eph">各話選択</div>
       <!-- [2026-12-13] 各話のボタンは js/episodes.js の一覧から作る（コード名・並び順はそこだけ） -->
       <button type="button" id="epBack">タイトルへ戻る</button>
     </div></div>
-    <div id="warps" class="hidden"><span>ワープ：</span></div>
-    <div id="courses" class="hidden"><span>テスト用コース：</span></div>
-    <div class="small sfxcredit">効果音：Kenney ほか CC0 素材、および "JC Sounds - Sci-Fi Pack Vol 1"・"JC Sounds - Mechanical Pack Vol 1" by JC Sounds (CC BY 4.0)、"Electric Sound Effects Library" by Little Robot Sound Factory (CC BY 3.0)、"4 projectile launches" by qubodup (CC BY 3.0)／OpenGameArt.org</div>
+    <div id="warps" class="hidden"><span>WARP:</span></div>
+    <div id="courses" class="hidden"><span>TEST COURSES:</span></div>
+    <div class="small sfxcredit">Sound effects: Kenney and other CC0 assets, and "JC Sounds - Sci-Fi Pack Vol 1", "JC Sounds - Mechanical Pack Vol 1" by JC Sounds (CC BY 4.0), "Electric Sound Effects Library" by Little Robot Sound Factory (CC BY 3.0), "4 projectile launches" by qubodup (CC BY 3.0) / OpenGameArt.org</div>
     <div id="qTitle" class="qrow"></div>
-    <button id="devBtn" type="button" title="開発者モード（最初から全部解放）" aria-label="開発者モード" aria-pressed="false">⚙</button>
+    <button id="devBtn" type="button" title="Developer mode (unlock everything)" aria-label="Developer mode" aria-pressed="false">⚙</button>
     <div id="lookTitle" class="qrow"></div>
-    <div class="touchnote">スマホ操作：左側を触る＝移動スティック／右側の空いた所を触る＝向きスティック（触った所に出ます）。右下の大きいボタン＝ブースト（MSは右スラスター）、そのまわりにブレーキ（MSは左スラスター）・攻撃②・QB（MS）、左上の2つ＝ヨー（MSはロール）、上に攻撃①と切替（切替を押すたびに武装セットA⇄B。A＝拡散・ホーミング、B＝ミサイル・極太。極太は攻撃②を長押し→離す）。上の帯：着艦・Ⅱ一時停止・ドリフト・変形。巡航は右スティックの上下＝スロットル、左右＝旋回。MSは左スティックの上下＝前進・後退。横向きでプレイしてください。一時停止中にボタンの大きさと画質を変えられます。</div>
+    <div class="touchnote">Touch controls: touch the left side = move stick; touch an empty spot on the right = aim stick (it appears where you touch). Big button bottom right = boost (right thruster in AF); around it: brake (left thruster in AF), attack 2, QB (AF). Two buttons top left = yaw (roll in AF). Above them: attack 1 and SWITCH (each press swaps weapon set A ⇄ B. A = spread and homing, B = missiles and heavy laser. Heavy laser: hold attack 2, then release). Top strip: land, Ⅱ pause, drift, transform. In OF, the right stick up/down = throttle, left/right = turn. In AF, the left stick up/down = forward/back. Play in landscape. You can change button size and quality while paused.</div>
     <div class="keys">
       <div class="kc">
-        <div class="kh">共通</div>
-        <div><b>マウス</b>機体の向き</div>
-        <div><b data-a="xform">X</b>変形（巡航⇄MS）</div>
-        <div><b data-a="drift">F</b>慣性ドリフト</div>
-        <div><b data-a="land">L</b>自動着艦</div>
-        <div><b>マウス左／<span data-a="attack">J</span></b>攻撃①（セットA：拡散レーザー／B：ミサイル）</div>
-        <div><b>マウス中／<span data-a="attack2">U</span></b>攻撃②（セットA：ホーミングレーザー／B：極太レーザー。長押し→離す）</div>
-        <div><b>マウス右／<span data-a="mod">V</span></b>武装セットの切替（A⇄B）</div>
-        <div><b>N</b>無線音声</div>
-        <div><b>H / Esc</b>説明／停止</div>
+        <div class="kh">COMMON</div>
+        <div><b>Mouse</b>Aim the craft</div>
+        <div><b data-a="xform">X</b>Transform (OF ⇄ AF)</div>
+        <div><b data-a="drift">F</b>Inertia drift</div>
+        <div><b data-a="land">L</b>Auto landing</div>
+        <div><b>Left click / <span data-a="attack">J</span></b>Attack 1 (set A: spread laser / B: missiles)</div>
+        <div><b>Middle click / <span data-a="attack2">U</span></b>Attack 2 (set A: homing laser / B: heavy laser, hold then release)</div>
+        <div><b>Right click / <span data-a="mod">V</span></b>Switch weapon set (A ⇄ B)</div>
+        <div><b>N</b>Radio voice</div>
+        <div><b>H / Esc</b>Help / pause</div>
       </div>
       <div class="kc">
-        <div class="kh">巡航形態</div>
-        <div><b><span data-a="left">A</span> / <span data-a="right">D</span></b>ロール</div>
-        <div><b><span data-a="up">W</span> / <span data-a="down">S</span></b>スロットル</div>
-        <div><b data-a="boost">Shift</b>ブースト・発進</div>
-        <div><b data-a="space">Space</b>エアブレーキ</div>
+        <div class="kh">ORBIT FORM</div>
+        <div><b><span data-a="left">A</span> / <span data-a="right">D</span></b>Roll</div>
+        <div><b><span data-a="up">W</span> / <span data-a="down">S</span></b>Throttle</div>
+        <div><b data-a="boost">Shift</b>Boost / launch</div>
+        <div><b data-a="space">Space</b>Air brake</div>
       </div>
       <div class="kc">
-        <div class="kh">MS形態</div>
-        <div><b><span data-a="up">W</span> / <span data-a="down">S</span></b>前進／逆噴射</div>
-        <div><b><span data-a="left">A</span> / <span data-a="right">D</span></b>左右スライド</div>
-        <div><b><span data-a="space">Space</span> / <span data-a="sink">C</span></b>上昇／下降</div>
-        <div><b><span data-a="q">Q</span> / <span data-a="e">E</span></b>ロール</div>
-        <div><b><span data-a="thl">1</span> / <span data-a="thr">3</span></b>左右スラスター（クイックブースト並みの横移動）</div>
-        <div><b data-a="boost">Shift</b>タップ＝クイックブースト<br>（壁際なら壁蹴り）<br>長押し＝ブースト</div>
+        <div class="kh">ASSAULT FORM</div>
+        <div><b><span data-a="up">W</span> / <span data-a="down">S</span></b>Forward / reverse thrust</div>
+        <div><b><span data-a="left">A</span> / <span data-a="right">D</span></b>Slide left / right</div>
+        <div><b><span data-a="space">Space</span> / <span data-a="sink">C</span></b>Up / down</div>
+        <div><b><span data-a="q">Q</span> / <span data-a="e">E</span></b>Roll</div>
+        <div><b><span data-a="thl">1</span> / <span data-a="thr">3</span></b>Side thrusters (sideways dash like a quick boost)</div>
+        <div><b data-a="boost">Shift</b>Tap = quick boost<br>(wall kick near a wall)<br>Hold = boost</div>
       </div>
     </div>
-    <div class="kcfgrow"><button id="kcfgBtn" type="button">キー設定</button></div>
-    <div class="note">Xboxコントローラー：Aで出撃・Xでテスト場。Y＝変形、左スティック押込＝ドリフト、十字上＝着艦、X＝攻撃①・A＝攻撃②（セットA：拡散レーザー・ホーミングレーザー／セットB：ミサイル・極太レーザー）、十字下＝武装セットの切替、メニュー＝停止<br>
-      巡航：左スティック＝上下・ロール、LB/RB＝左右、右スティック上下＝スロットル、RT＝ブースト（ゲージ無制限）、LT＝ブレーキ<br>
-      MS：右スティック＝向き、左スティック＝前後・左右、LT/RT＝左右スラスター（押し込むほど強い。全開でクイックブースト並み）、LB/RB＝ロール、B＝クイックブースト（長押しでブースト）</div>
+    <div class="kcfgrow"><button id="kcfgBtn" type="button">KEY CONFIG</button></div>
+    <div class="note">Xbox controller: A to sortie, X for the test range. Y = transform, left stick click = drift, D-pad up = land, X = attack 1, A = attack 2 (set A: spread laser and homing laser / set B: missiles and heavy laser), D-pad down = switch weapon set, Menu = pause<br>
+      OF: left stick = pitch and roll, LB/RB = yaw, right stick up/down = throttle, RT = boost (no gauge limit), LT = brake<br>
+      AF: right stick = aim, left stick = forward/back and sideways, LT/RT = side thrusters (the harder you press, the stronger; full press is like a quick boost), LB/RB = roll, B = quick boost (hold to boost)</div>
 
   </div>
 </div>

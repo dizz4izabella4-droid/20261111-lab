@@ -50,7 +50,7 @@ export const LINES = {
   ],
   shield_low: [[L('AI', 'Warning. Shield critical.', '警告。シールド残量わずか。')]],
   hull_low: [[L('AI', 'Warning. Hull integrity compromised.', '警告。機体損傷、危険域。'), L('L2', 'Lead, ease off! You are falling apart!', '隊長、無茶するな！機体がもたないぞ！')]],
-  xform_ms: [[L('AI', 'Transforming. Mobile suit mode.', '変形。モビルスーツモード。')]],
+  xform_ms: [[L('AI', 'Transforming. Assault Form.', '変形。アサルトフォーム。')]],
   xform_cruise: [[L('AI', 'Transforming. Cruise mode.', '変形。巡航モード。')]],
   boost_heat: [[L('AI', 'Boost overheat. Cooling.', 'ブースト過熱。冷却中。')]],
   drift_on: [

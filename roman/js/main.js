@@ -11,11 +11,12 @@ import { panelTextures, rockTexture, solarTexture, containerTexture, setAniso } 
 import { createSpace, SUN_DIR } from './space.js';
 import { buildCarrier, CARRIER } from './models.js';
 import { buildMobileSuit, poseMS, MS_CROUCH_H, MS_STAND_H } from './ms.js';
+import { buildFlier, poseFlier, attachFlier, setShownForm } from './flier.js';   // [G40] 巡航形態の戦闘機
 import { DebrisField } from './debris.js';
 import { Cockpit } from './cockpit.js';
 import { AceFx, ACE } from './acefx.js';   // [2026-12-13] 操縦席から見えるエース感の演出
 import { subsButtons } from './subspos.js';   // [2026-12-13] 字幕の大きさ・位置（一時停止画面）
-import { EPISODES, epById, epByStart, thickLocked } from './episodes.js';   // [2026-12-13] 各話のコード名と並び順（並べ替えは episodes.js だけ）
+import { EPISODES_SHOWN, epById, epByStart, thickLocked } from './episodes.js';   // [2026-12-13] 各話のコード名と並び順（並べ替えは episodes.js だけ）
 import { Descent, DSC } from './descent.js';   // [2026-12-13] EMBER LINE：宇宙から街へ途切れずに降りる
 import { EmberLine, makePropMux } from './ember/ember_line.js';   // [EMBER 骨組み] 第二話 EMBER LINE の進行役
 import { RescueDirector } from './rescue/director.js';   // [RESCUE G10]
@@ -35,6 +36,7 @@ import { MON } from './monitor.js';   // [2026-12-13] 軽い画質で計器の�
 import { PlayerArms } from './playerarms.js';
 import { EdgeArrows } from './edgearrows.js';   // [2026-12-12] 画面外の敵の方向   // [2026-12-12] 自機の追加武器
 import { Targets } from './targets.js';
+import { TutTargets } from './tut_targets.js'; // [G41]
 import { Hostiles, HOSTILE } from './hostiles.js';   // [2026-12-13] 群れ（特攻自爆ドローン）・番機・浮遊物
 import { Bgm } from './bgm.js';
 import { Cine, CINE } from './cine/cine.js'; // [CINE G21]
@@ -210,11 +212,11 @@ const FinalShader = {
 // ---------------------------------------------------------------- boot
 async function boot() {
   // [2026-12-11] 一番最初に負荷（画質）を選ぶ。選んでから重い読み込みを始めるので、起動時に決まる項目（地球・模様・星・デブリ・粒子）もすぐ効く
-  loadMsg.textContent = '負荷（画質）を選んでください';
+  loadMsg.textContent = 'Choose graphics quality';
   const qLevel = await chooseQuality(), Q0 = LEVELS[qLevel];
   // [2026-12-13] スマホで落ちる対策：読む画像の大きさ・遠景の飾り・声の作り置きを段階（とスマホかどうか）で決める。?full ならスマホでも段階どおり
   const MEM0 = memFor(qLevel); installTextureCap(MEM0);
-  await tick('レンダラ初期化…');
+  await tick('Starting renderer…');
   const canvas = $('c');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   // [2026-12-09] 画質（高・中・低）は js/quality.js。解像度・影・ブルーム・MSAA は下の quality.apply() で決める
@@ -224,23 +226,23 @@ async function boot() {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   setAniso(Math.min(Q0.aniso, renderer.capabilities.getMaxAnisotropy()));
 
-  await tick('地球を生成中…');
+  await tick('Building Earth…');
   const space = createSpace(renderer, { earth: Q0.earth, stars: Q0.stars, discMax: MEM0.discMax, discSkip: MEM0.discSkip });
 
-  await tick('テクスチャ生成中…');
+  await tick('Building textures…');
   const T = {
     fighter: panelTextures({ size: 1024 * Q0.tex, seed: 3, base: [232, 234, 238], minPanel: 36, grime: 0.16 }),
     hull: panelTextures({ size: 1024 * Q0.tex, seed: 7, base: [196, 200, 206], minPanel: 28, grime: 0.42 }),
   };
-  await tick('テクスチャ生成中…（2）');
+  await tick('Building textures… (2)');
   T.deck = panelTextures({ size: 1024 * Q0.tex, seed: 11, base: [140, 145, 152], minPanel: 48, grime: 0.5 });
   T.hulk = panelTextures({ size: 1024 * Q0.tex, seed: 23, base: [170, 174, 180], minPanel: 24, grime: 0.55, burn: 0.5 });
-  await tick('テクスチャ生成中…（3）');
+  await tick('Building textures… (3)');
   T.wreck = panelTextures({ size: 512 * Q0.tex, seed: 19, base: [208, 208, 204], minPanel: 20, grime: 0.5, burn: 0.55, decals: false });
   T.cockpit = panelTextures({ size: 512 * Q0.tex, seed: 31, base: [128, 132, 138], minPanel: 22, grime: 0.22 });
   T.rock = rockTexture(5); T.solar = solarTexture(); T.container = containerTexture();
 
-  await tick('母艦とデブリ帯を配置中…');
+  await tick('Placing the carrier and debris belt…');
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.5, 40000);
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -257,7 +259,7 @@ async function boot() {
   const carrier = buildCarrier(T); scene.add(carrier.group);
   const field = new DebrisField(scene, T, { seed: 42, radius: 8500, clear: 1300, density: Q0.debris });
   // [Claude追記 2026-12-09] 本編＝箱庭：本物の母艦を原点に、箱庭の構造物（見た目だけの母艦は除く）を並べる
-  await tick('箱庭の名所を配置中…');
+  await tick('Placing landmarks…');
   // [2026-12-12] スマホで落ちるため、名所とワープの輪はお蔵入り（SHELVE_LANDMARKS。?full で今までどおり）。代わりに練習用のグリッド構造物を開始地点から見える近さに置く
   const world = new Hakoniwa(scene, { exclude: ['carrier'], viewDist: Q0.view || 0, shelve: SHELVE_LANDMARKS });
   // [2026-12-11] ワープの輪（行き先ごと）と、練習用の構造物（シード固定。母艦のまわり・名所・輪と重ならない）
@@ -295,11 +297,14 @@ async function boot() {
   }
 
   const player = new Player();
-  const playerModel = buildMobileSuit(T, 'lead'); scene.add(playerModel);
+  // [G40] 機体は人型（MS）と戦闘機（巡航形態）の2つの見た目を持つ。戦闘機は人型の子で、見せる方を一瞬で切り替える
+  const msWithFlier = (s) => { const m = buildMobileSuit(T, s); attachFlier(m, buildFlier(T, s)); return m; };
+  const playerModel = msWithFlier('lead'); scene.add(playerModel);
+  const playerFlier = playerModel.userData.flier;
   const pTrails = playerModel.userData.nozzles.main.map(() => new Trail(scene, 26, 0.35));
   const wing = [
-    new Wingman(scene, buildMobileSuit(T, 'two'), V(-42, -6, 34), 'L2', new THREE.Color(1.4, 0.9, 0.4)),
-    new Wingman(scene, buildMobileSuit(T, 'three'), V(42, -6, 34), 'L3', new THREE.Color(1.4, 0.6, 1.5)),
+    new Wingman(scene, msWithFlier('two'), V(-42, -6, 34), 'L2', new THREE.Color(1.4, 0.9, 0.4)),
+    new Wingman(scene, msWithFlier('three'), V(42, -6, 34), 'L3', new THREE.Color(1.4, 0.6, 1.5)),
   ];
   wing[0].role = 'haru'; wing[1].role = 'rin';   // [2026-12-13] 僚機の性格（wingmen.js の WING）
   wing[0].onAcro = (kind, why) => { wingShots.onHaruAcro(kind, why); (why === 'dodge' ? wingSay('haru_dodge', 1, 0.5) : wingSay('haru_acro', 1, 0.3)); }; // [CINE G25] ハルの曲芸・回避ロールの無線（間引いて鳴らす）
@@ -307,7 +312,7 @@ async function boot() {
   let range = new Range(scene); range.group.visible = false; const baseRange = range; let courseName = null;
   let tune = null;
 
-  await tick('コックピット組み立て中…');
+  await tick('Assembling the cockpit…');
   const cockpit = new Cockpit(T); cockpit.setEnvironment(envRT.texture);
   const streaks = new SpeedStreaks(scene, Math.round(700 * Q0.fx));
   const particles = new Particles(scene, Math.round(1500 * Q0.fx));
@@ -345,6 +350,7 @@ async function boot() {
   if (typeof audio.laserFire === 'function') { const f = audio.laserFire.bind(audio); audio.laserFire = (thick, ...a) => { const k = thick ? 'laserThick' : 'laser'; ace.flash(k); shake.add(ACE.recoil[k] || 0); return f(thick, ...a); }; }
   // ---- 武器と標的
   const targets = new Targets(scene);
+  const tutTargets = new TutTargets(scene, qLevel); // [G41]
   // [2026-12-10] 敵ドローン（体当たり型）。武器からは標的と同じに見えるよう、標的とまとめて渡す
   const drones = new Drones(scene);
   // [2026-12-12] 敵艦隊（戦場跡の奥で待機）と、僚機のライフル。敵機も標的と同じ形 { pos, r, alive } で武器に渡す
@@ -435,7 +441,7 @@ async function boot() {
   // [2026-12-13] 攻撃できる相手を増やした（hostiles.js）：群れと番機はロックできる。浮遊物（コンテナ・燃料タンク）はロックできないが壊れる
   const hostiles = new Hostiles(scene); hostiles.explosions = explosions; hostiles.audio = audio;
   let rescue = null;   // [RESCUE G10] tgtAll より前に置く（宣言前の参照を避ける）
-  const tgtAll = { get list() { return targets.list.concat(drones.list, fleet.list, hostiles.list, rescue ? rescue.foes : [], S.stageHost ? S.stageHost.foes : STAGE_EMPTY); }, kill: (t) => (t.stage ? (S.stageHost && S.stageHost.kill(t)) : t.rescue && rescue ? rescue.kill(t) : t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : (t.swarm || t.warden) ? hostiles.kill(t) : targets.kill(t)) }; // [STAGE G14]
+  const tgtAll = { get list() { return targets.list.concat(tutTargets.list, drones.list, fleet.list, hostiles.list, rescue ? rescue.foes : [], S.stageHost ? S.stageHost.foes : STAGE_EMPTY); }, kill: (t) => (t.tut ? tutTargets.kill(t) : t.stage ? (S.stageHost && S.stageHost.kill(t)) : t.rescue && rescue ? rescue.kill(t) : t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : (t.swarm || t.warden) ? hostiles.kill(t) : targets.kill(t)) }; // [STAGE G14] // [G41]
   const weapons = new Weapons({ scene, particles, explosions, shake, input, targets: tgtAll, obstacle: (o, d, L) => rayObstacle(o, d, L),
     log: (t, k) => mlog(t, k),
     onKill: (t) => { ace.kill(t, camera, camera.position); S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.swarm ? 'SWARM DOWN' : t && t.warden ? 'WARDEN DOWN' : t && t.enemy ? 'ENEMY DOWN' : t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); wingSay('player_kill', 1, 0.6); feel.kill(t); }, // [CINE G22]
@@ -471,7 +477,7 @@ async function boot() {
   };
   const toggleUi = () => { uiMin = !uiMin; applyUi(); };
   // スマホ（タッチ端末、または ?touch）: 画面タッチ操作を有効にする
-  const isTouch = matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(location.search);
+  const isTouch = IS_PHONE || /[?&]touch\b/.test(location.search);   // [2026-12-14] Galaxy など Android でも出す（判定は quality.js の IS_PHONE）
   const doPause = () => { if (S.title) return; S.paused = !S.paused; $('pause').classList.toggle('hidden', !S.paused); if (S.range && tune) tune.show(S.paused); };
   const touch = isTouch ? new TouchControls({ onPause: doPause }) : null;
   if (touch) input.touch = touch;
@@ -1630,7 +1636,7 @@ async function boot() {
     for (const e of player.events) {
       if (e === 'boostStart') { ace.kick('boost'); mlog('BOOST ON'); audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
       if (e === 'overheat') { mlog('BOOST OVERHEAT', 'w'); } // AIの節約助言・枯渇の発話は出さない（ゲージ切れは大事ではない）
-      if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to.toUpperCase()}`, 'k'); spaceShots.onXformStart(fillSpaceShotsCtx()); } // [CINE G23]
+      if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to === 'ms' ? 'AF' : 'OF'}`, 'k'); spaceShots.onXformStart(fillSpaceShotsCtx()); } // [CINE G23]
       if (e === 'xformEnd') { ace.kick('xform'); mlog('XFORM LOCK', 'k'); audio.impact(0.45); shake.add(0.35); input.rumble(0.8, 0.3, 160); }
       if (e === 'flip') {   // [2026-12-12] クイックターン：左右の姿勢制御スラスターが逆向きに噴く
         ace.kick('flip'); mlog('QUICK TURN'); const rt = _thrR.set(1, 0, 0).applyQuaternion(player.quat);
@@ -2012,7 +2018,7 @@ async function boot() {
     const g = input.gpHit;
     if (S.title) {
       if (S.epOpen) {   // [2026-12-13] 各話選択：十字キー上下で選ぶ、Ⓐで決定、Ⓑで閉じる
-        const eb = $('episodes').querySelectorAll('.epbtn'), en = eb.length;   // [2026-12-13] 話の数は episodes.js の一覧から
+        const eb = [...$('episodes').querySelectorAll('.epbtn')].filter(x => x.style.display !== 'none'), en = eb.length;   // [2026-12-14] 開発者モードで隠した話は飛ばす   // [2026-12-13] 話の数は episodes.js の一覧から
         if (g.down) { S.epSel = (S.epSel + 1) % en; eb.forEach((b, i) => b.classList.toggle('sel', i === S.epSel)); }
         if (g.up) { S.epSel = (S.epSel + en - 1) % en; eb.forEach((b, i) => b.classList.toggle('sel', i === S.epSel)); }
         if (g.a && !S.starting) { S.starting = true; eb[S.epSel].click(); }
@@ -2050,6 +2056,7 @@ async function boot() {
       weapons.update(dt, player, ctrl ? { laser: io.laser, msl: io.msl && !bladeUsed } : null, camera.position); // [EMBER G7]
       if (fl) { updateDirector(dt); seqUpdate(); }
       targets.update(dt);
+      tutTargets.update(dt); // [G41]
       drones.update(dt, player, PLAYER_R, fl, (d) => {   // [2026-12-10] 体当たり
         explosions.spawn(d.pos.clone(), 12); drones.kill(d); audio.explosion(0.6); mlog('DRONE RAM', 'w'); hitPlayer(22, d.pos.clone(), 'drone');
       });
@@ -2118,9 +2125,16 @@ async function boot() {
     // models & fx
     playerModel.position.copy(player.pos); playerModel.quaternion.copy(player.quat); playerModel.updateMatrixWorld();
     const pmode = S.title || S.mode === 'prep' ? 'crouch' : S.mode === 'launch' ? 'launch' : (S.mode === 'landing' && S.land && (S.land.phase === 'roll' || S.land.phase === 'stop')) ? 'stand' : 'fly';
-    poseMS(playerModel, dt || 0.016, { mode: pmode, angVel: player.angVel, boost: player.boosting || S.mode === 'launch', brake: player.brake && pmode === 'fly', throttle: player.throttle, speed: player.speed });
+    const pSt = { mode: pmode, angVel: player.angVel, boost: player.boosting || S.mode === 'launch', brake: player.brake && pmode === 'fly', throttle: player.throttle, speed: player.speed };
+    poseMS(playerModel, dt || 0.016, pSt);
+    // [G40] 巡航形態は戦闘機を見せる。変形の最初のフレームで切り替える（途中の動きはない）。発艦・着艦の停止・甲板・タイトルは人型
+    const pForm = pmode === 'fly' ? (player.xf ? player.xf.to : player.form) : 'ms';
+    setShownForm(playerModel, pForm);
+    if (pForm === 'cruise') poseFlier(playerFlier, dt || 0.016, pSt);
+    for (const w of wing) w.showForm = pForm;   // 僚機は編隊中、自機と同じ形を見せる
     playerModel.updateMatrixWorld();
-    pTrails.forEach((tr, i) => { tr.intensity = 0; tr.update(dt, playerModel.userData.nozzles.main[i].getWorldPosition(_v), camera.position); });
+    const pNoz = pForm === 'cruise' ? playerFlier.userData.nozzles.main : playerModel.userData.nozzles.main;
+    pTrails.forEach((tr, i) => { tr.intensity = 0; tr.update(dt, pNoz[i].getWorldPosition(_v), camera.position); });
     // RCS puffs (attitude verniers)
     if (dt > 0 && !S.title) {
       const rcsK = Math.abs(lastInp.pitch - S.prevInp.p) + Math.abs(lastInp.yaw - S.prevInp.y) + Math.abs(lastInp.roll - S.prevInp.r);
@@ -2236,16 +2250,20 @@ async function boot() {
   // 「スタート」は各話選択を開く（?dest=<id> を付けたときだけ、今までどおりその行き先へ直接）
   // [2026-12-13] 本人「数字つけるとずらしにくくなるから　別のコードがいいか　まかせるのでかっこいいのつけて」：各話はコード名。ボタンは episodes.js の一覧の順に作る
   const epBox = $('episodes');
-  for (const e of EPISODES) {
+  for (const e of EPISODES_SHOWN) {   // [2026-12-14] hidden の話（STEEL GARDEN）は出さない
     const b = document.createElement('button'); b.type = 'button'; b.className = 'epbtn'; b.dataset.ep = e.id;
     b.innerHTML = `<div class="epn"><b></b><i></i></div><span></span>`;
     b.querySelector('b').textContent = e.code; b.querySelector('i').textContent = e.kana; b.querySelector('span').textContent = e.desc;
+    if (e.dev) b.dataset.dev = '1';   // [2026-12-14] 開発者モードのときだけ出す話
     epBox.querySelector('.epbox').insertBefore(b, $('epBack'));
   }
-  const epBtns = [...epBox.querySelectorAll('.epbtn')];
+  const epAll = [...epBox.querySelectorAll('.epbtn')];
+  let epBtns = epAll;   // [2026-12-14] 今見えているボタン（開くたびに開発者モードで選び直す）
   S.epSel = 0;
   const epMark = () => epBtns.forEach((b, i) => b.classList.toggle('sel', i === S.epSel));
-  const epOpen = (on) => { epBox.classList.toggle('hidden', !on); S.epOpen = on; if (on) epMark(); };
+  const epOpen = (on) => { epBox.classList.toggle('hidden', !on); S.epOpen = on;
+    if (on) { const dev = devMode(); epAll.forEach(b => { b.style.display = (b.dataset.dev && !dev) ? 'none' : ''; });
+      epBtns = epAll.filter(b => b.style.display !== 'none'); if (S.epSel >= epBtns.length) S.epSel = 0; epMark(); } };
   const epGo = (id) => { // [CINE G24]
     if (epGoing) return; // [CINE G24]
     epGoing = true; // [CINE G24]
@@ -2260,14 +2278,19 @@ async function boot() {
       return startFree();   // descent・free：母艦から発進
     }; // [CINE G24]
     const ep = epById(id); // [CINE G24]
-    if (ep) epFrame.title(ep.code, run); else run(); // [CINE G24]
+    if (ep) {
+      // [2026-12-14] 本人「ステージを選んで始まる前、一旦暗くなったあともう一度メニューが見える不具合修正」：
+      // タイトル字幕（黒）が出ている間に暗転を入れ、メニューも閉じる（字幕が明けたとき下にメニューが残っていた）
+      fade(true); epOpen(false); $('title').classList.add('hidden');
+      epFrame.title(ep.code, run);
+    } else run(); // [CINE G24]
   }; // [CINE G24]
   if (EPF_TEST) addEventListener('keydown', (e) => { // [CINE G24]
     if (e.repeat || S.title || S.paused || keycfg.open) return; // [CINE G24]
     if (e.code === 'KeyY') { const ep = epById(S.episode); epFrame.eyecatch(ep ? ep.code : 'TEST'); } // [CINE G24]
     else if (e.code === 'KeyU') { const ep = epById(S.episode); epFrame.outro(ep ? ep.code : 'TEST', { player, onDone: () => { const db = $('destBack'); if (db) db.click(); } }); } // [CINE G24]
   }); // [CINE G24]
-  epBtns.forEach((b, i) => { b.addEventListener('click', (e) => { e.stopPropagation(); epGo(b.dataset.ep); }); b.addEventListener('pointerenter', () => { S.epSel = i; epMark(); }); });
+  epAll.forEach((b) => { b.addEventListener('click', (e) => { e.stopPropagation(); epGo(b.dataset.ep); }); b.addEventListener('pointerenter', () => { const i = epBtns.indexOf(b); if (i >= 0) { S.epSel = i; epMark(); } }); });
   $('epBack').addEventListener('click', (e) => { e.stopPropagation(); epOpen(false); });
   addEventListener('keydown', (e) => {
     if (!S.title || !S.epOpen) return;
@@ -2337,13 +2360,13 @@ async function boot() {
   bv.addEventListener('input', () => bgm.setVolume(bv.value / 100));
   bo.addEventListener('click', () => { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; });
   $('uiBtn').addEventListener('click', toggleUi); applyUi();
-  headLookButtons($('lookPause'), headLook); headLookButtons($('lookTitle'), headLook); subsButtons($('subsPause'), $('pause'), radio);   // [2026-12-13] 首の動き：オン・オフ
-  qualityButtons($('qPause'), quality); qualityButtons($('qTitle'), quality);
+  headLookButtons($('lookPause'), headLook); headLookButtons($('lookTitle'), headLook, true); subsButtons($('subsPause'), $('pause'), radio);   // [2026-12-13] 首の動き：オン・オフ
+  qualityButtons($('qPause'), quality); qualityButtons($('qTitle'), quality, true);
   // キー設定 [2026-12-09]
   const keycfg = new KeyConfig(input);
   for (const id of ['kcfgBtn', 'kcfgPause']) { const b = $(id); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); keycfg.show(true); }); }
   // チュートリアル [2026-12-09]：平たい巨岩のコースで、僚機の頼み→自動操縦のお手本→自分でやる。終わったら母艦から発進
-  tut = new Tutorial({ S, player, weapons, input, radio, audio, lines: RADIO_LINES, range: () => range,
+  tut = new Tutorial({ S, player, weapons, input, radio, audio, lines: RADIO_LINES, range: () => range, tgt: tutTargets, arms, // [G41]
     // [2026-12-10] チュートリアルが終わったら、テスト場（的のある飛行場）へ。テスト場は一時停止の「発艦へ」（パッドはY）で母艦から発進
     finish: () => {
       fade(true);
@@ -2383,7 +2406,7 @@ async function boot() {
     fade(true); setTimeout(() => location.replace(location.pathname + (qs ? '?' + qs : '')), 400); }); }
   // [2026-12-11] ?dest=<id>：別の公開URLとして、スタートからその行き先へ入る
   const DEST_Q = (() => { const q = new URLSearchParams(location.search).get('dest'); return DESTS.some(d => d.id === q) ? q : null; })();
-  if (DEST_Q) startBtn.textContent = `スタート（ワープ先：${DESTS.find(d => d.id === DEST_Q).label}）`;
+  if (DEST_Q) startBtn.textContent = `START (warp: ${DESTS.find(d => d.id === DEST_Q).id})`;
   function startTut() {   // FIRST FEATHER＝チュートリアル
     if (!enterOnce()) return;
     audio.init(); bgm.set('course:rock_slab'); input.requestLock(); fade(true);
@@ -2396,10 +2419,10 @@ async function boot() {
   setupLaunch(); S.mode = 'title';
   wing[0].dock(CARRIER.catX[1], CARRIER.catStartZ, DECK_POS_Y);
   requestAnimationFrame(frame);
-  loadMsg.textContent = '準備完了';
+  loadMsg.textContent = 'READY';
   startBtn.disabled = false;
   try { if (sessionStorage.getItem('roman.openEp')) { sessionStorage.removeItem('roman.openEp'); epOpen(true); } } catch (_) {}   // [2026-12-13] 「各話選択へ」で戻ってきたとき
   window.__game = { get mission() { return mission; }, arms, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
-boot().catch((e) => { console.error(e); loadMsg.textContent = 'エラー: ' + e.message; });
+boot().catch((e) => { console.error(e); loadMsg.textContent = 'ERROR: ' + e.message; });

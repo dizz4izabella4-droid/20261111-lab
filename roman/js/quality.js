@@ -9,13 +9,13 @@ import * as THREE from 'three';
 // [2026-12-11] 最軽量（min）：低スペック端末向け。解像度を半分にし、星・デブリ・粒子を減らす。構造物・母艦の当たり判定と航路は変えない
 export const LEVELS = {
   //        ピクセル比の上限        影の解像度  ブルーム  MSAA  地球      テクスチャ倍率
-  high: { label: '高', pr: 1.5, shadow: 2048, bloom: true, msaa: 4, earth: 4096, tex: 1, stars: 1, debris: 1, fx: 1, aniso: 8,
+  high: { label: '高', labelEn: 'HIGH', noteEn: 'Shadows, bloom and smooth edges. For newer PCs', pr: 1.5, shadow: 2048, bloom: true, msaa: 4, earth: 4096, tex: 1, stars: 1, debris: 1, fx: 1, aniso: 8,
     note: '影・光のにじみ・なめらかな縁。新しめのPC向け' },
-  mid:  { label: '中', pr: 1,   shadow: 1024, bloom: true, msaa: 0, earth: 4096, tex: 1, stars: 1, debris: 1, fx: 1, aniso: 8,
+  mid:  { label: '中', labelEn: 'MEDIUM', noteEn: 'Standard. Default for phones and laptops', pr: 1,   shadow: 1024, bloom: true, msaa: 0, earth: 4096, tex: 1, stars: 1, debris: 1, fx: 1, aniso: 8,
     note: '標準。スマホやノートPCの既定' },
-  low:  { label: '低', pr: 0.7, shadow: 0,    bloom: false, msaa: 0, earth: 2048, tex: 0.5, stars: 1, debris: 1, fx: 1, aniso: 4,
+  low:  { label: '低', labelEn: 'LOW', noteEn: 'No shadows or bloom, lower resolution and texture detail', pr: 0.7, shadow: 0,    bloom: false, msaa: 0, earth: 2048, tex: 0.5, stars: 1, debris: 1, fx: 1, aniso: 4,
     note: '影と光のにじみを切り、解像度と模様を落とす' },
-  min:  { label: '最軽量', pr: 0.5, shadow: 0, bloom: false, msaa: 0, earth: 1024, tex: 0.25, stars: 0.35, debris: 0.4, fx: 0.4, aniso: 1, view: 6000,
+  min:  { label: '最軽量', labelEn: 'LOWEST', noteEn: 'For old devices. Half resolution, smaller images, fewer distant bodies, stars, debris and particles (hit areas unchanged)', pr: 0.5, shadow: 0, bloom: false, msaa: 0, earth: 1024, tex: 0.25, stars: 0.35, debris: 0.4, fx: 0.4, aniso: 1, view: 6000,
     note: '古い端末向け。解像度は半分、画像を小さく、遠くの飾りの天体を減らし、星・デブリ・爆発の粒を減らす（当たり判定はそのまま）' },
 };
 // [2026-12-13] スマホで落ちる対策（メモリ）。起動時に読む画像は全部で約570MB（描画用のメモリ）あり、どの段階でも同じ大きさで読んでいた。
@@ -29,7 +29,18 @@ export const MEM = {
   min:  { texMax: 512, skyMax: 1024, discMax: 256, discSkip: ['sb_', 'st_', 'disc2_'], voiceMB: 24, voicePreload: false },
 };
 const PHONE_CAP = { texMax: 1024, skyMax: 2048, discMax: 512, discSkip: [], voiceMB: 48, voicePreload: false };
-export const IS_PHONE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+// [2026-12-14] スマホの判定。(pointer: coarse) だけだと、ペン付きの Galaxy など一部の Android は「細かい指し方」と答えて外れる。
+//   any-pointer（どれか1つでも指）と、タッチ点の数＋端末名（Android・iPhone・iPad・Mobile）でも拾う。Windows のタッチ付きノートPCは拾わない
+function detectPhone() {
+  if (typeof matchMedia === 'undefined') return false;
+  if (matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: coarse)').matches) return true;
+  const nav = typeof navigator !== 'undefined' ? navigator : {};
+  const tp = nav.maxTouchPoints || 0, ua = nav.userAgent || '';
+  if (tp > 0 && /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua)) return true;
+  if (tp > 1 && /Macintosh/.test(ua)) return true;   // iPadOS はデスクトップの名前を名乗る
+  return false;
+}
+export const IS_PHONE = detectPhone();
 const FULL = typeof location !== 'undefined' && new URLSearchParams(location.search).has('full');
 /** その段階で使うメモリの設定（スマホは上限を重ねる。?full なら段階どおり） */
 export function memFor(level) {
@@ -77,7 +88,7 @@ export function loadQuality() {
   return savedQuality() || defaultQuality();
 }
 function savedQuality() { try { const v = localStorage.getItem(KEY); if (LEVELS[v]) return v; } catch (e) { /* */ } return null; }
-function defaultQuality() { return matchMedia('(pointer: coarse)').matches ? 'mid' : 'high'; }
+function defaultQuality() { return IS_PHONE ? 'mid' : 'high'; }
 
 /**
  * [2026-12-11] 起動の一番最初に出す「負荷（画質）を選ぶ」画面。選ぶまで重い読み込みを始めないので、どの段階も再読み込みなしで効く。
@@ -90,10 +101,10 @@ export function chooseQuality(parent = document.body) {
   const prev = savedQuality();
   let cur = ORDER.indexOf(prev || defaultQuality());
   const root = document.createElement('div'); root.id = 'qsel';
-  root.innerHTML = '<div class="qbox"><div class="qh">負荷（画質）を選んでください</div>'
-    + '<div class="qs">重いと感じたら一つ下へ。あとからタイトル・一時停止画面・P キーでも変えられます</div>'
-    + ORDER.map((l, i) => `<button type="button" data-i="${i}"><b>${LEVELS[l].label}</b><span>${LEVELS[l].note}</span>${l === prev ? '<em>前回</em>' : ''}</button>`).join('')
-    + '<div class="qk">↑↓・十字キーで選ぶ／Enter・Ⓐ・タップで決定</div></div>';
+  root.innerHTML = '<div class="qbox"><div class="qh">Choose graphics quality</div>'
+    + '<div class="qs">If it feels heavy, pick one lower. You can change it later on the title screen, the pause screen or with the P key</div>'
+    + ORDER.map((l, i) => `<button type="button" data-i="${i}"><b>${LEVELS[l].labelEn}</b><span>${LEVELS[l].noteEn}</span>${l === prev ? '<em>LAST</em>' : ''}</button>`).join('')
+    + '<div class="qk">↑↓ / D-pad to choose, Enter / Ⓐ / tap to start</div></div>';
   parent.appendChild(root);
   const btns = [...root.querySelectorAll('button')];
   const mark = () => btns.forEach((b, i) => b.classList.toggle('sel', i === cur));
@@ -197,13 +208,13 @@ export class Quality {
 }
 
 /** 画質のボタン列（高・中・低）を作る。el に入れる */
-export function qualityButtons(el, quality) {
-  el.innerHTML = '<span>画質：</span>' + ORDER.map(l => `<button type="button" data-q="${l}">${LEVELS[l].label}</button>`).join('') + '<em></em>';
+export function qualityButtons(el, quality, en = false) {   // en：タイトル画面は英語（2026-12-14 ノラ）
+  el.innerHTML = (en ? '<span>Quality:</span>' : '<span>画質：</span>') + ORDER.map(l => `<button type="button" data-q="${l}">${en ? LEVELS[l].labelEn : LEVELS[l].label}</button>`).join('') + '<em></em>';
   const em = el.querySelector('em');
   el.addEventListener('click', (e) => e.stopPropagation());   // 一時停止画面：触っても再開しない
   const sync = () => {
     el.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.q === quality.level));
-    em.textContent = quality.needsReload() ? '（地球・模様の細かさ・星やデブリの数は、次に開いたときから）' : '';
+    em.textContent = quality.needsReload() ? (en ? '(Earth, texture detail and star/debris counts change next time you open the game)' : '（地球・模様の細かさ・星やデブリの数は、次に開いたときから）') : '';
   };
   el.querySelectorAll('button').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); quality.set(b.dataset.q); }));
   quality.onChange(sync); sync();

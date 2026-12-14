@@ -207,6 +207,17 @@ export function floorAt(lx, lz) {
   return ice > 0 ? Math.max(f, FLOOR_Y + ice) : f;
 }
 
+// [2026-12-14] 壁の帯（壁・谷底・縁のリップを1枚で描く wall segments）が覆う範囲か。
+//   雪原（Clipmap）の粗い網目は幅の狭い谷を表せず、谷の上に雪の面を張って壁を埋めてしまう（白い雪原に壁がリボンのように浮く）。
+//   この範囲では雪原を描かない（canyon_world.js が雪原の材質で discard する）。pad は縁のリップ（rimLipWidth 20m）の内側に収める
+export function wallStripCovers(lx, lz, pad = 0) {
+  const s = sOfZ(lz);
+  if (s < 0 || s > WALL_S_END) return false;
+  const edge = width(s) / 2 + Math.max(0, wallH(s) - WL.leanStartT) * TAN3 + WL.noiseAmp;
+  return Math.abs(lx - cx(lz)) < edge + pad;
+}
+const WALL_S_END = CONFIG.world.segments.count * CONFIG.world.segments.len;
+
 // ---- Step 9: wall collision boxes ----
 export const BOX_MAX = WB.boxMax;
 

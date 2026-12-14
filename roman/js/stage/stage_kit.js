@@ -39,12 +39,16 @@ export function createStageRenderer(THREE, renderer, o = {}) {
 
   const fogU = makeFogUniforms(THREE, {
     ...(o.fog || {}),
+    pc,
+    phone,
     sunDir,
     sunColor,
   });
 
   const sky = createSky(THREE, {
     ...(o.sky || {}),
+    pc,
+    phone,
     far,
     fogU,
     sunDir,
