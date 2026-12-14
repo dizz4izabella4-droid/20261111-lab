@@ -74,11 +74,9 @@
    {
     "id": "tof_evade_v3",
     "s": "L2",
-    "en": "Show us the sideways quick evade and barrel roll.",
-    "ja": "横滑りのクイック回避とバレルロール、頼む。",
-    "voiced": true,
-    "file": "conversation/audio/L2/tof_evade_v3.mp3",
-    "dur": 2.74
+    "en": "Show us the sideways quick evade.",
+    "ja": "横滑りのクイック回避、頼む。",
+    "voiced": false
    }
   ]
  ],
