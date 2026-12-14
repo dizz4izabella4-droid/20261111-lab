@@ -211,11 +211,11 @@ const FinalShader = {
 // ---------------------------------------------------------------- boot
 async function boot() {
   // [2026-12-11] 一番最初に負荷（画質）を選ぶ。選んでから重い読み込みを始めるので、起動時に決まる項目（地球・模様・星・デブリ・粒子）もすぐ効く
-  loadMsg.textContent = '負荷（画質）を選んでください';
+  loadMsg.textContent = 'Choose graphics quality';
   const qLevel = await chooseQuality(), Q0 = LEVELS[qLevel];
   // [2026-12-13] スマホで落ちる対策：読む画像の大きさ・遠景の飾り・声の作り置きを段階（とスマホかどうか）で決める。?full ならスマホでも段階どおり
   const MEM0 = memFor(qLevel); installTextureCap(MEM0);
-  await tick('レンダラ初期化…');
+  await tick('Starting renderer…');
   const canvas = $('c');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   // [2026-12-09] 画質（高・中・低）は js/quality.js。解像度・影・ブルーム・MSAA は下の quality.apply() で決める
@@ -225,23 +225,23 @@ async function boot() {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   setAniso(Math.min(Q0.aniso, renderer.capabilities.getMaxAnisotropy()));
 
-  await tick('地球を生成中…');
+  await tick('Building Earth…');
   const space = createSpace(renderer, { earth: Q0.earth, stars: Q0.stars, discMax: MEM0.discMax, discSkip: MEM0.discSkip });
 
-  await tick('テクスチャ生成中…');
+  await tick('Building textures…');
   const T = {
     fighter: panelTextures({ size: 1024 * Q0.tex, seed: 3, base: [232, 234, 238], minPanel: 36, grime: 0.16 }),
     hull: panelTextures({ size: 1024 * Q0.tex, seed: 7, base: [196, 200, 206], minPanel: 28, grime: 0.42 }),
   };
-  await tick('テクスチャ生成中…（2）');
+  await tick('Building textures… (2)');
   T.deck = panelTextures({ size: 1024 * Q0.tex, seed: 11, base: [140, 145, 152], minPanel: 48, grime: 0.5 });
   T.hulk = panelTextures({ size: 1024 * Q0.tex, seed: 23, base: [170, 174, 180], minPanel: 24, grime: 0.55, burn: 0.5 });
-  await tick('テクスチャ生成中…（3）');
+  await tick('Building textures… (3)');
   T.wreck = panelTextures({ size: 512 * Q0.tex, seed: 19, base: [208, 208, 204], minPanel: 20, grime: 0.5, burn: 0.55, decals: false });
   T.cockpit = panelTextures({ size: 512 * Q0.tex, seed: 31, base: [128, 132, 138], minPanel: 22, grime: 0.22 });
   T.rock = rockTexture(5); T.solar = solarTexture(); T.container = containerTexture();
 
-  await tick('母艦とデブリ帯を配置中…');
+  await tick('Placing the carrier and debris belt…');
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.5, 40000);
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -258,7 +258,7 @@ async function boot() {
   const carrier = buildCarrier(T); scene.add(carrier.group);
   const field = new DebrisField(scene, T, { seed: 42, radius: 8500, clear: 1300, density: Q0.debris });
   // [Claude追記 2026-12-09] 本編＝箱庭：本物の母艦を原点に、箱庭の構造物（見た目だけの母艦は除く）を並べる
-  await tick('箱庭の名所を配置中…');
+  await tick('Placing landmarks…');
   // [2026-12-12] スマホで落ちるため、名所とワープの輪はお蔵入り（SHELVE_LANDMARKS。?full で今までどおり）。代わりに練習用のグリッド構造物を開始地点から見える近さに置く
   const world = new Hakoniwa(scene, { exclude: ['carrier'], viewDist: Q0.view || 0, shelve: SHELVE_LANDMARKS });
   // [2026-12-11] ワープの輪（行き先ごと）と、練習用の構造物（シード固定。母艦のまわり・名所・輪と重ならない）
@@ -311,7 +311,7 @@ async function boot() {
   let range = new Range(scene); range.group.visible = false; const baseRange = range; let courseName = null;
   let tune = null;
 
-  await tick('コックピット組み立て中…');
+  await tick('Assembling the cockpit…');
   const cockpit = new Cockpit(T); cockpit.setEnvironment(envRT.texture);
   const streaks = new SpeedStreaks(scene, Math.round(700 * Q0.fx));
   const particles = new Particles(scene, Math.round(1500 * Q0.fx));
@@ -2348,8 +2348,8 @@ async function boot() {
   bv.addEventListener('input', () => bgm.setVolume(bv.value / 100));
   bo.addEventListener('click', () => { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; });
   $('uiBtn').addEventListener('click', toggleUi); applyUi();
-  headLookButtons($('lookPause'), headLook); headLookButtons($('lookTitle'), headLook); subsButtons($('subsPause'), $('pause'), radio);   // [2026-12-13] 首の動き：オン・オフ
-  qualityButtons($('qPause'), quality); qualityButtons($('qTitle'), quality);
+  headLookButtons($('lookPause'), headLook); headLookButtons($('lookTitle'), headLook, true); subsButtons($('subsPause'), $('pause'), radio);   // [2026-12-13] 首の動き：オン・オフ
+  qualityButtons($('qPause'), quality); qualityButtons($('qTitle'), quality, true);
   // キー設定 [2026-12-09]
   const keycfg = new KeyConfig(input);
   for (const id of ['kcfgBtn', 'kcfgPause']) { const b = $(id); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); keycfg.show(true); }); }
@@ -2394,7 +2394,7 @@ async function boot() {
     fade(true); setTimeout(() => location.replace(location.pathname + (qs ? '?' + qs : '')), 400); }); }
   // [2026-12-11] ?dest=<id>：別の公開URLとして、スタートからその行き先へ入る
   const DEST_Q = (() => { const q = new URLSearchParams(location.search).get('dest'); return DESTS.some(d => d.id === q) ? q : null; })();
-  if (DEST_Q) startBtn.textContent = `スタート（ワープ先：${DESTS.find(d => d.id === DEST_Q).label}）`;
+  if (DEST_Q) startBtn.textContent = `START (warp: ${DESTS.find(d => d.id === DEST_Q).id})`;
   function startTut() {   // FIRST FEATHER＝チュートリアル
     if (!enterOnce()) return;
     audio.init(); bgm.set('course:rock_slab'); input.requestLock(); fade(true);
@@ -2407,10 +2407,10 @@ async function boot() {
   setupLaunch(); S.mode = 'title';
   wing[0].dock(CARRIER.catX[1], CARRIER.catStartZ, DECK_POS_Y);
   requestAnimationFrame(frame);
-  loadMsg.textContent = '準備完了';
+  loadMsg.textContent = 'READY';
   startBtn.disabled = false;
   try { if (sessionStorage.getItem('roman.openEp')) { sessionStorage.removeItem('roman.openEp'); epOpen(true); } } catch (_) {}   // [2026-12-13] 「各話選択へ」で戻ってきたとき
   window.__game = { get mission() { return mission; }, arms, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
-boot().catch((e) => { console.error(e); loadMsg.textContent = 'エラー: ' + e.message; });
+boot().catch((e) => { console.error(e); loadMsg.textContent = 'ERROR: ' + e.message; });

@@ -61,11 +61,9 @@
    {
     "id": "tut_xform",
     "s": "L3",
-    "en": "Can you show the transformation? Cruise to mobile suit.",
-    "ja": "変形も見せて。巡航からモビルスーツへ。",
-    "file": "conversation/audio/L3/tut_xform.mp3",
-    "dur": 3.11,
-    "voiced": true
+    "en": "Can you show the transformation? Cruise to Assault Form.",
+    "ja": "変形も見せて。巡航からアサルトフォームへ。",
+    "voiced": false
    }
   ]
  ],
@@ -74,11 +72,9 @@
    {
     "id": "tut_ms",
     "s": "L2",
-    "en": "In suit mode, how do you move around?",
-    "ja": "MSだと、どうやって動くの？",
-    "file": "conversation/audio/L2/tut_ms.mp3",
-    "dur": 2.12,
-    "voiced": true
+    "en": "In Assault Form, how do you move around?",
+    "ja": "アサルトフォームだと、どうやって動くの？",
+    "voiced": false
    }
   ]
  ],
