@@ -8,7 +8,8 @@
 
 | 番号 | 中身 | 保存先（My Drive/orbital-relay/） | 前提 |
 |---|---|---|---|
-| N1 | T1 写真の質感8種のダウンロード（元は Dots RUN 1） | stage_art/T1_cc0/ | なし |
+| N1 | T1 写真の質感8種のダウンロード（元は Dots RUN 1） | stage_art/T1_cc0/ | なし（2026-12-14 PARTIAL 5/8：法線マップ3つが Drive の1回の上限超え） |
+| N1b | N1 の残り：法線マップ3つを Drive に置く | stage_art/T1_cc0/ | N1 |
 
 ## N1 貼り付け文（2026-12-14）
 
@@ -81,4 +82,57 @@ OVER 10 MB: <file names or none>
 PROBLEMS: <one line each, or none>
 
 END OF TASK N1
+```
+
+## N1b 貼り付け文（2026-12-14）
+
+- N1 の報告：Rock030・Rock029・PaintedMetal014 の NormalGL（8.8〜10.2 MB）が Drive の1回の上限（約7.5 MB）を超えて保存できなかった。Mac の Downloads/T1_cc0_tmp_N1/ に残っている。
+- 原本のまま置けるなら置く（Google Drive アプリ、またはブラウザの drive.google.com）。だめなときだけ同じ大きさで JPEG 品質90に作り直す（法線マップはこの程度なら見た目に差が出ない。ゲーム側でどのみち WebP にする）。
+
+```
+デスクトップ版ノラ TASK N1b: save the 3 missing normal maps for ORBITAL (follow-up to N1)
+
+This text is complete by itself. Do only what it asks. You run on the user's Mac with a web browser, a Downloads folder and Google Drive. Do not rely on any earlier chat.
+
+WHAT IS MISSING
+TASK N1 saved 5 of 8 texture sets. Three normal maps could not be saved because each is larger than the Drive connector accepts in one call (about 7.5 MB):
+1. Rock030_2K-JPG_NormalGL.jpg (10,244,967 bytes) -> My Drive/orbital-relay/stage_art/T1_cc0/rock/
+2. Rock029_2K-JPG_NormalGL.jpg (10,138,137 bytes) -> My Drive/orbital-relay/stage_art/T1_cc0/desert_rock/
+3. PaintedMetal014_2K-JPG_NormalGL.jpg (8,814,911 bytes) -> My Drive/orbital-relay/stage_art/T1_cc0/steel_paint/
+Everything else from N1 is already in the Drive. Do not touch it.
+
+LICENCE (checked by Claude on 2026-12-14)
+All three are from ambientCG, Creative Commons CC0 1.0, no credit needed, commercial use allowed (https://docs.ambientcg.com/license/).
+
+STEPS (in this order)
+1. Find the three files on the Mac in Downloads/T1_cc0_tmp_N1/<asset ID>/ (asset IDs: Rock030, Rock029, PaintedMetal014). If a file is not there, open https://ambientcg.com/view?id=<asset ID>, download "2K-JPG" to Downloads, unzip it, and take the ..._NormalGL.jpg file (not NormalDX).
+2. Save each file, unchanged and with its exact name, into its folder listed above. Try these ways in order and use the first one that works:
+   a. Copy the file into the Google Drive folder on the Mac (Google Drive for desktop), if that app is installed and shows My Drive.
+   b. Upload it at https://drive.google.com in the browser: open the folder, then New > File upload. The user's browser is already signed in; if it is not, stop and say so in the report (do not sign in yourself).
+   c. Only if a and b both fail for a file: make a smaller copy with the Mac's built-in sips tool, same 2048 x 2048 size, JPEG quality 90:
+      sips -s format jpeg -s formatOptions 90 "<file>" --out "<same name without .jpg>_q90.jpg"
+      Check the copy is under 7 MB (if not, use quality 85 and the suffix _q85). Save that copy to the folder with the Drive connector. Write in the report which files are re-encoded and their quality.
+3. In the Drive, check each folder now has its NormalGL file and the file size matches what you saved.
+4. Open My Drive/orbital-relay/stage_art/T1_cc0/T1_SOURCES.md and change only the "files saved" cell of these three rows so NormalGL is listed (add "(q90 copy)" or "(q85 copy)" if step 2c was used). In its ASSUMPTIONS section, remove or update the lines that said these normal maps were missing.
+5. When all three are in the Drive, delete Downloads/T1_cc0_tmp_N1/ and any zip you downloaded for this task.
+
+IF SOMETHING GOES WRONG
+- One file fails every way: save the others, write STATUS: PARTIAL, and stop.
+
+DO NOT
+1. Do not use any site other than ambientCG and Google Drive.
+2. Do not edit, rename or resize any image, except the quality-90 (or 85) copy in step 2c.
+3. Do not sign in anywhere, buy anything or install anything.
+4. Do not change any other file or folder in the Drive.
+
+REPORT (fixed form)
+Save DESKTOP_N1b_REPORT.md to My Drive/orbital-relay/desktop_runs/, and end your last message with exactly the same text:
+DESKTOP N1b REPORT
+STATUS: DONE | PARTIAL | FAILED
+SAVED: <n>/3 normal maps
+PER FILE: <file name as saved> = <folder> (<size in bytes>, way a/b/c) — one line each
+T1_SOURCES.md updated: yes/no
+PROBLEMS: <one line each, or none>
+
+END OF TASK N1b
 ```
