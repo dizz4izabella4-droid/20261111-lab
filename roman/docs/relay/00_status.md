@@ -122,3 +122,5 @@
 - 試験：15本すべて合格（node 22）。直したのは試験側の2か所だけ：stage_kit 試験2が霧の uniform を指示書 67 と違う名前で読んでいた（モジュールは 67 どおり）、t_cine 試験9の速さの上限 40ms→100ms（ゆれで落ちる）。
 - main.js の G14・G21 の差し込みは別々の印で重ならない。G14 の StageHost に渡す名前（hitPlayer・devMode・rinSnipe・quality・IS_PHONE・PHONE_TUNE ほか）は main.js にあることを確認。import 先とその名前も全部そろっていた（85 モジュール）。クラウドのブラウザは WebGL がないので画面の確認はしていない。
 - 入力 zip を stage/base 30b3f2e から作って Drive に置いた：G15・G16・G18・G22・G23・G24・G25。G17 は D3（DOTS RUN 4）の絵が届いてから。
+- DOTS RUN 4（D3 洋上の絵6枚）を確認：1536×1024、文字なし、明るい海・暗い海や嵐なし、設計70（吸気ファン6基・六角のバリア・三つに割れる母艦）と合う。G17 の入力 zip を作って Drive gemini_G17 に置いた。次の Dots は RUN 5（D4）。
+- テッサ S5（D2 の WebP 24点）を確認：私の参考変換と1枚ずつ照合し、取り違えなし（平均差 0.5/255 以下）。a15_mesas_2 の補正の境目は透明度が 246〜253 から 255 に変わるだけで、見て分かる段差ではない。stage/base 42a151b に取り込み（roman/textures/stage/、CREDITS.md つき）。

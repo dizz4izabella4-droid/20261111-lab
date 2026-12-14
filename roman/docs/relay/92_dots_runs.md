@@ -13,8 +13,8 @@
 | RUN 1 | （2026-12-14 デスクトップ版ノラの N1 に移した。Dots では出さない） | stage_art/T1_cc0/ | — |
 | RUN 2 | D2 前半 峡谷の画像素材6枚（済 2026-12-14、6枚とも合格） | stage_art/D2_images/ | D1（届いている） |
 | RUN 3 | D2 後半 砂漠の画像素材6枚（済 2026-12-14、6枚とも合格。a15_mesas_2 の下端は S5 で直す） | stage_art/D2_images/ | D1 |
-| RUN 4 | D3 明るい洋上の空中戦の絵6枚（次に出す） | stage_art/D3_ocean/ | なし |
-| RUN 5 | D4 回る採掘環の絵6枚 | stage_art/D4_millring/ | なし |
+| RUN 4 | D3 明るい洋上の空中戦の絵6枚（済 2026-12-14、6枚とも合格。O4 は6基のうち2基が光る確かめ用の構図） | stage_art/D3_ocean/ | なし |
+| RUN 5 | D4 回る採掘環の絵6枚（次に出す） | stage_art/D4_millring/ | なし |
 | RUN 6 | D5 軌道エレベーターの絵6枚 | stage_art/D5_tether/ | なし |
 | RUN 7 | D6 彗星の尾の絵6枚 | stage_art/D6_comet/ | なし |
 
