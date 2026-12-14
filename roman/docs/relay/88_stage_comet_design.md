@@ -1,4 +1,4 @@
-# 宇宙ステージ3：彗星の尾（WHITE WAKE・仮）設計書
+# 宇宙ステージ3：彗星の尾（WHITE WAKE・仮。改名案 COLD WAKE、95 §1）設計書
 
 - 本人（2026-12-14）：「メインは宇宙」「追加ステージ３つ採用」「モデルが低いAIでも作れるように丁寧に書いていってね」。リンの狙撃（user's words）「一瞬　一撃　遠く　爆発でわかる」。
 - ひとことで：地球の近くを通る彗星で、敵の採取船が氷を盗んでいる。彗星のまわりは氷のちりで霧のように見通しが悪い。ミオの探知（ピン）で8秒ごとに敵の輪郭が光り、その一瞬に、霧の外にいるリンが遠くから一撃で落とす（霧の中では爆発の光だけが見える）。
@@ -10,9 +10,17 @@
   5. 次の噴き出しで採取船がひっくり返り、吸い込み口の炉が見えるので極太レーザー。
   6. 最後に噴き出しが一斉に起きて尾が金色に光り、霧の外へ抜けて終わり。
 - 僚機：ハル（採取船の砲台を引きつける）、リン（霧の外から、ピンで見えた敵を一撃で落とす）、ミオ（ピン、噴き出しの拍子）。
+- 2026-12-14 仕上げ（Claude）：D6 の絵（C1〜C6、合格済み）と見比べた。絵と設計が食い違う所は設計に従う（下の §0）。キットの名前（ctx.fogRange・space.tint・surface・holdWing・wingShot・rinSnipe・marker・bar、RockField・SpaceDust・DustSheets・Outline・SwarmGroup・Turret・Plume・Burst・Sparkles）は stage/base 5ca30f6 にすべてあることを確かめた。ワープの基点 [-360000,0,0] は使用中の基点と重ならない（95 §4）。
 - 共通の決まり：`60_stage_common.md`、`73_space_stage_common.md`。絵：D6（`89`）。作る指示書：G28（`90`、G14 と G18 のあと）。
 
 The rest is the build spec. English on purpose. Every number here is the value to use; do not change numbers unless a test proves one wrong (then write it in ASSUMPTIONS.md).
+
+## 0. Concept art notes (art D6, C1 to C6)
+
+Where an image and this design disagree, this design wins:
+- C2 shows the far comet through the haze. In the game the haze is thick: use the fog numbers of section 2, not the image.
+- C4 shows the red lamps on the ground anchors. Put them along the cables as section 5 says (they help the player find the cables in the fog).
+- C5 has one extra friendly fighter. It is only there for scale; do not add a craft.
 
 ## 1. Frames and units
 

@@ -1,8 +1,9 @@
-# Gemini 指示書 G28：彗星の尾（WHITE WAKE・仮）
+# Gemini 指示書 G28：彗星の尾（WHITE WAKE・仮。改名案 COLD WAKE）
 
 - 出すのは G14 と G18 を Claude が受け入れたあと（G19・G20 と同時に出せる。演出の G21〜G27 とは別物）。D6 の絵が届いていること。
-- 入力の zip（G28_inputs.zip）：Claude の `stage/integration`（G14・G18 入り）から、下の INPUT FILES。relay の 60・63・73・88 と D6 の絵。zip の先頭に はじめに.md（63 §4 の一文）。
+- 入力の zip（G28_inputs.zip）：Claude の `stage/base`（出す時点の最新。2026-12-14 は 5ca30f6、G14・G18 入り）から、下の INPUT FILES。relay の 60・63・73・88 と D6 の絵。zip の先頭に はじめに.md（63 §4 の一文）。
 - 結果：Drive `My Drive/orbital-relay/gemini_G28/`。
+- 2026-12-14：貼り付け文の下書きを project-files `orbital/paste/G28_paste_draft.txt` に置いた。zip はまだ作らない（発注はユーザーのOK待ち）。絵は PNG 2.4〜3.0MB なので、zip に入れるとき 1536 幅の JPG（品質85）にする（D4・D5 と同じ）。
 
 ## 貼り付け文
 
@@ -13,7 +14,7 @@ READ FIRST (in the zip)
 1. roman/docs/relay/88_stage_comet_design.md: THE DESIGN. Every number in it is the value to use.
 2. roman/docs/relay/73_space_stage_common.md: space mode, ctx.fogRange, ctx.space.tint, ctx.surface, Collider, rocks (ice kind), dust, outline, budgets.
 3. roman/docs/relay/60_stage_common.md: the base contract (destination module, StageGame, ctx, quality tiers, dev and tests).
-4. art/: concept art C1 to C6. Match composition, light, palette and detail.
+4. art/: concept art C1 to C6. Match composition, light, palette and detail. Where an image and the design disagree, the design wins (design section 0).
 5. roman/js/stage/*.js: the kit API. Use it; do not edit it. If something is missing, write a small helper inside roman/js/stage/comet/ and list it in REPORT.md under "kit requests".
 6. roman/js/space.js: read SUN_DIR (import it; do not copy the numbers if the import works).
 
