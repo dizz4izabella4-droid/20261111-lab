@@ -1,0 +1,350 @@
+[
+  {
+    "action" : "idle",
+    "cellHeight" : 685,
+    "cellWidth" : 375,
+    "footOffsetFromBottom" : 9,
+    "frameCount" : 4,
+    "frames" : [
+      {
+        "anchorX" : 310,
+        "footY" : 1471,
+        "height" : 1293,
+        "index" : 0,
+        "pixelCount" : 360524,
+        "srcMaxX" : 639,
+        "srcMaxY" : 1471,
+        "srcMinX" : 35,
+        "srcMinY" : 179,
+        "width" : 605
+      },
+      {
+        "anchorX" : 1002,
+        "footY" : 1470,
+        "height" : 1311,
+        "index" : 1,
+        "pixelCount" : 368264,
+        "srcMaxX" : 1321,
+        "srcMaxY" : 1470,
+        "srcMinX" : 691,
+        "srcMinY" : 160,
+        "width" : 631
+      },
+      {
+        "anchorX" : 1683,
+        "footY" : 1471,
+        "height" : 1338,
+        "index" : 2,
+        "pixelCount" : 374118,
+        "srcMaxX" : 2003,
+        "srcMaxY" : 1471,
+        "srcMinX" : 1373,
+        "srcMinY" : 134,
+        "width" : 631
+      },
+      {
+        "anchorX" : 2349,
+        "footY" : 1471,
+        "height" : 1294,
+        "index" : 3,
+        "pixelCount" : 360658,
+        "srcMaxX" : 2679,
+        "srcMaxY" : 1471,
+        "srcMinX" : 2073,
+        "srcMinY" : 178,
+        "width" : 607
+      }
+    ],
+    "id" : "lyra"
+  },
+  {
+    "action" : "run",
+    "cellHeight" : 685,
+    "cellWidth" : 375,
+    "footOffsetFromBottom" : 9,
+    "frameCount" : 4,
+    "frames" : [
+      {
+        "anchorX" : 320,
+        "footY" : 1424,
+        "height" : 1206,
+        "index" : 0,
+        "pixelCount" : 345503,
+        "srcMaxX" : 672,
+        "srcMaxY" : 1424,
+        "srcMinX" : 0,
+        "srcMinY" : 219,
+        "width" : 673
+      },
+      {
+        "anchorX" : 1002,
+        "footY" : 1427,
+        "height" : 1212,
+        "index" : 1,
+        "pixelCount" : 346083,
+        "srcMaxX" : 1340,
+        "srcMaxY" : 1427,
+        "srcMinX" : 643,
+        "srcMinY" : 216,
+        "width" : 698
+      },
+      {
+        "anchorX" : 1672,
+        "footY" : 1423,
+        "height" : 1223,
+        "index" : 2,
+        "pixelCount" : 360884,
+        "srcMaxX" : 2031,
+        "srcMaxY" : 1424,
+        "srcMinX" : 1360,
+        "srcMinY" : 202,
+        "width" : 672
+      },
+      {
+        "anchorX" : 2346,
+        "footY" : 1424,
+        "height" : 1201,
+        "index" : 3,
+        "pixelCount" : 336081,
+        "srcMaxX" : 2702,
+        "srcMaxY" : 1424,
+        "srcMinX" : 1989,
+        "srcMinY" : 224,
+        "width" : 714
+      }
+    ],
+    "id" : "lyra"
+  },
+  {
+    "action" : "idle",
+    "cellHeight" : 629,
+    "cellWidth" : 447,
+    "footOffsetFromBottom" : 9,
+    "frameCount" : 4,
+    "frames" : [
+      {
+        "anchorX" : 307,
+        "footY" : 1455,
+        "height" : 1207,
+        "index" : 0,
+        "pixelCount" : 403661,
+        "srcMaxX" : 671,
+        "srcMaxY" : 1455,
+        "srcMinX" : 73,
+        "srcMinY" : 249,
+        "width" : 599
+      },
+      {
+        "anchorX" : 981,
+        "footY" : 1454,
+        "height" : 1214,
+        "index" : 1,
+        "pixelCount" : 416720,
+        "srcMaxX" : 1352,
+        "srcMaxY" : 1454,
+        "srcMinX" : 736,
+        "srcMinY" : 241,
+        "width" : 617
+      },
+      {
+        "anchorX" : 1651,
+        "footY" : 1455,
+        "height" : 1225,
+        "index" : 2,
+        "pixelCount" : 436363,
+        "srcMaxX" : 2032,
+        "srcMaxY" : 1455,
+        "srcMinX" : 1384,
+        "srcMinY" : 231,
+        "width" : 649
+      },
+      {
+        "anchorX" : 2346,
+        "footY" : 1455,
+        "height" : 1207,
+        "index" : 3,
+        "pixelCount" : 403905,
+        "srcMaxX" : 2710,
+        "srcMaxY" : 1455,
+        "srcMinX" : 2112,
+        "srcMinY" : 249,
+        "width" : 599
+      }
+    ],
+    "id" : "ceres"
+  },
+  {
+    "action" : "run",
+    "cellHeight" : 629,
+    "cellWidth" : 447,
+    "footOffsetFromBottom" : 9,
+    "frameCount" : 4,
+    "frames" : [
+      {
+        "anchorX" : 293,
+        "footY" : 1396,
+        "height" : 1084,
+        "index" : 0,
+        "pixelCount" : 349563,
+        "srcMaxX" : 706,
+        "srcMaxY" : 1396,
+        "srcMinX" : 37,
+        "srcMinY" : 313,
+        "width" : 670
+      },
+      {
+        "anchorX" : 966,
+        "footY" : 1387,
+        "height" : 1077,
+        "index" : 1,
+        "pixelCount" : 334972,
+        "srcMaxX" : 1372,
+        "srcMaxY" : 1388,
+        "srcMinX" : 705,
+        "srcMinY" : 312,
+        "width" : 668
+      },
+      {
+        "anchorX" : 1640,
+        "footY" : 1395,
+        "height" : 1071,
+        "index" : 2,
+        "pixelCount" : 354093,
+        "srcMaxX" : 2071,
+        "srcMaxY" : 1396,
+        "srcMinX" : 1380,
+        "srcMinY" : 326,
+        "width" : 692
+      },
+      {
+        "anchorX" : 2319,
+        "footY" : 1388,
+        "height" : 1063,
+        "index" : 3,
+        "pixelCount" : 330894,
+        "srcMaxX" : 2719,
+        "srcMaxY" : 1388,
+        "srcMinX" : 2064,
+        "srcMinY" : 326,
+        "width" : 656
+      }
+    ],
+    "id" : "ceres"
+  },
+  {
+    "action" : "idle",
+    "cellHeight" : 476,
+    "cellWidth" : 416,
+    "footOffsetFromBottom" : 9,
+    "frameCount" : 4,
+    "frames" : [
+      {
+        "anchorX" : 320,
+        "footY" : 1252,
+        "height" : 874,
+        "index" : 0,
+        "pixelCount" : 295160,
+        "srcMaxX" : 661,
+        "srcMaxY" : 1252,
+        "srcMinX" : 53,
+        "srcMinY" : 379,
+        "width" : 609
+      },
+      {
+        "anchorX" : 1002,
+        "footY" : 1252,
+        "height" : 903,
+        "index" : 1,
+        "pixelCount" : 308378,
+        "srcMaxX" : 1343,
+        "srcMaxY" : 1252,
+        "srcMinX" : 729,
+        "srcMinY" : 350,
+        "width" : 615
+      },
+      {
+        "anchorX" : 1673,
+        "footY" : 1253,
+        "height" : 920,
+        "index" : 2,
+        "pixelCount" : 320723,
+        "srcMaxX" : 2023,
+        "srcMaxY" : 1253,
+        "srcMinX" : 1385,
+        "srcMinY" : 334,
+        "width" : 639
+      },
+      {
+        "anchorX" : 2348,
+        "footY" : 1252,
+        "height" : 873,
+        "index" : 3,
+        "pixelCount" : 295691,
+        "srcMaxX" : 2687,
+        "srcMaxY" : 1252,
+        "srcMinX" : 2078,
+        "srcMinY" : 380,
+        "width" : 610
+      }
+    ],
+    "id" : "borg"
+  },
+  {
+    "action" : "run",
+    "cellHeight" : 476,
+    "cellWidth" : 416,
+    "footOffsetFromBottom" : 9,
+    "frameCount" : 4,
+    "frames" : [
+      {
+        "anchorX" : 316,
+        "footY" : 1241,
+        "height" : 830,
+        "index" : 0,
+        "pixelCount" : 271081,
+        "srcMaxX" : 678,
+        "srcMaxY" : 1241,
+        "srcMinX" : 27,
+        "srcMinY" : 412,
+        "width" : 652
+      },
+      {
+        "anchorX" : 986,
+        "footY" : 1251,
+        "height" : 888,
+        "index" : 1,
+        "pixelCount" : 283038,
+        "srcMaxX" : 1362,
+        "srcMaxY" : 1251,
+        "srcMinX" : 749,
+        "srcMinY" : 364,
+        "width" : 614
+      },
+      {
+        "anchorX" : 1665,
+        "footY" : 1242,
+        "height" : 843,
+        "index" : 2,
+        "pixelCount" : 276982,
+        "srcMaxX" : 2065,
+        "srcMaxY" : 1243,
+        "srcMinX" : 1360,
+        "srcMinY" : 401,
+        "width" : 706
+      },
+      {
+        "anchorX" : 2341,
+        "footY" : 1251,
+        "height" : 875,
+        "index" : 3,
+        "pixelCount" : 277140,
+        "srcMaxX" : 2709,
+        "srcMaxY" : 1251,
+        "srcMinX" : 2105,
+        "srcMinY" : 377,
+        "width" : 605
+      }
+    ],
+    "id" : "borg"
+  }
+]

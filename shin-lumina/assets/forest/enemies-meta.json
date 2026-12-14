@@ -1,0 +1,104 @@
+[
+  {
+    "cellHeight" : 433,
+    "cellWidth" : 534,
+    "cols" : 4,
+    "file" : "enemy-orc-4x1.png",
+    "footOffsetFromBottom" : 8,
+    "frames" : [
+      {
+        "footCenterX" : 172,
+        "height" : 413,
+        "index" : 0,
+        "srcMaxX" : 319,
+        "srcMaxY" : 475,
+        "srcMinX" : 25,
+        "srcMinY" : 63,
+        "width" : 295
+      },
+      {
+        "footCenterX" : 556,
+        "height" : 398,
+        "index" : 1,
+        "srcMaxX" : 722,
+        "srcMaxY" : 476,
+        "srcMinX" : 398,
+        "srcMinY" : 79,
+        "width" : 325
+      },
+      {
+        "footCenterX" : 951,
+        "height" : 402,
+        "index" : 2,
+        "srcMaxX" : 1095,
+        "srcMaxY" : 474,
+        "srcMinX" : 794,
+        "srcMinY" : 73,
+        "width" : 302
+      },
+      {
+        "footCenterX" : 1280,
+        "height" : 382,
+        "index" : 3,
+        "srcMaxX" : 1535,
+        "srcMaxY" : 472,
+        "srcMinX" : 1127,
+        "srcMinY" : 91,
+        "width" : 409
+      }
+    ],
+    "id" : "orc",
+    "rows" : 1
+  },
+  {
+    "cellHeight" : 332,
+    "cellWidth" : 524,
+    "cols" : 4,
+    "file" : "enemy-goblin-4x1.png",
+    "footOffsetFromBottom" : 8,
+    "frames" : [
+      {
+        "footCenterX" : 150,
+        "height" : 312,
+        "index" : 0,
+        "srcMaxX" : 268,
+        "srcMaxY" : 953,
+        "srcMinX" : 46,
+        "srcMinY" : 642,
+        "width" : 223
+      },
+      {
+        "footCenterX" : 538,
+        "height" : 309,
+        "index" : 1,
+        "srcMaxX" : 670,
+        "srcMaxY" : 950,
+        "srcMinX" : 410,
+        "srcMinY" : 642,
+        "width" : 261
+      },
+      {
+        "footCenterX" : 926,
+        "height" : 311,
+        "index" : 2,
+        "srcMaxX" : 1059,
+        "srcMaxY" : 950,
+        "srcMinX" : 810,
+        "srcMinY" : 640,
+        "width" : 250
+      },
+      {
+        "footCenterX" : 1271,
+        "height" : 286,
+        "index" : 3,
+        "srcMaxX" : 1521,
+        "srcMaxY" : 953,
+        "srcMinX" : 1132,
+        "srcMinY" : 668,
+        "width" : 390
+      }
+    ],
+    "id" : "goblin",
+    "rows" : 1
+  }
+]

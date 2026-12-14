@@ -1,0 +1,2170 @@
+<!doctype html>
+<html lang="ja">
+<head>
+ <meta charset="utf-8">
+ <script>try{ if(navigator.audioSession) navigator.audioSession.type="ambient"; }catch(e){}</script>
+ <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+ <meta name="theme-color" content="#182d33">
+ <title>新ルミナ｜4人の自動冒険</title>
+ <style>
+ * { box-sizing: border-box; }
+ html, body { margin: 0; min-height: 100%; }
+ body {
+ min-height: 100svh;
+ display: grid;
+ place-items: center;
+ overflow: hidden;
+ background: #182d33;
+ font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+ }
+ html.round, html.round body { background: transparent; }
+
+ /* 森モード時のみ、枠外下部に操作バーを収める縦フレックスへ切替（小画面でもボタンが切れない） */
+ body.forest-mode {
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ justify-content: center;
+ gap: 8px;
+ padding: env(safe-area-inset-top, 0px) 8px calc(8px + env(safe-area-inset-bottom, 0px));
+ }
+
+ .stage-slot {
+ display: grid;
+ place-items: center;
+ width: 100%;
+ }
+ body.forest-mode .stage-slot {
+ flex: 1 1 auto;
+ min-height: 0;
+ width: 100%;
+ }
+
+ .clock {
+ position: relative;
+ width: min(100vw, calc(100svh * 4 / 3));
+ aspect-ratio: 4 / 3;
+ overflow: hidden;
+ --u: 1px;
+ }
+ /* 森モード中は操作ドック分の高さを差し引いて時計枠が画面内に収まるようにする */
+ body.forest-mode .clock {
+ width: min(calc(100vw - 16px), calc((100svh - var(--forest-dock-h, 134px)) * 4 / 3));
+ }
+
+ /* 丸窓モード（Rキー / ?round）：文字盤の円だけを切り抜き、背景は透明にする */
+ .clock.round {
+ width: calc(min(100vw, 100svh) * 1.4394);
+ transform: translate(.28%, 2.1%);
+ clip-path: circle(calc(var(--u) * 503) at calc(var(--u) * 720) calc(var(--u) * 520));
+ }
+ body.forest-mode .clock.round {
+ width: calc(min(calc(100vw - 16px), calc(100svh - var(--forest-dock-h, 134px))) * 1.4394);
+ }
+
+ .scene, .scene-bg, .day, .winfx, .forest-layer {
+ position: absolute;
+ left: 0;
+ top: 0;
+ width: 512px;
+ height: 384px;
+ max-width: none;
+ }
+ .scene-bg { z-index: 1; object-fit: cover; filter: blur(12px) brightness(.62) saturate(1.1); transform: scale(1.12); }
+ .scene { z-index: 1; object-fit: contain; }
+ .day { z-index: 1; overflow: hidden; display: none; --off: 0s; }
+ .clock.day-mode .day { display: block; }
+ .clock.day-mode .scene, .clock.day-mode .scene-bg { display: none; }
+ .day img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform-origin: 50% 55%; animation: day-drift 40s linear infinite; will-change: opacity, transform; }
+ .day img:nth-child(1) { animation-delay: var(--off); }
+ .day img:nth-child(2) { animation-delay: calc(var(--off) + 10s); }
+ .day img:nth-child(3) { animation-delay: calc(var(--off) + 20s); }
+ .day img:nth-child(4) { animation-delay: calc(var(--off) + 30s); }
+ @keyframes day-drift {
+ 0% { opacity: 0; transform: scale(1) translate(0, 0); }
+ 5% { opacity: 1; }
+ 25% { opacity: 1; }
+ 30% { opacity: 0; transform: scale(1.09) translate(-1.2%, -.8%); }
+ 100% { opacity: 0; transform: scale(1.09) translate(-1.2%, -.8%); }
+ }
+ @media (prefers-reduced-motion: reduce) { .day img { animation-duration: 120s; } }
+
+ /* 窓の中だけにかかる演出：時間帯の色味と、切り替え時の暗転 */
+ .winfx { z-index: 1; overflow: hidden; pointer-events: none; }
+ .tint, .veil { position: absolute; inset: 0; }
+ .tint { opacity: 0; transition: opacity 3s ease, background-color 3s ease; }
+ .veil { background: #0d1a1e; opacity: 0; transition: opacity .9s ease; }
+ .clock.veil-on .veil { opacity: 1; }
+
+ /* 森Canvasレイヤー：時計枠(.overlay z-index:2)の背面・窓の内側だけにピッタリ収まる */
+ .forest-layer {
+ z-index: 1;
+ display: none;
+ overflow: hidden;
+ background: #0d1c15;
+ }
+ .forest-canvas {
+ display: block;
+ width: 100%;
+ height: 100%;
+ }
+ .forest-loading {
+ position: absolute;
+ inset: 0;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ padding: 12px;
+ text-align: center;
+ font-size: 12px;
+ color: #f3ead4;
+ background: rgba(11, 22, 17, 0.85);
+ transition: opacity .2s ease;
+ }
+ .forest-loading.is-hidden {
+ opacity: 0;
+ pointer-events: none;
+ }
+
+ /* 森モード中：窓内を森Canvasのみにし、針（周回キャラ）を隠す */
+ .clock.forest-mode .scene,
+ .clock.forest-mode .scene-bg,
+ .clock.forest-mode .day,
+ .clock.forest-mode .winfx,
+ .clock.forest-mode .walkers {
+ display: none !important;
+ }
+ .clock.forest-mode .forest-layer {
+ display: block;
+ }
+ .clock.forest-mode.night-mode .overlay {
+ filter: none;
+ }
+
+ .overlay, .walkers { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: filter 1.5s ease; }
+ .overlay { z-index: 2; }
+ .walkers { z-index: 3; overflow: visible; }
+ .clock.night-mode .overlay { filter: brightness(.68) saturate(.78); }
+ .clock.night-mode .walkers { filter: brightness(.8); }
+
+ .audio-toggle {
+ position: fixed;
+ right: 12px;
+ bottom: 12px;
+ z-index: 12;
+ width: clamp(30px, 9vmin, 46px);
+ height: clamp(30px, 9vmin, 46px);
+ display: grid;
+ place-items: center;
+ padding: 0;
+ border: 1px solid rgba(255,230,173,.6);
+ border-radius: 50%;
+ color: #ffe6ad;
+ background: rgba(24,45,51,.83);
+ cursor: pointer;
+ transition: bottom .18s ease, opacity .18s ease;
+ }
+ body.forest-mode .audio-toggle {
+ bottom: calc(var(--forest-dock-h, 126px) + 10px);
+ }
+ html.round .audio-toggle { opacity: .35; }
+ html.round .audio-toggle:hover, html.round .audio-toggle:focus-visible { opacity: 1; }
+ .audio-toggle svg { width: 46%; height: 46%; fill: currentColor; }
+ .audio-toggle:focus-visible { outline: 2px solid #fff0c8; outline-offset: 3px; }
+
+ /* 時計モード時の「森へ」切替ボタン（音楽ボタンの左に馴染ませて配置） */
+ .forest-entry-btn {
+ position: fixed;
+ right: calc(20px + clamp(30px, 9vmin, 46px));
+ bottom: 12px;
+ z-index: 12;
+ height: clamp(30px, 9vmin, 46px);
+ padding: 0 14px;
+ display: inline-flex;
+ align-items: center;
+ gap: 6px;
+ border: 1px solid rgba(255,230,173,.62);
+ border-radius: 999px;
+ color: #ffe6ad;
+ background: rgba(24,45,51,.86);
+ font: 700 13px/1 inherit;
+ letter-spacing: 0.04em;
+ cursor: pointer;
+ box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+ transition: background .15s ease, border-color .15s ease, opacity .18s ease, transform .08s ease;
+ }
+ .forest-entry-btn:hover {
+ background: rgba(34, 64, 58, .94);
+ border-color: #fff0c8;
+ }
+ .forest-entry-btn:active { transform: translateY(1px); }
+ .forest-entry-btn:focus-visible { outline: 2px solid #fff0c8; outline-offset: 3px; }
+ html.round .forest-entry-btn { opacity: .45; }
+ html.round .forest-entry-btn:hover, html.round .forest-entry-btn:focus-visible { opacity: 1; }
+ body.forest-mode .forest-entry-btn { display: none; }
+
+ /* 森モード用の枠外下部操作ドック */
+ .forest-dock {
+ display: none;
+ width: min(100%, 780px);
+ flex-shrink: 0;
+ z-index: 11;
+ padding: 8px 10px;
+ border-radius: 14px;
+ background: rgba(16, 30, 29, 0.94);
+ border: 1px solid rgba(255, 230, 173, 0.42);
+ box-shadow: 0 6px 22px rgba(0, 0, 0, 0.38);
+ color: #f4efe2;
+ user-select: none;
+ -webkit-user-select: none;
+ touch-action: manipulation;
+ }
+ body.forest-mode .forest-dock {
+ display: flex;
+ flex-direction: column;
+ gap: 6px;
+ }
+
+ .dock-row {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 6px;
+ flex-wrap: wrap;
+ }
+ .dock-group {
+ display: flex;
+ align-items: center;
+ gap: 5px;
+ flex-wrap: nowrap;
+ }
+
+ .mode-badge {
+ font-size: 11px;
+ font-weight: 700;
+ padding: 4px 9px;
+ border-radius: 999px;
+ background: rgba(66, 168, 114, 0.22);
+ border: 1px solid rgba(114, 219, 160, 0.55);
+ color: #baf2d0;
+ white-space: nowrap;
+ }
+ .mode-badge.is-manual {
+ background: rgba(235, 184, 78, 0.24);
+ border-color: rgba(255, 222, 134, 0.72);
+ color: #ffe9ad;
+ }
+
+ .forest-dock button {
+ font: 700 12.5px/1.1 inherit;
+ color: #f4efe2;
+ background: #1d3530;
+ border: 1px solid rgba(255, 230, 173, 0.34);
+ border-radius: 9px;
+ padding: 7px 10px;
+ cursor: pointer;
+ white-space: nowrap;
+ transition: background .12s ease, border-color .12s ease, opacity .12s ease, transform .08s ease;
+ }
+ .forest-dock button:hover:not(:disabled) {
+ background: #274740;
+ border-color: rgba(255, 230, 173, 0.72);
+ }
+ .forest-dock button:active:not(:disabled),
+ .forest-dock button.is-pressed:not(:disabled) {
+ background: #335c52;
+ border-color: #ffe6ad;
+ transform: translateY(1px);
+ }
+ .forest-dock button:disabled {
+ opacity: 0.36;
+ cursor: not-allowed;
+ }
+ .forest-dock button:focus-visible {
+ outline: 2px solid #fff0c8;
+ outline-offset: 2px;
+ }
+
+ .forest-dock .char-btn.is-selected {
+ background: linear-gradient(135deg, #2b4e42, #1f3931);
+ border-color: rgba(255, 230, 173, 0.78);
+ color: #fff4d2;
+ }
+ .forest-dock .char-btn.is-manual-active {
+ background: linear-gradient(135deg, #4b6935, #2f4a24);
+ border-color: #ffe6ad;
+ color: #fff7dc;
+ box-shadow: 0 0 10px rgba(255, 230, 173, 0.3);
+ }
+
+ .forest-dock .control-btn {
+ background: linear-gradient(180deg, #3f5c35, #2b4225);
+ border-color: rgba(255, 230, 173, 0.65);
+ color: #fff5d6;
+ }
+ .forest-dock .auto-btn {
+ background: linear-gradient(180deg, #244b48, #1a3735);
+ border-color: rgba(132, 224, 189, 0.6);
+ color: #d1faea;
+ }
+ .forest-dock .move-btn {
+ min-width: 82px;
+ padding: 8px 12px;
+ font-size: 13px;
+ background: linear-gradient(180deg, #25443a, #193029);
+ }
+ .forest-dock .skill-btn {
+ background: linear-gradient(180deg, #323c62, #232a46);
+ border-color: rgba(173, 206, 255, 0.55);
+ color: #dceaff;
+ }
+ .forest-dock .back-btn {
+ background: rgba(230, 197, 122, 0.16);
+ border-color: rgba(255, 230, 173, 0.65);
+ color: #ffe6ad;
+ }
+ .forest-dock .back-btn:hover {
+ background: rgba(230, 197, 122, 0.28);
+ }
+ .forest-dock .retry-btn {
+ background: rgba(255, 255, 255, 0.06);
+ color: #e4decb;
+ padding: 7px 9px;
+ font-size: 12px;
+ }
+ .dock-status {
+ font-size: 11px;
+ color: #c5d1c6;
+ padding: 0 4px;
+ font-variant-numeric: tabular-nums;
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ max-width: 240px;
+ }
+
+ /* スマホ幅（〜580px）でも全ボタンが切れず均等に収まるレイアウト */
+ @media (max-width: 580px) {
+ .forest-dock {
+ padding: 6px 8px;
+ gap: 5px;
+ }
+ .dock-row {
+ justify-content: stretch;
+ gap: 5px;
+ }
+ .dock-group {
+ width: 100%;
+ }
+ .dock-group.chars-group button {
+ flex: 1 1 0;
+ padding: 7px 3px;
+ font-size: 11.5px;
+ }
+ .dock-group.mode-group button {
+ flex: 1 1 0;
+ padding: 7px 6px;
+ font-size: 12px;
+ }
+ .dock-group.actions-group button {
+ flex: 1 1 0;
+ min-width: 0;
+ padding: 8px 4px;
+ font-size: 11.5px;
+ }
+ .dock-group.actions-group .move-btn {
+ flex: 1.25 1 0;
+ font-size: 12.5px;
+ }
+ .dock-status {
+ display: none;
+ }
+ }
+
+ @media (prefers-reduced-motion: reduce) { .overlay, .walkers, .tint, .veil { transition: none; } }
+ </style>
+<!--IZ-GAME-BASE:START-->
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>
+/* iz-game-base v1 — 全ゲーム共通の基本設計 */
+(function () {
+ 'use strict';
+ if (window.__izGameBase) return;
+ window.__izGameBase = 1;
+ var D = document, W = window, DE = D.documentElement;
+ var KEY = 'shin-lumina.orient';
+ var cfg = W.IZ_BASE || {};
+ var T = cfg.lang === 'en'
+ ? { set: 'Display settings', scr: 'SCREEN', fs: 'Go full screen', fsOff: 'Exit full screen', ori: 'ORIENTATION', auto: 'Auto', port: 'Portrait', land: 'Landscape', close: 'Close', nAuto: 'Follows your device orientation.', nFix: 'Locks the orientation in full screen. If it cannot be locked, please rotate your device.', rot: function (m) { return '\u21bb Please turn your device to ' + (m === 'land' ? 'landscape' : 'portrait'); } }
+ : { set: '表示設定', scr: '画面', fs: '全画面にする', fsOff: '全画面をやめる', ori: '向き', auto: '自動', port: '縦', land: '横', close: '閉じる', nAuto: '端末の向きに合わせます。', nFix: '全画面のときに向きを固定します。固定できない場合は、端末を回してください。', rot: function (m) { return '\u21bb 端末を' + (m === 'land' ? '横' : '縦') + '向きにしてください'; } };
+
+ function fixViewport() {
+ var m = D.querySelector('meta[name="viewport"]');
+ if (!m) {
+ m = D.createElement('meta');
+ m.name = 'viewport';
+ (D.head || DE).appendChild(m);
+ m.content = 'width=device-width,initial-scale=1,viewport-fit=cover';
+ }
+ var c = m.getAttribute('content') || '';
+ c = c.replace(/(^|,)\s*(maximum-scale|minimum-scale|user-scalable)\s*=\s*[^,]*/gi, '').replace(/^,/, '');
+ m.setAttribute('content', c + ',maximum-scale=1,user-scalable=no');
+ }
+ fixViewport();
+
+ var st = D.createElement('style');
+ st.textContent = 'html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}';
+ (D.head || DE).appendChild(st);
+
+ ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
+ D.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+ });
+ D.addEventListener('touchmove', function (e) {
+ if (e.touches && e.touches.length > 1 && e.scale && e.scale !== 1) e.preventDefault();
+ }, { passive: false });
+ var lastEnd = 0;
+ var SKIP = 'input,textarea,select,button,a,label,summary,video,audio,[contenteditable],[role="button"],[data-iz-base-ui]';
+ D.addEventListener('touchend', function (e) {
+ var now = Date.now();
+ var t = e.target;
+ var skip = t && t.closest && t.closest(SKIP);
+ if (!skip && now - lastEnd < 350 && e.cancelable) e.preventDefault();
+ lastEnd = now;
+ }, { passive: false });
+
+ var fsEl = DE;
+ var fsReq = fsEl.requestFullscreen || fsEl.webkitRequestFullscreen || fsEl.msRequestFullscreen;
+ var fsOk = !!fsReq && (D.fullscreenEnabled !== false) && (D.webkitFullscreenEnabled !== false);
+ function isFs() { return !!(D.fullscreenElement || D.webkitFullscreenElement); }
+ function standalone() {
+ return !!(navigator.standalone || (W.matchMedia && W.matchMedia('(display-mode: standalone)').matches));
+ }
+ function enterFs() {
+ try {
+ var p = fsReq.call(fsEl, { navigationUI: 'hide' });
+ if (p && p.catch) p.catch(function () {});
+ return p;
+ } catch (e) { return null; }
+ }
+ function exitFs() {
+ var f = D.exitFullscreen || D.webkitExitFullscreen || D.msExitFullscreen;
+ try { var p = f && f.call(D); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+ }
+ function lockApi() { return W.screen && screen.orientation && screen.orientation.lock; }
+ var orOk = !!lockApi() && (navigator.maxTouchPoints > 0);
+ var uiOk = fsOk || orOk;
+ function applyOrient(mode, wantFs) {
+ if (mode === 'auto') {
+ try { if (W.screen && screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+ return;
+ }
+ var tgt = mode === 'land' ? 'landscape' : 'portrait';
+ function lock() {
+ if (!lockApi()) return;
+ try { var p = screen.orientation.lock(tgt); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+ }
+ if (isFs() || standalone()) lock();
+ else if (wantFs && fsOk) {
+ var p = enterFs();
+ if (p && p.then) p.then(lock, function () {}); else lock();
+ }
+ }
+ var mode = 'auto';
+ try { mode = localStorage.getItem(KEY) || 'auto'; } catch (e) {}
+ if ((mode !== 'land' && mode !== 'port') || !orOk) mode = 'auto';
+
+ var ui, btn, panel, banner, bT;
+ var pos = cfg.pos || 'tr';
+ function build() {
+ if (ui || !D.body || !uiOk) return;
+ var css = D.createElement('style');
+ css.textContent =
+ '#izb{position:fixed;z-index:2147483646;font:12px/1.4 "Hiragino Sans","Yu Gothic","Meiryo","Noto Sans JP",sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}' +
+ '#izb *{box-sizing:border-box}' +
+ '#izb.tr{top:calc(6px + env(safe-area-inset-top,0px));right:calc(6px + env(safe-area-inset-right,0px))}' +
+ '#izb.tl{top:calc(6px + env(safe-area-inset-top,0px));left:calc(6px + env(safe-area-inset-left,0px))}' +
+ '#izb.br{bottom:calc(6px + env(safe-area-inset-bottom,0px));right:calc(6px + env(safe-area-inset-right,0px))}' +
+ '#izb.bl{bottom:calc(6px + env(safe-area-inset-bottom,0px));left:calc(6px + env(safe-area-inset-left,0px))}' +
+ '#izb button{font:inherit;color:inherit;border:0;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none}' +
+ '#izb .iz-b{width:30px;height:30px;border-radius:8px;background:rgba(20,20,24,.45);border:1px solid rgba(255,255,255,.25);font-size:16px;line-height:28px;text-align:center;padding:0;opacity:.45;transition:opacity .2s}' +
+ '#izb .iz-b:active,#izb.open .iz-b{opacity:1}' +
+ '#izb .iz-p{display:none;position:absolute;width:210px;padding:10px;border-radius:10px;background:rgba(18,18,22,.94);border:1px solid rgba(255,255,255,.22);box-shadow:0 4px 18px rgba(0,0,0,.5)}' +
+ '#izb.open .iz-p{display:block}' +
+ '#izb.tr .iz-p,#izb.tl .iz-p{top:36px}#izb.br .iz-p,#izb.bl .iz-p{bottom:36px}' +
+ '#izb.tr .iz-p,#izb.br .iz-p{right:0}#izb.tl .iz-p,#izb.bl .iz-p{left:0}' +
+ '#izb .iz-h{font-size:11px;color:#aab;margin:0 0 5px}' +
+ '#izb .iz-r{display:flex;gap:4px;margin-bottom:9px}' +
+ '#izb .iz-r button{flex:1;padding:8px 0;border-radius:7px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-size:13px}' +
+ '#izb .iz-r button.on{background:#e8c13a;color:#111;border-color:#e8c13a;font-weight:700}' +
+ '#izb .iz-r button[disabled]{opacity:.4}' +
+ '#izb .iz-n{font-size:10.5px;color:#9a9aa8;margin:-3px 0 6px}' +
+ '#izb .iz-x{display:block;width:100%;padding:6px 0;border-radius:7px;background:transparent;border:1px solid rgba(255,255,255,.18);font-size:12px;color:#ccd}' +
+ '#izbn{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:2147483645;padding:7px 14px;border-radius:18px;background:rgba(18,18,22,.88);border:1px solid rgba(255,255,255,.25);color:#fff;font:13px/1.3 "Hiragino Sans","Yu Gothic","Meiryo","Noto Sans JP",sans-serif;pointer-events:none;display:none;white-space:nowrap}';
+ (D.head || DE).appendChild(css);
+
+ ui = D.createElement('div');
+ ui.id = 'izb';
+ ui.className = pos;
+ ui.setAttribute('data-iz-base-ui', '');
+ ui.innerHTML =
+ '<button type="button" class="iz-b" tabindex="-1" aria-label="' + T.set + '">⛶</button>' +
+ '<div class="iz-p">' +
+ (fsOk ? '<div class="iz-h">' + T.scr + '</div><div class="iz-r"><button type="button" tabindex="-1" data-fs="1">' + T.fs + '</button></div>' : '') +
+ (orOk ? '<div class="iz-h">' + T.ori + '</div><div class="iz-r" id="izor"><button type="button" tabindex="-1" data-o="auto">' + T.auto + '</button><button type="button" tabindex="-1" data-o="port">' + T.port + '</button><button type="button" tabindex="-1" data-o="land">' + T.land + '</button></div><div class="iz-n" id="izon"></div>' : '') +
+ '<button type="button" class="iz-x" tabindex="-1" data-close="1">' + T.close + '</button>' +
+ '</div>';
+ D.body.appendChild(ui);
+ btn = ui.querySelector('.iz-b');
+ panel = ui.querySelector('.iz-p');
+
+ banner = D.createElement('div');
+ banner.id = 'izbn';
+ D.body.appendChild(banner);
+
+ ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'keydown', 'keyup'].forEach(function (t) {
+ ui.addEventListener(t, function (e) { e.stopPropagation(); });
+ });
+ ui.addEventListener('click', function (e) {
+ var t = e.target.closest('button');
+ if (!t) return;
+ if (t === btn) { ui.classList.toggle('open'); refresh(); }
+ else if (t.getAttribute('data-close')) ui.classList.remove('open');
+ else if (t.getAttribute('data-fs')) { isFs() ? exitFs() : enterFs(); setTimeout(refresh, 250); }
+ else if (t.getAttribute('data-o')) setMode(t.getAttribute('data-o'), true);
+ if (t.blur) t.blur();
+ });
+ refresh();
+ }
+ function setMode(m, fromUser) {
+ mode = m;
+ try { localStorage.setItem(KEY, m); } catch (e) {}
+ applyOrient(m, fromUser);
+ refresh();
+ setTimeout(banner_, 400);
+ }
+ function refresh() {
+ if (!ui) return;
+ var fb = ui.querySelector('[data-fs]');
+ if (fb) fb.textContent = isFs() ? T.fsOff : T.fs;
+ var bs = ui.querySelectorAll('[data-o]');
+ for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-o') === mode);
+ var on = ui.querySelector('#izon');
+ if (on) on.textContent = mode === 'auto' ? T.nAuto : T.nFix;
+ }
+ function banner_() {
+ if (!banner) return;
+ var land = W.innerWidth > W.innerHeight;
+ var bad = (mode === 'land' && !land) || (mode === 'port' && land);
+ if (bad) {
+ banner.textContent = T.rot(mode);
+ banner.style.display = 'block';
+ clearTimeout(bT);
+ bT = setTimeout(function () { banner.style.display = 'none'; }, 6000);
+ } else banner.style.display = 'none';
+ }
+ function onChange() { refresh(); setTimeout(banner_, 300); }
+ D.addEventListener('fullscreenchange', onChange);
+ D.addEventListener('webkitfullscreenchange', onChange);
+ W.addEventListener('orientationchange', onChange);
+ W.addEventListener('resize', function () { setTimeout(banner_, 300); });
+
+ function init() {
+ build();
+ if (mode !== 'auto') { applyOrient(mode, false); setTimeout(banner_, 600); }
+ }
+ if (D.body) init(); else D.addEventListener('DOMContentLoaded', init);
+
+ W.IZBase = { fullscreen: function (on) { on === false ? exitFs() : enterFs(); }, orientation: setMode, get mode() { return mode; } };
+})();
+</script>
+<!--IZ-GAME-BASE:END-->
+</head>
+<body>
+ <div class="stage-slot">
+ <main class="clock" role="img" aria-label="LUMINA からくり時計">
+ <img class="scene-bg" alt="" aria-hidden="true">
+ <img class="scene" alt="焚き火を囲む旅人たち">
+ <div class="day" aria-hidden="true">
+ <img src="assets/day-frames/frame-0.jpeg" alt="">
+ <img src="assets/day-frames/frame-1.jpeg" alt="">
+ <img src="assets/day-frames/frame-2.jpeg" alt="">
+ <img src="assets/day-frames/frame-3.jpeg" alt="">
+ </div>
+ <div class="winfx" aria-hidden="true"><div class="tint"></div><div class="veil"></div></div>
+ <!-- 森モード用：時計枠の内側窓にピッタリ収まるCanvas -->
+ <div class="forest-layer" aria-label="苔むす大樹の森 4人の自動冒険">
+ <canvas id="forest-canvas" class="forest-canvas"></canvas>
+ <div id="forest-loading" class="forest-loading">森の素材を読み込み中...</div>
+ </div>
+ <img class="overlay" src="assets/clock_overlay_window_4x3.png" alt="">
+ <svg class="walkers" viewBox="0 0 1448 1086" aria-hidden="true">
+ <!-- 短針：小さな旅人（ドワーフ） -->
+ <g id="hour-walker">
+ <ellipse cx="0" cy="2" rx="14" ry="4" fill="#2a1a0c" opacity=".3"/>
+ <g transform="translate(0 -18)"><g><animateTransform attributeName="transform" type="rotate" values="-28;28;-28" dur="0.7s" repeatCount="indefinite"/><rect x="-4.5" y="0" width="9" height="18" rx="4.5" fill="#5a3b24" stroke="#2f1d10" stroke-width="2.5"/></g></g>
+ <g transform="translate(0 -18)"><g><animateTransform attributeName="transform" type="rotate" values="28;-28;28" dur="0.7s" repeatCount="indefinite"/><rect x="-4.5" y="0" width="9" height="18" rx="4.5" fill="#6a4529" stroke="#2f1d10" stroke-width="2.5"/></g></g>
+ <line x1="-10" y1="-30" x2="-19" y2="-58" stroke="#7a4a22" stroke-width="4" stroke-linecap="round"/>
+ <path d="M-19 -58 L-31 -63 L-28 -48 Z" fill="#b8bec8" stroke="#2f1d10" stroke-width="2.5" stroke-linejoin="round"/>
+ <rect x="-14" y="-40" width="28" height="24" rx="9" fill="#7b5230" stroke="#2f1d10" stroke-width="3"/>
+ <path d="M-14 -37 Q0 -29 14 -37" stroke="#dccaa6" stroke-width="5" stroke-linecap="round" fill="none"/>
+ <rect x="-14" y="-26" width="28" height="4.5" fill="#d1a845" stroke="#2f1d10" stroke-width="1.5"/>
+ <path d="M-10 -46 Q-12 -20 0 -16 Q12 -20 10 -46 Z" fill="#cc6a2c" stroke="#2f1d10" stroke-width="2.5" stroke-linejoin="round"/>
+ <circle cx="1" cy="-49" r="10" fill="#f0c49c" stroke="#2f1d10" stroke-width="2.5"/>
+ <circle cx="8" cy="-47" r="3" fill="#e0a07a"/>
+ <circle cx="5" cy="-50" r="1.6" fill="#2f1d10"/>
+ <path d="M-10 -53 Q-9 -67 1 -67 Q11 -67 11 -53 Z" fill="#aab1bb" stroke="#2f1d10" stroke-width="2.5" stroke-linejoin="round"/>
+ <rect x="-12" y="-55" width="24" height="3.5" rx="1.7" fill="#8c93a0" stroke="#2f1d10" stroke-width="2"/>
+ <path d="M4 -34 L13 -27" stroke="#2f1d10" stroke-width="8" stroke-linecap="round"/>
+ <path d="M4 -34 L13 -27" stroke="#7b5230" stroke-width="4.5" stroke-linecap="round"/>
+ <rect x="11" y="-32" width="8" height="9" rx="2" fill="#b8bec8" stroke="#2f1d10" stroke-width="2"/>
+ </g>
+ <!-- 長針：大きな旅人（エルフ） -->
+ <g id="minute-walker">
+ <ellipse cx="0" cy="2" rx="18" ry="4.5" fill="#2a1a0c" opacity=".3"/>
+ <g transform="translate(0 -30)"><g><animateTransform attributeName="transform" type="rotate" values="-26;26;-26" dur="0.9s" repeatCount="indefinite"/><rect x="-4.5" y="0" width="9" height="30" rx="4.5" fill="#6a4529" stroke="#2f1d10" stroke-width="2.5"/></g></g>
+ <g transform="translate(0 -30)"><g><animateTransform attributeName="transform" type="rotate" values="26;-26;26" dur="0.9s" repeatCount="indefinite"/><rect x="-4.5" y="0" width="9" height="30" rx="4.5" fill="#7a5233" stroke="#2f1d10" stroke-width="2.5"/></g></g>
+ <line x1="21" y1="-84" x2="21" y2="0" stroke="#7a4a22" stroke-width="4.5" stroke-linecap="round"/>
+ <circle cx="21" cy="-90" r="6.5" fill="#6fb7ff" stroke="#2f1d10" stroke-width="2.5"/>
+ <path d="M-12 -80 Q-14 -98 0 -98 Q14 -98 12 -80 L16 -50 Q8 -56 6 -68 L-6 -68 Q-8 -56 -16 -50 Z" fill="#f0cc5e" stroke="#2f1d10" stroke-width="2.5" stroke-linejoin="round"/>
+ <path d="M-15 -28 L-11 -64 Q0 -70 11 -64 L16 -28 Z" fill="#3b55b3" stroke="#2f1d10" stroke-width="3" stroke-linejoin="round"/>
+ <path d="M-15 -28 L16 -28" stroke="#f0c040" stroke-width="4" stroke-linecap="round"/>
+ <path d="M3 -60 L20 -46" stroke="#2f1d10" stroke-width="9" stroke-linecap="round"/>
+ <path d="M3 -60 L20 -46" stroke="#3b55b3" stroke-width="5.5" stroke-linecap="round"/>
+ <circle cx="21" cy="-46" r="4.5" fill="#f8dcb8" stroke="#2f1d10" stroke-width="2"/>
+ <circle cx="0" cy="-77" r="11.5" fill="#f8dcb8" stroke="#2f1d10" stroke-width="2.5"/>
+ <path d="M9 -80 L22 -86 L11 -73 Z" fill="#f8dcb8" stroke="#2f1d10" stroke-width="2" stroke-linejoin="round"/>
+ <path d="M-11.5 -80 Q-4 -92 11 -83 Q2 -84 -3 -78 Q-8 -83 -11.5 -80 Z" fill="#f0cc5e"/>
+ <circle cx="5" cy="-76" r="1.8" fill="#2f1d10"/>
+ </g>
+ </svg>
+ </main>
+ </div>
+
+ <!-- 森モード時の枠外下部操作バー -->
+ <section id="forest-dock" class="forest-dock" aria-label="森の冒険操作パネル">
+ <div class="dock-row">
+ <span id="forest-mode-badge" class="mode-badge">自動冒険中</span>
+ <div class="dock-group chars-group" role="group" aria-label="操作対象の選択">
+ <button type="button" class="char-btn is-selected" data-char="lyra" aria-pressed="true">1 ライラ</button>
+ <button type="button" class="char-btn" data-char="ceres" aria-pressed="false">2 セレス</button>
+ <button type="button" class="char-btn" data-char="borg" aria-pressed="false">3 ボルグ</button>
+ <button type="button" class="char-btn" data-char="elena" aria-pressed="false">4 エレナ</button>
+ </div>
+ <div class="dock-group mode-group" role="group" aria-label="自動と手動の切替">
+ <button type="button" id="forest-take-control" class="control-btn" title="選択した1人を手動で操作し、他の3人は自動で追従します">操作する</button>
+ <button type="button" id="forest-return-auto" class="auto-btn" title="全員の自動冒険へ戻します" disabled>自動に戻す</button>
+ </div>
+ </div>
+ <div class="dock-row">
+ <span id="forest-status" class="dock-status" aria-live="polite">自動冒険｜森を探索中</span>
+ <div class="dock-group actions-group" role="group" aria-label="手動移動と時計復帰">
+ <button type="button" id="forest-left" class="move-btn" aria-label="左へ移動" disabled>◀ 左へ</button>
+ <button type="button" id="forest-right" class="move-btn" aria-label="右へ移動" disabled>右へ ▶</button>
+ <button type="button" id="forest-skill" class="skill-btn" title="手動操作中のキャラの得意技を出す (Space)" disabled>✦ 技</button>
+ <button type="button" id="forest-retry" class="retry-btn" title="位置と隊列を初期の自動冒険に戻す">↻ 再試行</button>
+ <button type="button" id="forest-back" class="back-btn" title="元の時計表示に戻る (Esc)">時計に戻る</button>
+ </div>
+ </div>
+ </section>
+
+ <button id="forest-enter" class="forest-entry-btn" type="button" aria-label="森へ切り替える" title="時計枠の内側を4人の自動冒険の森へ切り替え">森へ</button>
+ <button class="audio-toggle" type="button" aria-label="時間帯の曲を再生" aria-pressed="false" title="時間帯の曲を再生する（Mキー）">
+ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+ </button>
+ <audio id="music" preload="none" loop></audio>
+ <script>
+ const root = document.documentElement;
+ const clock = document.querySelector('.clock');
+ const scene = document.querySelector('.scene');
+ const sceneBg = document.querySelector('.scene-bg');
+ const day = document.querySelector('.day');
+ const winfx = document.querySelector('.winfx');
+ const tint = document.querySelector('.tint');
+ const forestLayer = document.querySelector('.forest-layer');
+ const forestDock = document.querySelector('#forest-dock');
+ const walkersSvg = document.querySelector('.walkers');
+ const minuteWalker = document.querySelector('#minute-walker');
+ const hourWalker = document.querySelector('#hour-walker');
+ const audio = document.querySelector('#music');
+ const audioButton = document.querySelector('.audio-toggle');
+ const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+ day.style.setProperty('--off', `-${(Math.random() * 40).toFixed(1)}s`);
+ if (prefersReducedMotion && walkersSvg.pauseAnimations) walkersSvg.pauseAnimations();
+
+ const RING = { cx: 720, cy: 520, rx: 494, ry: 469 };
+ function updateDockMetrics() {
+ if (document.body.classList.contains('forest-mode') && forestDock) {
+ const h = Math.ceil(forestDock.getBoundingClientRect().height) + 22;
+ if (h > 40) document.body.style.setProperty('--forest-dock-h', `${h}px`);
+ }
+ }
+ function fitLayers() {
+ updateDockMetrics();
+ const s = clock.clientWidth / 1448;
+ clock.style.setProperty('--u', `${s}px`);
+ for (const el of [scene, sceneBg, day, winfx, forestLayer]) {
+ el.style.left = `${448 * s}px`;
+ el.style.top = `${324 * s}px`;
+ el.style.width = `${512 * s}px`;
+ el.style.height = `${384 * s}px`;
+ }
+ }
+ const tracks = {
+ morning: ['assets/morning.mp3', 'assets/morning-alt.mp3'],
+ evening: ['assets/evening.mp3'],
+ midnight: ['assets/midnight.mp3']
+ };
+ const scenes = {
+ campfire: 'assets/campfire_travelers.webp',
+ sleeping: 'assets/LUMINA_sleeping_campfire_4frames_80ms.gif'
+ };
+ let activeScene = '';
+ let sceneReady = false;
+ let activeTrack = '';
+ let musicEnabled = false;
+
+ function tokyoTime() {
+ const parts = new Intl.DateTimeFormat('en-GB', {
+ timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+ }).formatToParts(new Date());
+ return Object.fromEntries(parts.filter(part => part.type !== 'literal').map(part => [part.type, Number(part.value)]));
+ }
+
+ function place(el, deg) {
+ const a = deg * Math.PI / 180;
+ const x = RING.cx + RING.rx * Math.sin(a);
+ const y = RING.cy - RING.ry * Math.cos(a);
+ el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(deg + 180).toFixed(2)}) scale(-1.2 1.2)`);
+ }
+ let lastLabelMinute = -1;
+ function updateWalkers() {
+ const { hour, minute, second } = tokyoTime();
+ place(minuteWalker, (minute + second / 60) * 6);
+ place(hourWalker, ((hour % 12) + minute / 60 + second / 3600) * 30);
+ if (minute !== lastLabelMinute) {
+ lastLabelMinute = minute;
+ if (!forest.active) {
+ clock.setAttribute('aria-label', `LUMINA からくり時計　現在 ${hour}時${minute}分`);
+ }
+ }
+ }
+
+ function updateTint({ hour, minute }) {
+ const h = hour + minute / 60;
+ const bump = (c, w) => Math.max(0, 1 - Math.abs(h - c) / w);
+ const dusk = bump(18, 1.8), dawn = bump(6, 1.3);
+ if (dusk >= dawn) { tint.style.backgroundColor = 'rgb(255,140,60)'; tint.style.opacity = (dusk * .22).toFixed(3); }
+ else { tint.style.backgroundColor = 'rgb(255,170,190)'; tint.style.opacity = (dawn * .16).toFixed(3); }
+ }
+
+ function sceneKeyForTime({ hour }) {
+ if (hour < 5) return 'sleeping';
+ if (hour < 17) return 'day';
+ return 'campfire';
+ }
+ function applyScene(key) {
+ clock.classList.toggle('night-mode', key === 'sleeping');
+ clock.classList.toggle('day-mode', key === 'day');
+ if (key !== 'day') { scene.src = scenes[key]; sceneBg.src = scenes[key]; }
+ }
+ function syncScene(time) {
+ const key = sceneKeyForTime(time);
+ if (key === activeScene) return;
+ activeScene = key;
+ if (!sceneReady) { sceneReady = true; applyScene(key); return; }
+ clock.classList.add('veil-on');
+ setTimeout(() => {
+ applyScene(key);
+ setTimeout(() => clock.classList.remove('veil-on'), 150);
+ }, 950);
+ }
+
+ function trackForTime({ hour }) {
+ if (hour >= 0 && hour < 5) return ['midnight', tracks.midnight[0]];
+ if (hour >= 17) return ['evening', tracks.evening[0]];
+ if (hour >= 5 && hour < 12) return ['morning', tracks.morning[0]];
+ return ['evening', tracks.evening[0]];
+ }
+ let fadeTimer;
+ function fadeTo(target, ms, done) {
+ clearInterval(fadeTimer);
+ const from = audio.volume, t0 = performance.now();
+ fadeTimer = setInterval(() => {
+ const p = Math.min(1, (performance.now() - t0) / ms);
+ audio.volume = from + (target - from) * p;
+ if (p >= 1) { clearInterval(fadeTimer); if (done) done(); }
+ }, 50);
+ }
+ function syncMusicTrack(time) {
+ const [key, source] = trackForTime(time);
+ if (!musicEnabled || !source || key === activeTrack) return;
+ const fresh = !activeTrack || audio.paused;
+ activeTrack = key;
+ const start = () => {
+ audio.src = source;
+ audio.volume = 0;
+ audio.play().then(() => fadeTo(1, 2500)).catch(() => {
+ musicEnabled = false;
+ activeTrack = '';
+ updateAudioButton();
+ });
+ };
+ if (fresh) start(); else fadeTo(0, 1800, start);
+ }
+ function updateAudioButton() {
+ const playing = musicEnabled && !audio.paused;
+ audioButton.setAttribute('aria-pressed', String(playing));
+ audioButton.setAttribute('aria-label', playing ? '音楽を停止' : '音楽を再生');
+ audioButton.title = playing ? '音楽を停止する（Mキー）' : '時間帯の音楽を再生する（Mキー）';
+ audioButton.innerHTML = playing
+ ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>'
+ : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+ }
+ function toggleMusic() {
+ if (musicEnabled && !audio.paused) {
+ musicEnabled = false; activeTrack = '';
+ fadeTo(0, 800, () => audio.pause());
+ updateAudioButton();
+ return;
+ }
+ musicEnabled = true;
+ activeTrack = '';
+ syncMusicTrack(tokyoTime());
+ updateAudioButton();
+ }
+
+ function setRound(on) {
+ clock.classList.toggle('round', on);
+ root.classList.toggle('round', on);
+ try { localStorage.setItem('shin-lumina.round', on ? '1' : '0'); } catch (e) {}
+ fitLayers();
+ }
+ let round = false;
+ try { round = new URLSearchParams(location.search).has('round') || localStorage.getItem('shin-lumina.round') === '1'; } catch (e) {}
+ setRound(round);
+
+ /* =========================================================================
+ 森モード：4人の自動冒険（ライラ・セレス・ボルグ・エレナ）＋オーク＆ゴブリン遭遇
+ ========================================================================= */
+ const FOREST_WORLD_H = 1312;
+ const FOREST_LAYER_W = 3061;
+ const FOREST_GROUND_Y = 824;
+ const FOREST_BASE = 'assets/forest/';
+
+ const FOREST_LAYERS = [
+ { role: 'far', file: 'forest-loop-01-far.jpg', parallax: 0.20 },
+ { role: 'mid', file: 'forest-loop-02-mid.png', parallax: 0.48 },
+ { role: 'ground', file: 'forest-loop-03-ground.png', parallax: 1.00 },
+ { role: 'front', file: 'forest-loop-04-front.png', parallax: 1.20 }
+ ];
+
+ // 4人パーティ定義（隊列スロット・実寸統一スケール・接地設定）
+ const PARTY_ORDER = ['borg', 'lyra', 'ceres', 'elena'];
+ const PARTY_DEFS = {
+ borg: {
+ id: 'borg', name: 'ボルグ', role: '前衛・斧',
+ formationOffset: 205, zOffset: 8,
+ manualSpeed: 330, followSpeed: 310,
+ spriteScale: 0.50, idleFps: 5.0, runFps: 9.5,
+ shadowRx: 56, shadowRy: 13, accent: '#e59d52',
+ sheets: {
+ idle: { file: 'rpg-borg-idle.png', cols: 4, cellWidth: 416, cellHeight: 476, footOffset: 9 },
+ run:  { file: 'rpg-borg-run.png',  cols: 4, cellWidth: 416, cellHeight: 476, footOffset: 9 }
+ }
+ },
+ lyra: {
+ id: 'lyra', name: 'ライラ', role: '前衛・剣',
+ formationOffset: 72, zOffset: -4,
+ manualSpeed: 375, followSpeed: 345,
+ spriteScale: 0.49, idleFps: 5.5, runFps: 10.5,
+ shadowRx: 48, shadowRy: 12, accent: '#7bc6ff',
+ sheets: {
+ idle: { file: 'rpg-lyra-idle.png', cols: 4, cellWidth: 375, cellHeight: 685, footOffset: 9 },
+ run:  { file: 'rpg-lyra-run.png',  cols: 4, cellWidth: 375, cellHeight: 685, footOffset: 9 }
+ }
+ },
+ ceres: {
+ id: 'ceres', name: 'セレス', role: '中後衛・癒やし',
+ formationOffset: -78, zOffset: 4,
+ manualSpeed: 350, followSpeed: 330,
+ spriteScale: 0.49, idleFps: 5.0, runFps: 10.0,
+ shadowRx: 48, shadowRy: 12, accent: '#9df0b3',
+ sheets: {
+ idle: { file: 'rpg-ceres-idle.png', cols: 4, cellWidth: 447, cellHeight: 629, footOffset: 9 },
+ run:  { file: 'rpg-ceres-run.png',  cols: 4, cellWidth: 447, cellHeight: 629, footOffset: 9 }
+ }
+ },
+ elena: {
+ id: 'elena', name: 'エレナ', role: '後衛・星光魔法',
+ formationOffset: -222, zOffset: -8,
+ manualSpeed: 355, followSpeed: 335,
+ spriteScale: 0.278, idleFps: 5.0, runFps: 9.8,
+ shadowRx: 48, shadowRy: 12, accent: '#a896ff',
+ sheets: {
+ idle:    { file: 'sheets_rgba/elena_01_idle_4x1_rgba.png',    cols: 4, cellWidth: 739, cellHeight: 1192, footOffset: 8 },
+ run:     { file: 'sheets_rgba/elena_02_run_4x1_rgba.png',     cols: 4, cellWidth: 763, cellHeight: 1139, footOffset: 8 },
+ attack:  { file: 'sheets_rgba/elena_03_attack_4x1_rgba.png',  cols: 4, cellWidth: 972, cellHeight: 1170, footOffset: 8 },
+ skill:   { file: 'sheets_rgba/elena_04_skill_4x1_rgba.png',   cols: 4, cellWidth: 792, cellHeight: 1275, footOffset: 8 },
+ guard:   { file: 'sheets_rgba/elena_05_guard_4x1_rgba.png',   cols: 4, cellWidth: 796, cellHeight: 1241, footOffset: 8 },
+ damage:  { file: 'sheets_rgba/elena_06_damage_4x1_rgba.png',  cols: 4, cellWidth: 745, cellHeight: 1170, footOffset: 8 },
+ down:    { file: 'sheets_rgba/elena_07_down_4x1_rgba.png',    cols: 4, cellWidth: 797, cellHeight: 1113, footOffset: 8 },
+ victory: { file: 'sheets_rgba/elena_08_victory_4x1_rgba.png', cols: 4, cellWidth: 756, cellHeight: 1283, footOffset: 8 }
+ }
+ }
+ };
+
+ // 敵定義（lumina-orc-goblin.png から非等幅目視分離＋足元揃え済み）
+ const ENEMY_DEFS = {
+ orc: {
+ id: 'orc', name: 'オーク',
+ file: 'enemy-orc-4x1.png',
+ cellWidth: 534, cellHeight: 433, footOffset: 8,
+ spriteScale: 0.78, speed: 240, shadowRx: 66, shadowRy: 15
+ },
+ goblin: {
+ id: 'goblin', name: 'ゴブリン',
+ file: 'enemy-goblin-4x1.png',
+ cellWidth: 524, cellHeight: 332, footOffset: 8,
+ spriteScale: 0.67, speed: 300, shadowRx: 46, shadowRy: 12
+ }
+ };
+
+ const forestCanvas = document.querySelector('#forest-canvas');
+ const forestCtx = forestCanvas.getContext('2d');
+ const forestLoading = document.querySelector('#forest-loading');
+ const forestStatusEl = document.querySelector('#forest-status');
+ const forestModeBadge = document.querySelector('#forest-mode-badge');
+ const forestEnterBtn = document.querySelector('#forest-enter');
+ const forestBackBtn = document.querySelector('#forest-back');
+ const forestRetryBtn = document.querySelector('#forest-retry');
+ const forestLeftBtn = document.querySelector('#forest-left');
+ const forestRightBtn = document.querySelector('#forest-right');
+ const forestSkillBtn = document.querySelector('#forest-skill');
+ const forestTakeControlBtn = document.querySelector('#forest-take-control');
+ const forestReturnAutoBtn = document.querySelector('#forest-return-auto');
+ const forestCharBtns = Array.from(document.querySelectorAll('#forest-dock .char-btn'));
+
+ function makeInitialMembers() {
+ const members = {};
+ for (const id of PARTY_ORDER) {
+ const def = PARTY_DEFS[id];
+ members[id] = {
+ id,
+ x: def.formationOffset,
+ vx: 0,
+ facing: 1,
+ action: 'idle',
+ animTime: Math.random() * 0.6,
+ frameIndex: 0,
+ actionLockTimer: 0,
+ actionLockFps: 7,
+ hopY: 0,
+ lungeX: 0,
+ healGlow: 0,
+ guardGlow: 0
+ };
+ }
+ return members;
+ }
+
+ const forest = {
+ active: false,
+ loaded: false,
+ loadingPromise: null,
+ rafId: 0,
+ lastTs: 0,
+ clockTime: 0,
+
+ // 操作モード：初期状態は必ず 'auto'（勝手に 'manual' へ切り替えない）
+ controlMode: 'auto',
+ selectedCharId: 'elena',
+ manualCharId: null,
+ manualSkillCycle: 0,
+
+ // 4人パーティと自動冒険AI
+ partyAnchorX: 0,
+ partyFacing: 1,
+ autoPhase: 'walk', // 'walk' | 'jog' | 'pause' | 'encounter'
+ autoPhaseTimer: 0,
+ autoPhaseDuration: 4.5,
+ nextEncounterDist: 720,
+ distanceSinceEncounter: 0,
+ encounterCount: 0,
+
+ members: makeInitialMembers(),
+ enemy: null,
+ effects: [],
+ bannerText: '',
+ bannerTimer: 0,
+
+ cameraX: 0,
+ layers: {},
+ sprites: {},
+ enemies: {},
+ elenaPortrait: null,
+ input: { keyLeft: false, keyRight: false, btnLeft: false, btnRight: false }
+ };
+
+ function clearForestInputs() {
+ forest.input.keyLeft = false;
+ forest.input.keyRight = false;
+ forest.input.btnLeft = false;
+ forest.input.btnRight = false;
+ forestLeftBtn.classList.remove('is-pressed');
+ forestRightBtn.classList.remove('is-pressed');
+ }
+
+ function syncDockUI() {
+ const isManual = forest.controlMode === 'manual' && !!forest.manualCharId;
+ forestModeBadge.textContent = isManual
+ ? `手動：${PARTY_DEFS[forest.manualCharId].name}`
+ : '自動冒険中';
+ forestModeBadge.classList.toggle('is-manual', isManual);
+
+ forestCharBtns.forEach((btn) => {
+ const id = btn.dataset.char;
+ const selected = id === forest.selectedCharId;
+ const manualActive = isManual && id === forest.manualCharId;
+ btn.classList.toggle('is-selected', selected);
+ btn.classList.toggle('is-manual-active', manualActive);
+ btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+ });
+
+ forestTakeControlBtn.textContent = isManual
+ ? (forest.selectedCharId === forest.manualCharId
+ ? `${PARTY_DEFS[forest.selectedCharId].name}を操作中`
+ : `${PARTY_DEFS[forest.selectedCharId].name}を操作`)
+ : `${PARTY_DEFS[forest.selectedCharId].name}を操作する`;
+ forestTakeControlBtn.disabled = isManual && forest.selectedCharId === forest.manualCharId;
+ forestReturnAutoBtn.disabled = !isManual;
+ forestLeftBtn.disabled = !isManual;
+ forestRightBtn.disabled = !isManual;
+ forestSkillBtn.disabled = !isManual;
+ updateForestStatus();
+ }
+
+ function updateForestStatus() {
+ if (forest.enemy && forest.enemy.state !== 'gone') {
+ const ename = ENEMY_DEFS[forest.enemy.type].name;
+ const phaseLabel = forest.enemy.state === 'retreat' ? `${ename}を撃退！` : `${ename}と遭遇戦`;
+ forestStatusEl.textContent = `${forest.controlMode === 'manual' ? '手動＋自動追従' : '自動冒険'}｜${phaseLabel}`;
+ return;
+ }
+ if (forest.controlMode === 'manual' && forest.manualCharId) {
+ const m = forest.members[forest.manualCharId];
+ const name = PARTY_DEFS[forest.manualCharId].name;
+ const act = m.action === 'run' ? (m.facing > 0 ? '右へ走行' : '左へ走行') : '待機';
+ forestStatusEl.textContent = `手動：${name}（${act}）｜他3人は自動追従`;
+ return;
+ }
+ const phaseText = forest.autoPhase === 'jog'
+ ? '4人で駆け足探索'
+ : forest.autoPhase === 'pause'
+ ? '4人で立ち止まり休憩'
+ : '4人で隊列歩行中';
+ forestStatusEl.textContent = `自動冒険｜${phaseText}｜${Math.round(forest.partyAnchorX)}px`;
+ }
+
+ function loadForestImage(src) {
+ return new Promise((resolve, reject) => {
+ const img = new Image();
+ img.decoding = 'async';
+ img.onload = () => resolve(img);
+ img.onerror = () => reject(new Error(`読み込み失敗: ${src}`));
+ img.src = src;
+ });
+ }
+
+ function ensureForestAssets() {
+ if (forest.loaded) return Promise.resolve();
+ if (forest.loadingPromise) return forest.loadingPromise;
+ forestLoading.classList.remove('is-hidden');
+ forestLoading.textContent = '森の素材（4人・敵）を読み込み中...';
+
+ const jobs = [];
+ for (const layer of FOREST_LAYERS) {
+ jobs.push(
+ loadForestImage(FOREST_BASE + layer.file).then((img) => {
+ forest.layers[layer.role] = img;
+ })
+ );
+ }
+ for (const charId of PARTY_ORDER) {
+ const def = PARTY_DEFS[charId];
+ for (const [action, sheet] of Object.entries(def.sheets)) {
+ const key = `${charId}-${action}`;
+ jobs.push(
+ loadForestImage(FOREST_BASE + sheet.file).then((img) => {
+ forest.sprites[key] = img;
+ sheet.cellWidth = Math.round(img.naturalWidth / sheet.cols);
+ sheet.cellHeight = img.naturalHeight;
+ })
+ );
+ }
+ }
+ // エレナのポートレートも読み込み（演出用）
+ jobs.push(
+ loadForestImage(FOREST_BASE + 'sheets_rgba/elena_09_portrait_4x1_rgba.png').then((img) => {
+ forest.elenaPortrait = img;
+ })
+ );
+ for (const [enemyId, edef] of Object.entries(ENEMY_DEFS)) {
+ jobs.push(
+ loadForestImage(FOREST_BASE + edef.file).then((img) => {
+ forest.enemies[enemyId] = img;
+ edef.cellWidth = Math.round(img.naturalWidth / 4);
+ edef.cellHeight = img.naturalHeight;
+ })
+ );
+ }
+
+ forest.loadingPromise = Promise.all(jobs).then(() => {
+ forest.loaded = true;
+ forestLoading.classList.add('is-hidden');
+ }).catch((err) => {
+ forest.loadingPromise = null;
+ forestLoading.textContent = err.message || '森の素材の読み込みに失敗しました';
+ throw err;
+ });
+ return forest.loadingPromise;
+ }
+
+ function showBanner(text, duration = 2.4) {
+ forest.bannerText = text;
+ forest.bannerTimer = duration;
+ }
+
+ function spawnEffect(fx) {
+ forest.effects.push({ time: 0, ...fx });
+ }
+
+ function selectCharCandidate(charId) {
+ if (!PARTY_DEFS[charId]) return;
+ forest.selectedCharId = charId;
+ // すでに手動モード中なら操作対象をその1人へ切替。自動モード中は絶対に手動へ切り替えない。
+ if (forest.controlMode === 'manual') {
+ forest.manualCharId = charId;
+ clearForestInputs();
+ showBanner(`${PARTY_DEFS[charId].name} を手動操作（他3人は自動追従）`, 1.8);
+ }
+ syncDockUI();
+ }
+
+ function startManualControl(charId) {
+ const targetId = PARTY_DEFS[charId] ? charId : forest.selectedCharId;
+ forest.selectedCharId = targetId;
+ forest.controlMode = 'manual';
+ forest.manualCharId = targetId;
+ clearForestInputs();
+ showBanner(`${PARTY_DEFS[targetId].name} を手動操作中（他3人は自動追従）`, 2.0);
+ syncDockUI();
+ }
+
+ function returnToAutoAdventure() {
+ forest.controlMode = 'auto';
+ forest.manualCharId = null;
+ clearForestInputs();
+ if (!forest.enemy) {
+ forest.autoPhase = 'walk';
+ forest.autoPhaseTimer = 0;
+ forest.autoPhaseDuration = 4.2;
+ }
+ showBanner('全員の自動冒険に戻りました', 1.8);
+ syncDockUI();
+ }
+
+ function resetForest() {
+ forest.controlMode = 'auto';
+ forest.manualCharId = null;
+ forest.partyAnchorX = 0;
+ forest.partyFacing = 1;
+ forest.autoPhase = 'walk';
+ forest.autoPhaseTimer = 0;
+ forest.autoPhaseDuration = 4.5;
+ forest.distanceSinceEncounter = 0;
+ forest.nextEncounterDist = 660;
+ forest.encounterCount = 0;
+ forest.members = makeInitialMembers();
+ forest.enemy = null;
+ forest.effects = [];
+ forest.cameraX = 0;
+ clearForestInputs();
+ showBanner('4人の自動冒険を開始しました', 2.0);
+ syncDockUI();
+ }
+
+ function triggerCharacterSkill(charId, targetX) {
+ const m = forest.members[charId];
+ if (!m) return;
+ const dir = targetX !== undefined ? (targetX >= m.x ? 1 : -1) : m.facing;
+ m.facing = dir;
+ const hitX = targetX !== undefined ? targetX : (m.x + dir * 240);
+
+ if (charId === 'borg') {
+ m.lungeX = dir * 34;
+ spawnEffect({
+ kind: 'axeShock',
+ x: m.x + dir * 95,
+ y: FOREST_GROUND_Y - 120,
+ dir,
+ duration: 0.55
+ });
+ } else if (charId === 'lyra') {
+ m.lungeX = dir * 48;
+ spawnEffect({
+ kind: 'swordSlash',
+ x: hitX - dir * 30,
+ y: FOREST_GROUND_Y - 165,
+ dir,
+ duration: 0.52
+ });
+ } else if (charId === 'ceres') {
+ m.hopY = -16;
+ for (const pid of PARTY_ORDER) {
+ forest.members[pid].healGlow = 1.0;
+ }
+ spawnEffect({
+ kind: 'healAura',
+ x: m.x,
+ y: FOREST_GROUND_Y - 150,
+ dir,
+ duration: 1.05
+ });
+ } else if (charId === 'elena') {
+ const useSkill = (forest.manualSkillCycle % 3 === 1) || (forest.enemy && forest.enemy.type === 'orc');
+ const useGuard = (forest.controlMode === 'manual' && forest.manualSkillCycle % 3 === 2);
+ if (useGuard) {
+ m.action = 'guard';
+ m.animTime = 0;
+ m.frameIndex = 0;
+ m.actionLockTimer = 0.85;
+ m.actionLockFps = 5.5;
+ m.guardGlow = 0.9;
+ } else if (useSkill) {
+ m.action = 'skill';
+ m.animTime = 0;
+ m.frameIndex = 0;
+ m.actionLockTimer = 1.05;
+ m.actionLockFps = 4.6;
+ spawnEffect({
+ kind: 'starlightBurst',
+ startX: m.x + dir * 75,
+ startY: FOREST_GROUND_Y - 210,
+ targetX: hitX,
+ targetY: FOREST_GROUND_Y - 150,
+ dir,
+ duration: 0.95
+ });
+ } else {
+ m.action = 'attack';
+ m.animTime = 0;
+ m.frameIndex = 0;
+ m.actionLockTimer = 0.85;
+ m.actionLockFps = 5.4;
+ spawnEffect({
+ kind: 'arcaneBolt',
+ startX: m.x + dir * 82,
+ startY: FOREST_GROUND_Y - 185,
+ targetX: hitX,
+ targetY: FOREST_GROUND_Y - 145,
+ dir,
+ duration: 0.65
+ });
+ }
+ }
+ }
+
+ function triggerManualSkill() {
+ if (forest.controlMode !== 'manual' || !forest.manualCharId) return;
+ forest.manualSkillCycle++;
+ const m = forest.members[forest.manualCharId];
+ const targetX = forest.enemy && forest.enemy.state !== 'retreat'
+ ? forest.enemy.x
+ : m.x + m.facing * 260;
+ triggerCharacterSkill(forest.manualCharId, targetX);
+ }
+
+ function spawnEncounter(forcedType) {
+ if (forest.enemy) return;
+ const dir = forest.partyFacing || 1;
+ const type = forcedType || (forest.encounterCount % 2 === 0 ? 'goblin' : 'orc');
+ forest.encounterCount++;
+ const leadX = forest.controlMode === 'manual' && forest.manualCharId
+ ? forest.members[forest.manualCharId].x
+ : forest.partyAnchorX + 205 * dir;
+
+ const spawnX = leadX + dir * 560;
+ const stopX = leadX + dir * 245;
+
+ forest.enemy = {
+ type,
+ x: spawnX,
+ stopX,
+ facing: -dir,
+ state: 'approach', // 'approach' | 'battle' | 'retreat' | 'gone'
+ timer: 0,
+ animTime: 0,
+ frameIndex: 1,
+ hitFlash: 0,
+ knockbackX: 0,
+ alpha: 1,
+ stepFlags: {}
+ };
+ if (forest.controlMode === 'auto') {
+ forest.autoPhase = 'encounter';
+ forest.autoPhaseTimer = 0;
+ }
+ showBanner(`${ENEMY_DEFS[type].name} が森の奥から現れた！`, 2.2);
+ updateForestStatus();
+ }
+
+ function getManualMoveDir() {
+ if (!forest.active || forest.controlMode !== 'manual') return 0;
+ const left = forest.input.keyLeft || forest.input.btnLeft;
+ const right = forest.input.keyRight || forest.input.btnRight;
+ if (left && !right) return -1;
+ if (right && !left) return 1;
+ return 0;
+ }
+
+ function updateEncounter(dt) {
+ const en = forest.enemy;
+ if (!en) return;
+ const edef = ENEMY_DEFS[en.type];
+ en.timer += dt;
+ en.animTime += dt;
+ if (en.hitFlash > 0) en.hitFlash = Math.max(0, en.hitFlash - dt * 3.5);
+ en.knockbackX += (0 - en.knockbackX) * (1 - Math.exp(-8 * dt));
+
+ const partyCenterX = forest.partyAnchorX;
+ const dirToEnemy = en.x >= partyCenterX ? 1 : -1;
+
+ if (en.state === 'approach') {
+ const dx = en.stopX - en.x;
+ const step = Math.sign(dx) * Math.min(Math.abs(dx), edef.speed * dt);
+ en.x += step;
+ en.facing = dx < 0 ? -1 : 1;
+ en.frameIndex = Math.floor(en.animTime * 7.5) % 2 === 0 ? 1 : 2;
+ if (Math.abs(dx) < 8 || en.timer > 1.25) {
+ en.state = 'battle';
+ en.timer = 0;
+ en.frameIndex = 0;
+ en.facing = -dirToEnemy;
+ }
+ return;
+ }
+
+ if (en.state === 'battle') {
+ // 0.35s: 敵が棍棒で攻撃構え→ボルグが前衛で受け止め＆豪斧衝撃波、エレナが防御結界
+ if (!en.stepFlags.enemyStrike && en.timer >= 0.35) {
+ en.stepFlags.enemyStrike = true;
+ en.frameIndex = 3; // 攻撃ポーズ
+ const elena = forest.members.elena;
+ if (forest.controlMode !== 'manual' || forest.manualCharId !== 'elena') {
+ elena.facing = dirToEnemy;
+ // オーク戦は結界防御、まれに被弾リアクションを見せてすぐ立て直す
+ if (en.type === 'orc' || forest.encounterCount % 3 !== 0) {
+ elena.action = 'guard';
+ elena.animTime = 0;
+ elena.frameIndex = 0;
+ elena.actionLockTimer = 0.85;
+ elena.actionLockFps = 5.4;
+ elena.guardGlow = 0.9;
+ } else {
+ elena.action = 'damage';
+ elena.animTime = 0;
+ elena.frameIndex = 0;
+ elena.actionLockTimer = 0.65;
+ elena.actionLockFps = 6.5;
+ }
+ }
+ triggerCharacterSkill('borg', en.x);
+ en.hitFlash = 0.65;
+ en.knockbackX = dirToEnemy * 24;
+ showBanner('ボルグの豪斧＆エレナの魔法結界！', 1.5);
+ }
+
+ if (en.timer >= 0.95 && en.timer < 1.2) {
+ en.frameIndex = 0; // 待機へ戻る
+ }
+
+ // 1.25s: ライラの連斬＋セレスの癒やし光輪
+ if (!en.stepFlags.lyraCeres && en.timer >= 1.25) {
+ en.stepFlags.lyraCeres = true;
+ triggerCharacterSkill('lyra', en.x);
+ triggerCharacterSkill('ceres', en.x);
+ en.hitFlash = 0.95;
+ en.knockbackX = dirToEnemy * 42;
+ showBanner('ライラの連斬＆セレスの癒やしの光！', 1.5);
+ }
+
+ // 2.15s: エレナの得意技（通常攻撃の魔力弾 or 星光スキル）
+ if (!en.stepFlags.elenaFinish && en.timer >= 2.15) {
+ en.stepFlags.elenaFinish = true;
+ const elena = forest.members.elena;
+ elena.facing = dirToEnemy;
+ if (en.type === 'orc') {
+ elena.action = 'skill';
+ elena.animTime = 0;
+ elena.frameIndex = 0;
+ elena.actionLockTimer = 1.1;
+ elena.actionLockFps = 4.2;
+ spawnEffect({
+ kind: 'starlightBurst',
+ startX: elena.x + dirToEnemy * 76,
+ startY: FOREST_GROUND_Y - 210,
+ targetX: en.x,
+ targetY: FOREST_GROUND_Y - 155,
+ dir: dirToEnemy,
+ duration: 0.95
+ });
+ showBanner('エレナの星光魔法が炸裂！', 1.6);
+ } else {
+ elena.action = 'attack';
+ elena.animTime = 0;
+ elena.frameIndex = 0;
+ elena.actionLockTimer = 0.92;
+ elena.actionLockFps = 4.8;
+ spawnEffect({
+ kind: 'arcaneBolt',
+ startX: elena.x + dirToEnemy * 82,
+ startY: FOREST_GROUND_Y - 185,
+ targetX: en.x,
+ targetY: FOREST_GROUND_Y - 135,
+ dir: dirToEnemy,
+ duration: 0.72
+ });
+ showBanner('エレナの魔力弾が命中！', 1.6);
+ }
+ }
+
+ // 2.75s: 命中＆敵の退散開始、エレナの勝利ポーズ
+ if (!en.stepFlags.retreat && en.timer >= 2.75) {
+ en.stepFlags.retreat = true;
+ en.state = 'retreat';
+ en.timer = 0;
+ en.hitFlash = 1.0;
+ en.knockbackX = dirToEnemy * 58;
+ en.facing = dirToEnemy; // 背中を向けて逃げる
+ const elena = forest.members.elena;
+ if (forest.controlMode !== 'manual' || forest.manualCharId !== 'elena') {
+ elena.action = 'victory';
+ elena.animTime = 0;
+ elena.frameIndex = 0;
+ elena.actionLockTimer = 1.15;
+ elena.actionLockFps = 4.0;
+ }
+ showBanner(`${edef.name} を撃退！ 再び森を進む`, 1.7);
+ updateForestStatus();
+ }
+ return;
+ }
+
+ if (en.state === 'retreat') {
+ en.x += en.facing * edef.speed * 1.45 * dt;
+ en.frameIndex = Math.floor(en.animTime * 9.0) % 2 === 0 ? 1 : 2;
+ en.alpha = Math.max(0, 1 - en.timer / 1.1);
+ if (en.timer >= 1.15) {
+ forest.enemy = null;
+ forest.distanceSinceEncounter = 0;
+ forest.nextEncounterDist = 680 + Math.random() * 420;
+ if (forest.controlMode === 'auto') {
+ forest.autoPhase = 'walk';
+ forest.autoPhaseTimer = 0;
+ forest.autoPhaseDuration = 4.2 + Math.random() * 2.4;
+ }
+ updateForestStatus();
+ }
+ }
+ }
+
+ function stepForest(dt) {
+ if (!forest.active || !forest.loaded) return;
+ forest.clockTime += dt;
+ if (forest.bannerTimer > 0) forest.bannerTimer = Math.max(0, forest.bannerTimer - dt);
+
+ // エフェクト更新
+ for (let i = forest.effects.length - 1; i >= 0; i--) {
+ forest.effects[i].time += dt;
+ if (forest.effects[i].time >= forest.effects[i].duration) {
+ forest.effects.splice(i, 1);
+ }
+ }
+
+ const hasEncounter = !!forest.enemy;
+
+ // 1. 自動冒険フェーズの更新（手動モードでないとき）
+ if (forest.controlMode === 'auto') {
+ if (!hasEncounter) {
+ forest.autoPhaseTimer += dt;
+ const speed = forest.autoPhase === 'jog' ? 275 : forest.autoPhase === 'walk' ? 165 : 0;
+ if (speed > 0) {
+ const move = forest.partyFacing * speed * dt;
+ forest.partyAnchorX += move;
+ forest.distanceSinceEncounter += Math.abs(move);
+ }
+
+ if (forest.distanceSinceEncounter >= forest.nextEncounterDist) {
+ spawnEncounter();
+ } else if (forest.autoPhaseTimer >= forest.autoPhaseDuration) {
+ forest.autoPhaseTimer = 0;
+ if (forest.autoPhase === 'walk') {
+ forest.autoPhase = Math.random() < 0.62 ? 'jog' : 'pause';
+ forest.autoPhaseDuration = forest.autoPhase === 'jog' ? (3.5 + Math.random() * 2.5) : (2.1 + Math.random() * 1.3);
+ } else if (forest.autoPhase === 'jog') {
+ forest.autoPhase = Math.random() < 0.55 ? 'pause' : 'walk';
+ forest.autoPhaseDuration = forest.autoPhase === 'pause' ? (2.2 + Math.random() * 1.3) : (4.0 + Math.random() * 2.4);
+ } else {
+ // 立ち止まり後にまれに進行方向を反転して森を往復探索
+ if (Math.random() < 0.16) forest.partyFacing *= -1;
+ forest.autoPhase = 'walk';
+ forest.autoPhaseDuration = 4.2 + Math.random() * 2.6;
+ }
+ updateForestStatus();
+ }
+ }
+ } else if (forest.manualCharId) {
+ // 手動モード：選んだ1人だけ手動移動、パーティ基準位置はそのキャラに合わせる
+ const manual = forest.members[forest.manualCharId];
+ const def = PARTY_DEFS[forest.manualCharId];
+ const dir = getManualMoveDir();
+ if (dir !== 0) {
+ manual.facing = dir;
+ forest.partyFacing = dir;
+ const move = dir * def.manualSpeed * dt;
+ manual.x += move;
+ manual.vx = dir * def.manualSpeed;
+ forest.distanceSinceEncounter += Math.abs(move);
+ if (manual.actionLockTimer <= 0) {
+ if (manual.action !== 'run') { manual.action = 'run'; manual.animTime = 0; }
+ }
+ if (!hasEncounter && forest.distanceSinceEncounter >= forest.nextEncounterDist) {
+ spawnEncounter();
+ }
+ } else {
+ manual.vx = 0;
+ if (manual.actionLockTimer <= 0 && manual.action !== 'idle') {
+ manual.action = 'idle';
+ manual.animTime = 0;
+ }
+ }
+ // 手動操作キャラの位置からパーティ基準位置を逆算して、他3人が自然に隊列追従できるようにする
+ forest.partyAnchorX = manual.x - def.formationOffset * forest.partyFacing;
+ }
+
+ // 2. 敵の更新
+ if (forest.enemy) {
+ updateEncounter(dt);
+ }
+
+ // 3. 4人それぞれの移動・追従・アニメーション更新
+ const facingDir = forest.enemy
+ ? (forest.enemy.x >= forest.partyAnchorX ? 1 : -1)
+ : forest.partyFacing;
+
+ for (const id of PARTY_ORDER) {
+ const m = forest.members[id];
+ const def = PARTY_DEFS[id];
+ const isManualMember = (forest.controlMode === 'manual' && forest.manualCharId === id);
+
+ // 演出用の跳ね・踏み込み・光輪を減衰
+ m.lungeX += (0 - m.lungeX) * (1 - Math.exp(-10 * dt));
+ m.hopY += (0 - m.hopY) * (1 - Math.exp(-12 * dt));
+ if (m.healGlow > 0) m.healGlow = Math.max(0, m.healGlow - dt * 1.1);
+ if (m.guardGlow > 0) m.guardGlow = Math.max(0, m.guardGlow - dt * 1.2);
+
+ if (!isManualMember) {
+ // 戦闘中は前衛がやや前へ、後衛がやや後ろへ陣形調整
+ let extraOffset = 0;
+ if (forest.enemy && forest.enemy.state !== 'retreat') {
+ if (id === 'borg') extraOffset = 34 * facingDir;
+ if (id === 'lyra') extraOffset = 22 * facingDir;
+ if (id === 'elena') extraOffset = -18 * facingDir;
+ }
+ const targetX = forest.partyAnchorX + def.formationOffset * facingDir + extraOffset;
+ const dx = targetX - m.x;
+ const dist = Math.abs(dx);
+
+ if (dist > 6 && m.actionLockTimer <= 0) {
+ const maxSpd = forest.controlMode === 'auto' && forest.autoPhase === 'walk'
+ ? 205
+ : def.followSpeed;
+ const moveSpd = Math.min(maxSpd, Math.max(95, dist * 3.8));
+ const step = Math.sign(dx) * Math.min(dist, moveSpd * dt);
+ m.x += step;
+ m.vx = step / Math.max(dt, 0.001);
+ m.facing = dx >= 0 ? 1 : -1;
+ if (m.action !== 'run') {
+ m.action = 'run';
+ m.animTime = 0;
+ }
+ } else {
+ m.vx = 0;
+ if (m.actionLockTimer <= 0) {
+ if (m.action !== 'idle') {
+ m.action = 'idle';
+ m.animTime = 0;
+ }
+ // 立ち止まり中、まれに仲間を見渡す小さな自然な向き変化
+ if (forest.enemy) {
+ m.facing = facingDir;
+ } else if (forest.autoPhase === 'pause' && id === 'ceres' && Math.sin(forest.clockTime * 0.7) < -0.75) {
+ m.facing = -facingDir;
+ } else {
+ m.facing = facingDir;
+ }
+ }
+ }
+ }
+
+ // アニメーションフレーム進行
+ if (m.actionLockTimer > 0) {
+ m.actionLockTimer -= dt;
+ m.animTime += dt;
+ const sheet = def.sheets[m.action] || def.sheets.idle;
+ const idx = Math.min(sheet.cols - 1, Math.floor(m.animTime * m.actionLockFps));
+ m.frameIndex = idx;
+ if (m.actionLockTimer <= 0) {
+ m.actionLockTimer = 0;
+ m.action = Math.abs(m.vx) > 20 ? 'run' : 'idle';
+ m.animTime = 0;
+ m.frameIndex = 0;
+ }
+ } else {
+ const isSlowWalk = (forest.controlMode === 'auto' && forest.autoPhase === 'walk' && m.action === 'run');
+ const fps = m.action === 'run' ? (isSlowWalk ? def.runFps * 0.72 : def.runFps) : def.idleFps;
+ m.animTime += dt;
+ m.frameIndex = Math.floor(m.animTime * fps) % 4;
+ }
+ }
+
+ // 4. カメラ追従（パーティ重心＋先読み、遭遇時は敵も含めて1画面に収める）
+ let sumX = 0;
+ for (const id of PARTY_ORDER) sumX += forest.members[id].x;
+ const partyAvgX = sumX / PARTY_ORDER.length;
+ let targetCamX = partyAvgX + facingDir * 55;
+ if (forest.enemy && forest.enemy.state !== 'retreat') {
+ targetCamX = partyAvgX * 0.68 + forest.enemy.x * 0.32;
+ }
+ forest.cameraX += (targetCamX - forest.cameraX) * (1 - Math.exp(-5.5 * dt));
+
+ if (forest.controlMode === 'manual') updateForestStatus();
+ }
+
+ function resizeForestCanvas() {
+ const rect = forestLayer.getBoundingClientRect();
+ const dpr = Math.min(window.devicePixelRatio || 1, 2);
+ const w = Math.max(640, Math.round(rect.width * dpr));
+ const h = Math.max(480, Math.round(rect.height * dpr));
+ if (forestCanvas.width !== w || forestCanvas.height !== h) {
+ forestCanvas.width = w;
+ forestCanvas.height = h;
+ }
+ }
+
+ function drawForestLayerMirrored(img, parallax, viewW, worldScale) {
+ if (!img) return;
+ const tileW = FOREST_LAYER_W * worldScale;
+ const tileH = FOREST_WORLD_H * worldScale;
+ const scrollPx = forest.cameraX * parallax * worldScale;
+ const firstTile = Math.floor((scrollPx - tileW * 0.5) / tileW) - 1;
+ const lastTile = Math.ceil((scrollPx + viewW + tileW * 0.5) / tileW) + 1;
+
+ for (let t = firstTile; t <= lastTile; t++) {
+ const screenX = t * tileW - scrollPx + (viewW - tileW) * 0.5;
+ const mirrored = ((t % 2) + 2) % 2 === 1;
+ forestCtx.save();
+ if (mirrored) {
+ forestCtx.translate(screenX + tileW, 0);
+ forestCtx.scale(-1, 1);
+ forestCtx.drawImage(img, -0.5, 0, tileW + 1, tileH);
+ } else {
+ forestCtx.drawImage(img, screenX - 0.5, 0, tileW + 1, tileH);
+ }
+ forestCtx.restore();
+ }
+ }
+
+ function drawGroundShadow(screenX, footScreenY, rx, ry, worldScale, alpha = 0.5) {
+ forestCtx.save();
+ const grad = forestCtx.createRadialGradient(
+ screenX, footScreenY + 2 * worldScale, rx * 0.15,
+ screenX, footScreenY + 2 * worldScale, rx
+ );
+ grad.addColorStop(0, `rgba(10, 14, 9, ${alpha})`);
+ grad.addColorStop(0.65, `rgba(10, 14, 9, ${(alpha * 0.45).toFixed(2)})`);
+ grad.addColorStop(1, 'rgba(10, 14, 9, 0)');
+ forestCtx.fillStyle = grad;
+ forestCtx.beginPath();
+ forestCtx.ellipse(screenX, footScreenY + 2 * worldScale, rx, ry, 0, 0, Math.PI * 2);
+ forestCtx.fill();
+ forestCtx.restore();
+ }
+
+ function drawMember(m, viewW, worldScale) {
+ const def = PARTY_DEFS[m.id];
+ const sheet = def.sheets[m.action] || def.sheets.idle;
+ const key = `${m.id}-${def.sheets[m.action] ? m.action : 'idle'}`;
+ const img = forest.sprites[key];
+ if (!img || !sheet) return;
+
+ const screenX = viewW * 0.5 + (m.x + m.lungeX - forest.cameraX) * worldScale;
+ const footScreenY = (FOREST_GROUND_Y + def.zOffset) * worldScale;
+ const shadowScale = m.action === 'run' ? 0.92 : 1.0;
+
+ drawGroundShadow(
+ screenX, footScreenY,
+ def.shadowRx * worldScale * shadowScale,
+ def.shadowRy * worldScale * shadowScale,
+ worldScale, 0.50
+ );
+
+ // 手動操作中のキャラの足元に控えめな金色リング
+ if (forest.controlMode === 'manual' && forest.manualCharId === m.id) {
+ forestCtx.save();
+ forestCtx.strokeStyle = 'rgba(255, 232, 150, 0.85)';
+ forestCtx.lineWidth = Math.max(2, 3 * worldScale);
+ forestCtx.beginPath();
+ forestCtx.ellipse(screenX, footScreenY + 2 * worldScale, (def.shadowRx + 10) * worldScale, (def.shadowRy + 4) * worldScale, 0, 0, Math.PI * 2);
+ forestCtx.stroke();
+ forestCtx.restore();
+ }
+
+ // 癒やし光輪（セレスの援護）
+ if (m.healGlow > 0) {
+ forestCtx.save();
+ forestCtx.strokeStyle = `rgba(154, 245, 184, ${(m.healGlow * 0.8).toFixed(2)})`;
+ forestCtx.lineWidth = Math.max(2, 5 * worldScale);
+ forestCtx.beginPath();
+ forestCtx.ellipse(screenX, footScreenY - 8 * worldScale, (def.shadowRx + 18) * worldScale, (def.shadowRy + 8) * worldScale, 0, 0, Math.PI * 2);
+ forestCtx.stroke();
+ forestCtx.restore();
+ }
+
+ const sx = m.frameIndex * sheet.cellWidth;
+ const sw = sheet.cellWidth;
+ const sh = sheet.cellHeight;
+ const drawScale = def.spriteScale * worldScale;
+ const dw = sw * drawScale;
+ const dh = sh * drawScale;
+ const footOffsetPx = sheet.footOffset * drawScale;
+
+ forestCtx.save();
+ forestCtx.translate(screenX, footScreenY + m.hopY * worldScale);
+ if (m.facing < 0) forestCtx.scale(-1, 1);
+ forestCtx.imageSmoothingEnabled = true;
+ forestCtx.imageSmoothingQuality = 'high';
+ forestCtx.drawImage(img, sx, 0, sw, sh, -dw * 0.5, -(dh - footOffsetPx), dw, dh);
+ forestCtx.restore();
+ }
+
+ function drawEnemy(en, viewW, worldScale) {
+ const edef = ENEMY_DEFS[en.type];
+ const img = forest.enemies[en.type];
+ if (!img) return;
+
+ const screenX = viewW * 0.5 + (en.x + en.knockbackX - forest.cameraX) * worldScale;
+ const footScreenY = (FOREST_GROUND_Y + 4) * worldScale;
+
+ forestCtx.save();
+ forestCtx.globalAlpha = en.alpha;
+ drawGroundShadow(screenX, footScreenY, edef.shadowRx * worldScale, edef.shadowRy * worldScale, worldScale, 0.52);
+
+ const sx = en.frameIndex * edef.cellWidth;
+ const sw = edef.cellWidth;
+ const sh = edef.cellHeight;
+ const drawScale = edef.spriteScale * worldScale;
+ const dw = sw * drawScale;
+ const dh = sh * drawScale;
+ const footOffsetPx = edef.footOffset * drawScale;
+
+ forestCtx.translate(screenX, footScreenY);
+ if (en.facing < 0) forestCtx.scale(-1, 1);
+ if (en.hitFlash > 0.15) {
+ forestCtx.filter = `brightness(${(1 + en.hitFlash * 0.85).toFixed(2)})`;
+ }
+ forestCtx.imageSmoothingEnabled = true;
+ forestCtx.imageSmoothingQuality = 'high';
+ forestCtx.drawImage(img, sx, 0, sw, sh, -dw * 0.5, -(dh - footOffsetPx), dw, dh);
+ forestCtx.restore();
+ }
+
+ function drawEffects(viewW, worldScale) {
+ for (const fx of forest.effects) {
+ const p = Math.min(1, fx.time / fx.duration);
+ forestCtx.save();
+
+ if (fx.kind === 'axeShock') {
+ const sx = viewW * 0.5 + (fx.x - forest.cameraX) * worldScale;
+ const sy = fx.y * worldScale;
+ const r = (45 + p * 125) * worldScale;
+ forestCtx.strokeStyle = `rgba(255, 194, 96, ${(1 - p) * 0.9})`;
+ forestCtx.lineWidth = Math.max(2, (14 - p * 10) * worldScale);
+ forestCtx.beginPath();
+ if (fx.dir > 0) forestCtx.arc(sx, sy, r, -0.75, 0.85);
+ else forestCtx.arc(sx, sy, r, Math.PI - 0.85, Math.PI + 0.75);
+ forestCtx.stroke();
+ } else if (fx.kind === 'swordSlash') {
+ const sx = viewW * 0.5 + (fx.x - forest.cameraX) * worldScale;
+ const sy = fx.y * worldScale;
+ forestCtx.translate(sx, sy);
+ if (fx.dir < 0) forestCtx.scale(-1, 1);
+ const alpha = 1 - p;
+ forestCtx.strokeStyle = `rgba(182, 234, 255, ${alpha.toFixed(2)})`;
+ forestCtx.lineWidth = Math.max(2, 10 * (1 - p * 0.6) * worldScale);
+ forestCtx.beginPath();
+ forestCtx.moveTo(-60 * worldScale, -85 * worldScale);
+ forestCtx.quadraticCurveTo(55 * worldScale, -10 * worldScale, 90 * worldScale, 65 * worldScale);
+ forestCtx.stroke();
+ forestCtx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.85).toFixed(2)})`;
+ forestCtx.lineWidth = Math.max(1.5, 5 * worldScale);
+ forestCtx.beginPath();
+ forestCtx.moveTo(-35 * worldScale, 55 * worldScale);
+ forestCtx.quadraticCurveTo(40 * worldScale, -25 * worldScale, 95 * worldScale, -70 * worldScale);
+ forestCtx.stroke();
+ } else if (fx.kind === 'healAura') {
+ const sx = viewW * 0.5 + (fx.x - forest.cameraX) * worldScale;
+ const sy = fx.y * worldScale;
+ const r = (35 + p * 110) * worldScale;
+ forestCtx.strokeStyle = `rgba(162, 255, 198, ${(1 - p) * 0.8})`;
+ forestCtx.lineWidth = Math.max(2, 6 * worldScale);
+ forestCtx.beginPath();
+ forestCtx.arc(sx, sy, r, 0, Math.PI * 2);
+ forestCtx.stroke();
+ for (let k = 0; k < 6; k++) {
+ const ang = k * Math.PI / 3 + p * 2.2;
+ const px = sx + Math.cos(ang) * r * 0.85;
+ const py = sy + Math.sin(ang) * r * 0.55 - p * 45 * worldScale;
+ forestCtx.fillStyle = `rgba(235, 255, 210, ${(1 - p).toFixed(2)})`;
+ forestCtx.beginPath();
+ forestCtx.arc(px, py, 6 * worldScale, 0, Math.PI * 2);
+ forestCtx.fill();
+ }
+ } else if (fx.kind === 'arcaneBolt' || fx.kind === 'starlightBurst') {
+ const isStar = fx.kind === 'starlightBurst';
+ const travel = Math.min(1, p / 0.58);
+ const bx = fx.startX + (fx.targetX - fx.startX) * travel;
+ const by = fx.startY + (fx.targetY - fx.startY) * travel;
+ const sx = viewW * 0.5 + (bx - forest.cameraX) * worldScale;
+ const sy = by * worldScale;
+
+ if (p < 0.62) {
+ // 飛翔する星光弾
+ const radius = (isStar ? 34 : 22) * worldScale;
+ const g = forestCtx.createRadialGradient(sx, sy, 2, sx, sy, radius);
+ g.addColorStop(0, '#ffffff');
+ g.addColorStop(0.45, isStar ? '#8ae6ff' : '#9cc8ff');
+ g.addColorStop(1, 'rgba(110, 150, 255, 0)');
+ forestCtx.fillStyle = g;
+ forestCtx.beginPath();
+ forestCtx.arc(sx, sy, radius, 0, Math.PI * 2);
+ forestCtx.fill();
+ } else {
+ // 着弾バースト
+ const bp = (p - 0.62) / 0.38;
+ const tx = viewW * 0.5 + (fx.targetX - forest.cameraX) * worldScale;
+ const ty = fx.targetY * worldScale;
+ const maxR = (isStar ? 165 : 105) * worldScale;
+ const r = 24 * worldScale + bp * maxR;
+ const g = forestCtx.createRadialGradient(tx, ty, 2, tx, ty, r);
+ g.addColorStop(0, `rgba(255, 255, 255, ${(1 - bp) * 0.9})`);
+ g.addColorStop(0.5, isStar ? `rgba(126, 224, 255, ${(1 - bp) * 0.7})` : `rgba(155, 195, 255, ${(1 - bp) * 0.65})`);
+ g.addColorStop(1, 'rgba(120, 140, 255, 0)');
+ forestCtx.fillStyle = g;
+ forestCtx.beginPath();
+ forestCtx.arc(tx, ty, r, 0, Math.PI * 2);
+ forestCtx.fill();
+ if (isStar) {
+ forestCtx.strokeStyle = `rgba(220, 248, 255, ${(1 - bp).toFixed(2)})`;
+ forestCtx.lineWidth = Math.max(2, 5 * worldScale);
+ for (let s = 0; s < 8; s++) {
+ const a = s * Math.PI / 4 + bp * 0.5;
+ forestCtx.beginPath();
+ forestCtx.moveTo(tx + Math.cos(a) * r * 0.35, ty + Math.sin(a) * r * 0.35);
+ forestCtx.lineTo(tx + Math.cos(a) * r * 1.05, ty + Math.sin(a) * r * 1.05);
+ forestCtx.stroke();
+ }
+ }
+ }
+ }
+
+ forestCtx.restore();
+ }
+ }
+
+ function drawForestHUD(viewW, viewH) {
+ if (!forest.bannerText || forest.bannerTimer <= 0) return;
+ const alpha = Math.min(1, forest.bannerTimer * 1.8);
+ forestCtx.save();
+ forestCtx.globalAlpha = alpha;
+ const fontSize = Math.max(13, Math.round(viewH * 0.036));
+ forestCtx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif`;
+ const padX = Math.round(fontSize * 0.9);
+ const padY = Math.round(fontSize * 0.45);
+ const tw = forestCtx.measureText(forest.bannerText).width;
+ const boxW = tw + padX * 2;
+ const boxH = fontSize + padY * 2;
+ const bx = (viewW - boxW) * 0.5;
+ const by = Math.round(viewH * 0.07);
+
+ forestCtx.fillStyle = 'rgba(12, 24, 20, 0.78)';
+ forestCtx.strokeStyle = 'rgba(255, 230, 173, 0.65)';
+ forestCtx.lineWidth = 1.5;
+ forestCtx.beginPath();
+ forestCtx.roundRect(bx, by, boxW, boxH, boxH * 0.5);
+ forestCtx.fill();
+ forestCtx.stroke();
+
+ forestCtx.fillStyle = '#fff5dc';
+ forestCtx.textAlign = 'center';
+ forestCtx.textBaseline = 'middle';
+ forestCtx.fillText(forest.bannerText, viewW * 0.5, by + boxH * 0.5 + 1);
+ forestCtx.restore();
+ }
+
+ function renderForest() {
+ if (!forest.active) return;
+ resizeForestCanvas();
+ const viewW = forestCanvas.width;
+ const viewH = forestCanvas.height;
+ forestCtx.clearRect(0, 0, viewW, viewH);
+ if (!forest.loaded) return;
+
+ const worldScale = viewH / FOREST_WORLD_H;
+ // 描画順：遠景 → 中景 → 地面 → 4人＋敵（奥行き順） → エフェクト → 前景 → 控えめテロップ
+ drawForestLayerMirrored(forest.layers.far, 0.20, viewW, worldScale);
+ drawForestLayerMirrored(forest.layers.mid, 0.48, viewW, worldScale);
+ drawForestLayerMirrored(forest.layers.ground, 1.00, viewW, worldScale);
+
+ const drawList = PARTY_ORDER.map((id) => ({
+ kind: 'member',
+ z: PARTY_DEFS[id].zOffset,
+ obj: forest.members[id]
+ }));
+ if (forest.enemy) {
+ drawList.push({ kind: 'enemy', z: 4, obj: forest.enemy });
+ }
+ drawList.sort((a, b) => a.z - b.z);
+ for (const item of drawList) {
+ if (item.kind === 'member') drawMember(item.obj, viewW, worldScale);
+ else drawEnemy(item.obj, viewW, worldScale);
+ }
+
+ drawEffects(viewW, worldScale);
+ drawForestLayerMirrored(forest.layers.front, 1.20, viewW, worldScale);
+ drawForestHUD(viewW, viewH);
+ }
+
+ function forestLoop(ts) {
+ if (!forest.active) {
+ forest.rafId = 0;
+ return;
+ }
+ const dt = Math.min(0.05, Math.max(0, (ts - forest.lastTs) / 1000));
+ forest.lastTs = ts;
+ stepForest(dt);
+ renderForest();
+ forest.rafId = requestAnimationFrame(forestLoop);
+ }
+
+ function enterForest() {
+ if (forest.active) return;
+ forest.active = true;
+ clearForestInputs();
+ document.body.classList.add('forest-mode');
+ clock.classList.add('forest-mode');
+ clock.setAttribute('aria-label', 'LUMINA 森モード（4人の自動冒険）');
+ if (walkersSvg.pauseAnimations) walkersSvg.pauseAnimations();
+ fitLayers();
+ syncDockUI();
+
+ ensureForestAssets().then(() => {
+ if (!forest.active) return;
+ fitLayers();
+ if (forest.clockTime === 0) showBanner('4人の自動冒険がはじまった', 2.0);
+ renderForest();
+ forest.lastTs = performance.now();
+ if (!forest.rafId) {
+ forest.rafId = requestAnimationFrame(forestLoop);
+ }
+ }).catch(() => {});
+ }
+
+ function exitForest() {
+ if (!forest.active) return;
+ forest.active = false;
+ if (forest.rafId) {
+ cancelAnimationFrame(forest.rafId);
+ forest.rafId = 0;
+ }
+ clearForestInputs();
+ document.body.classList.remove('forest-mode');
+ clock.classList.remove('forest-mode');
+ if (!prefersReducedMotion && walkersSvg.unpauseAnimations) {
+ walkersSvg.unpauseAnimations();
+ }
+ lastLabelMinute = -1;
+ updateWalkers();
+ fitLayers();
+ }
+
+ function bindForestHold(btn, prop) {
+ const press = (e) => {
+ if (!forest.active || forest.controlMode !== 'manual') return;
+ e.preventDefault();
+ forest.input[prop] = true;
+ btn.classList.add('is-pressed');
+ if (btn.setPointerCapture && e.pointerId !== undefined) {
+ try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+ }
+ };
+ const release = (e) => {
+ if (e) e.preventDefault();
+ forest.input[prop] = false;
+ btn.classList.remove('is-pressed');
+ };
+ btn.addEventListener('pointerdown', press);
+ btn.addEventListener('pointerup', release);
+ btn.addEventListener('pointercancel', release);
+ btn.addEventListener('lostpointercapture', release);
+ }
+
+ bindForestHold(forestLeftBtn, 'btnLeft');
+ bindForestHold(forestRightBtn, 'btnRight');
+ forestEnterBtn.addEventListener('click', enterForest);
+ forestBackBtn.addEventListener('click', exitForest);
+ forestRetryBtn.addEventListener('click', resetForest);
+ forestTakeControlBtn.addEventListener('click', () => startManualControl(forest.selectedCharId));
+ forestReturnAutoBtn.addEventListener('click', returnToAutoAdventure);
+ forestSkillBtn.addEventListener('click', triggerManualSkill);
+ forestCharBtns.forEach((btn) => {
+ btn.addEventListener('click', () => {
+ if (!forest.active) return;
+ selectCharCandidate(btn.dataset.char);
+ });
+ });
+
+ audioButton.addEventListener('click', toggleMusic);
+ document.addEventListener('keydown', event => {
+ if (event.ctrlKey || event.metaKey || event.altKey) return;
+ if (event.key === 'r' || event.key === 'R') {
+ setRound(!clock.classList.contains('round'));
+ return;
+ }
+ if (event.key === 'm' || event.key === 'M') {
+ toggleMusic();
+ return;
+ }
+ if (!forest.active) return;
+
+ if (event.code === 'Escape') {
+ exitForest();
+ return;
+ }
+ if (event.code === 'Digit1') { selectCharCandidate('lyra'); return; }
+ if (event.code === 'Digit2') { selectCharCandidate('ceres'); return; }
+ if (event.code === 'Digit3') { selectCharCandidate('borg'); return; }
+ if (event.code === 'Digit4') { selectCharCandidate('elena'); return; }
+
+ // 自動冒険中は矢印キー・A/D・Spaceを押しても勝手に手動へ切り替えない
+ if (forest.controlMode !== 'manual') return;
+
+ if (event.code === 'ArrowLeft' || event.code === 'KeyA') {
+ event.preventDefault();
+ forest.input.keyLeft = true;
+ forestLeftBtn.classList.add('is-pressed');
+ } else if (event.code === 'ArrowRight' || event.code === 'KeyD') {
+ event.preventDefault();
+ forest.input.keyRight = true;
+ forestRightBtn.classList.add('is-pressed');
+ } else if (event.code === 'Space') {
+ event.preventDefault();
+ triggerManualSkill();
+ }
+ });
+
+ document.addEventListener('keyup', event => {
+ if (!forest.active) return;
+ if (event.code === 'ArrowLeft' || event.code === 'KeyA') {
+ forest.input.keyLeft = false;
+ if (!forest.input.btnLeft) forestLeftBtn.classList.remove('is-pressed');
+ } else if (event.code === 'ArrowRight' || event.code === 'KeyD') {
+ forest.input.keyRight = false;
+ if (!forest.input.btnRight) forestRightBtn.classList.remove('is-pressed');
+ }
+ });
+
+ window.addEventListener('blur', clearForestInputs);
+
+ audio.addEventListener('ended', () => {
+ activeTrack = '';
+ syncMusicTrack(tokyoTime());
+ });
+ audio.addEventListener('play', updateAudioButton);
+ audio.addEventListener('pause', updateAudioButton);
+
+ const ro = new ResizeObserver(() => {
+ fitLayers();
+ if (forest.active) renderForest();
+ });
+ ro.observe(clock);
+ if (forestDock) ro.observe(forestDock);
+ fitLayers();
+
+ function tick() {
+ const time = tokyoTime();
+ if (!forest.active) updateWalkers();
+ updateTint(time);
+ syncScene(time);
+ syncMusicTrack(time);
+ }
+ document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+ tick();
+ setInterval(tick, 1000);
+
+ // 動作検証フック（通常操作には影響なし）
+ window.__LUMINA_FOREST_TEST__ = {
+ enterForest,
+ exitForest,
+ selectCharCandidate,
+ startManualControl,
+ returnToAutoAdventure,
+ triggerManualSkill,
+ spawnEncounter,
+ resetForest,
+ setRound,
+ getState: () => ({
+ forestActive: forest.active,
+ forestLoaded: forest.loaded,
+ rafId: forest.rafId,
+ controlMode: forest.controlMode,
+ selectedCharId: forest.selectedCharId,
+ manualCharId: forest.manualCharId,
+ autoPhase: forest.autoPhase,
+ partyAnchorX: forest.partyAnchorX,
+ cameraX: forest.cameraX,
+ members: Object.fromEntries(PARTY_ORDER.map(id => [id, {
+ x: Math.round(forest.members[id].x),
+ action: forest.members[id].action,
+ facing: forest.members[id].facing
+ }])),
+ enemy: forest.enemy ? {
+ type: forest.enemy.type,
+ state: forest.enemy.state,
+ x: Math.round(forest.enemy.x),
+ frameIndex: forest.enemy.frameIndex
+ } : null,
+ round: clock.classList.contains('round'),
+ musicEnabled,
+ audioPaused: audio.paused
+ }),
+ advanceForest: (seconds) => {
+ const steps = Math.max(1, Math.ceil(seconds / 0.016));
+ const dt = seconds / steps;
+ for (let i = 0; i < steps; i++) stepForest(dt);
+ renderForest();
+ }
+ };
+ </script>
+</body>
+</html>

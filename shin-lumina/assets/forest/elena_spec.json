@@ -1,0 +1,164 @@
+{
+  "character": "elena",
+  "version": "v3_connected_attack_fix",
+  "sheets": [
+    {
+      "name": "elena_01_idle",
+      "cols": 4,
+      "rows": 1,
+      "cutsX": [
+        0,
+        767,
+        1527,
+        2303,
+        3061
+      ],
+      "frameWidth": 739,
+      "frameHeight": 1192,
+      "footBaselineFromBottom": 8,
+      "alignedSheet": "sheets_rgba/elena_01_idle_4x1_rgba.png",
+      "original": "originals/elena_01_idle_original.jpg"
+    },
+    {
+      "name": "elena_02_run",
+      "cols": 4,
+      "rows": 1,
+      "cutsX": [
+        0,
+        765,
+        1525,
+        2292,
+        3061
+      ],
+      "frameWidth": 763,
+      "frameHeight": 1139,
+      "footBaselineFromBottom": 8,
+      "alignedSheet": "sheets_rgba/elena_02_run_4x1_rgba.png",
+      "original": "originals/elena_02_run_original.jpg"
+    },
+    {
+      "name": "elena_03_attack",
+      "cols": 4,
+      "rows": 1,
+      "cutsX": "connected_components",
+      "frameWidth": 972,
+      "frameHeight": 1170,
+      "footBaselineFromBottom": 8,
+      "alignedSheet": "sheets_rgba/elena_03_attack_4x1_rgba.png",
+      "original": "originals/elena_03_attack_original.jpg"
+    },
+    {
+      "name": "elena_04_skill",
+      "cols": 4,
+      "rows": 1,
+      "cutsX": [
+        0,
+        721,
+        1522,
+        2325,
+        3061
+      ],
+      "frameWidth": 792,
+      "frameHeight": 1275,
+      "footBaselineFromBottom": 8,
+      "alignedSheet": "sheets_rgba/elena_04_skill_4x1_rgba.png",
+      "original": "originals/elena_04_skill_original.jpg"
+    },
+    {
+      "name": "elena_05_guard",
+      "cols": 4,
+      "rows": 1,
+      "cutsX": [
+        0,
+        729,
+        1511,
+        2319,
+        3061
+      ],
+      "frameWidth": 796,
+      "frameHeight": 1241,
+      "footBaselineFromBottom": 8,
+      "alignedSheet": "sheets_rgba/elena_05_guard_4x1_rgba.png",
+      "original": "originals/elena_05_guard_original.jpg"
+    },
+    {
+      "name": "elena_06_damage",
+      "cols": 4,
+      "rows": 1,
+      "cutsX": [
+        0,
+        765,
+        1523,
+        2299,
+        3061
+      ],
+      "frameWidth": 745,
+      "frameHeight": 1170,
+      "footBaselineFromBottom": 8,
+      "alignedSheet": "sheets_rgba/elena_06_damage_4x1_rgba.png",
+      "original": "originals/elena_06_damage_original.jpg"
+    },
+    {
+      "name": "elena_07_down",
+      "cols": 4,
+      "rows": 1,
+      "cutsX": [
+        0,
+        739,
+        1528,
+        2297,
+        3061
+      ],
+      "frameWidth": 797,
+      "frameHeight": 1113,
+      "footBaselineFromBottom": 8,
+      "alignedSheet": "sheets_rgba/elena_07_down_4x1_rgba.png",
+      "original": "originals/elena_07_down_original.jpg"
+    },
+    {
+      "name": "elena_08_victory",
+      "cols": 4,
+      "rows": 1,
+      "cutsX": [
+        0,
+        769,
+        1529,
+        2311,
+        3061
+      ],
+      "frameWidth": 756,
+      "frameHeight": 1283,
+      "footBaselineFromBottom": 8,
+      "alignedSheet": "sheets_rgba/elena_08_victory_4x1_rgba.png",
+      "original": "originals/elena_08_victory_original.jpg"
+    },
+    {
+      "name": "elena_09_portrait",
+      "cols": 4,
+      "rows": 1,
+      "cutsX": [
+        0,
+        740,
+        1505,
+        2268,
+        3061
+      ],
+      "frameWidth": 730,
+      "frameHeight": 890,
+      "footBaselineFromBottom": 8,
+      "alignedSheet": "sheets_rgba/elena_09_portrait_4x1_rgba.png",
+      "original": "originals/elena_09_portrait_original.jpg"
+    },
+    {
+      "name": "elena_10_field_walk",
+      "cols": 4,
+      "rows": 4,
+      "cutsX": null,
+      "frameWidth": 368,
+      "frameHeight": 472,
+      "footBaselineFromBottom": 8,
+      "alignedSheet": "sheets_rgba/elena_10_field_walk_4x4_rgba.png",
+      "original": "originals/elena_10_field_walk_original.jpg"
+    }
+  ]
+}
