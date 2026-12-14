@@ -106,7 +106,7 @@ Dev: `?stagephase=0..6` (1: (2600, 1300, 4400); 2: (1800, 900, 2200); 3: 900 m f
 - Nucleus: the 7 spheres (Collider capsules with a = b). Push-out as other stages (ctx.push(out * 60), hitPlayer shake over 2 m).
 - Rig: a Collider box (it moves and turns; the Collider takes its frame). Cables are not solid.
 - Ice chunks: RockField spheres within 600 m.
-- Standing (MS form): on the nucleus (Collider.nearest on the spheres: point, normal, vel 0) and on big ice chunks (point, normal, and the chunk's velocity). Say `stand_comet` the first time on the nucleus.
+- Standing (Assault Form): on the nucleus (Collider.nearest on the spheres: point, normal, vel 0) and on big ice chunks (point, normal, and the chunk's velocity). Say `stand_comet` the first time on the nucleus.
 
 ## 9. Wingmen
 

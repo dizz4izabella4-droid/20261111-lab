@@ -88,7 +88,7 @@ DELIVERABLES
 1. Every new file in full at its path.
 2. Tests in roman/tests/stage/landship/ (Node, real `three`, fakes; PASS/FAIL lines; last line ALL_PASSED=true|false):
    (1) the ship mover keeps every box axis-aligned and shifted by exactly v*dt per frame over 1000 frames (no drift beyond 1 mm);
-   (2) a grounded MS player on the deck stays at the same deck-relative position over 600 frames; a cruise player is not carried;
+   (2) a grounded AF player on the deck stays at the same deck-relative position over 600 frames; a cruise player is not carried;
    (3) groundAt returns the deck top only when ly >= deck top - 4 and null below;
    (4) valves cannot be hit by a beam from above 15 degrees elevation (recess boxes block it) and can from deck level;
    (5) covers then hubs: a hub is in rinFoes only after its cover breaks; turrets, covers, valves and the core are never in rinFoes;

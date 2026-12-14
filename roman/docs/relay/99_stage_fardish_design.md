@@ -25,7 +25,7 @@ Where an image and this design disagree, this design wins:
 
 ## 1. Coordinates and scale
 
-- Stage id `fardish`, base [−360000, 0, −360000], radius 9000, `gravity: 1.0` (ground stages use 3.0; this is low gravity, so MS jumps go about 3 times higher and fall slowly). Ground stage per 60 §4 (stage renderer, `ground`, `boxes`/`boxesAt`, `fog` with far = 60000 so it does nothing visible: there is no air).
+- Stage id `fardish`, base [−360000, 0, −360000], radius 9000, `gravity: 1.0` (ground stages use 3.0; this is low gravity, so AF jumps go about 3 times higher and fall slowly). Ground stage per 60 §4 (stage renderer, `ground`, `boxes`/`boxesAt`, `fog` with far = 60000 so it does nothing visible: there is no air).
 - Stage-local metres, +Y up. Crater centre = local origin.
 - Sun: low and hard, elevation 12°, from local direction `normalize(0.6, 0.21, −0.77)`: long black shadows across the crater floor. Sun colour #FFFFFF, intensity high; ambient very low (#20242A, 0.15); no sky light (black sky). Shadows on PC (one cascade over 3 km around the player), blob shadows on phone.
 - Sky: black #000000 with stars in the stage scene: 3000 points on PC, 1200 on phone (seed 6202), sizes 1 to 3 px, a few tinted blue-white and orange; a sun disc (additive sprite, apparent 0.55°). No Earth until phase 4 (section 2).
@@ -65,7 +65,7 @@ The Earth (phase 4 only): a sphere in the stage scene, radius 1000, at 60 km fro
   2. The stage marker wanders: `ctx.marker` position + noise offset of up to `80 · J` m (smooth noise, 2 Hz).
   3. A faint scan-line overlay in the stage render (a full-screen quad with horizontal bands, opacity `0.12 · J`), never strong enough to hide the ground.
   4. Radio: lines still play (the host's radio is not jammed); only the visuals above.
-- Silencing: stand on a jammer's pad in MS form for 3 s (bar 'OVERRIDE', Mio's hack). Then the jammer is silenced (its effect gone), say `jammer_off`.
+- Silencing: stand on a jammer's pad in Assault Form for 3 s (bar 'OVERRIDE', Mio's hack). Then the jammer is silenced (its effect gone), say `jammer_off`.
 
 ## 5. Hostiles
 
@@ -80,7 +80,7 @@ The Earth (phase 4 only): a sphere in the stage scene, radius 1000, at 60 km fro
 |---|---|---|---|---|
 | 0 arrive | episode start | Spawn at (0, 300, 5600) facing the origin (yaw toward −Z): low over the plain, the rim ahead hides the crater. Wingmen in formation. Haru climbs ahead over the rim first. | `start`, `haru_over` (Haru crosses the rim) | 0–25 s |
 | 1 rim | the player passes r < 3400 | The crater opens below: 36 dishes, the central dish, long shadows. Jamming starts (section 4). Mio: outline ping on the 6 jammers is attempted and comes out broken (outline flickers for 2 s). 8 swarm. Markers: the nearest unsilenced jammer (wandering by J). | `crater_seen`, `jam_on`, `swarm` | 20–40 s |
-| 2 jammers | phase 1 swarm down, or 40 s | Silence 6 jammers in any order (section 4). Haru flies to the nearest unsilenced jammer ahead of the player and circles it at 120 m (holdWing), shooting gun pods. Each jammer silenced: `jammer_off` (1st to 6th); the 3rd: `half_clear`. | `low_gravity` (the first MS jump higher than 60 m), `pad_hold` (first pad), `jammer_off` ×6, `half_clear` | 180–260 s |
+| 2 jammers | phase 1 swarm down, or 40 s | Silence 6 jammers in any order (section 4). Haru flies to the nearest unsilenced jammer ahead of the player and circles it at 120 m (holdWing), shooting gun pods. Each jammer silenced: `jammer_off` (1st to 6th); the 3rd: `half_clear`. | `low_gravity` (the first AF jump higher than 60 m), `pad_hold` (first pad), `jammer_off` ×6, `half_clear` | 180–260 s |
 | 3 receiver | all 6 silenced | J = 0. Central turrets wake. Rin goes to her ridge (0, 470, −3300) and snipes one central turret every 6 s (rinFoes = central turrets). 6 swarm. When 4 turrets are down or after 60 s: the receiver housing opens over 2 s (`housing_open`). A thick-laser hit on the open receiver: `core_hit`. A thin laser or missile only makes sparks. | `turrets_wake`, `rin_snipe` (first), `housing_open`, `core_hit` | 60–100 s |
 | 4 earthrise | core hit | The receiver bursts (sparks, a ring of light across the central bowl); all jammer red haze and scan lines gone; stars sharpen (star size +0.5 px). After 3 s the Earth rises over the rim at −X over 25 s. Wingmen form up beside the player. Marker: none. When the Earth reaches +4°, or the player is above y 1500: say `finish`, end card. | `receiver_down`, `earthrise`, `finish` | 30–40 s |
 
@@ -112,7 +112,7 @@ Dev: `?stagephase=0..4` puts the player at that phase's start (phase 2: standing
 | crater_seen | phase 1 starts | L3, AI |
 | jam_on | the jamming starts | AI |
 | swarm | the first swarm appears | L2 |
-| low_gravity | the first MS jump higher than 60 m | L2 |
+| low_gravity | the first AF jump higher than 60 m | L2 |
 | pad_hold | the first pad hold starts | AI |
 | jammer_off | each jammer silenced (1st to 6th) | AI, L2, AI, L3, AI, CTRL |
 | half_clear | the 3rd jammer silenced | AI |
@@ -149,7 +149,7 @@ Dev: `?stagephase=0..4` puts the player at that phase's start (phase 2: standing
 | shadows (PC: one cascade) | +1 pass / none | — |
 | total | about 46 / 29 (+ shadow pass on PC) | about 1.1 M / 0.22 M |
 
-Landing dust: when the MS lands, a slow ballistic dust ring (no air: particles fly in arcs and fall back, no drifting cloud), 60 particles on PC, 20 on phone.
+Landing dust: when the AF lands, a slow ballistic dust ring (no air: particles fly in arcs and fall back, no drifting cloud), 60 particles on PC, 20 on phone.
 
 ## 12. Files (G31; edit only these; layers per 100_stage_layers.md)
 

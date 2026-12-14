@@ -1,9 +1,9 @@
 # 地上ステージ1：氷の峡谷（WHITE VEIN・仮）設計書
 
 - 本人の選択（2026-12-14）：案1「氷の峡谷」。準備だけ、作るのは「作って」のあと。
-- ひとことで：明るい昼、青い氷の峡谷の底を低く速く抜け、狭い所で砲台とドローンを片づけ、氷の堰をMSで開け、奥のハクロ氷精製港を取り戻す。約5分。失敗なし。
+- ひとことで：明るい昼、青い氷の峡谷の底を低く速く抜け、狭い所で砲台とドローンを片づけ、氷の堰をAFで開け、奥のハクロ氷精製港を取り戻す。約5分。失敗なし。
 - 見せ場の僚機：ハル（先を飛んで道筋を見せる）。リン（崖の上から群れを撃つ）。ミオ（崩せる氷を見つけて印を付ける）。
-- 流用：ハクロ氷精製港（dest/hakuro.js、形はそのまま）、MSの着地・ジャンプ・壁蹴り、極太レーザーの崩れ（collapse.js の考え方）、群れ・番機の見た目（hostiles.js）。
+- 流用：ハクロ氷精製港（dest/hakuro.js、形はそのまま）、AFの着地・ジャンプ・壁蹴り、極太レーザーの崩れ（collapse.js の考え方）、群れ・番機の見た目（hostiles.js）。
 - 共通の契約：`60_stage_common.md`。絵と素材：`63_stage_graphics_plan.md`。
 - D1 のコンセプトアート（A1〜A5）が届いた（2026-12-14、Drive `stage_art/D1_concept/`）。絵に合わせて §2 の盆地（凍った湖）、§5（凍った湖・奥の氷瀑）、§12（絵の対応）を直した。
 
@@ -12,7 +12,7 @@ The rest is the build spec for Gemini order G15 and Claude. English on purpose.
 ## 1. Coordinates and scale
 
 - Stage id `canyon`, base [0, 0, 240000] (60 §2). Local frame: −Z is forward along the route, +Y up. 1 unit = 1 m.
-- Player craft: radius 6.5 m (`PLAYER_R`), cruise up to 300 m/s, boost 800 m/s, brake 25 m/s. MS form about 16 m tall.
+- Player craft: radius 6.5 m (`PLAYER_R`), cruise up to 300 m/s, boost 800 m/s, brake 25 m/s. Assault Form about 16 m tall.
 - The route is a centreline spline C(s), s = distance along it from the canyon mouth (s = 0 at local z = 0) to the basin (s ≈ 12 500).
 - Centreline: x(z) = 380·sin(z/1700) + 160·sin(z/530 + 1.3) for z in [−12 500, 0]; the floor follows it. Bends are gentle enough to fly at 250 m/s.
 - Plateau (outside the canyon): y_rim = 260, with low snow dunes ±6 m. The plateau extends 3 km to each side and 1.5 km before the mouth (z up to +1500), then the terrain rises into far ice mountains (horizon only, no collision).
@@ -39,7 +39,7 @@ Wall shape (cross-section at s): a vertical profile from floor to rim with three
 | 1 glass gate | player s > 0 | Haru leads 150 m ahead on the racing line (holdWing 0 to C(s+150) at y_floor + 50), leaving a soft light trail (the host's trail, Haru's colour). Arches: flying under is the line, through-gaps exist. Thick laser breaks an arch (falls, dust, ice shards). say `canyon_enter`, `arch_first` at the first arch. | 20–35 s |
 | 2 shelves | player s > 3000 | Gun pods wake one by one as the player comes within 1400 m (red lamps light, say `pods_awake`). Caves release swarm groups of 6 (3 waves, each when the player passes s = 3600, 4400, 5100; a wave only spawns if the previous one is down or 25 s passed). Rin moves to the rim: holdWing 1 to C(s − 500) offset to the inner side of the bend, y_rim + 80, and snipes swarm drones (rinFoes = swarm drones only; gun pods are armour, never Rin's). Mio marks the 2 unstable arches when a wave gathers under one (say `mio_mark_arch`): breaking that arch with any beam drops it; every foe within 60 m below it dies. Phase ends when all 6 pods are down and the waves are spent, or when the player passes s = 6000 (remaining foes stay behind and stop chasing beyond 1500 m). | 60–90 s |
 | 3 seracs | player s > 6000 | 6 serac drops: a block 30–60 m falls from the rim 600–900 m ahead of the player, lands in 2.5 s, stays as an obstacle (boxes added), dust burst. say `serac_first` on the first. Blocks never land within 40 m of the player's predicted path at the moment they fall (they are scenery to weave around, not traps). | 25–35 s |
-| 3b ice lock | player s > 8000 | The dam closes the canyon at s = 8600 (260 m high, full width). say `lock_seen`. Marker on the maintenance pad: a 30 × 30 m metal pad on a ledge 18 m above the floor at the base of the dam, inside an alcove 60 m wide, 40 m deep, 50 m tall. Standing on the pad in MS form (grounded, not boosting) for 3 s opens the sluice gate (bar shows the 3 s; say `pad_hold`, then `gate_open`). Haru and Rin hold above the alcove (holdWing) and shoot swarm drones that come down from the rim (2 small groups of 4, only while the player is on the pad). Alternative: a thick laser on the dam breaks a hole 90 m wide (counts as open, say `dam_broken`). The opened passage is a tunnel 90 m wide, 70 m tall, 400 m long, lit by amber lamps. | 30–60 s |
+| 3b ice lock | player s > 8000 | The dam closes the canyon at s = 8600 (260 m high, full width). say `lock_seen`. Marker on the maintenance pad: a 30 × 30 m metal pad on a ledge 18 m above the floor at the base of the dam, inside an alcove 60 m wide, 40 m deep, 50 m tall. Standing on the pad in Assault Form (grounded, not boosting) for 3 s opens the sluice gate (bar shows the 3 s; say `pad_hold`, then `gate_open`). Haru and Rin hold above the alcove (holdWing) and shoot swarm drones that come down from the rim (2 small groups of 4, only while the player is on the pad). Alternative: a thick laser on the dam breaks a hole 90 m wide (counts as open, say `dam_broken`). The opened passage is a tunnel 90 m wide, 70 m tall, 400 m long, lit by amber lamps. | 30–60 s |
 | 4 port | player s > 9000 | The basin opens; the port's lights are red (occupied). 4 gun pods on the port's terraces, 2 swarm groups of 8 circling the tanks. Mio counts what is left (bar: pods destroyed / 4). When the last pod falls, the port lights fade to amber and green (say `port_clear`), a marker sits at the trench entrance. | 60–90 s |
 | 5 finish | port clear and the player crosses Hakuro's trench exit plane | say `finish`; after the radio is quiet, `ctx.end('clear')`. | 10 s |
 

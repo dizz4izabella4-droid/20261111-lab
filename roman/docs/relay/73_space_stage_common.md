@@ -25,7 +25,7 @@ All three are space stages: gravity 0, no ground (`ground` returns null), the no
 
 ## 3. Surfaces that move, turn or curve (`ctx.surface`)
 
-Ground in 60 is a height above a flat XZ plane. In space the player in MS form may stand on a turning ring, a falling elevator car or a tumbling ice block. So the host gets one more call:
+Ground in 60 is a height above a flat XZ plane. In space the player in Assault Form may stand on a turning ring, a falling elevator car or a tumbling ice block. So the host gets one more call:
 
 ```js
 ctx.surface(point, normal, vel)  // this frame the player stands on a surface: stage-local contact point, unit normal (the new "up"), surface velocity (m/s) at that point
@@ -34,11 +34,11 @@ ctx.surface(null)                // not standing
 
 The host then, for this frame:
 1. keeps the player's centre at `point + normal * (PLAYER_R + 1.5)`;
-2. aligns the MS body up to `normal` (the existing `alignUp` path in main.js) instead of world +Y;
+2. aligns the AF body up to `normal` (the existing `alignUp` path in main.js) instead of world +Y;
 3. adds `vel` to the player's motion (carry), and treats the player as grounded for walk, jump (jump pushes along `normal`) and wall-kick;
-4. leaves cruise form alone: in cruise form the game never calls surface (it only pushes the player out of shapes).
+4. leaves Orbit Form alone: in Orbit Form the game never calls surface (it only pushes the player out of shapes).
 
-The game decides when the player stands (MS form, within 4 m of a standable shape, speed relative to the surface below 40 m/s) and when it leaves (jump, boost, transform, or moving off the shape's edge).
+The game decides when the player stands (Assault Form, within 4 m of a standable shape, speed relative to the surface below 40 m/s) and when it leaves (jump, boost, transform, or moving off the shape's edge).
 
 ## 4. Collision with turning shapes (`stage_collide.js`, G18)
 
@@ -46,7 +46,7 @@ The world's boxes are axis-aligned and fixed. Turning things (the ring, a tumbli
 
 - `Collider(THREE)` with `addBox(localCenter, halfSize, frame)`, `addCapsule(a, b, r, frame)`, `addCylinderShell(axisFrame, rIn, rOut, halfLen)` (the inner face of a ring), where `frame` is a `THREE.Object3D` the shape follows.
 - `push(p, r, out)` returns true and writes the push-out vector into `out` when a sphere of radius `r` at stage-local `p` overlaps a shape; `nearest(p, maxD, out)` returns the closest surface point, normal and the surface velocity (from the frame's motion since last frame); `ray(P, D, L, out)` for beams.
-- No allocation per call. Used through `ctx.push` (60 §6) for cruise form and `ctx.surface` for MS form.
+- No allocation per call. Used through `ctx.push` (60 §6) for Orbit Form and `ctx.surface` for Assault Form.
 
 ## 5. Shared space pieces (G18)
 

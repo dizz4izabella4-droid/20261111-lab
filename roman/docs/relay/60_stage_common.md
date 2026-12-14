@@ -12,7 +12,7 @@ The rest of this file is the shared contract for Gemini orders G14 to G16 and fo
 
 ## 1. Player experience in one paragraph
 
-Each ground stage is an episode on the episode select screen. The player starts in the air above the stage with Haru (L2) and Rin (L3) in formation, flies a scripted route with free control, fights, uses the robot form (MS) where the stage asks for it, and finishes with an end card. Nothing can fail: collisions and hits only shake the screen (`hitPlayer` today). The stage advances by where the player is and what has been destroyed, never by a timer that can run out.
+Each ground stage is an episode on the episode select screen. The player starts in the air above the stage with Haru (L2) and Rin (L3) in formation, flies a scripted route with free control, fights, uses the robot form (AF) where the stage asks for it, and finishes with an end card. Nothing can fail: collisions and hits only shake the screen (`hitPlayer` today). The stage advances by where the player is and what has been destroyed, never by a timer that can run out.
 
 ## 2. Where the stages live
 
@@ -71,7 +71,7 @@ Visual rule: everything the stage owns (terrain, props, the ship, stage foes) is
 
 1. warp.js `ensure()`: copy `radius`, `game` from the build result into `info` (as it copies `stage`, `boxesAt`). Add the DESTS entries `canyon`, `landship`, `stagetest` with `episode: true, wingFollow: true` and no gate ring (like `icarus`).
 2. `destPhysics()`: use `D.radius || DEST_R` for the airspace limit; call `D.ground(lx, lz, ly)` with `ly = player.pos.y - D.base.y`.
-3. `groundUp()` (MS jump and ground align): pass the same `ly`.
+3. `groundUp()` (AF jump and ground align): pass the same `ly`.
 4. Episode start: `epGo` maps `start === 'canyon'` / `'landship'` to `startStageEp(id)`, which is `startIcarusEp` with the id as a parameter (`startDest(id)`, BGM `flight`). The pause menu "episode select" already returns from any destination.
 5. After `enterDest()` resolves for a destination with `info.game`: `S.stageHost = new StageHost(hostDeps, info)`; `S.stageHost.start()`. In `leaveDest()`, game over, title and every sortie end: `S.stageHost.dispose(); S.stageHost = null`.
 6. Each flight frame, after the wingman update and before `destPhysics()`: `if (S.stageHost) S.stageHost.update(dt)`.

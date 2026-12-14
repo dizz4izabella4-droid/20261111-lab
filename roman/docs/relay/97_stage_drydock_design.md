@@ -112,7 +112,7 @@ One Collider (stage_collide.js), static shapes (nothing turns):
 - shutter: 1 box (only while closed; while open, the node box);
 - the exit panel's box is removed in phase 6.
 Each frame: if Collider.push(p, PLAYER_R, out) → ctx.push(out * 60) and, if the depth is over 2 m, ctx.hitPlayer(0, p, 'bump') (shake only). Only test shapes whose bounding sphere is within 300 m of the player (precompute bounding spheres; 73 §6 budget of 400 shapes).
-Standing (MS form): top faces of plating, the arms' top faces and the crane bridges are standable: ctx.surface(point, normal (0,1,0) or the face normal, vel 0). No gravity (space); standing only holds the robot to the face it touches (73 §3).
+Standing (Assault Form): top faces of plating, the arms' top faces and the crane bridges are standable: ctx.surface(point, normal (0,1,0) or the face normal, vel 0). No gravity (space); standing only holds the robot to the face it touches (73 §3).
 Beams: game.beam uses Collider.ray first; a beam stops at the first structure.
 
 ## 9. Wingmen

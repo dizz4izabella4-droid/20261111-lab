@@ -33,7 +33,7 @@ Step 4. tether_game.js: export class TetherGame per 60 §6. In update(dt), do th
    4b. cutters (design section 4): crawl y -= 3 * dt (only alive cutters of the current phase); shield turn: target = whoever of player and Haru is nearer (Haru only when within 300 m); a = atan2(target.x - c.x, target.z - c.z); s += clamp(wrapPI(a - s), -0.8 * dt, 0.8 * dt). Move each cutter with its mover.
    4c. car (design section 5): if loose: vy = max(vy - 20 * dt, -260); if boltsDown > 0: vy = min(0, vy + 15 * boltsDown * dt); if vy == 0 and boltsDown == 4 then stopped (car_stop once). If car.y <= -11850 + 40: vy = 0, stopped (car_bumper once). Move the car with its mover by vy * dt.
    4d. drill (design section 6): leg lift animations, swing (rotation about the axis through the two remaining feet: interpolate 0 to 70 degrees over 3 s with smoothstep), doors, fall (vy -= 12 * dt; position += vy * dt), heat glow ramp.
-   4e. standing (design section 7): pick the nearest standable face within PLAYER_R + 4 in MS form; call ctx.surface(point, normal, vel) or ctx.surface(null).
+   4e. standing (design section 7): pick the nearest standable face within PLAYER_R + 4 in Assault Form; call ctx.surface(point, normal, vel) or ctx.surface(null).
    4f. collision push-out for the drill's Collider shapes (boxes and movers are handled by the host).
    4g. phase logic (design section 8), one switch on this.phaseN. Each trigger key said once per run except the ones the table marks with a count.
    4h. wingmen goals (design section 9) with ctx.holdWing; Rin's targets through rinFoes.
@@ -62,7 +62,7 @@ DELIVERABLES
    (2) a shield turning at most 0.8 rad/s: after 1 s with the target 180 degrees away it has turned 0.8 rad (within 0.01);
    (3) a beam from inside the shield arc does not damage the vent; from outside it does; a thick laser on the shield turns it by PI/2;
    (4) the car with no bolts down reaches -260 m/s and stops at the bumpers (car_bumper once); with 4 bolts down at y -8000 it stops before -10500 (car_stop once);
-   (5) a fake MS player on the ribbon face stays on it for 30 s with ctx.surface normal (0, 0, 1) and does not drift off the face;
+   (5) a fake AF player on the ribbon face stays on it for 30 s with ctx.surface normal (0, 0, 1) and does not drift off the face;
    (6) the drill: 4 clamps destroyed opens the core within 5 s; only a thick laser hits the core; after core_hit it falls and drill_burn is said once;
    (7) the phase machine goes 0 to 6 with a scripted fake player, each trigger key said in the right phase (cutter_down 5 times, alt_call 5 times, clamp_off twice, others once; car_stop or car_bumper, not both);
    (8) Rin's targets never include brake bolts, clamps or cutters;

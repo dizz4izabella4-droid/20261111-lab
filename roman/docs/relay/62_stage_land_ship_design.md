@@ -1,9 +1,9 @@
 # 地上ステージ2：砂漠を進む巨大陸上艦（IRON TIDE・仮）設計書
 
 - 本人の選択（2026-12-14）：案2「砂漠の巨大陸上艦」。準備だけ、作るのは「作って」のあと。
-- ひとことで：真昼の砂漠を進む全長720mの陸上艦を、動いている最中に止めて壊す。守りを削り、足（無限軌道）の覆いを割ってリンに撃たせ、甲板にMSで降りて放熱塔を止め、最後に艦首の炉を撃って艦が二つに割れる。約7分。失敗なし。
+- ひとことで：真昼の砂漠を進む全長720mの陸上艦を、動いている最中に止めて壊す。守りを削り、足（無限軌道）の覆いを割ってリンに撃たせ、甲板にAFで降りて放熱塔を止め、最後に艦首の炉を撃って艦が二つに割れる。約7分。失敗なし。
 - 見せ場の僚機：リン（覆いが割れた駆動軸を遠くから一撃）。ハル（艦の横すれすれを飛んで砲を引きつける）。ミオ（弱点の走査と残り数）。
-- 流用：敵の人型機（enemies.js の EnemyUnit・Squad）、群れの見た目（hostiles.js）、極太レーザーの崩れ（collapse.js の考え方）、MSの着地・ジャンプ、爆発（explosions）。
+- 流用：敵の人型機（enemies.js の EnemyUnit・Squad）、群れの見た目（hostiles.js）、極太レーザーの崩れ（collapse.js の考え方）、AFの着地・ジャンプ、爆発（explosions）。
 - 共通の契約：`60_stage_common.md`（動く当たり判定は §7）。絵と素材：`63_stage_graphics_plan.md`。
 - D1 のコンセプトアート（B1〜B5）が届いた（2026-12-14）。絵に合わせて、艦首をくさび形に、履帯を片側3基（駆動軸は前後の4基のまま）に、放熱塔を艦橋のすぐ前に並ぶ背の高い3本に、弁のくぼみの向きを横に変えた。砂漠に岩の露頭を足した。遊び方と数は変えていない。
 
@@ -37,7 +37,7 @@ The rest is the build spec for Gemini order G16 and Claude. English on purpose.
 | bow core hatch | x 300..350, y −30..0, z −30..30 | — | opens in phase 4 |
 | bow core | sphere-ish box cluster r 20 inside the hatch | 60, any weapon | its destruction starts the breakup |
 
-Size check against the player: deck at 110 m above the sand, the MS (16 m) is small on it, the fighter (15 m) fits between turrets.
+Size check against the player: deck at 110 m above the sand, the AF (16 m) is small on it, the fighter (15 m) fits between turrets.
 
 ## 3. Flow and timing (no fail; advance by what is destroyed)
 
@@ -46,7 +46,7 @@ Size check against the player: deck at 110 m above the sand, the MS (16 m) is sm
 | 0 approach | episode start | player at local (−8800, 450, 2500), heading +X, speed 280, wingmen in formation. The ship is a silhouette in the haze 3.5 km ahead (x −5200). say `start`. At 2.5 km Mio scans (outline flash on the four drive track units, three stacks and the core, 1.5 s, say `mio_scan`). | 0–25 s |
 | 1 defenses | player within 2500 m of the ship | Turrets wake (say `turrets_awake`). Hangars open and release swarm groups of 6, one side at a time, every 25 s, at most 2 groups alive. The catapult launches a squad every 30 s, at most 2 squads alive (say `squad_launch` on the first). Haru takes the decoy role: holdWing 0 along the ship's side 60 m off the hull at deck height, from bow to stern and back, rolling (`startAcro`); turrets prefer him half the time (say `haru_decoy`). Rin hangs back 800–1000 m (G8 rule) and snipes swarm drones and enemy fighters. Phase 2 starts when 5 turrets are down or 90 s passed. | 60–90 s |
 | 2 tracks | phase 1 done | Mio marks the four drive covers (marker cycles to the nearest). Breaking a cover exposes the hub (glow, say `hub_exposed` on the first); Rin one-shots it 2–6 s later (say `rin_hub`), unless the player already did. Each hub lost: that track unit stops and drags sand, the ship lurches (pitch 0.6°, 1.5 s), speed ×0.8. After 4: speed 25% of start (7.5 m/s), say `tracks_down`. Turrets and swarms continue at a slower rate (every 40 s). | 60–100 s |
-| 3 deck | phase 2 done | say `deck_order` (land on the deck). Markers on the three valves. Landing: any MS grounded on the deck is carried (60 §7). Two enemy units land on the deck and fight at low altitude. Haru and Rin hold above the deck (holdWing on the mover) and shoot drones. Each valve destroyed: that stack vents steam, its glow dies (say `stack_down`, once per stack). After 3: the ship stops (say `ship_stops`). | 60–120 s |
+| 3 deck | phase 2 done | say `deck_order` (land on the deck). Markers on the three valves. Landing: any AF grounded on the deck is carried (60 §7). Two enemy units land on the deck and fight at low altitude. Haru and Rin hold above the deck (holdWing on the mover) and shoot drones. Each valve destroyed: that stack vents steam, its glow dies (say `stack_down`, once per stack). After 3: the ship stops (say `ship_stops`). | 60–120 s |
 | 4 core | ship stopped | The bow hatch opens with steam (say `core_open`), marker on the core. Destroying the core (hp 60) starts the breakup. | 20–40 s |
 | 5 breakup | core destroyed | 20 s scripted: chain explosions from bow to stern (one every 0.4 s along the hull, alternating sides), the hull splits at x = 0; the bow half pitches down 8° and sinks 30 m into the sand over 12 s; the stern half rolls 5°, the tower leans 10°; fires on deck; dust walls expand to 800 m. Ship collision boxes are removed at the split and replaced by static wreck boxes. The player is never hit by the breakup (shake only). say `breakup`, then `finish` when it settles. | 20 s |
 | 6 finish | breakup done and radio quiet | `ctx.end('clear')`. | 5 s |
@@ -57,7 +57,7 @@ Dev: `?stagephase=0..5`.
 
 - The ship is one mover (60 §7): every frame `dx = v·dt` along +X, `dy = pathH(x_new) − pathH(x_old)`. It never rotates while moving. Its boxes are translated in place.
 - `groundAt(lx, lz, ly)`: if (lx, lz) is inside the deck rectangle and ly ≥ deck top − 4, return the deck top (or a turret or stack top when inside its footprint). Otherwise null. The terrain `ground` handles the rest.
-- The player standing on the deck in MS form is carried (60 §7). A cruise-form player is not carried (it flies).
+- The player standing on the deck in Assault Form is carried (60 §7). A Orbit Form player is not carried (it flies).
 - Turret bolts, swarm drones and enemy units are in the main scene logic but drawn in the stage scene (60 §4 visual rule).
 - Breaking: `game.beam(P, D, L, R, thin, hit)`: covers, turrets and valves take damage from any beam (thin: dps over time; thick: destroyed at once). Wreck hulls and stacks break only with the thick laser. The hull and tower never break except in the breakup.
 
@@ -102,7 +102,7 @@ Dev: `?stagephase=0..5`.
 
 1. (−8800, 450, 2500) looking +X at the ship in haze (B1)
 2. 60 m off the ship's −Z side at deck height, looking along the hull toward the bow (B2)
-3. on the deck in MS height (deck + 16) between stacks, looking at the tower (B3)
+3. on the deck in AF height (deck + 16) between stacks, looking at the tower (B3)
 4. 1.2 km off the bow, 300 m up, during the breakup at 8 s (B4)
 5. 400 m above the ship looking down (worst case: hull, turrets, tracks, dust, swarms, squads)
 6. 200 m above the sand 3 km from the ship, looking at the sandstorm wall (terrain + haze + horizon)
@@ -136,7 +136,7 @@ The ship's breakup adds up to 40 debris pieces (collapse-style) and 8 fire and s
 | B4 landship_breakup | point 4: the hull broken in two, the bow half nose-down in the sand, fires and orange glow at the break, a towering dust cloud |
 | B5 landship_material_sheet | materials: rippled sand, track-marked sand, riveted steel plates, flaking oxide red paint, worn brass, burnt metal. Palette measured from the sheet: #E1BF8E, #C38E57, #845737, #664632, #5484B8 (sky), #E5CEAE, #AC7344, #585651, #1E1F23, #7D2B23, #A2864B, #F93F2F (lamps), #FD863C (glow) |
 
-The robot in B3 is a placeholder; the game uses its own MS model.
+The robot in B3 is a placeholder; the game uses its own AF model.
 
 ## 10. Files (G16; edit only these)
 

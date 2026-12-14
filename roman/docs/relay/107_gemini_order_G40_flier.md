@@ -1,4 +1,4 @@
-# 107 G40 cruise-form fighter (flier) — specification
+# 107 G40 Orbit Form fighter (flier) — specification
 
 2026-12-14. User's request: 「変形後の飛行形態も作ってほしい。戦闘機（ラプター）風デザイン。変形の過程とか要らない。一瞬で変形。自機、僚機の分も。」
 Paste text: project-files orbital/paste/G40_paste.txt. Integration into main.js and wingmen.js is done by Claude after delivery, not by Gemini.
@@ -6,7 +6,7 @@ Paste text: project-files orbital/paste/G40_paste.txt. Integration into main.js 
 ## 1. What it is
 
 - Today the player and both wingmen use `buildMobileSuit` (roman/js/ms.js) in both forms. `player.form` is `'ms'` or `'cruise'`; the game starts in cruise.
-- New: in cruise form the robot is hidden and a fighter is shown. In MS form the robot is shown and the fighter is hidden.
+- New: in Orbit Form the robot is hidden and a fighter is shown. In Assault Form the robot is shown and the fighter is hidden.
 - The switch is instant (one frame). No transformation animation, no morphing, no parts flying.
 - Collision, speed, handling and the transform timer (`FLIGHT.transformTime`) do not change.
 
@@ -40,7 +40,7 @@ export function setShownForm(msRoot, form)         // form 'ms' | 'cruise'
 - Materials: one material per colour role (main, sub, accent, trim, frame, glass, glow), geometry merged per material, like ms.js. Use `loft` and `convexGeo` from './models.js'.
 - `flier.userData`:
   - `nozzles.main`: an array of exactly 2 THREE.Group objects (left, right), each built like ms.js `mkNozzle` with `userData.plume` from `makePlume` (import from './fx.js') and `userData.r`. Plume points +Z (backwards).
-  - `muzzle`: a THREE.Object3D at the gun port, pointing forward. The game fires from here in cruise form.
+  - `muzzle`: a THREE.Object3D at the gun port, pointing forward. The game fires from here in Orbit Form.
   - `surfaces`: { flaperonL, flaperonR, stabL, stabR, rudderL, rudderR } THREE.Object3D pivots.
   - `navLights`: the light meshes, so their brightness can be changed.
 - `poseFlier(fl, dt, st)`:
@@ -75,4 +75,4 @@ Node 22, no browser. Stub `document.createElement('canvas')` with a 2D context w
 ## 6. After delivery (Claude)
 
 - Integration: main.js and wingmen.js build the flier for each machine, attach it, and every frame call `setShownForm(root, shownForm)` and `poseFlier`. Shown form = `player.xf ? player.xf.to : player.form`, so the switch happens on the first frame of the transform. Launch, landing roll, deck crouch and title always show the robot. Wingmen show the same form as the player while in formation.
-- Trails and the cruise-form weapon muzzle read the flier's nozzles and muzzle while the fighter is shown.
+- Trails and the Orbit Form weapon muzzle read the flier's nozzles and muzzle while the fighter is shown.

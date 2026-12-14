@@ -66,10 +66,10 @@ DELIVERABLES
 1. Every new file in full at its path.
 2. Tests in roman/tests/stage/millring/ (Node, real `three`, fakes; PASS/FAIL lines; last line ALL_PASSED=true|false):
    (1) after 45 s at OMEGA0 the ring has turned PI radians (within 0.01);
-   (2) a fake MS player placed 10 m above the floor falls to it under spin gravity and then stands (ctx.surface called every frame) for 30 s without drifting more than 0.5 m in ring-frame coordinates;
+   (2) a fake AF player placed 10 m above the floor falls to it under spin gravity and then stands (ctx.surface called every frame) for 30 s without drifting more than 0.5 m in ring-frame coordinates;
    (3) the floorVel passed to ctx.surface equals omega x r within 1%;
    (4) a fake cruise player inside the ring never ends a frame inside any collider shape over 3000 random frames;
-   (5) the pad opens its hatch after 3 s standing in MS form, not in cruise form, not after 2.9 s;
+   (5) the pad opens its hatch after 3 s standing in Assault Form, not in Orbit Form, not after 2.9 s;
    (6) each drive destroyed lowers omegaTarget by OMEGA0/3; after the third, omega reaches 0 and ring_stop is said once;
    (7) slugs: exactly one every 6 s while powered, none in phase 5 and later; the pool never grows;
    (8) no rock is placed inside the slug lane or within 250 m of the spawn line (all rocks checked);

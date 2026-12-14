@@ -95,7 +95,7 @@ One Collider (stage_collide.js), static shapes:
 - sails: 1 thin box each (1200 × 1200 × 4, the flagship 1600 × 1600 × 4) oriented in the sail plane (Collider box with rotation, or 4 boxes per sail split around the flagship's hole); folded sails: the small box of section 3;
 - turrets: 8 boxes. Cables: no collision (too thin to matter).
 Each frame: if Collider.push(p, PLAYER_R, out) → ctx.push(out · 60) and, if the depth is over 2 m, ctx.hitPlayer(0, p, 'bump'). Only test shapes whose bounding sphere is within 300 m of the player, except sails: test sails by plane distance (cheap) always.
-Standing (MS form): hull top faces and sail front faces are standable (ctx.surface with the face normal, vel 0).
+Standing (Assault Form): hull top faces and sail front faces are standable (ctx.surface with the face normal, vel 0).
 Beams: section 3 and 4.
 
 ## 8. Wingmen

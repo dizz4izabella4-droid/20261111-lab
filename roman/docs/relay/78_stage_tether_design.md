@@ -53,7 +53,7 @@ Backdrop: as the player goes down, `ctx.space.altitude` makes the Earth bigger. 
 - Crawl: down the ribbon at 3 m/s (visual: sparks where the blade touches the ribbon, a glowing cut line 0.5 m long behind it).
 - Shield: it turns about the Y axis to face the player. Let `a` = the angle from the cutter to the player in the XZ plane, `s` = the shield's current angle. Each frame: `s += clamp(wrapPI(a - s), -0.8 * dt, 0.8 * dt)` (turns at most 0.8 rad/s). The shield blocks beams and missiles that arrive within ±50° of its facing. The vent is on the opposite side.
 - Damage: the vent has hp 20. Beams and missiles hit the vent only from outside the ±50° shield arc. Thick laser: if it hits the shield it knocks the cutter's shield angle 90° away (it spins round), say `shield_spin` the first time; it does not destroy it.
-- Ways to win (all work): circle round faster than 0.8 rad/s; fire homing missiles from the side so they curve to the vent; let Haru draw the shield (the shield turns toward whoever is nearer, player or Haru, when Haru is within 300 m); or stand on the ribbon in MS form (§7) behind it and shoot.
+- Ways to win (all work): circle round faster than 0.8 rad/s; fire homing missiles from the side so they curve to the vent; let Haru draw the shield (the shield turns toward whoever is nearer, player or Haru, when Haru is within 300 m); or stand on the ribbon in Assault Form (§7) behind it and shoot.
 - Destroyed: the cutter lets go, tumbles away in −Z with sparks, explodes after 2 s.
 
 ## 5. The runaway climber car (phase 3)
@@ -65,7 +65,7 @@ Backdrop: as the player goes down, `ctx.space.altitude` makes the Earth bigger. 
 - If it reaches the bumper ring at y = −11850 before 4 bolts are down: it hits the bumpers, stops with a shake and sparks, say `car_bumper` (no fail; the stage goes on).
 - Escort: 6 swarm drones fly alongside the car (follow its y, 80 to 200 m from the ribbon); Rin snipes them (rinFoes = these swarm).
 - Haru flies beside the car at the same speed on the −X side (holdWing goal = car position + (−90, 0, 0), moving with it) and fires at escorts.
-- The car can be stood on in MS form: its top face (normal +Y) or its sides; ctx.surface with vel = (0, vy, 0).
+- The car can be stood on in Assault Form: its top face (normal +Y) or its sides; ctx.surface with vel = (0, vy, 0).
 
 ## 6. The anchor drill (phase 5)
 
@@ -77,9 +77,9 @@ Backdrop: as the player goes down, `ctx.space.altitude` makes the Earth bigger. 
 - While clamped, the drill's 2 turrets (on its back, hp 10) fire red bolts.
 - Thin lasers and missiles on the body: sparks only.
 
-## 7. Standing on things (MS form, ctx.surface of 73 §3)
+## 7. Standing on things (Assault Form, ctx.surface of 73 §3)
 
-- Ribbon faces: when MS form, |x| < 15, |y| within the ribbon, and |z| < 1 + PLAYER_R + 4 on the +Z side (or −Z side): point = (x, y, ±1), normal = (0, 0, ±1), vel = (0, 0, 0). Movement then walks along the ribbon face ("up" is +Z or −Z, the Earth is to the side). Leaving: jump, boost, transform, or moving past the rails' edge.
+- Ribbon faces: when Assault Form, |x| < 15, |y| within the ribbon, and |z| < 1 + PLAYER_R + 4 on the +Z side (or −Z side): point = (x, y, ±1), normal = (0, 0, ±1), vel = (0, 0, 0). Movement then walks along the ribbon face ("up" is +Z or −Z, the Earth is to the side). Leaving: jump, boost, transform, or moving past the rails' edge.
 - Node tops (normal +Y), station arms and hub tops (normal +Y), the car (§5), the terminal top (normal +Y): use the box face nearest the player.
 - Say `ribbon_stand` the first time the player stands on a ribbon face.
 

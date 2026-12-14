@@ -15,19 +15,19 @@ READ FIRST (in the zip)
 2. roman/docs/relay/60_stage_common.md: the base contract the kit already follows.
 3. roman/docs/relay/75_stage_millring_design.md, 78_stage_tether_design.md, 88_stage_comet_design.md: the three stages that will use your additions (built later by other orders). Support everything they ask of the kit.
 4. roman/js/stage/*.js: the kit made by G14. Read it fully before changing it.
-5. roman/js/main.js: alignUp, groundUp, destPhysics, the MS jump and wall-kick code. roman/js/space.js: the backdrop (read only).
+5. roman/js/main.js: alignUp, groundUp, destPhysics, the AF jump and wall-kick code. roman/js/space.js: the backdrop (read only).
 6. art/ (if present): concept art for the three space stages.
 
 BUILD
 1. stage_host.js: space mode per 73 §2 (space: true, no stage scene, group in the main scene, ctx.space.tint, ctx.space.dim, ctx.space.altitude), and ctx.surface per 73 §3.
-2. Hooks in roman/js/main.js, each line marked // [STAGE G18]: in the MS ground code, when the host reports a surface this frame, use its normal instead of the ground normal for alignUp, groundUp, jump and wall-kick, clamp the player to the surface point and add the surface velocity. Change nothing when no surface is reported.
+2. Hooks in roman/js/main.js, each line marked // [STAGE G18]: in the AF ground code, when the host reports a surface this frame, use its normal instead of the ground normal for alignUp, groundUp, jump and wall-kick, clamp the player to the surface point and add the surface velocity. Change nothing when no surface is reported.
 3. New roman/js/stage/stage_space.js: backdrop tint, dim and altitude per 73 §2 without editing space.js (if altitude cannot be done without editing space.js, put the exact change in REPORT.md as a patch for Claude).
 4. New roman/js/stage/stage_collide.js per 73 §4.
 5. New roman/js/stage/stage_rocks.js, stage_dust.js, stage_outline.js per 73 §5.
-6. stage_test.js: add a space test stage `spacetest` (base [0, 0, -360000], radius 6000): a turning ring segment you can stand on in MS form, a tumbling block you can stand on, a rock field with breakable rocks, dust, an outline ping every 8 s. ?stress=0..4 as for stagetest.
+6. stage_test.js: add a space test stage `spacetest` (base [0, 0, -360000], radius 6000): a turning ring segment you can stand on in Assault Form, a tumbling block you can stand on, a rock field with breakable rocks, dust, an outline ping every 8 s. ?stress=0..4 as for stagetest.
 
 STEPS (do them in this order; finish and self-check each step before the next)
-Step 1. Read every file in READ FIRST. Write down in ASSUMPTIONS.md the exact names you found for: the MS up-alignment function in main.js (expected `alignUp(n, k)`), the ground test (expected `groundUp(out)`), the jump code (expected `inp.jump && player.form === 'ms'`), the wall-kick code, and the StageHost ctx object in stage_host.js. If a name differs, use the real one.
+Step 1. Read every file in READ FIRST. Write down in ASSUMPTIONS.md the exact names you found for: the AF up-alignment function in main.js (expected `alignUp(n, k)`), the ground test (expected `groundUp(out)`), the jump code (expected `inp.jump && player.form === 'ms'`), the wall-kick code, and the StageHost ctx object in stage_host.js. If a name differs, use the real one.
 Step 2. Create roman/js/stage/stage_collide.js with exactly this public API (all vectors are THREE.Vector3, all positions stage-local metres):
    export class Collider {
      constructor(THREE)
@@ -58,7 +58,7 @@ Step 4. In main.js add the hook lines, each marked // [STAGE G18]. Pseudo-code:
    } else S.surfN = null;                                             // [STAGE G18]
    // inside groundUp(out): at the top
    if (S.surfN) { out.copy(S.surfN); return true; }                   // [STAGE G18]
-   Also make the MS jump use the surface normal when S.surfN is set (the jump code already reads the ground normal through groundUp; check it does). Use the real variable names from Step 1. When S.surfN is null nothing changes.
+   Also make the AF jump use the surface normal when S.surfN is set (the jump code already reads the ground normal through groundUp; check it does). Use the real variable names from Step 1. When S.surfN is null nothing changes.
    Self-check: test (5).
 Step 5. Create stage_space.js: export function createSpaceLook(THREE, spaceBackdrop, renderer) returning { tint(color, k), dim(k), altitude(km), update(dt), reset() }. Tint and dim: ease toward the target with k' = k + (target - k) * (1 - exp(-3 dt)). Apply them by a full-screen multiply quad drawn right after the backdrop render (find where main.js renders space.scene; add one marked hook line there if needed). Altitude: see 73 §2 item 4.
 Step 6. Space mode in StageHost: if the build result has space: true, do not create the stage renderer, add the stage group to the main scene, and create the space look from Step 5. On leave, call reset(). Also add ctx.fogRange(near, far, color) (73 §2 item 2): keep target values and ease the scene fog toward them each frame with k = 1 - exp(-dt / 0.5); restore the previous scene.fog on leave.
@@ -88,7 +88,7 @@ DELIVERABLES
 2. Tests in roman/tests/stage/space/ (Node, real `three`, fakes; PASS/FAIL lines; last line ALL_PASSED=true|false):
    (1) Collider.push keeps a sphere out of a box, a capsule and a cylinder shell turning at 0.07 rad/s over 2000 random frames;
    (2) Collider.nearest returns the surface velocity of a turning ring within 1% of omega cross r;
-   (3) a fake MS player on ctx.surface of a turning ring stays on the face for 60 s with no drift above 0.5 m;
+   (3) a fake AF player on ctx.surface of a turning ring stays on the face for 60 s with no drift above 0.5 m;
    (4) jump from a surface leaves along the normal; transform to cruise releases the surface;
    (5) with no surface reported, the main.js hook leaves position, velocity and orientation unchanged (fake frame);
    (6) a rock hit by a thick-laser beam splits into 3 to 6 pool rocks; pool never grows;

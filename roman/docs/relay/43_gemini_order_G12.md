@@ -13,7 +13,7 @@ TASK G12: In the browser game ORBITAL LANCER (Three.js r187, plain ES modules, n
 THE EVENTS (one file each; triggers are the keys in roman/conversation/random_event_lines.json for that event)
 1. roman/js/rescue/ev_tug.js, class TugEvent, id 'tug'.
    - A small work ship (about 60 m, a bridge with a front window, a crane arm, a dark engine with no flame, slow blinking hazard lights) floats still. A marker ring (about 80 m wide, softly glowing, "the harbour entrance") stands 900 m away.
-   - Pushing: when the player is in MS form (player.form === 'ms') and touching the ship's hull (player within the hull's box plus 6 m), the ship takes up the player's velocity along the contact normal, damped like a heavy mass (it reaches the player's speed over about 2 s, max 40 m/s), and turns slowly toward the push when the player pushes off-centre. Keep the player outside the hull (push the player out, no damage). In cruise form, contact only bumps (no push).
+   - Pushing: when the player is in Assault Form (player.form === 'ms') and touching the ship's hull (player within the hull's box plus 6 m), the ship takes up the player's velocity along the contact normal, damped like a heavy mass (it reaches the player's speed over about 2 s, max 40 m/s), and turns slowly toward the push when the player pushes off-centre. Keep the player outside the hull (push the player out, no damage). In Orbit Form, contact only bumps (no push).
    - Arrival: the ship's centre within 50 m of the ring centre; then it stops gently and its lights turn steady.
    - Lines: say('start') at start. say('contact') the first time the player pushes it. say('steer') the first time the ship's motion points more than 25 degrees away from the ring while moving faster than 5 m/s. On arrival: say('arrive'), then 'thanks', then 'done'.
    - Haru: after 'steer' is said, holdWing(0, a point 40 m in front of the ship's window, offset toward the ring) and blink Haru's position with a small light (the signal); release on arrival.
@@ -38,7 +38,7 @@ DELIVERABLES
 1. The three new files in full.
 2. roman/tests/g12/t_events.mjs (real `three`, a fake ctx that records say() calls and supplies talking() = false after each say, and a fake player you can move and set to 'ms' or 'cruise'). One line each, PASS or FAIL:
    (1) each module's start() says 'start' exactly once;
-   (2) tug: a fake player in MS form pushing the ship toward the ring for 60 s brings it within 50 m and ends with 'arrive' then 'thanks'; in cruise form the same contact does not move it more than 2 m;
+   (2) tug: a fake player in Assault Form pushing the ship toward the ring for 60 s brings it within 50 m and ends with 'arrive' then 'thanks'; in Orbit Form the same contact does not move it more than 2 m;
    (3) tanks: hitting one tank in a group of tanks 100 m apart destroys the whole group by chain; the straggler is left and then removed by Haru within 3 s after 'straggler'; the event ends with 'clear' then 'thanks';
    (4) robot: it starts following within 300 m, stops beyond 400 m and says 'wait' once, and moving the fake player to the tender brings it home with 'home' then 'thanks';
    (5) each module: 600 updates allocate no new objects per frame; dispose() removes everything it added to the scene;

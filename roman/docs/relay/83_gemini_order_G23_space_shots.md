@@ -74,7 +74,7 @@ Step 6. D-01 "the first transformation, seen from outside".
   - Trigger: `onXformStart()` (main.js calls it next to the existing 'xformStart' handling), only for the first transformation per sortie, and only if `ctx.foesNear === 0` within 1500 m (count live enemies within 1500 m; if any, do nothing now and try again at the next transformation).
   - Shot: anchor 'player', `up: 'anchor'`. Camera moves across the front of the aircraft from [-16, 3, -18] to [16, 5, -18] (left-front to right-front), look [0, 1, 0], fov 42, slow SHOTS.d01Slow (0.35), dur = FLIGHT.transformTime / SHOTS.d01Slow + 0.3 seconds (real time, so the whole transformation is seen), cut 'white', ease 'inOut'. Then `{ cockpit: true, dur: 0.1 }`, cut 'blend'.
   - opts: `{ duck: 0.6 }`.
-  - Check that the camera never comes closer than 10 m to the aircraft model (MS form is taller than cruise form). If it does, move the path farther out and write the numbers in REPORT.md.
+  - Check that the camera never comes closer than 10 m to the aircraft model (Assault Form is taller than Orbit Form). If it does, move the path farther out and write the numbers in REPORT.md.
 
 Step 7. Changes to existing files.
   a. main.js (marked `// [CINE G23]`): import and create `const spaceShots = new SpaceShots({ cine, player, wing, fleet, radio, pc: !PHONE_TUNE });` after `cine` exists; call `spaceShots.onLaunchStart()` right after `S.mode = 'launch'`; call `spaceShots.onXformStart()` in the 'xformStart' branch; call `spaceShots.update(dt, ctx)` once per flight frame (keep one ctx object and update its fields; do not allocate); call `spaceShots.resetSortie()` at every new launch and next to every `cine.stop()` added by G21.

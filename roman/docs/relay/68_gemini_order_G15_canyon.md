@@ -62,7 +62,7 @@ Step 7. canyon_game.js: class CanyonGame implementing StageGame (60 §6).
      4. Foes: wake pods within 1400 m (say 'pods_awake' on the first); waves spawn at s = 3600, 4400, 5100 if the previous wave is dead or 25 s passed (say 'swarm_wave' once per wave); foes stop chasing when more than 1500 m behind the player.
      5. Unstable arches: when 4 or more living swarm drones are within 80 m below an arch, ctx.marker(arch, 'UNSTABLE') and say 'mio_mark_arch' (once per arch). Breaking: see beam() below.
      6. Seracs (phase 3): 6 drops at fixed s = 6300, 6700, 7100, 7400, 7700, 7950, each triggered when the player is 600 to 900 m before it. Landing point: pick x on the floor at that s so that |x - predicted player x| >= 40 + block radius, where predicted = player pos + player vel * 2.5 s; if no x fits, drop at the wall foot farther from the prediction. Fall: y(t) = rim - (rim - floor) * (t / 2.5)^2; on landing addBoxes (1 to 3 boxes), Burst, shake 0.3, say 'serac_first' on the first.
-     7. Pad (phase 3b): grounded = the player is in MS form (the real flag from Step 1), touching ground (support within 1 m below) and not boosting, with its position inside the pad square. Hold timer += dt while grounded, else reset to 0; ctx.bar('PAD', timer / 3). At 3 s: gate mover moves +70 in y over 2 s (move(0, 35 * dt, 0) each frame for 2 s), shake 0.4 for 2 s, say 'pad_hold' at grounded start and 'gate_open' at 3 s. Swarm groups of 4 x 2 from the rim only while on the pad.
+     7. Pad (phase 3b): grounded = the player is in Assault Form (the real flag from Step 1), touching ground (support within 1 m below) and not boosting, with its position inside the pad square. Hold timer += dt while grounded, else reset to 0; ctx.bar('PAD', timer / 3). At 3 s: gate mover moves +70 in y over 2 s (move(0, 35 * dt, 0) each frame for 2 s), shake 0.4 for 2 s, say 'pad_hold' at grounded start and 'gate_open' at 3 s. Swarm groups of 4 x 2 from the rim only while on the pad.
      8. Port (phase 4): Hakuro emissive tint red at phase start (store original colours); ctx.bar('PODS', down / 4); at 4 down restore colours, marker at the trench entrance, say 'port_clear'.
      9. Finish: say 'finish'; when ctx.talking() is false, ctx.end('clear').
    beam(P, D, L, R, thin, hit): for each arch, test the segment P + D * L against the arch boxes; a thick beam breaks any arch, a thin beam only an unstable one; a broken arch: removeBoxes, hide its mesh, Burst, falling chunks (8 instanced pieces under gravity 9.8 for 3 s); for an unstable arch kill every swarm drone within 60 m below it (say 'arch_drop'). A thick beam on the dam: open a 90 m hole (remove the gate boxes and the dam boxes in a 90 m column at the hit x), say 'dam_broken'. Return the number of foes killed.
@@ -88,7 +88,7 @@ DELIVERABLES
    (3) floorAt matches the wall mesh floor vertices within 0.5 m;
    (4) the Hakuro port boxes after the 90-degree turn equal the original boxes turned by hand (5 boxes checked);
    (5) the phase machine goes 0 to 5 with a scripted fake player path, each trigger key said once in the right phase;
-   (6) the pad opens the gate after 3 s grounded in MS form and not in cruise form;
+   (6) the pad opens the gate after 3 s grounded in Assault Form and not in Orbit Form;
    (7) an unstable arch hit by a thin beam falls and kills a foe placed 40 m below it;
    (8) serac blocks never land within 40 m of the fake player's predicted path (500 random drops);
    (9) 600 frames of game.update allocate nothing per frame.
