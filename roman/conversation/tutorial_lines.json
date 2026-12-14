@@ -2,31 +2,335 @@
  "tut_intro": [
   [
    {
-    "id": "tut_intro_1",
+    "id": "tut_intro_v2_1",
     "s": "L2",
-    "en": "Hey Lead, we've got some time. Show us how it's done!",
-    "ja": "ねえ隊長、時間あるし、お手本見せてよ！",
-    "file": "conversation/audio/L2/tut_intro_1.mp3",
-    "dur": 2.98,
-    "voiced": true
+    "en": "Lead, give us a quick demo, would you?",
+    "ja": "リード、お手本をひとつ頼むぞ。",
+    "voiced": false
    },
    {
-    "id": "tut_intro_2",
+    "id": "tut_intro_v2_2",
     "s": "L3",
-    "en": "I'd like to see it too. Basics first, please.",
-    "ja": "私も見たい。基本からお願い。",
-    "file": "conversation/audio/L3/tut_intro_2.mp3",
-    "dur": 2.69,
-    "voiced": true
+    "en": "Please let us see the basics first.",
+    "ja": "まず基本からお願いします。",
+    "voiced": false
    },
    {
-    "id": "tut_intro_3",
+    "id": "tut_intro_v2_3",
     "s": "AI",
-    "en": "Autopilot demonstration. Watch the controls on screen.",
-    "ja": "自動操縦で実演します。画面の操作表示を見ていてください。",
-    "file": "ai_voice/tut/tut_intro_3.mp3",
-    "dur": 3.94,
-    "voiced": true
+    "en": "Autopilot engaged. I will demonstrate.",
+    "ja": "自動操縦で実演します。",
+    "voiced": false
+   }
+  ]
+ ],
+ "tut_pick": [
+  [
+   {
+    "id": "tut_pick_v2",
+    "s": "AI",
+    "en": "Select Orbit Form, Assault Form, or both.",
+    "ja": "オービットフォーム/アサルトフォーム/両方。",
+    "voiced": false
+   }
+  ]
+ ],
+ "tof_fly": [
+  [
+   {
+    "id": "tof_fly_v2",
+    "s": "L2",
+    "en": "Show us throttle, roll, and nose control, Lead.",
+    "ja": "リード、出力とロール、機首操作を頼む。",
+    "voiced": false
+   }
+  ]
+ ],
+ "tof_boost": [
+  [
+   {
+    "id": "tof_boost_v2",
+    "s": "L3",
+    "en": "Please demonstrate boost and air braking.",
+    "ja": "ブーストとエアブレーキをお願いします。",
+    "voiced": false
+   }
+  ]
+ ],
+ "tof_evade": [
+  [
+   {
+    "id": "tof_evade_v2",
+    "s": "L2",
+    "en": "Show us a quick dodge and a barrel roll!",
+    "ja": "クイック回避とバレルロール、頼むぞ！",
+    "voiced": false
+   }
+  ]
+ ],
+ "tof_msl": [
+  [
+   {
+    "id": "tof_msl_v2",
+    "s": "L2",
+    "en": "Targets ahead. Show us a missile volley!",
+    "ja": "前に的が出たぞ。ミサイルの一斉射、頼む！",
+    "voiced": false
+   }
+  ]
+ ],
+ "tof_lz_thin": [
+  [
+   {
+    "id": "tof_lz_thin_v2",
+    "s": "L3",
+    "en": "Please demonstrate the thin laser with a tap.",
+    "ja": "短押しの細いレーザーをお願いします。",
+    "voiced": false
+   }
+  ]
+ ],
+ "tof_lz_thick": [
+  [
+   {
+    "id": "tof_lz_thick_v2",
+    "s": "L2",
+    "en": "Show us the big beam. Hold, then release!",
+    "ja": "長押しで溜めて離す。極太、見せてくれ！",
+    "voiced": false
+   }
+  ]
+ ],
+ "tof_end": [
+  [
+   {
+    "id": "tof_end_v2",
+    "s": "L2",
+    "en": "Orbit Form complete. Nice flying, Lead!",
+    "ja": "オービットフォーム終了。いい飛びだ！",
+    "voiced": false
+   }
+  ]
+ ],
+ "tut_xform": [
+  [
+   {
+    "id": "tut_xform_v2",
+    "s": "L3",
+    "en": "Please demonstrate switching to Assault Form.",
+    "ja": "アサルトフォームへの切り替えを。",
+    "voiced": false
+   }
+  ]
+ ],
+ "taf_move": [
+  [
+   {
+    "id": "taf_move_v2",
+    "s": "L2",
+    "en": "Show us forward, back, sideways, vertical movement, and turning!",
+    "ja": "前後、横、上下。それに向きも頼むぞ。",
+    "voiced": false
+   }
+  ]
+ ],
+ "taf_qb": [
+  [
+   {
+    "id": "taf_qb_v2",
+    "s": "L3",
+    "en": "Please show us a quick boost.",
+    "ja": "クイックブーストをお願いします。",
+    "voiced": false
+   }
+  ]
+ ],
+ "taf_turn": [
+  [
+   {
+    "id": "taf_turn_v2",
+    "s": "L2",
+    "en": "Show us a quick turn. Face straight back!",
+    "ja": "クイックターンで真後ろ、頼むぞ！",
+    "voiced": false
+   }
+  ]
+ ],
+ "taf_kick": [
+  [
+   {
+    "id": "taf_kick_v2",
+    "s": "L2",
+    "en": "Wall kick, please. That one always gets me.",
+    "ja": "壁蹴り頼む。あれ、私はどうも苦手でな。",
+    "voiced": false
+   }
+  ]
+ ],
+ "taf_land": [
+  [
+   {
+    "id": "taf_land_v2",
+    "s": "L3",
+    "en": "Please land on the rock. Its gravity draws you in.",
+    "ja": "岩への着陸を。重力に引かれて吸い付きます。",
+    "voiced": false
+   }
+  ]
+ ],
+ "taf_needle": [
+  [
+   {
+    "id": "taf_needle_v2",
+    "s": "L2",
+    "en": "A cluster of targets. Show us the needle spread!",
+    "ja": "的が固まったぞ。拡散ニードルを頼む！",
+    "voiced": false
+   }
+  ]
+ ],
+ "taf_orb": [
+  [
+   {
+    "id": "taf_orb_v2",
+    "s": "L3",
+    "en": "The target is circling. Please show the homing orb.",
+    "ja": "的は円を描いています。ホーミング光弾を。",
+    "voiced": false
+   }
+  ]
+ ],
+ "taf_blade": [
+  [
+   {
+    "id": "taf_blade_v2",
+    "s": "L2",
+    "en": "One tough target up close. Show us the light blade!",
+    "ja": "硬い的がすぐそこだ。光刃、頼むぞ！",
+    "voiced": false
+   }
+  ]
+ ],
+ "taf_end": [
+  [
+   {
+    "id": "taf_end_v2",
+    "s": "L3",
+    "en": "Assault Form course complete. Well done.",
+    "ja": "アサルトフォーム終了。お見事です。",
+    "voiced": false
+   }
+  ]
+ ],
+ "tut_you": [
+  [
+   {
+    "id": "tut_you_v2_1",
+    "s": "L2",
+    "en": "Your turn, Lead.",
+    "ja": "次はリードの番だ。",
+    "voiced": false
+   }
+  ],
+  [
+   {
+    "id": "tut_you_v2_2",
+    "s": "L3",
+    "en": "Please try the same maneuver.",
+    "ja": "同じ操作をお願いします。",
+    "voiced": false
+   }
+  ],
+  [
+   {
+    "id": "tut_you_v2_3",
+    "s": "L2",
+    "en": "All yours. Show us!",
+    "ja": "任せた。見せてくれ！",
+    "voiced": false
+   }
+  ],
+  [
+   {
+    "id": "tut_you_v2_4",
+    "s": "L3",
+    "en": "Please go when you are ready.",
+    "ja": "準備ができたらどうぞ。",
+    "voiced": false
+   }
+  ]
+ ],
+ "tut_ok": [
+  [
+   {
+    "id": "tut_ok_v2_1",
+    "s": "L2",
+    "en": "That is it!",
+    "ja": "それだ！",
+    "voiced": false
+   }
+  ],
+  [
+   {
+    "id": "tut_ok_v2_2",
+    "s": "L3",
+    "en": "Nicely done.",
+    "ja": "お見事です。",
+    "voiced": false
+   }
+  ],
+  [
+   {
+    "id": "tut_ok_v2_3",
+    "s": "L2",
+    "en": "Nice and clean!",
+    "ja": "きれいに決まった！",
+    "voiced": false
+   }
+  ],
+  [
+   {
+    "id": "tut_ok_v2_4",
+    "s": "L3",
+    "en": "Confirmed.",
+    "ja": "確認しました。",
+    "voiced": false
+   }
+  ],
+  [
+   {
+    "id": "tut_ok_v2_5",
+    "s": "L2",
+    "en": "Right on the mark!",
+    "ja": "ばっちりだな！",
+    "voiced": false
+   }
+  ],
+  [
+   {
+    "id": "tut_ok_v2_6",
+    "s": "L3",
+    "en": "No issues.",
+    "ja": "問題ありません。",
+    "voiced": false
+   }
+  ]
+ ],
+ "tut_end": [
+  [
+   {
+    "id": "tut_end_v2_1",
+    "s": "L2",
+    "en": "Off to the test range. Race you there, Rin!",
+    "ja": "試験場まで競争な、リン！",
+    "voiced": false
+   },
+   {
+    "id": "tut_end_v2_2",
+    "s": "L3",
+    "en": "Let Lead go first. We will follow.",
+    "ja": "リードが先です。私たちは後ろに。",
+    "voiced": false
    }
   ]
  ],
@@ -53,19 +357,6 @@
     "file": "conversation/audio/L2/tut_boost.mp3",
     "dur": 2.35,
     "voiced": true
-   }
-  ]
- ],
- "tut_xform": [
-  [
-   {
-    "id": "tut_xform",
-    "s": "L3",
-    "en": "Can you show the transformation? Cruise to Assault Form.",
-    "ja": "変形も見せて。巡航からアサルトフォームへ。",
-    "voiced": true,
-    "file": "conversation/audio/L3/tut_xform.mp3",
-    "dur": 3.13
    }
   ]
  ],
@@ -143,87 +434,6 @@
     "ja": "最後は大技。レーザー。",
     "file": "conversation/audio/L3/tut_laser.mp3",
     "dur": 1.59,
-    "voiced": true
-   }
-  ]
- ],
- "tut_you": [
-  [
-   {
-    "id": "tut_you_1",
-    "s": "L2",
-    "en": "Got it. Now you try, Lead!",
-    "ja": "なるほど。じゃあ隊長もやってみて！",
-    "file": "conversation/audio/L2/tut_you_1.mp3",
-    "dur": 1.78,
-    "voiced": true
-   }
-  ],
-  [
-   {
-    "id": "tut_you_2",
-    "s": "L3",
-    "en": "I see. Your turn.",
-    "ja": "わかった。どうぞ、やってみて。",
-    "file": "conversation/audio/L3/tut_you_2.mp3",
-    "dur": 1.36,
-    "voiced": true
-   }
-  ]
- ],
- "tut_ok": [
-  [
-   {
-    "id": "tut_ok_1",
-    "s": "L2",
-    "en": "Nice!",
-    "ja": "いいね！",
-    "file": "conversation/audio/L2/tut_ok_1.mp3",
-    "dur": 0.65,
-    "voiced": true
-   }
-  ],
-  [
-   {
-    "id": "tut_ok_2",
-    "s": "L3",
-    "en": "Perfect.",
-    "ja": "完璧。",
-    "file": "conversation/audio/L3/tut_ok_2.mp3",
-    "dur": 0.68,
-    "voiced": true
-   }
-  ],
-  [
-   {
-    "id": "tut_ok_3",
-    "s": "L2",
-    "en": "That's the way!",
-    "ja": "それそれ！",
-    "file": "conversation/audio/L2/tut_ok_3.mp3",
-    "dur": 0.86,
-    "voiced": true
-   }
-  ]
- ],
- "tut_end": [
-  [
-   {
-    "id": "tut_end_1",
-    "s": "L3",
-    "en": "That covers the basics.",
-    "ja": "基本はこれで全部。",
-    "file": "conversation/audio/L3/tut_end_1.mp3",
-    "dur": 1.23,
-    "voiced": true
-   },
-   {
-    "id": "tut_end_2",
-    "s": "L2",
-    "en": "Let's go fly for real!",
-    "ja": "さあ、本番いこう！",
-    "file": "conversation/audio/L2/tut_end_2.mp3",
-    "dur": 1.46,
     "voiced": true
    }
   ]
