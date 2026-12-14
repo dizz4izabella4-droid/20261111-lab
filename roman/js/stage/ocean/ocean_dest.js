@@ -170,6 +170,8 @@ export function build(THREE, opts = {}) {
 
   return {
     id: 'ocean',
+    group: new THREE.Group(), // 統合時追加：warp.ensure が group と boxes を求める（母艦の当たりは OceanGame が持つ）
+    boxes: [],
     radius: 20000,
     gravity: 0,
     ground: () => FLOOR,

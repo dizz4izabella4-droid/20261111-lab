@@ -223,10 +223,14 @@ function test2_wallMatchesHalfOpen(built) {
     const vz = pos[idx + 2];
 
     const s = sOfZ(vz);
-    const t = vy - canyonFloor(s);
-    const expectedHalf = halfOpen(s, t);
     const actualHalf = Math.abs(vx - cx(vz));
-    const err = Math.abs(actualHalf - expectedHalf);
+    // 統合時修正：halfOpen は 200 m ごとの張り出しと 60 m ごとの割れ目で段になっている（設計どおり）。
+    // 段の位置ちょうどの頂点は sOfZ の往復誤差（1e-12 m 程度）で反対側の段を読むので、±0.01 m の近い方で比べる。
+    let err = Infinity;
+    for (const ds of [0, -0.01, 0.01]) {
+      const t = vy - canyonFloor(s + ds);
+      err = Math.min(err, Math.abs(actualHalf - halfOpen(s + ds, t)));
+    }
     if (err > maxErr) maxErr = err;
   }
   report('(2) Wall mesh surface matches halfOpen within 0.5m (500 samples)', maxErr <= 0.5, `maxErr=${maxErr.toFixed(4)}m`);

@@ -209,7 +209,39 @@ function boxDepth(p, r, b) {
   return ez + r;
 }
 
+// 統合時修正（Claude 2026-12-14）：船体は段になった箱の集まりなので、箱ひとつだけを見て押し出すと
+// 隣の段の箱の中へ押し込むことがあった（試験7）。中に入っているときは、6 方向の出口のうち
+// 押し出した先がどの箱にも入らない最短のものを選ぶ。外から近づいているときは今までどおり。割り当てなし。
+const _q = { x: 0, y: 0, z: 0 };
+function unionDepthAt(x, y, z, r) {
+  _q.x = x; _q.y = y; _q.z = z;
+  let worst = 0;
+  for (let k = 0; k < HULL_BOXES.length; k++) { const d = boxDepth(_q, r, HULL_BOXES[k]); if (d > worst) worst = d; }
+  return worst;
+}
 export function carrierPushOut(p, r, outN) {
+  let inside = false;
+  for (let k = 0; k < HULL_BOXES.length && !inside; k++) {
+    const b = HULL_BOXES[k];
+    inside = p.x > b[0] && p.x < b[3] && p.y > b[1] && p.y < b[4] && p.z > b[2] && p.z < b[5];
+  }
+  if (inside) {
+    let bestD = Infinity, bx = 0, by = 0, bz = 0;
+    for (let k = 0; k < HULL_BOXES.length; k++) {
+      const b = HULL_BOXES[k];
+      if (!(p.x > b[0] && p.x < b[3] && p.y > b[1] && p.y < b[4] && p.z > b[2] && p.z < b[5])) continue;
+      for (let f = 0; f < 6; f++) {
+        const ax = f >> 1, sg = (f & 1) ? 1 : -1;
+        const pc = ax === 0 ? p.x : ax === 1 ? p.y : p.z;
+        const e = (sg > 0 ? b[3 + ax] - pc : pc - b[ax]) + r + 1e-3;
+        if (e >= bestD) continue;
+        const qx = p.x + (ax === 0 ? sg * e : 0), qy = p.y + (ax === 1 ? sg * e : 0), qz = p.z + (ax === 2 ? sg * e : 0);
+        if (unionDepthAt(qx, qy, qz, r) > 1e-2) continue;
+        bestD = e; bx = ax === 0 ? sg : 0; by = ax === 1 ? sg : 0; bz = ax === 2 ? sg : 0;
+      }
+    }
+    if (bestD < Infinity) { outN.x = bx; outN.y = by; outN.z = bz; return bestD; }
+  }
   let best = 0, nx = 0, ny = 0, nz = 0;
   for (let k = 0; k < HULL_BOXES.length; k++) {
     const depth = boxDepth(p, r, HULL_BOXES[k]);

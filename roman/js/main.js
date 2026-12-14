@@ -2252,7 +2252,7 @@ async function boot() {
       if (st === 'tut') return startTut();
       if (st === 'm1') return startM1();
       if (st === 'icarus') return startIcarusEp();
-      // if (st === 'canyon' || st === 'landship' || st === 'ocean') return startStageEp(st); // [STAGE G14]
+      if (st === 'canyon' || st === 'landship' || st === 'ocean') return startStageEp(st); // [STAGE G14]
       if (st === 'descent') dscPreload();   // 暗転の間から街を読み込み始める（甲板でも続ける）
       return startFree();   // descent・free：母艦から発進
     }; // [CINE G24]

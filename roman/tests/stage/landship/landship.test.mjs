@@ -70,7 +70,7 @@ function makeFakeDeps(overrides = {}) {
     radio,
     explosions: { spawn() {} },
     shake: { add() {} },
-    hitPlayer(dmg, pos, kind) { hits.push({ dmg, pos: pos ? pos.clone() : null, kind }); },
+    hitPlayer(dmg, pos, kind) { hits.push({ dmg, pos: pos ? [pos.x, pos.y, pos.z] : null, kind }); }, // 統合時修正：試験の記録係が clone すると試験9がゲーム側の割り当てと数えてしまう
     hits,
     mlog() {},
     devMode: () => false,
