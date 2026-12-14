@@ -1634,7 +1634,7 @@ async function boot() {
     for (const e of player.events) {
       if (e === 'boostStart') { ace.kick('boost'); mlog('BOOST ON'); audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
       if (e === 'overheat') { mlog('BOOST OVERHEAT', 'w'); } // AIの節約助言・枯渇の発話は出さない（ゲージ切れは大事ではない）
-      if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to.toUpperCase()}`, 'k'); spaceShots.onXformStart(fillSpaceShotsCtx()); } // [CINE G23]
+      if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to === 'ms' ? 'AF' : 'OF'}`, 'k'); spaceShots.onXformStart(fillSpaceShotsCtx()); } // [CINE G23]
       if (e === 'xformEnd') { ace.kick('xform'); mlog('XFORM LOCK', 'k'); audio.impact(0.45); shake.add(0.35); input.rumble(0.8, 0.3, 160); }
       if (e === 'flip') {   // [2026-12-12] クイックターン：左右の姿勢制御スラスターが逆向きに噴く
         ace.kick('flip'); mlog('QUICK TURN'); const rt = _thrR.set(1, 0, 0).applyQuaternion(player.quat);

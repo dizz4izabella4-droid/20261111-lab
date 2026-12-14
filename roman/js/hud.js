@@ -61,10 +61,10 @@ export class HUD {
     e.thr.style.height = `${d.throttle * 100}%`;
     e.boostI.style.width = `${d.boost * 100}%`;
     e.boost.classList.toggle('lock', d.boostLock);
-    const fl = d.xf ? 'TRANSFORM' : d.form === 'ms' ? 'MS' : 'CRUISE';
+    const fl = d.xf ? 'TRANSFORM' : d.form === 'ms' ? 'AF' : 'OF';
     if (e.form.textContent !== fl) e.form.textContent = fl;
     e.form.className = d.xf ? 'xf' : d.form === 'ms' ? 'ms' : 'cr';
-    if (d.xf) { e.xform.style.display = ''; e.xform.textContent = d.xf.to === 'ms' ? 'CRUISE ▶ MS' : 'MS ▶ CRUISE'; e.xform.style.setProperty('--k', d.xf.k); }
+    if (d.xf) { e.xform.style.display = ''; e.xform.textContent = d.xf.to === 'ms' ? 'OF ▶ AF' : 'AF ▶ OF'; e.xform.style.setProperty('--k', d.xf.k); }
     else e.xform.style.display = 'none';
     e.fa.textContent = d.drift ? 'FA OFF' : 'FA ON'; e.fa.classList.toggle('drift', d.drift); e.fa.classList.toggle('on', !d.drift);
     e.bst.classList.toggle('on', d.boosting); e.brk.classList.toggle('on', d.brake);

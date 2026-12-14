@@ -26,7 +26,7 @@ const PCX = { mouse: 'マウス', boostHold: null };   // PC：boostHold はブ�
 
 // rows：[操作, 説明]。demo(t, o, T)：お手本の入力（終わったら true）。check(T, dt)：できたら true
 const STEPS = [
-  { key: 'tut_cruise', title: '巡航：スロットルと旋回', at: OPEN, form: 'cruise',
+  { key: 'tut_cruise', title: 'OF：スロットルと旋回', at: OPEN, form: 'cruise',
     rows: [['up', 'スロットル上げ'], ['down', 'スロットル下げ'], ['left', 'ロール左'], ['right', 'ロール右'], ['mouse', '機首の向き（ピッチ・ヨー）']],
     tip: 'ロールで傾けてから機首を上げると曲がれます',
     demo(t, o) {
@@ -39,18 +39,18 @@ const STEPS = [
     },
     begin(T) { T.m.thr = T.g.player.throttle; T.m.fwd = T.fwd().clone(); },
     check(T) { return Math.abs(T.g.player.throttle - T.m.thr) > 0.15 || T.fwd().angleTo(T.m.fwd) > 0.45; } },
-  { key: 'tut_boost', title: '巡航：ブースト', at: OPEN, form: 'cruise',
+  { key: 'tut_boost', title: 'OF：ブースト', at: OPEN, form: 'cruise',
     rows: [['boost', 'ブースト（押している間）'], ['space', 'エアブレーキ']],
     tip: 'ゲージが減ったら離して回復',
     demo(t, o) { if (t > 0.4 && t < 3) o.boost = true; else if (t > 3.4 && t < 4.4) o.brake = true; return t > 5; },
     begin(T) { T.m.b = 0; },
     check(T, dt) { if (T.g.player.boosting) T.m.b += dt; return T.m.b > 0.8; } },
   { key: 'tut_xform', title: '変形', at: OPEN, form: 'cruise',
-    rows: [['xform', '巡航 ⇄ MS（人型）']],
-    tip: 'MS は止まって狙える・壁を蹴れる。巡航は速い',
+    rows: [['xform', 'OF（戦闘機）⇄ AF（人型）']],
+    tip: 'AF は止まって狙える・壁を蹴れる。OFは速い',
     demo(t, o) { o.xform = t > 0.6 && t < 0.7; return t > 2.4; },
     check(T) { return T.g.player.form === 'ms' && !T.g.player.xf; } },
-  { key: 'tut_ms', title: 'MS：移動', at: OPEN, form: 'ms',
+  { key: 'tut_ms', title: 'AF：移動', at: OPEN, form: 'ms',
     rows: [['up', '前進'], ['down', '後退'], ['left', '左へ'], ['right', '右へ'], ['dash', '左右スラスター（速い横移動）'], ['space', '上昇'], ['sink', '下降'], ['mouse', '向き']],
     tip: '向きと移動は別々。向きを変えずに横や上へ動けます',
     demo(t, o) {
@@ -59,7 +59,7 @@ const STEPS = [
     },
     begin(T) { T.m.p = T.g.player.pos.clone(); },
     check(T) { return T.g.player.pos.distanceTo(T.m.p) > 40; } },
-  { key: 'tut_qb', title: 'MS：クイックブースト', at: OPEN, form: 'ms',
+  { key: 'tut_qb', title: 'AF：クイックブースト', at: OPEN, form: 'ms',
     rows: [['boost', 'クイックブースト（短く押す）'], ['right', '＋方向（押しながら）'], ['boostHold', 'ブースト（長押し）']],
     tip: '方向を入れながら短く押すと、その向きへ一瞬で跳ぶ',
     demo(t, o) {
@@ -69,14 +69,14 @@ const STEPS = [
       return t > 4;
     },
     check(T) { return T.ev.qb; } },
-  { key: 'tut_kick', title: 'MS：壁蹴り', at: SIDE, form: 'ms',
+  { key: 'tut_kick', title: 'AF：壁蹴り', at: SIDE, form: 'ms',
     rows: [['boost', '壁の近くでクイックブースト'], ['right', '＋離れる方向（なくても可）']],
     tip: '壁から 40m 以内で、画面の「KICK」の印が出たら押す。向きは自動で補正',
     demo(t, o) { if (t > 0.9 && t < 1.5) o.slideX = 1; if (t > 1 && t < 1.08) o.qb = true; return t > 3; },
     check(T) { return T.ev.kick; } },
   { key: 'tut_land', title: '着陸（吸い付く）', at: TOP, form: 'ms', land: true,
     rows: [['sink', '着陸面へ降りる'], ['boost', '飛び立つ（クイックブースト）']],
-    tip: '着陸面の上 90m に入ると、謎の重力で吸い付く。巡航で降りても自動で MS に変形',
+    tip: '着陸面の上 90m に入ると、謎の重力で吸い付く。OFで降りても自動で AF に変形',
     demo(t, o, T) {
       if (!T.g.S.stick) { o.slideY = -1; T.m.st = t; return t > 8; }
       if (t - T.m.st > 1.6 && t - T.m.st < 1.7) { o.slideY = 1; o.qb = true; }
@@ -85,12 +85,12 @@ const STEPS = [
     check(T) { return !!T.g.S.stick; } },
   { key: 'tut_msl', title: '攻撃：ミサイル', at: OPEN, form: 'cruise', weapons: true,
     rows: [['attack', 'ミサイル（攻撃①を押す）'], ['mouse', '前方の的を自動で狙う']],
-    tip: '巡航形態の攻撃①。前方の円の中の的をロックして一斉に撃つ（1出撃3回、母艦で補給）',
+    tip: 'オービットフォームの攻撃①。前方の円の中の的をロックして一斉に撃つ（1出撃3回、母艦で補給）',
     demo(t, o) { o.msl = t > 0.8 && t < 0.9; return t > 3.5; },
     check(T) { return T.g.weapons.mslCool > 0; } },
   { key: 'tut_laser', title: '攻撃：レーザー', at: OPEN, form: 'cruise', weapons: true,
     rows: [['attack2', '攻撃②を短く押す＝細いレーザー'], ['attack2', '1秒以上押し続ける→溜め→「撃てます」で離す＝極太']],
-    tip: '巡航形態の攻撃②がレーザー。1秒未満は細いレーザー、1秒以上押し続けると極太の溜めに入る。MS形態の武器は拡散とホーミング',
+    tip: 'オービットフォームの攻撃②がレーザー。1秒未満は細いレーザー、1秒以上押し続けると極太の溜めに入る。アサルトフォームの武器は拡散とホーミング',
     demo(t, o, T) {
       const L = T.g.weapons.lz;
       if (t > 0.6 && L.state !== 'fire' && !T.m.fired) { o.mod = true; o.laser = !L.full; if (L.full) T.m.fired = true; }

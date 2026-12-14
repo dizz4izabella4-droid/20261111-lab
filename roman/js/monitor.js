@@ -80,7 +80,7 @@ export class MonitorHud {
 
   // ---- 左上: 飛行データ
   drawFlight(p, d, C, CD) {
-    const { ctx } = p; this.box(p, 'FLT DATA', C, CD, d.form === 'ms' ? 'MS' : 'CRUISE');
+    const { ctx } = p; this.box(p, 'FLT DATA', C, CD, d.form === 'ms' ? 'AF' : 'OF');
     ctx.font = FONT(21);
     const row = (x, y, k, v, col = C) => { ctx.fillStyle = CD; ctx.fillText(k, x, y); ctx.fillStyle = col; ctx.fillText(v, x + 62, y); };
     row(14, 66, 'HDG', `${d.hdg.toFixed(1).padStart(5, '0')}°`);
