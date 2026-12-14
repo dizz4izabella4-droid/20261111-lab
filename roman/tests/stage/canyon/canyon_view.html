@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ORBITAL — Ice Canyon (WHITE VEIN) Stage Viewer</title>
+  <style>
+    :root {
+      --bg: rgba(8, 18, 28, 0.84);
+      --border: rgba(141, 224, 255, 0.42);
+      --text: #e6f4ff;
+      --accent: #7ae2ff;
+      --muted: #99aec4;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1d4c72;
+      color: var(--text);
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #panel {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      width: 310px;
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      backdrop-filter: blur(6px);
+      z-index: 10;
+    }
+    #panel h1 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+    .sec {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(141, 224, 255, 0.18);
+    }
+    .sec-title {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      letter-spacing: 0.05em;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    button {
+      background: rgba(29, 76, 114, 0.65);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    button:hover {
+      background: rgba(77, 136, 180, 0.85);
+    }
+    button.active {
+      background: var(--accent);
+      color: #08121c;
+      font-weight: 700;
+    }
+    #stats {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 11px;
+      white-space: pre;
+      background: rgba(4, 10, 16, 0.55);
+      border-radius: 4px;
+      padding: 6px 8px;
+      margin-top: 4px;
+    }
+    .help {
+      margin-top: 6px;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="panel">
+    <h1>ICE CANYON / WHITE VEIN</h1>
+    <div id="stats">読み込み中...</div>
+
+    <div class="sec">
+      <div class="sec-title">品質ティア (PC / Phone)</div>
+      <div class="row" id="tierRow">
+        <button data-tier="pc" class="active">PC</button>
+        <button data-tier="phone">Phone</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">フェーズジャンプ (jump)</div>
+      <div class="row" id="phaseRow">
+        <button data-phase="0">0 進入</button>
+        <button data-phase="1">1 門</button>
+        <button data-phase="2">2 砲台</button>
+        <button data-phase="3">3 崩落</button>
+        <button data-phase="3b">3b 氷堰</button>
+        <button data-phase="4">4 港</button>
+        <button data-phase="5">5 完了</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">計測点 (61 §10)</div>
+      <div class="row" id="pointRow"></div>
+    </div>
+
+    <div class="help">
+      操作: ドラッグで視点回転 / WASD 移動 / Q・E 上下 / Shift 高速移動
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { build as buildCanyonStage } from '../../../js/stage/canyon/canyon_dest.js';
+    import { sOfZ } from '../../../js/stage/canyon/canyon_shape.js';
+
+    const statsEl = document.getElementById('stats');
+    const tierRow = document.getElementById('tierRow');
+    const phaseRow = document.getElementById('phaseRow');
+    const pointRow = document.getElementById('pointRow');
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    document.body.appendChild(renderer.domElement);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 1, 14000);
+    const base = new THREE.Vector3(0, 0, 240000);
+
+    let currentTier = 'pc';
+    let built = null;
+    let game = null;
+    let fakeCtx = null;
+    let lastTrigger = '-';
+    let yaw = 0;
+    let pitch = -0.21;
+    const keys = Object.create(null);
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    function setCameraLook(posArr, lookArr) {
+      camera.position.set(posArr[0], posArr[1], posArr[2]).add(base);
+      const target = new THREE.Vector3(lookArr[0], lookArr[1], lookArr[2]).add(base);
+      camera.lookAt(target);
+      const euler = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
+      yaw = euler.y;
+      pitch = euler.x;
+    }
+
+    function createViewerCtx(stageBuilt, isPc) {
+      const player = {
+        pos: new THREE.Vector3(stageBuilt.spawn[0], stageBuilt.spawn[1], stageBuilt.spawn[2]).add(base),
+        vel: new THREE.Vector3(0, 0, -250),
+        quat: new THREE.Quaternion(),
+        form: 'cruise',
+        boosting: false,
+      };
+      const wing = [
+        { pos: player.pos.clone().add(new THREE.Vector3(-35, 0, 30)), quat: new THREE.Quaternion(), startAcro() {} },
+        { pos: player.pos.clone().add(new THREE.Vector3(35, 0, 30)), quat: new THREE.Quaternion() },
+      ];
+      return {
+        THREE,
+        scene: null,
+        stageScene: stageBuilt.stage.scene,
+        camera,
+        player,
+        wing,
+        pc: isPc,
+        phone: !isPc,
+        base,
+        say(trigger) { lastTrigger = trigger; return true; },
+        talking() { return false; },
+        explode() {},
+        shake() {},
+        sfx: null,
+        hitPlayer() {},
+        holdWing() {},
+        wingShot() {},
+        rinSnipe() { return false; },
+        marker: { set() {}, clear() {} },
+        bar: { set() {}, clear() {} },
+        addBoxes(list) { return list; },
+        removeBoxes() {},
+        mover(_name, boxes) {
+          return {
+            boxes,
+            move(dx, dy, dz) {
+              for (let i = 0; i < boxes.length; i++) {
+                boxes[i][0] += dx; boxes[i][3] += dx;
+                boxes[i][1] += dy; boxes[i][4] += dy;
+                boxes[i][2] += dz; boxes[i][5] += dz;
+              }
+            },
+          };
+        },
+        dev: { on: true, phase: null },
+        end() {},
+        push() {},
+      };
+    }
+
+    async function loadStage(tier) {
+      if (game) {
+        game.dispose();
+        game = null;
+      }
+      built = null;
+      currentTier = tier;
+      const isPc = tier === 'pc';
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isPc ? 1.5 : 1.0));
+      renderer.shadowMap.enabled = isPc;
+
+      statsEl.textContent = `ビルド中 (${tier.toUpperCase()})...`;
+      built = await buildCanyonStage(THREE, { pc: isPc, phone: !isPc, renderer });
+      fakeCtx = createViewerCtx(built, isPc);
+      game = built.game(fakeCtx);
+      game.start();
+
+      // Populate measurement point buttons sorted by id 1..6
+      pointRow.innerHTML = '';
+      const sortedPts = built.perfPoints.slice().sort((a, b) => a.id - b.id);
+      for (const pt of sortedPts) {
+        const btn = document.createElement('button');
+        btn.textContent = pt.name;
+        btn.addEventListener('click', () => {
+          setCameraLook(pt.pos, pt.look);
+          if (fakeCtx && fakeCtx.player) fakeCtx.player.pos.copy(camera.position);
+        });
+        pointRow.appendChild(btn);
+      }
+
+      // Start at measurement point 1 (Establishing)
+      const p1 = sortedPts[0];
+      if (p1) setCameraLook(p1.pos, p1.look);
+    }
+
+    tierRow.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-tier]');
+      if (!btn) return;
+      const t = btn.dataset.tier;
+      for (const b of tierRow.querySelectorAll('button')) b.classList.toggle('active', b === btn);
+      loadStage(t);
+    });
+
+    phaseRow.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-phase]');
+      if (!btn || !game) return;
+      const ph = btn.dataset.phase === '3b' ? '3b' : Number(btn.dataset.phase);
+      game.jump(ph);
+      if (fakeCtx && fakeCtx.player) {
+        camera.position.copy(fakeCtx.player.pos);
+        yaw = 0;
+        pitch = -0.06;
+      }
+    });
+
+    window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    renderer.domElement.addEventListener('mousedown', (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      yaw -= dx * 0.004;
+      pitch = Math.max(-Math.PI * 0.49, Math.min(Math.PI * 0.49, pitch - dy * 0.004));
+    });
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const fwd = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+    const localPos = new THREE.Vector3();
+    const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+    let prevT = performance.now();
+    let smoothMs = 16.6;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const rawMs = Math.max(0.1, now - prevT);
+      prevT = now;
+      smoothMs = smoothMs * 0.9 + rawMs * 0.1;
+      const dt = Math.min(0.05, rawMs * 0.001);
+
+      euler.set(pitch, yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(euler);
+
+      const spd = (keys.ShiftLeft || keys.ShiftRight ? 900 : 260) * dt;
+      fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+      right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      if (keys.KeyW) camera.position.addScaledVector(fwd, spd);
+      if (keys.KeyS) camera.position.addScaledVector(fwd, -spd);
+      if (keys.KeyD) camera.position.addScaledVector(right, spd);
+      if (keys.KeyA) camera.position.addScaledVector(right, -spd);
+      if (keys.KeyE) camera.position.addScaledVector(up, spd);
+      if (keys.KeyQ) camera.position.addScaledVector(up, -spd);
+
+      if (built && game) {
+        if (fakeCtx && fakeCtx.player) fakeCtx.player.pos.copy(camera.position);
+        built.stage.update(dt, camera, base);
+        game.update(dt);
+        built.stage.render(renderer, null);
+
+        const st = built.stats();
+        localPos.copy(camera.position).sub(base);
+        const curS = sOfZ(localPos.z);
+        statsEl.textContent =
+          `Tier     : ${currentTier.toUpperCase()}\n` +
+          `FPS / ms : ${(1000 / smoothMs).toFixed(1)} fps (${smoothMs.toFixed(1)} ms)\n` +
+          `Calls    : ${st.calls}\n` +
+          `Tris     : ${st.tris.toLocaleString()}\n` +
+          `Tex MB   : ${st.texMB.toFixed(2)} MB\n` +
+          `Particles: ${st.particlesAlive} / ${st.particlesMax}\n` +
+          `Phase    : ${game.phase === 3.5 ? '3b' : game.phase}  Radio: ${lastTrigger}\n` +
+          `Pos      : (${localPos.x.toFixed(0)}, ${localPos.y.toFixed(0)}, ${localPos.z.toFixed(0)}) s=${curS.toFixed(0)}`;
+      }
+    }
+
+    loadStage('pc').then(() => {
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>

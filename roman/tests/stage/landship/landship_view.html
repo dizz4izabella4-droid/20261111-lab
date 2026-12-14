@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ORBITAL — IRON TIDE (landship) Stage Viewer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #14161a; color: #eef2f5;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      font-size: 12px;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    #panel {
+      position: fixed; left: 12px; top: 12px; z-index: 20;
+      width: 286px; padding: 10px 12px;
+      background: rgba(16, 18, 22, 0.84);
+      border: 1px solid rgba(225, 191, 142, 0.45);
+      border-radius: 6px;
+      backdrop-filter: blur(4px);
+    }
+    h1 {
+      font-size: 13px; letter-spacing: 0.08em; color: #e1bf8e;
+      margin-bottom: 6px; font-weight: 700;
+    }
+    .sec { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .lbl { font-size: 11px; color: #b7c0c8; margin-bottom: 4px; }
+    .row { display: flex; flex-wrap: wrap; gap: 4px; }
+    button {
+      background: rgba(58, 62, 70, 0.9); color: #eef2f5;
+      border: 1px solid rgba(225, 191, 142, 0.35);
+      border-radius: 4px; padding: 4px 7px; cursor: pointer;
+      font-family: inherit; font-size: 11px;
+    }
+    button:hover { background: rgba(125, 43, 35, 0.9); border-color: #e1bf8e; }
+    button.active { background: #7d2b23; border-color: #fd863c; color: #fff; }
+    #stats {
+      position: fixed; right: 12px; top: 12px; z-index: 20;
+      padding: 8px 12px;
+      background: rgba(16, 18, 22, 0.84);
+      border: 1px solid rgba(225, 191, 142, 0.45);
+      border-radius: 6px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12px; line-height: 1.55; white-space: pre;
+    }
+    #help {
+      margin-top: 8px; font-size: 10px; color: #9ea8b2; line-height: 1.45;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="panel">
+    <h1>IRON TIDE — landship ビューア</h1>
+    <div class="sec">
+      <div class="lbl">描画ティア</div>
+      <div class="row">
+        <button id="btnPC" class="active">PC (M4)</button>
+        <button id="btnPhone">Phone</button>
+        <button id="btnPause">一時停止</button>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="lbl">フェーズ移動 (jump)</div>
+      <div class="row" id="phaseBtns"></div>
+    </div>
+    <div class="sec">
+      <div class="lbl">測定カメラ視点 (62 §8)</div>
+      <div class="row" id="camBtns"></div>
+    </div>
+    <div id="help">
+      自由カメラ: ドラッグで回転 / WASD+QE移動 / Shiftで高速移動
+    </div>
+  </div>
+  <div id="stats">読み込み中...</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { StageHost } from '../../../js/stage/stage_host.js';
+    import { build as buildLandship } from '../../../js/stage/landship/landship_dest.js';
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    document.body.appendChild(renderer.domElement);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 1, 16000);
+    const mainScene = new THREE.Scene();
+    const base = new THREE.Vector3(0, 0, 0);
+
+    let currentPC = true;
+    let paused = false;
+    let built = null;
+    let host = null;
+
+    // Free camera state
+    const camPos = new THREE.Vector3(-8800, 450, 2500);
+    let camYaw = -Math.PI / 2;
+    let camPitch = -0.06;
+    const keys = new Set();
+    let dragging = false;
+    let lastX = 0, lastY = 0;
+
+    function syncCamera() {
+      camera.position.copy(camPos);
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = camYaw;
+      camera.rotation.x = camPitch;
+      camera.rotation.z = 0;
+    }
+
+    function lookAtPoint(posArr, lookArr) {
+      camPos.set(posArr[0], posArr[1], posArr[2]);
+      const dx = lookArr[0] - posArr[0];
+      const dy = lookArr[1] - posArr[1];
+      const dz = lookArr[2] - posArr[2];
+      const horiz = Math.hypot(dx, dz) || 1;
+      camYaw = Math.atan2(-dx, -dz);
+      camPitch = Math.atan2(dy, horiz);
+      syncCamera();
+    }
+
+    const fakePlayer = {
+      pos: camPos.clone(),
+      vel: new THREE.Vector3(),
+      quat: new THREE.Quaternion(),
+      form: 'cruise',
+      boosting: false,
+    };
+    const fakeWing = [
+      { pos: camPos.clone(), quat: new THREE.Quaternion(), startAcro() {} },
+      { pos: camPos.clone(), quat: new THREE.Quaternion() },
+    ];
+    const fakeWorld = {
+      parts: [],
+      addPart(name, own) { const p = { name, own, bb: null, active: true }; this.parts.push(p); return p; },
+      update() {},
+    };
+
+    async function loadTier(pc) {
+      currentPC = pc;
+      if (host) { host.dispose(); host = null; }
+      if (built) { built.dispose(); built = null; }
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pc ? 1.5 : 1.0));
+      renderer.shadowMap.enabled = pc;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      built = await buildLandship(THREE, { pc, phone: !pc, renderer });
+      const deps = {
+        THREE,
+        scene: mainScene,
+        camera,
+        renderer,
+        player: fakePlayer,
+        wing: fakeWing,
+        world: fakeWorld,
+        radio: { showing: false, say() {} },
+        explosions: { spawn() {} },
+        shake: { add() {} },
+        hitPlayer() {},
+        mlog() {},
+        devMode: () => true,
+        pc,
+        phone: !pc,
+        S: { pPrev: fakePlayer.pos.clone() },
+      };
+      host = new StageHost(deps, { id: 'landship', base, ...built });
+      host.start();
+
+      // Build measurement point buttons
+      const camBtns = document.getElementById('camBtns');
+      camBtns.innerHTML = '';
+      built.perfPoints.forEach((pt, idx) => {
+        const b = document.createElement('button');
+        b.textContent = pt.name;
+        b.onclick = () => {
+          if (idx === 3 && host && host.game) {
+            host.game.jump(5);
+            for (let k = 0; k < 480; k++) host.game.update(1 / 60); // 8 s into breakup (B4)
+          }
+          lookAtPoint(pt.pos, pt.look);
+        };
+        camBtns.appendChild(b);
+      });
+
+      lookAtPoint(built.perfPoints[0].pos, built.perfPoints[0].look);
+      document.getElementById('btnPC').classList.toggle('active', pc);
+      document.getElementById('btnPhone').classList.toggle('active', !pc);
+    }
+
+    // Phase jump buttons 0..5
+    const phaseBtns = document.getElementById('phaseBtns');
+    for (let p = 0; p <= 5; p++) {
+      const b = document.createElement('button');
+      b.textContent = `P${p}`;
+      b.onclick = () => {
+        if (host && host.game) {
+          host.game.jump(p);
+          const pos = fakePlayer.pos;
+          lookAtPoint([pos.x, pos.y, pos.z], [host.game.shipX, host.game.shipY, 0]);
+        }
+      };
+      phaseBtns.appendChild(b);
+    }
+
+    document.getElementById('btnPC').onclick = () => loadTier(true);
+    document.getElementById('btnPhone').onclick = () => loadTier(false);
+    document.getElementById('btnPause').onclick = (e) => {
+      paused = !paused;
+      e.target.classList.toggle('active', paused);
+    };
+
+    window.addEventListener('keydown', (e) => keys.add(e.code));
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+    renderer.domElement.addEventListener('mousedown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener('mouseup', () => { dragging = false; });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      camYaw -= (e.clientX - lastX) * 0.004;
+      camPitch = Math.max(-1.45, Math.min(1.45, camPitch - (e.clientY - lastY) * 0.004));
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const fwd = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    const statsEl = document.getElementById('stats');
+    let prevT = performance.now();
+
+    function frame(now) {
+      requestAnimationFrame(frame);
+      const dt = Math.min(0.05, Math.max(0.001, (now - prevT) / 1000));
+      prevT = now;
+
+      // Free camera movement
+      const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 1400 : 340;
+      camera.getWorldDirection(fwd);
+      right.crossVectors(fwd, THREE.Object3D.DEFAULT_UP).normalize();
+      if (keys.has('KeyW')) camPos.addScaledVector(fwd, speed * dt);
+      if (keys.has('KeyS')) camPos.addScaledVector(fwd, -speed * dt);
+      if (keys.has('KeyD')) camPos.addScaledVector(right, speed * dt);
+      if (keys.has('KeyA')) camPos.addScaledVector(right, -speed * dt);
+      if (keys.has('KeyE')) camPos.y += speed * dt;
+      if (keys.has('KeyQ')) camPos.y -= speed * dt;
+      syncCamera();
+
+      if (built && host) {
+        if (!paused) {
+          fakePlayer.pos.copy(camPos);
+          host.update(dt);
+          built.stage.update(dt, camera, base, 0);
+        } else {
+          built.stage.update(0, camera, base, 0);
+        }
+        built.stage.render(renderer, null);
+        const st = built.stage.stats();
+        const pCount = host.game ? host.game.particleCount() : 0;
+        statsEl.textContent =
+          `TIER      : ${currentPC ? 'PC (M4)' : 'Phone'}\n` +
+          `PHASE     : ${host.game ? host.game.phase : '-'}\n` +
+          `SHIP X/V  : ${host.game ? host.game.shipX.toFixed(0) : '-'} m / ${host.game ? host.game.v.toFixed(1) : '-'} m/s\n` +
+          `DRAW CALLS: ${st.calls}\n` +
+          `TRIANGLES : ${st.tris.toLocaleString()}\n` +
+          `TEX MB    : ${st.texMB} MB\n` +
+          `PARTICLES : ${pCount}`;
+      }
+    }
+
+    loadTier(true).then(() => requestAnimationFrame(frame));
+  </script>
+</body>
+</html>
