@@ -16,7 +16,7 @@ import { DebrisField } from './debris.js';
 import { Cockpit } from './cockpit.js';
 import { AceFx, ACE } from './acefx.js';   // [2026-12-13] 操縦席から見えるエース感の演出
 import { subsButtons } from './subspos.js';   // [2026-12-13] 字幕の大きさ・位置（一時停止画面）
-import { EPISODES, epById, epByStart, thickLocked } from './episodes.js';   // [2026-12-13] 各話のコード名と並び順（並べ替えは episodes.js だけ）
+import { EPISODES_SHOWN, epById, epByStart, thickLocked } from './episodes.js';   // [2026-12-13] 各話のコード名と並び順（並べ替えは episodes.js だけ）
 import { Descent, DSC } from './descent.js';   // [2026-12-13] EMBER LINE：宇宙から街へ途切れずに降りる
 import { EmberLine, makePropMux } from './ember/ember_line.js';   // [EMBER 骨組み] 第二話 EMBER LINE の進行役
 import { RescueDirector } from './rescue/director.js';   // [RESCUE G10]
@@ -2247,7 +2247,7 @@ async function boot() {
   // 「スタート」は各話選択を開く（?dest=<id> を付けたときだけ、今までどおりその行き先へ直接）
   // [2026-12-13] 本人「数字つけるとずらしにくくなるから　別のコードがいいか　まかせるのでかっこいいのつけて」：各話はコード名。ボタンは episodes.js の一覧の順に作る
   const epBox = $('episodes');
-  for (const e of EPISODES) {
+  for (const e of EPISODES_SHOWN) {   // [2026-12-14] hidden の話（STEEL GARDEN）は出さない
     const b = document.createElement('button'); b.type = 'button'; b.className = 'epbtn'; b.dataset.ep = e.id;
     b.innerHTML = `<div class="epn"><b></b><i></i></div><span></span>`;
     b.querySelector('b').textContent = e.code; b.querySelector('i').textContent = e.kana; b.querySelector('span').textContent = e.desc;
