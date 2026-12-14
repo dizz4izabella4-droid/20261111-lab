@@ -45,6 +45,8 @@ export class Input {
         this.stick.x += e.movementX / 320; this.stick.y += e.movementY / 320;
         const l = Math.hypot(this.stick.x, this.stick.y); if (l > 1) { this.stick.x /= l; this.stick.y /= l; }
       } else {
+        // [2026-12-14] 始めた直前に押したボタンの位置にカーソルが残っていると、そのまま操縦桿が倒れた扱いになり、機首が上がり続けて空（白い霧）しか見えなくなっていた。始めてから少し動かすまでは中立のまま
+        if (this.absHold > 0) { this.absHold -= Math.abs(e.movementX) + Math.abs(e.movementY); if (this.absHold > 0) return; }
         const s = Math.min(innerWidth, innerHeight) * 0.36;
         let x = (e.clientX - innerWidth / 2) / s, y = (e.clientY - innerHeight / 2) / s;
         const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
@@ -59,6 +61,7 @@ export class Input {
     });
   }
   requestLock() {
+    this.centerStick(); this.absHold = 24;   // [2026-12-14] 始め・再開のたびに操縦桿を真ん中に戻す
     try { const p = this.canvas.requestPointerLock && this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* iframe may forbid */ }
   }
   centerStick() { this.stick.x = 0; this.stick.y = 0; }
