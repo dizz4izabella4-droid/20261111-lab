@@ -3,7 +3,7 @@
   "tut_pick": [[{"s":"AI","en":"Choose the OF course, AF course, or both.","ja":"OF、AF、両方からコースを選択してください。"}]],
   "tof_fly": [[{"s":"L2","en":"Show us throttle control, rolling, and changing the nose direction.","ja":"スロットルとロール、機首操作を見せてくれ。"}]],
   "tof_boost": [[{"s":"L2","en":"Show us the boost and air brake.","ja":"ブーストとエアブレーキ、見せてくれ。"}]],
-  "tof_evade": [[{"s":"L2","en":"Show us the sideways quick evade and barrel roll.","ja":"横滑りのクイック回避とバレルロール、頼む。"}]],
+  "tof_evade": [[{"s":"L2","en":"Show us the sideways quick evade.","ja":"横滑りのクイック回避、頼む。"}]],
   "tof_msl": [[{"s":"L3","en":"Please demonstrate firing a missile salvo.","ja":"ミサイルの一斉発射を見せてください。"},{"s":"AI","en":"Deploying practice targets ahead. Locking onto them together.","ja":"前方に練習標的を展開。一括ロックします。"}]],
   "tof_lz_thin": [[{"s":"L3","en":"Please demonstrate the thin laser with a short press.","ja":"短押しの細いレーザーを見せてください。"}]],
   "tof_lz_thick": [[{"s":"L2","en":"Show us the thick laser: hold, charge, then release.","ja":"長押しで溜め、離す極太レーザーを頼む。"}]],
