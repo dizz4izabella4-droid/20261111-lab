@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>COLD WAKE (comet) — Stage View</title>
+  <style>
+    :root {
+      --bg: #05080f;
+      --panel: rgba(8, 14, 24, 0.78);
+      --border: rgba(154, 196, 226, 0.28);
+      --text: #e6f0f8;
+      --muted: #8fa6ba;
+      --accent: #8ce8ff;
+      --gold: #e8d2a0;
+    }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+      font-size: 13px;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    #ui {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      width: 310px;
+      max-height: calc(100vh - 20px);
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      backdrop-filter: blur(6px);
+      z-index: 10;
+    }
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+    .sec {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    button {
+      background: rgba(24, 38, 58, 0.85);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 4px 8px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: rgba(140, 232, 255, 0.22);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    #stats {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    #log {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--gold);
+      max-height: 90px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="ui">
+    <h1>COLD WAKE — comet</h1>
+
+    <div class="sec">
+      <div class="label">Quality Tier</div>
+      <div class="row">
+        <button id="btn-pc" class="active">PC (M4)</button>
+        <button id="btn-phone">Phone</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="label">Phase Jump (?stagephase=n)</div>
+      <div class="row" id="phase-btns"></div>
+    </div>
+
+    <div class="sec">
+      <div class="label">Perf Points (1–6)</div>
+      <div class="row" id="point-btns"></div>
+    </div>
+
+    <div class="sec">
+      <div class="label">Actions</div>
+      <div class="row">
+        <button id="btn-ping">Trigger Ping</button>
+        <button id="btn-erupt">Erupt J0</button>
+        <button id="btn-gold">Gold Tail</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="label">Live Stats</div>
+      <div id="stats">Loading...</div>
+    </div>
+
+    <div class="sec">
+      <div class="label">Trigger Log</div>
+      <div id="log"></div>
+    </div>
+
+    <div class="hint">
+      Drag: look | WASD / QE: fly | Shift: fast (x4)
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { CONFIG } from '../../../js/stage/comet/comet_config.js';
+    import { build } from '../../../js/stage/comet/comet_dest.js';
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x020408);
+    scene.fog = new THREE.Fog(0x000000, 20000, 40000);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 80000);
+
+    // Sun + space fill lighting matching space.js
+    const sunDir = new THREE.Vector3(CONFIG.sunDir[0], CONFIG.sunDir[1], CONFIG.sunDir[2]).normalize();
+    const sunLight = new THREE.DirectionalLight(0xfff4e0, 2.4);
+    sunLight.position.copy(sunDir).multiplyScalar(10000);
+    scene.add(sunLight);
+    scene.add(new THREE.HemisphereLight(0x6a8fb8, 0x161a24, 0.55));
+
+    // Free-camera state (local stage space)
+    const camPos = new THREE.Vector3(CONFIG.spawn[0], CONFIG.spawn[1], CONFIG.spawn[2]);
+    let yaw = CONFIG.spawnYaw;
+    let pitch = -0.22;
+    const keys = new Set();
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      yaw -= dx * 0.004;
+      pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * 0.004));
+    });
+    window.addEventListener('keydown', (e) => keys.add(e.code));
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const statsEl = document.getElementById('stats');
+    const logEl = document.getElementById('log');
+    const logs = [];
+    function pushLog(msg) {
+      logs.push(msg);
+      if (logs.length > 12) logs.shift();
+      logEl.textContent = logs.join('\n');
+    }
+
+    let currentTier = 'pc';
+    let dest = null;
+    let game = null;
+
+    const baseVec = new THREE.Vector3(0, 0, 0);
+    const player = {
+      pos: camPos.clone(),
+      vel: new THREE.Vector3(),
+      form: 'jet',
+      boosting: false,
+    };
+
+    const ctx = {
+      THREE,
+      base: baseVec,
+      player,
+      camera,
+      say(key) { pushLog(`say: ${key}`); },
+      push() {},
+      surface() {},
+      fogRange(near, far, color) {
+        scene.fog.near = near;
+        scene.fog.far = far;
+        scene.fog.color.setHex(color);
+      },
+      space: { tint() {} },
+      holdWing() {},
+      wingShot() {},
+      rinSnipe(t) { if (t) t.alive = false; return true; },
+      marker: { set() {}, clear() {} },
+      bar: { set() {}, clear() {} },
+      hitPlayer() {},
+      explode() {},
+      shake() {},
+      end(status) { pushLog(`end: ${status}`); },
+      dev: {
+        setPlayerLocal(x, y, z) {
+          camPos.set(x, y, z);
+          player.pos.copy(camPos);
+        },
+      },
+    };
+
+    function lookAtPoint(posArr, lookArr) {
+      camPos.set(posArr[0], posArr[1], posArr[2]);
+      const dx = lookArr[0] - posArr[0];
+      const dy = lookArr[1] - posArr[1];
+      const dz = lookArr[2] - posArr[2];
+      const horiz = Math.hypot(dx, dz) || 1;
+      yaw = Math.atan2(-dx, -dz);
+      pitch = Math.atan2(dy, horiz);
+    }
+
+    async function mount(tierName) {
+      currentTier = tierName;
+      if (game) { game.dispose(); game = null; }
+      if (dest && dest.group) { scene.remove(dest.group); dest = null; }
+
+      dest = await build(THREE, { pc: tierName === 'pc', phone: tierName === 'phone' });
+      scene.add(dest.group);
+      game = dest.game(ctx);
+      game.start();
+
+      const params = new URLSearchParams(window.location.search);
+      const sp = params.get('stagephase');
+      if (sp !== null && !Number.isNaN(Number(sp))) {
+        game.jump(Number(sp));
+      } else {
+        lookAtPoint(dest.perfPoints[0].pos, dest.perfPoints[0].look);
+      }
+
+      document.getElementById('btn-pc').classList.toggle('active', tierName === 'pc');
+      document.getElementById('btn-phone').classList.toggle('active', tierName === 'phone');
+      pushLog(`mounted tier=${tierName}`);
+    }
+
+    // Build phase buttons 0..6
+    const phaseBtns = document.getElementById('phase-btns');
+    for (let i = 0; i <= 6; i++) {
+      const b = document.createElement('button');
+      b.textContent = `P${i}`;
+      b.onclick = () => { if (game) game.jump(i); };
+      phaseBtns.appendChild(b);
+    }
+
+    // Build perf point buttons 1..6
+    const pointBtns = document.getElementById('point-btns');
+    for (let i = 0; i < 6; i++) {
+      const b = document.createElement('button');
+      b.textContent = `Pt ${i + 1}`;
+      b.onclick = () => {
+        if (dest && dest.perfPoints[i]) {
+          lookAtPoint(dest.perfPoints[i].pos, dest.perfPoints[i].look);
+        }
+      };
+      pointBtns.appendChild(b);
+    }
+
+    document.getElementById('btn-pc').onclick = () => mount('pc');
+    document.getElementById('btn-phone').onclick = () => mount('phone');
+    document.getElementById('btn-ping').onclick = () => {
+      if (game && game.ping) {
+        game.ping.setEnabled(true);
+        game.ping.timer = CONFIG.ping.interval;
+        pushLog('manual ping queued');
+      }
+    };
+    document.getElementById('btn-erupt').onclick = () => {
+      if (game && game.jets) {
+        game.jets.erupt(0);
+        pushLog('manual J0 erupt');
+      }
+    };
+    document.getElementById('btn-gold').onclick = () => {
+      if (game && game.cine) {
+        game.cine.play('gold');
+        pushLog('manual gold tail');
+      }
+    };
+
+    const fwd = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+    let prevTime = performance.now();
+    let fpsAcc = 0;
+    let fpsFrames = 0;
+    let fps = 60;
+
+    function tick(now) {
+      requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - prevTime) / 1000);
+      prevTime = now;
+
+      fpsAcc += dt;
+      fpsFrames++;
+      if (fpsAcc >= 0.5) {
+        fps = Math.round(fpsFrames / fpsAcc);
+        fpsAcc = 0;
+        fpsFrames = 0;
+      }
+
+      euler.set(pitch, yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(euler);
+      fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+      right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+
+      const spd = (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 1400 : 350;
+      if (keys.has('KeyW')) camPos.addScaledVector(fwd, spd * dt);
+      if (keys.has('KeyS')) camPos.addScaledVector(fwd, -spd * dt);
+      if (keys.has('KeyD')) camPos.addScaledVector(right, spd * dt);
+      if (keys.has('KeyA')) camPos.addScaledVector(right, -spd * dt);
+      if (keys.has('KeyE')) camPos.y += spd * dt;
+      if (keys.has('KeyQ')) camPos.y -= spd * dt;
+
+      camera.position.copy(camPos);
+      player.pos.copy(camPos);
+
+      if (game) game.update(dt);
+      renderer.render(scene, camera);
+
+      const info = renderer.info.render;
+      const mem = renderer.info.memory;
+      const parts = game ? game.particleCount() : 0;
+      const phase = game ? game.phase : '-';
+      statsEl.textContent =
+        `Tier: ${currentTier.toUpperCase()} | Phase: ${phase} | FPS: ${fps}\n` +
+        `Draws: ${info.calls} | Tris: ${info.triangles.toLocaleString()}\n` +
+        `Particles: ${parts} | Geos: ${mem.geometries} | Tex: ${mem.textures}\n` +
+        `Pos: (${Math.round(camPos.x)}, ${Math.round(camPos.y)}, ${Math.round(camPos.z)})`;
+    }
+
+    await mount('pc');
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

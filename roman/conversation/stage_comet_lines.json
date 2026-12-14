@@ -1,0 +1,26 @@
+{
+  "stage": "comet",
+  "lines": [],
+  "keys": {
+    "start": "phase 0; CTRL, AI",
+    "mio_scan": "the long scan; AI",
+    "fog_in": "the player enters the coma; L2",
+    "ping_first": "the first ping; AI",
+    "swarm": "the first skimmer seen in a ping; AI, L2",
+    "rin_snipe": "Rin's first kill; L3",
+    "jet_seen": "the first jet within 1500 m; AI",
+    "jet_push": "the first time pushed by a jet; L2",
+    "jet_ride": "the first jet ride over 500 m/s; L2",
+    "ice_split": "the first big ice chunk split; L3",
+    "stand_comet": "the first time standing on the nucleus; AI",
+    "rig_seen": "phase 3 starts; CTRL, AI",
+    "cable_hint": "no cable cut 30 s into phase 3; AI",
+    "cable_cut": "the first and the fourth cable; L2, AI",
+    "rig_flip": "the jet flips the rig; L2",
+    "core_open": "the flip ends; AI",
+    "core_hit": "the thick laser hits the core; L3",
+    "gold_tail": "all jets fire and the tail turns gold; CTRL, L3",
+    "finish": "the end; CTRL, L2, L3, AI",
+    "idle_hint": "no progress for 40 s; AI"
+  }
+}
