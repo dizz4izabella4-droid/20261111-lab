@@ -15,6 +15,13 @@
 
 The rest is the build spec. English on purpose. Every number here is the value to use; do not change numbers unless a test proves one wrong (then write it in ASSUMPTIONS.md).
 
+## 0. Concept art notes (art D7, E1 to E6)
+
+Where an image and this design disagree, this design wins:
+- E1 shows the sun inside the frame. In the game the sun is behind the player at spawn (section 1), lighting the ship; the moon stays behind the ship.
+- E5 is drawn from an open deck at the stern, with the moon visible. In the game the control room is enclosed inside the hull (section 2, x −560..−480) and the player reaches it through the spine corridor. Use E5 only for the shutter, the red column and the room's colours.
+- E6 still shows a few warm lamps on the ship. In the game every ship light goes out (section 7, step "6 out"); only the dock tower floodlights stay on.
+
 ## 1. Frames and units
 
 - Stage id `drydock`, base [-360000, 0, 360000], radius 9000, gravity 0, `ground` returns null, `space: true`. (Checked against `95` §4: the nearest other base is 360 km away.)

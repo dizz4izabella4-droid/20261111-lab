@@ -2,6 +2,7 @@
 
 - 2026-12-14 ユーザー決定（「全てそのまま決定でいいよ」）で採用。「改修て困らないように各階層で分けて作ってね」により `100` の階層分けで作らせる。
 - 出すのは D7 の絵（`92` の RUN 8）が届いて Claude が見比べたあと。入力の zip（G29_inputs.zip）は Claude がそのとき stage/base の最新から作り、Drive `My Drive/orbital-relay/gemini_G29/` に置く。中身は下の INPUT FILES と D7 の絵（1536幅 JPG）、先頭に はじめに.md（63 §4 の一文）。
+- 2026-12-14：D7 の絵を見比べて合格。G29_inputs.zip を stage/base ec72d8d から作り、Drive gemini_G29 に置いた（46ファイル、約2.8MB）。
 - 結果：Drive `My Drive/orbital-relay/gemini_G29/`。
 - 貼り付け文：project-files `orbital/paste/G29_paste.txt`（絵の見比べで設計を直したら作り直す）。
 
@@ -15,7 +16,7 @@ READ FIRST (in the zip)
 2. roman/docs/relay/100_stage_layers.md: HOW TO SPLIT THE FILES. Build in layers (config, world, actors, cine, flow, lines, glue) so one layer can be changed later without touching the others. Design section 13 names the files.
 3. roman/docs/relay/73_space_stage_common.md: space mode, ctx.fogRange, ctx.space.tint, ctx.surface, Collider, rocks, dust, outline, budgets. roman/js/space.js: read SUN_DIR and the moon direction (import them; do not copy the numbers if the import works).
 4. roman/docs/relay/60_stage_common.md: the base contract (destination module, StageGame, ctx, quality tiers, dev and tests).
-5. art/: concept art E1 to E6. Match composition, light, palette and detail. Where an image and the design disagree, the design wins.
+5. art/: concept art E1 to E6. Match composition, light, palette and detail. Where an image and the design disagree, the design wins (design section 0).
 6. roman/js/stage/*.js: the kit API. Use it; do not edit it. If something is missing, write a small helper inside roman/js/stage/drydock/ and list it in REPORT.md under "kit requests".
 7. roman/conversation/stage_ocean_lines.json: the shape of a stage lines file.
 
