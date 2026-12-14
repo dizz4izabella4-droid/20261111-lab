@@ -15,6 +15,14 @@
 
 The rest is the build spec. English on purpose. Every number here is the value to use; do not change numbers unless a test proves one wrong (then write it in ASSUMPTIONS.md).
 
+## 0. Concept art notes (art D8, F1 to F6)
+
+Where an image and this design disagree, this design wins:
+- F1 and F6 have a deck in the foreground, and F1, F3, F4 and F6 have a standing figure or a parked craft for scale. None of these is in the stage; do not build them.
+- F3 shows a sail twisting as it goes slack. Fold it as section 3 says (toward its hull-side edge, to 25%, over 6 s).
+- F4 draws the focus light from S3 as a wavy stream. Make it the faint straight cone of light of section 3 ("The focus beam").
+- Use the images for the gold film, the sun glare, the collector's look, the V of the reflected shot (F5) and the gold fragments (F6).
+
 ## 1. Frames and units
 
 - Stage id `sunsail`, base [360000, 0, -360000], radius 12000, gravity 0, `ground` returns null, `space: true`. (Nearest other base 360 km away, `95` §4.)

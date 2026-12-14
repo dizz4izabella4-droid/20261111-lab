@@ -18,7 +18,7 @@
 | RUN 6 | D5 軌道エレベーターの絵6枚（済 2026-12-14、6枚とも合格） | stage_art/D5_tether/ | なし |
 | RUN 7 | D6 彗星の尾の絵6枚（済 2026-12-14、合格） | stage_art/D6_comet/ | なし |
 | RUN 8 | D7 建造ドック DRYDOCK の絵6枚（2026-12-14 ユーザー決定で発注） | stage_art/D7_drydock/ | 済（2026-12-14 納品・合格。E5 は開いた艦尾デッキからの画角 → 97 §0） |
-| RUN 9 | D8 光の帆の船団 SUNSAIL の絵6枚 | stage_art/D8_sunsail/ | なし |
+| RUN 9 | D8 光の帆の船団 SUNSAIL の絵6枚 | stage_art/D8_sunsail/ | 済（2026-12-14 納品・合格 → 98 §0） |
 | RUN 10 | D9 月の裏の電波望遠鏡 FAR DISH の絵6枚 | stage_art/D9_fardish/ | なし |
 
 届いたら：T1 → Claude が 66 の手順3〜7。D2 → Claude が圧縮（継ぎ目の確認は後回し）。D3〜D9 → Claude が設計（70・75・78・88・97・98・99）と見比べて直す。
