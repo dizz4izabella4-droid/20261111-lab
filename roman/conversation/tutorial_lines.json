@@ -6,21 +6,27 @@
     "s": "L2",
     "en": "Lead, show us. I'm a professional spectator.",
     "ja": "リード、お手本頼むぞ。私は見学のプロだ。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/tut_intro_v3_1.mp3",
+    "dur": 2.69
    },
    {
     "id": "tut_intro_v3_2",
     "s": "L3",
     "en": "I'll watch too. Haru, please practice as well.",
     "ja": "私も見ます。実技もお願いします、ハル。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L3/tut_intro_v3_2.mp3",
+    "dur": 2.87
    },
    {
     "id": "tut_intro_v3_3",
     "s": "AI",
     "en": "I'll demonstrate on autopilot. Then you'll take manual control.",
     "ja": "自動操縦で実演します。その後は手動です。",
-    "voiced": false
+    "voiced": true,
+    "file": "ai_voice/tut/tut_intro_v3_3.mp3",
+    "dur": 4.05
    }
   ]
  ],
@@ -31,7 +37,9 @@
     "s": "AI",
     "en": "Choose the OF course, AF course, or both.",
     "ja": "OF、AF、両方からコースを選択してください。",
-    "voiced": false
+    "voiced": true,
+    "file": "ai_voice/tut/tut_pick_v3.mp3",
+    "dur": 2.59
    }
   ]
  ],
@@ -42,7 +50,9 @@
     "s": "L2",
     "en": "Show us throttle control, rolling, and changing the nose direction.",
     "ja": "スロットルとロール、機首操作を見せてくれ。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/tof_fly_v3.mp3",
+    "dur": 3.84
    }
   ]
  ],
@@ -53,7 +63,9 @@
     "s": "L2",
     "en": "Show us the boost and air brake.",
     "ja": "ブーストとエアブレーキ、見せてくれ。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/tof_boost_v3.mp3",
+    "dur": 1.72
    }
   ]
  ],
@@ -64,7 +76,9 @@
     "s": "L2",
     "en": "Show us the sideways quick evade and barrel roll.",
     "ja": "横滑りのクイック回避とバレルロール、頼む。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/tof_evade_v3.mp3",
+    "dur": 2.74
    }
   ]
  ],
@@ -75,14 +89,18 @@
     "s": "L3",
     "en": "Please demonstrate firing a missile salvo.",
     "ja": "ミサイルの一斉発射を見せてください。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L3/tof_msl_v3_1.mp3",
+    "dur": 2.4
    },
    {
     "id": "tof_msl_v3_2",
     "s": "AI",
     "en": "Deploying practice targets ahead. Locking onto them together.",
     "ja": "前方に練習標的を展開。一括ロックします。",
-    "voiced": false
+    "voiced": true,
+    "file": "ai_voice/tut/tof_msl_v3_2.mp3",
+    "dur": 3.87
    }
   ]
  ],
@@ -93,7 +111,9 @@
     "s": "L3",
     "en": "Please demonstrate the thin laser with a short press.",
     "ja": "短押しの細いレーザーを見せてください。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L3/tof_lz_thin_v3.mp3",
+    "dur": 2.77
    }
   ]
  ],
@@ -104,7 +124,9 @@
     "s": "L2",
     "en": "Show us the thick laser: hold, charge, then release.",
     "ja": "長押しで溜め、離す極太レーザーを頼む。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/tof_lz_thick_v3.mp3",
+    "dur": 3.13
    }
   ]
  ],
@@ -115,7 +137,9 @@
     "s": "L2",
     "en": "Nice flying. You're putting me out of a job.",
     "ja": "いい飛びっぷりだ。私の出番が減るな。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/tof_end_v3.mp3",
+    "dur": 2.43
    }
   ]
  ],
@@ -126,7 +150,9 @@
     "s": "L3",
     "en": "Please demonstrate transforming from Orbit Form to Assault Form.",
     "ja": "アサルトフォームへの変形を見せてください。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L3/tut_xform_v3.mp3",
+    "dur": 3.68
    }
   ]
  ],
@@ -137,7 +163,9 @@
     "s": "L2",
     "en": "Show us moving forward, backward, sideways, vertically, and changing direction.",
     "ja": "前後、横、上下と向きの変え方、頼むぞ。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/taf_move_v3.mp3",
+    "dur": 4.49
    }
   ]
  ],
@@ -148,7 +176,9 @@
     "s": "L3",
     "en": "Please demonstrate a quick boost with one leap.",
     "ja": "クイックブースト、ひと跳びお願いします。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L3/taf_qb_v3.mp3",
+    "dur": 2.38
    }
   ]
  ],
@@ -159,7 +189,9 @@
     "s": "L2",
     "en": "Show us a quick turn to face directly behind.",
     "ja": "クイックターンで真後ろ、見せてくれ。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/taf_turn_v3.mp3",
+    "dur": 2.43
    }
   ]
  ],
@@ -170,7 +202,9 @@
     "s": "L2",
     "en": "I'm bad at wall kicks. Show me how.",
     "ja": "私、壁蹴りは苦手なんだ。お手本頼むぞ。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/taf_kick_v3.mp3",
+    "dur": 2.14
    }
   ]
  ],
@@ -181,7 +215,9 @@
     "s": "L3",
     "en": "Please demonstrate landing with gravity holding you against the rock.",
     "ja": "重力で岩に吸い付く着陸、お願いします。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L3/taf_land_v3.mp3",
+    "dur": 3.71
    }
   ]
  ],
@@ -192,7 +228,9 @@
     "s": "L2",
     "en": "Show us sustained spread needle fire at close range.",
     "ja": "拡散ニードル、近くで撃ち続けてくれ。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/taf_needle_v3.mp3",
+    "dur": 2.95
    }
   ]
  ],
@@ -203,7 +241,9 @@
     "s": "L3",
     "en": "Please demonstrate homing light orbs against the circling target.",
     "ja": "回る的へホーミング光弾を見せてください。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L3/taf_orb_v3.mp3",
+    "dur": 3.79
    }
   ]
  ],
@@ -214,7 +254,9 @@
     "s": "L2",
     "en": "Show us lunging at that tough target with the light blade.",
     "ja": "あの硬い的へ踏み込む光刃、見せてくれ。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/taf_blade_v3.mp3",
+    "dur": 2.93
    }
   ]
  ],
@@ -225,7 +267,9 @@
     "s": "L3",
     "en": "Checks complete. You've found your footing, too.",
     "ja": "動作確認完了です。地に足も着きましたね。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L3/taf_end_v3.mp3",
+    "dur": 2.38
    }
   ]
  ],
@@ -236,7 +280,9 @@
     "s": "L2",
     "en": "Lead, you're up next.",
     "ja": "リード、今度は頼むぞ。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/tut_you_v3_1.mp3",
+    "dur": 1.23
    }
   ],
   [
@@ -245,7 +291,9 @@
     "s": "L3",
     "en": "Lead, please repeat that maneuver.",
     "ja": "リード、同じ動作をどうぞ。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L3/tut_you_v3_2.mp3",
+    "dur": 1.85
    }
   ],
   [
@@ -254,7 +302,9 @@
     "s": "L2",
     "en": "All right, Lead. Your turn.",
     "ja": "よし、リードの番だな。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/tut_you_v3_3.mp3",
+    "dur": 1.57
    }
   ],
   [
@@ -263,7 +313,9 @@
     "s": "L3",
     "en": "Lead, please put it into practice.",
     "ja": "リード、実践をお願いします。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L3/tut_you_v3_4.mp3",
+    "dur": 1.96
    }
   ]
  ],
@@ -274,7 +326,9 @@
     "s": "L2",
     "en": "Yeah, nailed it!",
     "ja": "よし、決まったな！",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/tut_ok_v3_1.mp3",
+    "dur": 0.99
    }
   ],
   [
@@ -283,7 +337,9 @@
     "s": "L3",
     "en": "Precise work, Lead.",
     "ja": "正確です、リード。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L3/tut_ok_v3_2.mp3",
+    "dur": 1.15
    }
   ],
   [
@@ -292,7 +348,9 @@
     "s": "L2",
     "en": "Keep it up.",
     "ja": "その調子だぞ。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/tut_ok_v3_3.mp3",
+    "dur": 0.81
    }
   ],
   [
@@ -301,7 +359,9 @@
     "s": "L3",
     "en": "You're holding steady.",
     "ja": "安定しています。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L3/tut_ok_v3_4.mp3",
+    "dur": 0.99
    }
   ],
   [
@@ -310,7 +370,9 @@
     "s": "L2",
     "en": "You're better than me.",
     "ja": "私より上手いぞ。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/tut_ok_v3_5.mp3",
+    "dur": 1.12
    }
   ],
   [
@@ -319,7 +381,9 @@
     "s": "L3",
     "en": "Excellent work.",
     "ja": "見事です。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L3/tut_ok_v3_6.mp3",
+    "dur": 0.91
    }
   ]
  ],
@@ -330,14 +394,18 @@
     "s": "L2",
     "en": "Refresher complete. Let's head to the test area, Lead.",
     "ja": "復習完了だ。テスト場へ行こうぜ、リード。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/tut_end_v3_1.mp3",
+    "dur": 3.0
    },
    {
     "id": "tut_end_v3_2",
     "s": "L3",
     "en": "Understood. Haru, your spectator days are over.",
     "ja": "了解です。ハル、見学はもう終わりです。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L3/tut_end_v3_2.mp3",
+    "dur": 2.85
    }
   ]
  ],
