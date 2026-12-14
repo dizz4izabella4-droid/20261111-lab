@@ -15,6 +15,14 @@
 
 The rest is the build spec. English on purpose. Every number here is the value to use; do not change numbers unless a test proves one wrong (then write it in ASSUMPTIONS.md).
 
+## 0. Concept art notes (art D9, M1 to M6)
+
+Where an image and this design disagree, this design wins:
+- The number and spacing of dishes in M1, M2 and M6 are only for the picture. Use the 36 dishes and the layout of section 3.
+- Parked craft, rovers, walkers and road traces (M4, M5, M6) are not in the stage; do not build them. Huts and pads follow section 3.
+- M5 shows the receiver low in the bowl. Put it at the focus as section 3 says, inside the 4-petal housing.
+- Use the images for the grey regolith and crater walls, the white dishes with blue trim, the red jamming haze (M2, M3), the pad (M3), the rim-to-rim leap (M4) and the Earth low on the horizon (M6).
+
 ## 1. Coordinates and scale
 
 - Stage id `fardish`, base [−360000, 0, −360000], radius 9000, `gravity: 1.0` (ground stages use 3.0; this is low gravity, so MS jumps go about 3 times higher and fall slowly). Ground stage per 60 §4 (stage renderer, `ground`, `boxes`/`boxesAt`, `fog` with far = 60000 so it does nothing visible: there is no air).
