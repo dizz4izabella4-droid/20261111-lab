@@ -1,24 +1,15 @@
-// Orbital Elevator space stage (`tether`) destination module (G20).
+// Glue: Destination module for Orbital Elevator (`tether`) space stage (G35).
 // Contract: roman/docs/relay/60_stage_common.md §4, 73_space_stage_common.md, 78_stage_tether_design.md.
+// Preserves exact exported names, signatures, and return shape.
 
-import { buildTether } from './tether_build.js';
+import { CONFIG } from './tether_config.js';
+import { buildWorld } from './tether_world.js';
+import { buildActorMeshes } from './tether_actors_mesh.js';
 import { TetherGame } from './tether_game.js';
 
-export const SPAWN_POS = Object.freeze([700, 350, 1200]);
-
-// Yaw convention from roman/js/dest/arcgate04.js and main.js:615:
-// forward = (-sin(yaw), 0, -cos(yaw)).
-// From (700, 350, 1200) toward station centre (0, 150, 0): dx = -700, dz = -1200 -> atan2(700, 1200).
-export const SPAWN_YAW = Math.atan2(700, 1200);
-
-export const PERF_POINTS = Object.freeze([
-  { name: 'T1_station_and_ribbon', pos: [700, 350, 1200], look: [0, 150, 0] },
-  { name: 'T2_cutter_and_shield', pos: [60, -4200, 160], look: [0, -4300, 13] },
-  { name: 'T3_standing_on_ribbon', pos: [0, -6100, 8], look: [0, -7000, 0] },
-  { name: 'T4_car_falling', pos: [-110, -9000, 90], look: [0, -9000, 0] },
-  { name: 'T5_anchor_drill', pos: [0, -11700, 350], look: [0, -11960, 0] },
-  { name: 'T6_drill_burning', pos: [0, -11500, 200], look: [0, -13500, 0] },
-]);
+export const SPAWN_POS = CONFIG.spawn.pos;
+export const SPAWN_YAW = CONFIG.spawn.yaw;
+export const PERF_POINTS = CONFIG.perfPoints;
 
 /**
  * Build the `tether` space stage destination.
@@ -27,7 +18,31 @@ export const PERF_POINTS = Object.freeze([
  */
 export async function build(THREE, opts = {}) {
   const pc = opts.pc != null ? !!opts.pc : !opts.phone;
-  const parts = buildTether(THREE, pc);
+  const world = buildWorld(THREE, pc ? 'pc' : 'phone');
+  const actorMeshes = buildActorMeshes(THREE);
+
+  world.group.add(actorMeshes.car.group);
+  for (let i = 0; i < actorMeshes.cutters.length; i++) {
+    world.group.add(actorMeshes.cutters[i].group);
+  }
+  world.group.add(actorMeshes.drill.root);
+
+  const parts = {
+    group: world.group,
+    staticBoxes: world.staticBoxes,
+    car: actorMeshes.car,
+    cutters: actorMeshes.cutters,
+    drill: actorMeshes.drill,
+    lamps: world.lamps,
+    sections: world.sections,
+    texBytes: world.texBytes,
+    staticDrawCallsMax: world.staticDrawCallsMax,
+    pc: world.pc,
+    dispose() {
+      world.dispose();
+      actorMeshes.dispose();
+    },
+  };
 
   return {
     group: parts.group,
@@ -35,9 +50,9 @@ export async function build(THREE, opts = {}) {
     spawn: [SPAWN_POS[0], SPAWN_POS[1], SPAWN_POS[2]],
     yaw: SPAWN_YAW,
     ground: () => null,
-    gravity: 0,
-    space: true,
-    radius: 16000,
+    gravity: CONFIG.stage.gravity,
+    space: CONFIG.stage.space,
+    radius: CONFIG.stage.radius,
     exit: null,
     wingFollow: true,
     keep: true,
