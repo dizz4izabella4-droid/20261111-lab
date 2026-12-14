@@ -1,0 +1,59 @@
+{
+  "backToFront" : [
+    "far",
+    "mid",
+    "ground",
+    "sprites",
+    "front"
+  ],
+  "coordinateOrigin" : "top-left",
+  "layers" : [
+    {
+      "file" : "forest-loop-01-far.jpg",
+      "firstSolidYAtCenter" : -1,
+      "height" : 1312,
+      "opaquePixels" : 4016032,
+      "parallax" : 0.20000000000000001,
+      "role" : "far",
+      "softEdgePixels" : 0,
+      "transparentPixels" : 0,
+      "width" : 3061
+    },
+    {
+      "file" : "forest-loop-02-mid.png",
+      "firstSolidYAtCenter" : 0,
+      "height" : 1312,
+      "opaquePixels" : 2696785,
+      "parallax" : 0.47999999999999998,
+      "role" : "mid",
+      "softEdgePixels" : 45451,
+      "transparentPixels" : 1273796,
+      "width" : 3061
+    },
+    {
+      "file" : "forest-loop-03-ground.png",
+      "firstSolidYAtCenter" : 772,
+      "height" : 1312,
+      "opaquePixels" : 1758119,
+      "parallax" : 1,
+      "role" : "ground",
+      "softEdgePixels" : 8569,
+      "transparentPixels" : 2249344,
+      "width" : 3061
+    },
+    {
+      "file" : "forest-loop-04-front.png",
+      "firstSolidYAtCenter" : 1220,
+      "height" : 1312,
+      "opaquePixels" : 547171,
+      "parallax" : 1.2,
+      "role" : "front",
+      "softEdgePixels" : 11731,
+      "transparentPixels" : 3457130,
+      "width" : 3061
+    }
+  ],
+  "originalsPreserved" : true,
+  "stage" : "苔むす大樹の森｜通常スクロール区間",
+  "tileMode" : "alternating-mirror (fallback; no seamless-art claim)"
+}
