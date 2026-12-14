@@ -25,6 +25,7 @@ export const DESTS = [
   // [STAGE G14] 地上ステージ共通基盤の検証用ステージ（?dest=stagetest で直接入場）
   { id: 'stagetest', label: 'ステージ検証場', credit: 'G14', color: 0x80d8ff, load: () => import('./stage/stage_test.js'),
     gate: [700, 250, -2200], base: [0, 0, -240000], wingFollow: true, episode: true },
+  { id: 'spacetest', label: '宇宙ステージ検証場', credit: 'G18', color: 0x90ffb0, load: () => import('./stage/stage_test.js').then(m => ({ build: m.buildSpace })), gate: [700, 250, -2200], base: [0, 0, -360000], wingFollow: true, episode: true }, // [STAGE G18]
   // [STAGE G14] G15〜G17で有効化する地上ステージの予約枠
   // { id: 'canyon', label: '氷の渓谷', credit: 'G15', color: 0xa0e4ff, load: () => import('./stage/canyon/index.js'), gate: [700, 250, -2200], base: [0, 0, -360000], wingFollow: true, episode: true },
   // { id: 'landship', label: '陸上戦艦', credit: 'G16', color: 0xffc070, load: () => import('./stage/landship/index.js'), gate: [700, 250, -2200], base: [0, 0, -480000], wingFollow: true, episode: true },

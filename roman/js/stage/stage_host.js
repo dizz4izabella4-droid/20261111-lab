@@ -2,6 +2,7 @@
 // moving collision with carry, wingman holds, PC automatic step-down, and ?perf=1 runner (G14).
 
 import { EndCard } from '../ember/endcard.js';
+import { createSpaceLook } from './stage_space.js';
 
 const ACTIVE_R = 3500;
 const EMPTY_ARR = Object.freeze([]);
@@ -57,6 +58,29 @@ export class StageHost {
     this._lastDt = 1 / 60;
     this._lastSurface = null;
     this._rinCd = 0;
+
+    // G18 space mode & moving/turning surface state (73 §2, §3)
+    this._surface = {
+      on: false,
+      point: new this.THREE.Vector3(),
+      normal: new this.THREE.Vector3(0, 1, 0),
+      vel: new this.THREE.Vector3(),
+    };
+    this.isSpace = this.info.space === true;
+    this._addedGroup = false;
+    this.spaceLook = null;
+    this._origFog = (this.deps.scene && this.deps.scene.fog) ? this.deps.scene.fog : null;
+    this._fogActive = false;
+    this._fogTgtNear = 600;
+    this._fogTgtFar = 12000;
+    this._fogTgtCol = new this.THREE.Color(0x000000);
+    if (this.isSpace) {
+      if (this.info.group && this.deps.scene && !this.info.group.parent) {
+        this.deps.scene.add(this.info.group);
+        this._addedGroup = true;
+      }
+      this.spaceLook = createSpaceLook(this.THREE, this.deps.space, this.deps.renderer);
+    }
 
     // Wingman hold slots (0 = Haru, 1 = Rin)
     this._holds = [
@@ -304,6 +328,46 @@ export class StageHost {
         self._pushAcc.x += ax || 0;
         self._pushAcc.y += ay || 0;
         self._pushAcc.z += az || 0;
+      },
+
+      surface(point, normal, vel) {
+        if (!point || !normal) {
+          self._surface.on = false;
+          return;
+        }
+        self._surface.on = true;
+        self._surface.point.copy(point);
+        self._surface.normal.copy(normal).normalize();
+        if (vel) self._surface.vel.copy(vel);
+        else self._surface.vel.set(0, 0, 0);
+      },
+
+      space: {
+        tint(color, k = 1) {
+          if (self.spaceLook) self.spaceLook.tint(color, k);
+        },
+        dim(k = 0) {
+          if (self.spaceLook) self.spaceLook.dim(k);
+        },
+        altitude(km = 400) {
+          if (self.spaceLook) self.spaceLook.altitude(km);
+        },
+      },
+
+      fogRange(near, far, color) {
+        const sc = d.scene;
+        if (!sc) return;
+        if (!self._fogActive) {
+          self._origFog = sc.fog || null;
+          self._fogActive = true;
+        }
+        const c = color != null ? color : (sc.fog && sc.fog.color ? sc.fog.color.getHex() : 0x000000);
+        self._fogTgtCol.set(c);
+        self._fogTgtNear = near != null ? near : 600;
+        self._fogTgtFar = far != null ? far : 12000;
+        if (!sc.fog || !sc.fog.isFog) {
+          sc.fog = new self.THREE.Fog(self._fogTgtCol.getHex(), self._fogTgtNear, self._fogTgtFar);
+        }
       },
     };
   }
@@ -811,6 +875,7 @@ export class StageHost {
     if (this.disposed || !this.started || dt <= 0) return 'done';
     this._lastDt = dt;
     if (this._rinCd > 0) this._rinCd -= dt;
+    this._surface.on = false;
 
     this.recordFrame(dt * 1000, dt);
 
@@ -822,6 +887,15 @@ export class StageHost {
     if (this.game && typeof this.game.update === 'function') {
       status = this.game.update(dt) || 'run';
       if (status === 'done') this.done = true;
+    }
+
+    if (this.spaceLook) this.spaceLook.update(dt);
+    if (this._fogActive && this.deps.scene && this.deps.scene.fog && this.deps.scene.fog.isFog) {
+      const fk = 1 - Math.exp(-dt / 0.5);
+      const fg = this.deps.scene.fog;
+      fg.near += (this._fogTgtNear - fg.near) * fk;
+      fg.far += (this._fogTgtFar - fg.far) * fk;
+      fg.color.lerp(this._fogTgtCol, fk);
     }
 
     // Apply accumulated ctx.push acceleration to player velocity and reset
@@ -900,11 +974,21 @@ export class StageHost {
   }
 
   get surface() {
-    return this._lastSurface;
+    return this._surface;
   }
 
-  set surface(name) {
-    this._lastSurface = name || null;
+  set surface(v) {
+    if (typeof v === 'string') {
+      this._lastSurface = v;
+    } else if (v == null) {
+      this._lastSurface = null;
+      this._surface.on = false;
+    } else if (typeof v === 'object') {
+      this._surface.on = !!v.on;
+      if (v.point) this._surface.point.copy(v.point);
+      if (v.normal) this._surface.normal.copy(v.normal);
+      if (v.vel) this._surface.vel.copy(v.vel);
+    }
   }
 
   get foes() {
@@ -950,6 +1034,21 @@ export class StageHost {
       this.game.dispose();
     }
     this.game = null;
+
+    this._surface.on = false;
+    if (this.spaceLook) {
+      this.spaceLook.reset();
+      this.spaceLook.dispose();
+      this.spaceLook = null;
+    }
+    if (this._addedGroup && this.info.group && this.deps.scene) {
+      this.deps.scene.remove(this.info.group);
+      this._addedGroup = false;
+    }
+    if (this._fogActive && this.deps.scene) {
+      this.deps.scene.fog = this._origFog;
+      this._fogActive = false;
+    }
 
     if (this.deps.radio && this._radioActive && typeof this.deps.radio.external !== 'function') {
       this.deps.radio.external = false;

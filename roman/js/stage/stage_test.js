@@ -7,6 +7,10 @@ import { applyStageFog } from './stage_fog.js';
 import { Clipmap, TerrainMaterial } from './stage_terrain.js';
 import { Streaks, Curtains, Plume, Burst, Sparkles, BlobShadow, HeatHaze } from './stage_fx.js';
 import { BoltPool, SwarmGroup, GunPod } from './stage_foes.js';
+import { Collider } from './stage_collide.js';
+import { RockField } from './stage_rocks.js';
+import { SpaceDust, DustSheets } from './stage_dust.js';
+import { Outline } from './stage_outline.js';
 
 function hash2(ix, iz) {
   const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
@@ -573,6 +577,353 @@ export async function build(THREE, opts = {}) {
         stress: cfg.stress,
         particlesMax: activeGame ? activeGame.maxParticles() : (cfg.streaks + cfg.curtains + cfg.plume + cfg.burst + cfg.sparkles),
         foesTotal: cfg.pods + cfg.swarms * cfg.swarmSize,
+      };
+    },
+  };
+}
+
+// ===========================================================================
+// Space test stage (`spacetest`, G18) — reachable via ?dest=spacetest
+// ===========================================================================
+
+export const SPACE_STRESS_PROFILES = Object.freeze([
+  // 0: phone budget (draws <= 70, tris <= 0.35M, particles+dust <= 1200, collider shapes <= 200)
+  { stress: 0, rocks: 60, poolSize: 100, dust: 280, sheets: 3, burstMax: 140 },
+  // 1: light PC
+  { stress: 1, rocks: 110, poolSize: 200, dust: 550, sheets: 4, burstMax: 240 },
+  // 2: PC budget (draws <= 200, tris <= 2.0M, particles+dust <= 6000, collider shapes <= 400)
+  { stress: 2, rocks: 180, poolSize: 300, dust: 900, sheets: 5, burstMax: 400 },
+  // 3: 1.5x PC
+  { stress: 3, rocks: 280, poolSize: 300, dust: 1600, sheets: 5, burstMax: 400 },
+  // 4: 2x PC
+  { stress: 4, rocks: 380, poolSize: 300, dust: 2600, sheets: 5, burstMax: 400 },
+]);
+
+export function getSpaceStressConfig(stressOverride, pc = true) {
+  let s = stressOverride;
+  if (s == null) {
+    try {
+      if (typeof location !== 'undefined' && location.search) {
+        const raw = new URLSearchParams(location.search).get('stress');
+        if (raw !== null && raw !== '' && !Number.isNaN(Number(raw))) s = Number(raw);
+      }
+    } catch {
+      // ignore
+    }
+  }
+  if (s == null) s = pc ? 2 : 0;
+  const idx = Math.max(0, Math.min(4, Math.round(s)));
+  return SPACE_STRESS_PROFILES[idx];
+}
+
+class SpaceTestGame {
+  constructor(ctx, res) {
+    this.ctx = ctx;
+    this.THREE = ctx.THREE;
+    this.res = res;
+    this.cfg = res.cfg;
+    this._phase = 0;
+    this._t = 0;
+    this._pingTimer = 0;
+    this._ringOmega = 0.07;
+
+    // Preallocated scratch objects (zero per-frame allocation)
+    this._pLocal = new this.THREE.Vector3();
+    this._pushOut = new this.THREE.Vector3();
+    this._rockPush = new this.THREE.Vector3();
+    this._sunDir = new this.THREE.Vector3(0.55, 0.48, -0.68).normalize();
+    this._nearestOut = {
+      point: new this.THREE.Vector3(),
+      normal: new this.THREE.Vector3(),
+      vel: new this.THREE.Vector3(),
+      dist: Infinity,
+    };
+    this._localCam = {
+      position: new this.THREE.Vector3(),
+      quaternion: new this.THREE.Quaternion(),
+    };
+    this._pingTargets = [res.ringFrame, res.blockFrame];
+    this._foes = [];
+    this._rinFoes = [];
+  }
+
+  get phase() {
+    return this._phase;
+  }
+
+  get foes() {
+    return this._foes;
+  }
+
+  get rinFoes() {
+    return this._rinFoes;
+  }
+
+  get props() {
+    return null;
+  }
+
+  start() {
+    this.res.ringFrame.updateMatrixWorld(true);
+    this.res.blockFrame.updateMatrixWorld(true);
+    this.res.collider.update(1 / 60);
+    if (this.ctx.space) {
+      this.ctx.space.tint(0x18263a, 0.12);
+      this.ctx.space.altitude(420);
+    }
+  }
+
+  triggerPing() {
+    this.res.outline.show(this._pingTargets, 0x66f0ff, 2.5);
+  }
+
+  beam(P, D, L, R) {
+    return this.res.rocks.beam(P, D, L, R || 18);
+  }
+
+  update(dt) {
+    this._t += dt;
+
+    // 1. Rotate ring segment (0.07 rad/s around local +Z) and tumbling block
+    const ring = this.res.ringFrame;
+    const block = this.res.blockFrame;
+    ring.rotation.z += this._ringOmega * dt;
+    block.rotation.x += 0.09 * dt;
+    block.rotation.y += 0.13 * dt;
+    ring.updateMatrixWorld(true);
+    block.updateMatrixWorld(true);
+    this.res.collider.update(dt);
+
+    // 2. Compute stage-local player & camera positions
+    const pl = this.ctx.player;
+    if (pl && pl.pos) {
+      this._pLocal.copy(pl.pos).sub(this.ctx.base);
+    } else {
+      this._pLocal.set(0, 110, 360);
+    }
+
+    const cam = this.ctx.camera;
+    if (cam && cam.position && cam.quaternion) {
+      this._localCam.position.copy(cam.position).sub(this.ctx.base);
+      this._localCam.quaternion.copy(cam.quaternion);
+    } else {
+      this._localCam.position.copy(this._pLocal);
+      this._localCam.quaternion.identity();
+    }
+
+    // 3. Report moving/turning surface when MS player is near ring or block
+    let onSurface = false;
+    if (pl && pl.form === 'ms' && !pl.xf) {
+      if (this.res.collider.nearest(this._pLocal, 28, this._nearestOut)) {
+        onSurface = true;
+        this.ctx.surface(this._nearestOut.point, this._nearestOut.normal, this._nearestOut.vel);
+      }
+    }
+
+    // 4. Sphere push-out against turning shapes & rocks
+    if (!onSurface && this.res.collider.push(this._pLocal, 9, this._pushOut)) {
+      if (this.ctx.push) this.ctx.push(this._pushOut);
+    }
+    if (this.res.rocks.push(this._pLocal, 9, this._rockPush)) {
+      if (this.ctx.push) this.ctx.push(this._rockPush);
+    }
+
+    // 5. Update rocks, dust, dust sheets, and 8 s outline ping
+    this.res.rocks.update(dt, this._localCam.position);
+    this.res.dust.update(dt, this._localCam, this._sunDir);
+    this.res.dustSheets.update(dt, this._localCam);
+
+    this._pingTimer += dt;
+    if (this._pingTimer >= 8.0) {
+      this._pingTimer -= 8.0;
+      this.res.outline.show(this._pingTargets, 0x66f0ff, 2.5);
+    }
+    this.res.outline.update(dt);
+
+    return 'run';
+  }
+
+  dispose() {
+    this.res.outline.dispose();
+    this.res.rocks.dispose();
+    this.res.dust.dispose();
+    this.res.dustSheets.dispose();
+    this.res.collider.dispose();
+    for (let i = 0; i < this.res.disposables.length; i++) {
+      this.res.disposables[i].dispose();
+    }
+  }
+}
+
+/**
+ * Build the `spacetest` destination module per 73 §2-§6 and G18 BUILD 6.
+ */
+export async function buildSpace(THREE, opts = {}) {
+  const pc = opts.pc != null ? !!opts.pc : !opts.phone;
+  const cfg = getSpaceStressConfig(opts.stress, pc);
+
+  const group = new THREE.Group();
+  group.name = 'spacetest_group';
+  const disposables = [];
+
+  const collider = new Collider(THREE);
+
+  // 1. Turning ring segment (inner radius 260 m, outer 285 m, halfLen 110 m, axis = local +Z)
+  const ringFrame = new THREE.Group();
+  ringFrame.name = 'spacetest_ring';
+  ringFrame.position.set(0, 0, -240);
+  const segs = pc ? 48 : 32;
+  const ringInnerGeo = new THREE.CylinderGeometry(260, 260, 220, segs, 1, true);
+  ringInnerGeo.rotateX(Math.PI * 0.5);
+  const ringOuterGeo = new THREE.CylinderGeometry(285, 285, 220, segs, 1, true);
+  ringOuterGeo.rotateX(Math.PI * 0.5);
+  const ringRimGeo = new THREE.RingGeometry(260, 285, segs);
+  const ringMat = new THREE.MeshStandardMaterial({
+    color: 0x5c6b7a,
+    roughness: 0.72,
+    metalness: 0.38,
+    side: THREE.DoubleSide,
+  });
+  const ringRimMat = new THREE.MeshStandardMaterial({
+    color: 0x8ea0b2,
+    roughness: 0.62,
+    metalness: 0.45,
+    side: THREE.DoubleSide,
+  });
+  disposables.push(ringInnerGeo, ringOuterGeo, ringRimGeo, ringMat, ringRimMat);
+
+  const ringInner = new THREE.Mesh(ringInnerGeo, ringMat);
+  const ringOuter = new THREE.Mesh(ringOuterGeo, ringMat);
+  const ringRimF = new THREE.Mesh(ringRimGeo, ringRimMat);
+  ringRimF.position.z = 110;
+  const ringRimB = new THREE.Mesh(ringRimGeo, ringRimMat);
+  ringRimB.position.z = -110;
+  ringFrame.add(ringInner, ringOuter, ringRimF, ringRimB);
+  group.add(ringFrame);
+  collider.addCylinderShell(ringFrame, 260, 285, 110);
+
+  // 2. Tumbling block you can stand on (90 x 36 x 90 m)
+  const blockFrame = new THREE.Group();
+  blockFrame.name = 'spacetest_block';
+  blockFrame.position.set(0, 40, 120);
+  const blockGeo = new THREE.BoxGeometry(90, 36, 90);
+  const blockMat = new THREE.MeshStandardMaterial({
+    color: 0x706a62,
+    roughness: 0.76,
+    metalness: 0.32,
+  });
+  disposables.push(blockGeo, blockMat);
+  const blockMesh = new THREE.Mesh(blockGeo, blockMat);
+  blockFrame.add(blockMesh);
+  group.add(blockFrame);
+  collider.addBox(new THREE.Vector3(0, 0, 0), new THREE.Vector3(45, 18, 45), blockFrame);
+
+  // 3. Breakable rock field
+  const rocks = new RockField(THREE, {
+    pc,
+    maxRocks: Math.max(cfg.rocks, 64),
+    poolSize: cfg.poolSize,
+    seed: 181818,
+  });
+  const pTmp = new THREE.Vector3();
+  // 4 nearby target rocks for immediate beam-break testing
+  const nearRocks = [
+    [120, 60, -60, 18, 0],
+    [-140, 80, -40, 20, 1],
+    [95, -45, 45, 16, 2],
+    [-110, 45, 165, 22, 3],
+  ];
+  for (let i = 0; i < nearRocks.length && i < cfg.rocks; i++) {
+    const nr = nearRocks[i];
+    pTmp.set(nr[0], nr[1], nr[2]);
+    rocks.add(pTmp, nr[3], nr[4]);
+  }
+  let rSeed = 424242;
+  const rand = () => {
+    rSeed = (rSeed * 1664525 + 1013904223) >>> 0;
+    return (rSeed >>> 8) / 16777216;
+  };
+  for (let i = nearRocks.length; i < cfg.rocks; i++) {
+    const ang = rand() * Math.PI * 2;
+    const dist = 460 + rand() * 1450;
+    const ry = (rand() - 0.5) * 620;
+    const rad = 10 + rand() * 32;
+    pTmp.set(Math.cos(ang) * dist, ry, Math.sin(ang) * dist - 180);
+    rocks.add(pTmp, rad, i % 6);
+  }
+  rocks.update(0, pTmp.set(0, 110, 360));
+  group.add(rocks.group);
+
+  // 4. Space dust & dust sheets
+  const dust = new SpaceDust(THREE, { pc, max: cfg.dust });
+  const dustSheets = new DustSheets(THREE, { pc, count: cfg.sheets });
+  group.add(dust.mesh);
+  group.add(dustSheets.group);
+
+  // 5. Reveal outline ping
+  const outline = new Outline(THREE, { width: 0.6, color: 0x66f0ff });
+
+  // Initial world matrices
+  ringFrame.updateMatrixWorld(true);
+  blockFrame.updateMatrixWorld(true);
+  collider.update(1 / 60);
+
+  const res = {
+    cfg,
+    collider,
+    ringFrame,
+    blockFrame,
+    rocks,
+    dust,
+    dustSheets,
+    outline,
+    disposables,
+  };
+
+  // Approximate static + instanced triangle & texture counts for stats()
+  const dustTexBytes = (pc ? 128 * 128 : 64 * 64) * 4 + (pc ? 1024 * 1024 : 512 * 512) * 4;
+  const texMB = Number((dustTexBytes / (1024 * 1024)).toFixed(2));
+
+  return {
+    group,
+    boxes: [],
+    spawn: [0, 110, 360],
+    yaw: 0,
+    gravity: 0,
+    radius: 6000,
+    wingFollow: true,
+    keep: true,
+    space: true,
+    stage: null,
+    res,
+    game(ctx) {
+      return new SpaceTestGame(ctx, res);
+    },
+    stats() {
+      // Draw calls: 4 ring meshes + 1 block + up to 18 rock meshes + 1 rock burst + 1 dust + sheets + (outline when active)
+      let activeRockMeshes = 0;
+      let rockTris = 0;
+      for (let i = 0; i < rocks._meshes.length; i++) {
+        const m = rocks._meshes[i];
+        if (m.count > 0) {
+          activeRockMeshes++;
+          const idx = m.geometry.index;
+          const triPerInst = idx ? idx.count / 3 : m.geometry.attributes.position.count / 3;
+          rockTris += triPerInst * m.count;
+        }
+      }
+      const ringTris = segs * 2 * 2 + segs * 2 * 2; // inner + outer + 2 rims
+      const blockTris = 12;
+      const calls = 5 + activeRockMeshes + 1 + 1 + cfg.sheets + (outline.active ? outline.visibleCount : 0);
+      const tris = Math.round(ringTris + blockTris + rockTris + cfg.dust * 2 + cfg.sheets * 2);
+      return {
+        calls,
+        tris,
+        particlesMax: cfg.dust + (pc ? 400 : 140),
+        rocksCount: rocks.count,
+        colliderShapes: collider.shapeCount,
+        texMB,
+        stress: cfg.stress,
       };
     },
   };

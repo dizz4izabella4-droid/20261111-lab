@@ -488,6 +488,9 @@ async function boot() {
   class StagePass extends Pass { constructor() { super(); this.needsSwap = false; this.enabled = false; this.stage = null; }
     render(r, writeBuffer, readBuffer) { if (this.stage) this.stage.render(r, this.renderToScreen ? null : readBuffer); } }
   const stagePass = new StagePass();
+  class SpaceLookPass extends Pass { constructor() { super(); this.needsSwap = false; this.enabled = false; this.look = null; } // [STAGE G18]
+    render(r, writeBuffer, readBuffer) { if (this.look) this.look.render(r, this.renderToScreen ? null : readBuffer); } } // [STAGE G18]
+  const spaceLookPass = new SpaceLookPass(); // [STAGE G18]
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.42, 0.4, 1.3);
   // [2026-12-13] スマホ：光のにじみ（ブルーム）を半分の解像度で作る（にじみはぼかしなので見た目はほぼ同じ、重さは約4分の1）
   if (PHONE_TUNE) { const ss = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => ss(Math.max(2, Math.round(w / 2)), Math.max(2, Math.round(h / 2))); }
@@ -502,7 +505,7 @@ async function boot() {
     vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
     fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv);
       if(any(isnan(c))||any(isinf(c))) c=vec4(0.0,0.0,0.0,1.0); gl_FragColor=vec4(min(c.rgb,vec3(80.0)),1.0); }` });
-  composer.addPass(bgPass); composer.addPass(stagePass); composer.addPass(mainPass); composer.addPass(cockPass); composer.addPass(scrubPass);
+  composer.addPass(bgPass); composer.addPass(spaceLookPass); composer.addPass(stagePass); composer.addPass(mainPass); composer.addPass(cockPass); composer.addPass(scrubPass); // [STAGE G18]
   composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(finalPass);
 
   function resize() {
@@ -533,6 +536,7 @@ async function boot() {
     title: true, prevInp: { p: 0, y: 0, r: 0 }, glitch: 0, range: false, rangeLast: new THREE.Vector3(), pPrev: new THREE.Vector3(),
     dest: null, warping: false,   // [2026-12-11] ワープの行き先にいる間（warp.js の行き先の情報）／暗転中
     stageHost: null, // [STAGE G14]
+    surfN: null, // [STAGE G18]
   };
   const chase = { q: new THREE.Quaternion(), pos: V(0, 0, 0) };
   const fadeEl = $('fade');
@@ -541,6 +545,7 @@ async function boot() {
   function setupLaunch() {
     bgm.set('launch');   // [2026-12-13] 甲板に戻るたび（帰艦・やり直しも）出撃準備の曲へ。音がまだ許可されていなければ何もしない
     if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
+    S.surfN = null; // [STAGE G18]
     if (S.dest) { if (S.dest.fog) { scene.fog = S.fogPrev || null; S.fogPrev = null; } world.setDest(null); S.dest = null; field.meshes.forEach(m => (m.visible = true)); showDestUi(); }   // [2026-12-13] 霧も戻す   // [2026-12-11] 行き先から出撃し直すときは、本編へ戻す
     radioEp.newMission();   // [2026-12-11] 追加無線：ここから次の出撃準備までを1任務と数える
     player.reset();
@@ -630,7 +635,7 @@ async function boot() {
     world.update(player.pos, true);
     if (PHONE_TUNE) { drones.setActive(false); hostiles.setActive(false); }   // [2026-12-13] スマホ：行き先（120km先）では本編の敵を動かさない・描かない（もともと見えない距離）
     if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
-    if (info.game) { S.stageHost = new StageHost({ THREE, scene, camera, renderer, player, wing, world, weapons, radio, audio, explosions, shake, hitPlayer, mlog, devMode, rinSnipe, pc: !IS_PHONE && quality.level === 'high', phone: PHONE_TUNE, S }, info); S.stageHost.start(); } // [STAGE G14]
+    if (info.game) { S.stageHost = new StageHost({ THREE, scene, camera, renderer, space, player, wing, world, weapons, radio, audio, explosions, shake, hitPlayer, mlog, devMode, rinSnipe, pc: !IS_PHONE && quality.level === 'high', phone: PHONE_TUNE, S }, info); S.stageHost.start(); } // [STAGE G18]
     showDestUi();
   }
   // ---------------------------------------------------------------- [2026-12-13] EMBER LINE（descent.js）：宇宙から街の空へ
@@ -703,6 +708,7 @@ async function boot() {
     setTimeout(() => {
       const follow = S.dest.wingFollow, hadFog = !!S.dest.fog;
       if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
+      S.surfN = null; // [STAGE G18]
       weapons.clearFlying(); arms.clearFlying(); world.setDest(null); S.dest = null;
       if (hadFog) { scene.fog = S.fogPrev || null; S.fogPrev = null; }
       field.meshes.forEach(m => (m.visible = true));
@@ -1481,6 +1487,9 @@ async function boot() {
         test(d, _kc, it);
       });
     }
+    if (S.surfN && S.stageHost && S.stageHost.surface && S.stageHost.surface.on && S.dest) { // [STAGE G18]
+      _kc.copy(S.stageHost.surface.point).add(S.dest.base); test(player.pos.distanceTo(_kc), _kc, null); // [STAGE G18]
+    } // [STAGE G18]
     if (best >= reach) return false;
     if (apply && hitItem && !hitItem.static) hitItem.vel.addScaledVector(kickN, -Math.min(220, FLIGHT.kickSpeed * 300 / hitItem.mass));
     return true;
@@ -1498,6 +1507,7 @@ async function boot() {
   // [2026-12-13] 地面の上にいるか（着陸面に吸い付いている／行き先の地面・建物の屋上のすぐ上）。いれば n に地面の上向きを入れる
   const _gn = V(0, 0, 0);
   function groundUp(n) {
+    if (S.surfN) { n.copy(S.surfN); return true; } // [STAGE G18]
     if (S.stick) { n.fromArray(S.stick.n); return true; }
     const D = S.dest; if (!D || !D.ground) return false;
     const p = player.pos, R = PLAYER_R, reach = R + 8;
@@ -1592,6 +1602,7 @@ async function boot() {
     if (inp.jump && player.form === 'ms' && !player.xf && groundUp(_gn)) {
       player.vel.addScaledVector(_gn, -Math.min(0, player.vel.dot(_gn))).addScaledVector(_gn, FLIGHT.jumpSpeed || 110);
       if (S.stick) { S.stick = null; S.stickCd = 0.8; }
+      if (S.surfN) { S.surfN = null; if (S.stageHost && S.stageHost.surface) S.stageHost.surface.on = false; } // [STAGE G18]
       S.gv = 0; mlog('JUMP', 'k'); audio.thrPulse(0, 1); shake.add(0.2); input.rumble(0.45, 0.35, 180);
       particles.emit(_thrP.copy(player.pos).addScaledVector(_gn, -(PLAYER_R + 1)), _thrV.copy(_gn).multiplyScalar(-40), 22, 40, dustCol, 1.2, 0.7);
     }
@@ -1760,6 +1771,12 @@ async function boot() {
       if (S.stageHost) S.stageHost.update(dt); // [STAGE G14]
       if (S.dest) { destWarn = destPhysics(dt); if (!S.warping && warp.checkReturn(S.dest, S.pPrev, player.pos)) leaveDest(); }
       else if (!inM1() && !S.warping) { const hit = warp.check(S.pPrev, player.pos); if (hit) enterDest(hit.g, hit.dir); }
+      const sf = S.stageHost && S.stageHost.surface; // [STAGE G18]（統合時：if/else を切っていたので else if の後ろへ移動）
+      if (sf && sf.on && S.dest && player.form === 'ms' && !player.xf) { // [STAGE G18]
+        player.pos.copy(sf.point).addScaledVector(sf.normal, PLAYER_R + 1.5).add(S.dest.base); // [STAGE G18]
+        player.pos.addScaledVector(sf.vel, dt); // [STAGE G18]
+        S.surfN = sf.normal; // [STAGE G18]
+      } else S.surfN = null; // [STAGE G18]
       const dHome = player.pos.distanceTo(V(0, 0, 0));
       // manual deck capture
       const p = player.pos, fz = _v.set(0, 0, -1).applyQuaternion(player.quat).z;
@@ -1980,6 +1997,7 @@ async function boot() {
     input.endFrame();
     { const st = (S.dest && S.dest.stage) || null;   // [2026-12-13] イカロスの舞台
       bgPass.enabled = !(S.dest && S.dest.space === false); // [STAGE G14]
+      const sl = S.stageHost && S.stageHost.spaceLook; spaceLookPass.look = sl || null; spaceLookPass.enabled = !!(sl && bgPass.enabled && sl.active); // [STAGE G18]
       stagePass.stage = st; stagePass.enabled = !!st; mainPass.clearDepth = !st;
       if (st && !window.__noRender) st.update(dt, camera, S.dest.base, renderer.getDrawingBufferSize(_dbs).y); }
     if (!window.__noRender) composer.render();
@@ -2124,6 +2142,7 @@ async function boot() {
     // lights
     sun.target.position.copy(camera.position); sun.position.copy(camera.position).addScaledVector(SUN_DIR, 1500);
     if (S.dest) { camera.position.sub(S.dest.base); space.update(dt, camera); camera.position.add(S.dest.base); } else space.update(dt, camera);   // [2026-12-11] 行き先でも宇宙の背景は本編と同じ見え方
+    if (S.stageHost && S.stageHost.spaceLook) S.stageHost.spaceLook.applyCamera(); // [STAGE G18]
     S.glitch = Math.max(0, (S.glitch || 0) - dt * 1.5);
     cockpit.updateLighting(player.quat, SUN_DIR, S.mode === 'flight' && player.hull < 35, S.glitch);
     S.scrHit = Math.max(0, (S.scrHit || 0) - dt * 2.2); S.scrDmg = Math.max(0, (S.scrDmg || 0) - dt * 0.016);
