@@ -13,7 +13,7 @@ L.append('ORBITAL LANCER 台本一覧（採用ずみ）')
 L.append('直してほしい行は、番号で教えてください（例：「2015を直して」）。番号は区画ごとに決まっていて、あとから台本が増えても今の番号は変わりません。')
 L.append('区画：0001〜 FIRST FEATHER（チュートリアル）／1001〜 SPEARPOINT（初回任務）／2001〜 EMBER LINE／3001〜 宇宙のランダムイベント（1件100番ずつ）／4001〜 ミッション中の無線（1場面100番ずつ、台本待ち）')
 # FIRST FEATHER
-t = show('origin/main','roman/conversation/tutorial_lines.json')
+t = show('origin/relay/ember-line','roman/docs/relay/tutorial_lines_v2.json') or show('origin/main','roman/conversation/tutorial_lines.json')   # 2026-12-14 作り直し版（採用）を優先
 head('■ FIRST FEATHER（チュートリアル）'); n = 1
 for k, vars_ in t.items():
     if not isinstance(vars_, list): continue
