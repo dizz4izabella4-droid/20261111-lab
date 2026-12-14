@@ -6,7 +6,7 @@ const DEF = { s: 1, x: 0, y: 16 };            // 大きさ（倍）・左右（�
 const LIM = { s: [0.6, 2.0, 0.1], x: [-40, 40, 5], y: [2, 82, 4] };
 const SAMPLE = { who: 'SAMPLE  ·  字幕の見本', ja: '字幕の大きさと位置をここで確かめられます', en: 'Subtitle size and position preview' };
 
-export function subsButtons(el, pauseEl) {
+export function subsButtons(el, pauseEl, radio) {   // radio：[2026-12-14] 僚機のセリフを切る切り替え
   const subs = document.getElementById('subs'); if (!el || !subs) return;
   let v = { ...DEF };
   try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) for (const k in DEF) if (isFinite(o[k])) v[k] = +o[k]; } catch (_) { /* */ }
@@ -19,10 +19,12 @@ export function subsButtons(el, pauseEl) {
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (_) { /* */ } };
   el.innerHTML = '<span>字幕：</span><button type="button" data-a="s-">小</button><b class="sv"></b><button type="button" data-a="s+">大</button>'
     + '<button type="button" data-a="y+">上</button><button type="button" data-a="y-">下</button>'
-    + '<button type="button" data-a="x-">左</button><button type="button" data-a="x+">右</button><button type="button" data-a="def">標準</button>';
+    + '<button type="button" data-a="x-">左</button><button type="button" data-a="x+">右</button><button type="button" data-a="def">標準</button>'
+    + (radio && radio.setWingCut ? '<button type="button" data-a="wing" class="wcut"></button>' : '');   // [2026-12-14] 僚機のセリフ：あり／なし
   el.addEventListener('click', (e) => e.stopPropagation());   // 一時停止画面：触っても再開しない
   el.querySelectorAll('button').forEach(b => b.addEventListener('click', (e) => {
     e.stopPropagation(); const a = b.dataset.a;
+    if (a === 'wing') { radio.setWingCut(!radio.wingCut); wingLabel(); return; }
     if (a === 'def') v = { ...DEF }; else { const k = a[0]; v[k] += (a[1] === '+' ? 1 : -1) * LIM[k][2]; }
     apply(); save(); preview(true);
   }));
@@ -40,5 +42,7 @@ export function subsButtons(el, pauseEl) {
     }
   };
   if (pauseEl) new MutationObserver(() => preview(!pauseEl.classList.contains('hidden'))).observe(pauseEl, { attributes: true, attributeFilter: ['class'] });
+  const wingLabel = () => { const b = el.querySelector('.wcut'); if (b && radio) b.textContent = radio.wingCut ? '僚機のセリフ：なし' : '僚機のセリフ：あり'; };
+  wingLabel();
   apply();
 }

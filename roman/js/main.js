@@ -2334,7 +2334,7 @@ async function boot() {
   bv.addEventListener('input', () => bgm.setVolume(bv.value / 100));
   bo.addEventListener('click', () => { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; });
   $('uiBtn').addEventListener('click', toggleUi); applyUi();
-  headLookButtons($('lookPause'), headLook); headLookButtons($('lookTitle'), headLook); subsButtons($('subsPause'), $('pause'));   // [2026-12-13] 首の動き：オン・オフ
+  headLookButtons($('lookPause'), headLook); headLookButtons($('lookTitle'), headLook); subsButtons($('subsPause'), $('pause'), radio);   // [2026-12-13] 首の動き：オン・オフ
   qualityButtons($('qPause'), quality); qualityButtons($('qTitle'), quality);
   // キー設定 [2026-12-09]
   const keycfg = new KeyConfig(input);
