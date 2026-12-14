@@ -196,7 +196,6 @@ export class Descent {
       player.pos.addScaledVector(player.vel, dt);
     }
     if (player.angVel) player.angVel.set(0, 0, 0);
-    if (typeof player.speed === 'number') player.speed = spd;
     player.form = 'cruise'; player.xf = null; player.drift = false;
   }
 
@@ -217,7 +216,6 @@ export class Descent {
       player.pos.addScaledVector(player.vel, dt);
     }
     if (player.angVel) player.angVel.set(0, 0, 0);
-    if (typeof player.speed === 'number') player.speed = spd;
     player.form = 'cruise'; player.xf = null; player.drift = false;
   }
 
@@ -269,7 +267,6 @@ export class Descent {
       player.vel.copy(_fwd).multiplyScalar(spd);
     }
     if (player.angVel) player.angVel.set(0, 0, 0);
-    if (typeof player.speed === 'number') player.speed = spd;
     player.form = 'cruise'; player.xf = null; player.drift = false;
   }
 
