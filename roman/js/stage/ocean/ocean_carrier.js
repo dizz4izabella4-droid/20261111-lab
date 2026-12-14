@@ -1,16 +1,13 @@
-// Airborne carrier model (elongated-hex lifting body from stacked plates/boxes),
+// Layer 3 (actors - carrier): airborne carrier model (elongated-hex lifting body),
 // 4 section groups (bow, mid, stern, tower) for Phase 5 split, instanced lamps/flak/emitters/louvres,
 // dorsal reactor vent with twin doors, 8 reused scorch decals, scan-outline flash, and hex fresnel barrier.
-// Zero per-frame allocations.
+// Zero per-frame allocations. Knows nothing about phases or radio lines.
 
+import { CONFIG, TIER } from './ocean_config.js';
 import { BARRIER, EMITTERS, EMITTER_TOP, FANS, VENT } from './ocean_math.js';
 import { loadSet } from '../stage_tex.js';
 import { applyStageFog } from '../stage_fog.js';
 
-/**
- * Pure-JS non-indexed/indexed BufferGeometry merger (position + normal + uv).
- * Disposes source geometries after copying.
- */
 function mergeGeos(THREE, list) {
   let totalVerts = 0;
   let totalIdx = 0;
@@ -33,7 +30,7 @@ function mergeGeos(THREE, list) {
   const outPos = new Float32Array(totalVerts * 3);
   const outNrm = new Float32Array(totalVerts * 3);
   const outUv = new Float32Array(totalVerts * 2);
-  const use32 = totalVerts > 65535;
+  const use32 = totalVerts > CONFIG.carrier.stats.u16Limit;
   const outIdx = use32 ? new Uint32Array(totalIdx) : new Uint16Array(totalIdx);
 
   let vOff = 0;
@@ -72,24 +69,20 @@ function addBox(THREE, bucket, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
   bucket.push(g);
 }
 
-/**
- * Visible hull half-width at z (elongated hexagon: 190 for |z|<=250, linearly to 50 at |z|=600).
- */
 function hullHalfW(z) {
+  const h = CONFIG.carrier.hull;
   const az = Math.abs(z);
-  if (az <= 250) return 190;
-  const t = Math.min(1, (az - 250) / 350);
-  return 190 - 140 * t;
+  if (az <= h.midZ) return h.midHalfW;
+  const t = Math.min(1, (az - h.midZ) / h.taperZSpan);
+  return h.midHalfW - (h.midHalfW - h.endHalfW) * t;
 }
 
-/**
- * Visible deck top y at z (80 for |z|<=450, linearly sloping to 50 at |z|=600).
- */
 function hullDeckY(z) {
+  const h = CONFIG.carrier.hull;
   const az = Math.abs(z);
-  if (az <= 450) return 80;
-  const t = Math.min(1, (az - 450) / 150);
-  return 80 - 30 * t;
+  if (az <= h.deckFlatZ) return h.deckTopY;
+  const t = Math.min(1, (az - h.deckFlatZ) / h.deckSlopeSpan);
+  return h.deckTopY - h.deckDrop * t;
 }
 
 const BARRIER_VERT = /* glsl */ `
@@ -142,12 +135,10 @@ void main() {
   vec3 V = normalize(uCamPos - vWorldPos);
   float fres = pow(1.0 - abs(dot(N, V)), 3.0);
 
-  // Hex grid in UV space (scale 40 around, 20 along)
   float hex = hexEdge(vec2(vUv.x * 40.0, vUv.y * 20.0));
   float alpha = 0.08 + 0.60 * fres;
   alpha *= (0.45 + 0.55 * hex);
 
-  // Quarter flicker based on emitter quadrants
   float qAlive = 1.0;
   if (vLocalPos.x >= 0.0 && vLocalPos.z >= 0.0) qAlive = uQuarterAlive.x;
   else if (vLocalPos.x < 0.0 && vLocalPos.z >= 0.0) qAlive = uQuarterAlive.y;
@@ -159,7 +150,6 @@ void main() {
     alpha *= (0.06 + 0.14 * flick);
   }
 
-  // 8 impact ripples
   float ripple = 0.0;
   for (int i = 0; i < 8; i++) {
     float age = uTime - uRippleTime[i];
@@ -171,7 +161,6 @@ void main() {
   }
   alpha += ripple;
 
-  // Collapse sweep front from z = +600 to -600 over 2 s
   float sparkFront = 0.0;
   if (uCollapseT >= 0.0) {
     float frontZ = mix(600.0, -600.0, clamp(uCollapseT, 0.0, 1.0));
@@ -223,28 +212,29 @@ void main() {
  */
 export function buildCarrier(THREE, mats = {}, q = {}) {
   const pc = q.pc != null ? !!q.pc : !q.phone;
+  const tierCfg = pc ? TIER.pc : TIER.phone;
   const fogU = q.fogU || null;
+  const cfg = CONFIG.carrier;
+  const cols = cfg.colors;
 
-  // Reuse landship steel & rust texture sets via stage_tex (procedural fallback if WebP missing)
-  // 統合時修正：loadSet は非同期で { tex, bytes } を返す（maps ではない）。材質は先に作り、読み込み後に地図を差し込む
   const texSet = { bytes: 0 };
 
   const hullMat = mats.hull || new THREE.MeshStandardMaterial({
-    color: 0x5B626C,
-    roughness: 0.58,
-    metalness: 0.48,
+    color: cols.hull,
+    roughness: cols.hullRoughness,
+    metalness: cols.hullMetalness,
   });
 
   const redMat = mats.red || new THREE.MeshStandardMaterial({
-    color: 0x8F3429,
-    roughness: 0.62,
-    metalness: 0.28,
+    color: cols.red,
+    roughness: cols.redRoughness,
+    metalness: cols.redMetalness,
   });
 
   if (!mats.hull || !mats.red) {
     loadSet(THREE, 'landship', [
-      { name: 'steel', mean: 0x4A4F57 },
-      { name: 'rust', mean: 0x7E2B22 },
+      { name: 'steel', mean: cols.hullMean },
+      { name: 'rust', mean: cols.rustMean },
     ], pc).then((res) => {
       texSet.bytes = res.bytes || 0;
       const st = res.tex && res.tex.steel, ru = res.tex && res.tex.rust;
@@ -259,29 +249,29 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
   }
 
   const brassMat = mats.brass || new THREE.MeshStandardMaterial({
-    color: 0xB89F58,
-    roughness: 0.42,
-    metalness: 0.72,
+    color: cols.brass,
+    roughness: cols.brassRoughness,
+    metalness: cols.brassMetalness,
   });
 
   const darkMat = mats.dark || new THREE.MeshStandardMaterial({
-    color: 0x1A1E24,
-    roughness: 0.85,
-    metalness: 0.3,
+    color: cols.dark,
+    roughness: cols.darkRoughness,
+    metalness: cols.darkMetalness,
   });
 
-  const warmGlowMat = new THREE.MeshBasicMaterial({ color: 0xFFD28E });
-  const bridgeGlowMat = new THREE.MeshBasicMaterial({ color: 0x9BE5FF });
-  const lampMat = new THREE.MeshBasicMaterial({ color: 0xFF3322 });
-  const coreMat = new THREE.MeshBasicMaterial({ color: 0xFF6A22 });
+  const warmGlowMat = new THREE.MeshBasicMaterial({ color: cols.warmGlow });
+  const bridgeGlowMat = new THREE.MeshBasicMaterial({ color: cols.bridgeGlow });
+  const lampMat = new THREE.MeshBasicMaterial({ color: cols.lamp });
+  const coreMat = new THREE.MeshBasicMaterial({ color: cols.core });
   const ribMat = new THREE.MeshBasicMaterial({
-    color: 0x62C8FF,
+    color: cols.rib,
     transparent: true,
-    opacity: 0.55,
+    opacity: cols.ribOpacity,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const fanGlowMat = new THREE.MeshBasicMaterial({ color: 0xFF7B24 });
+  const fanGlowMat = new THREE.MeshBasicMaterial({ color: cols.fanGlow });
 
   if (fogU) {
     applyStageFog(hullMat, fogU);
@@ -305,7 +295,6 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
 
   group.add(bowGroup, midGroup, sternGroup);
 
-  // Buckets per section per material (merged into 1 mesh per material per section)
   const sections = {
     bow: { group: bowGroup, hull: [], red: [], brass: [], dark: [], glow: [] },
     mid: { group: midGroup, hull: [], red: [], brass: [], dark: [], glow: [] },
@@ -313,23 +302,10 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
     tower: { group: towerGroup, hull: [], red: [], brass: [], dark: [], glow: [] },
   };
 
-  // Build 9 stacked lifting-body plate layers across bow/mid/stern,
-  // stepping along Z so the silhouette matches the elongated hexagon & sloping deck.
-  const zSlices = [
-    { sec: 'bow', z0: -600, z1: -512.5 },
-    { sec: 'bow', z0: -512.5, z1: -425 },
-    { sec: 'bow', z0: -425, z1: -337.5 },
-    { sec: 'bow', z0: -337.5, z1: -220 },
-    { sec: 'mid', z0: -220, z1: -70 },
-    { sec: 'mid', z0: -70, z1: 70 },
-    { sec: 'mid', z0: 70, z1: 220 },
-    { sec: 'stern', z0: 220, z1: 337.5 },
-    { sec: 'stern', z0: 337.5, z1: 425 },
-    { sec: 'stern', z0: 425, z1: 512.5 },
-    { sec: 'stern', z0: 512.5, z1: 600 },
-  ];
-
-  const layerCount = 9;
+  // Stacked lifting-body plate layers across bow/mid/stern
+  const hCfg = cfg.hull;
+  const zSlices = hCfg.zSlices;
+  const layerCount = hCfg.layerCount;
   for (let s = 0; s < zSlices.length; s++) {
     const sl = zSlices[s];
     const b = sections[sl.sec];
@@ -337,53 +313,43 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
     const len = sl.z1 - sl.z0;
     const hw = hullHalfW(zm);
     const topY = hullDeckY(zm);
-    const botY = -80;
-    const totalH = topY - botY;
+    const totalH = topY - hCfg.botY;
     const lh = totalH / layerCount;
 
     for (let li = 0; li < layerCount; li++) {
-      // Slight bevel taper on bottom 2 layers and top layer for armored lifting-body look
-      const widthScale = li === 0 ? 0.78 : (li === 1 ? 0.90 : (li === layerCount - 1 ? 0.92 : 1.0));
+      const widthScale = li === 0 ? hCfg.layerScale0 : (li === 1 ? hCfg.layerScale1 : (li === layerCount - 1 ? hCfg.layerScaleTop : 1));
       const w = hw * 2 * widthScale;
-      const y = botY + (li + 0.5) * lh;
-      addBox(THREE, b.hull, w, lh * 0.94, len * 0.98, 0, y, zm);
+      const y = hCfg.botY + (li + 0.5) * lh;
+      addBox(THREE, b.hull, w, lh * hCfg.layerHScale, len * hCfg.layerLenScale, 0, y, zm);
     }
 
-    // Oxide red armored trim bands along port & starboard flanks
-    addBox(THREE, b.red, 10, 22, len * 0.96, hw - 3, topY - 26, zm);
-    addBox(THREE, b.red, 10, 22, len * 0.96, -(hw - 3), topY - 26, zm);
-    // Dorsal oxide red centerline & runway guide stripes
-    addBox(THREE, b.red, 18, 2.5, len * 0.92, 0, topY + 1.2, zm);
+    addBox(THREE, b.red, hCfg.flankW, hCfg.flankH, len * hCfg.flankLenScale, hw - hCfg.flankXOff, topY - hCfg.flankYOff, zm);
+    addBox(THREE, b.red, hCfg.flankW, hCfg.flankH, len * hCfg.flankLenScale, -(hw - hCfg.flankXOff), topY - hCfg.flankYOff, zm);
+    addBox(THREE, b.red, hCfg.stripeW, hCfg.stripeH, len * hCfg.stripeLenScale, 0, topY + hCfg.stripeYOff, zm);
 
-    // Brass mechanical trim rails along upper deck edges
-    addBox(THREE, b.brass, 6, 5, len * 0.94, hw * 0.88, topY + 2.5, zm);
-    addBox(THREE, b.brass, 6, 5, len * 0.94, -hw * 0.88, topY + 2.5, zm);
+    addBox(THREE, b.brass, hCfg.railW, hCfg.railH, len * hCfg.railLenScale, hw * hCfg.railXScale, topY + hCfg.railYOff, zm);
+    addBox(THREE, b.brass, hCfg.railW, hCfg.railH, len * hCfg.railLenScale, -hw * hCfg.railXScale, topY + hCfg.railYOff, zm);
   }
 
-  // Two hangar mouths at the bow (x ±90, 60 x 40 m, dark recessed bay + warm interior strip lights)
+  // Two hangar mouths at the bow
+  const hg = cfg.hangar;
   for (let side = -1; side <= 1; side += 2) {
-    const hx = side * 90;
-    const hz = -470;
-    addBox(THREE, sections.bow.dark, 60, 40, 84, hx, 8, hz);
-    addBox(THREE, sections.bow.brass, 66, 6, 12, hx, 30, hz - 40);
-    addBox(THREE, sections.bow.brass, 66, 6, 12, hx, -14, hz - 40);
-    addBox(THREE, sections.bow.glow, 48, 3.5, 6, hx, 24, hz - 38);
-    addBox(THREE, sections.bow.glow, 48, 2.5, 6, hx, -8, hz - 38);
+    const hx = side * hg.x;
+    const hz = hg.z;
+    addBox(THREE, sections.bow.dark, hg.bayW, hg.bayH, hg.bayD, hx, hg.launchY, hz);
+    addBox(THREE, sections.bow.brass, hg.trimW, hg.trimH, hg.trimD, hx, hg.trimTopY, hz + hg.trimZOff);
+    addBox(THREE, sections.bow.brass, hg.trimW, hg.trimH, hg.trimD, hx, hg.trimBotY, hz + hg.trimZOff);
+    addBox(THREE, sections.bow.glow, hg.stripW, hg.stripTopH, hg.stripD, hx, hg.stripTopY, hz + hg.stripZOff);
+    addBox(THREE, sections.bow.glow, hg.stripW, hg.stripBotH, hg.stripD, hx, hg.stripBotY, hz + hg.stripZOff);
   }
 
-  // Dorsal armored tower at z +350, y 80..240
-  addBox(THREE, sections.tower.hull, 68, 70, 76, 0, 115, 350);
-  addBox(THREE, sections.tower.hull, 54, 52, 62, 0, 174, 354);
-  addBox(THREE, sections.tower.hull, 42, 34, 48, 0, 217, 358);
-  addBox(THREE, sections.tower.red, 70, 12, 78, 0, 146, 350);
-  addBox(THREE, sections.tower.brass, 58, 6, 66, 0, 200, 354);
-  addBox(THREE, sections.tower.dark, 38, 12, 6, 0, 218, 333);
-  addBox(THREE, sections.tower.glow, 34, 7, 4, 0, 218, 332); // Bridge glow
-  // Antenna masts
-  addBox(THREE, sections.tower.brass, 3, 42, 3, -12, 255, 366);
-  addBox(THREE, sections.tower.brass, 2.5, 52, 2.5, 14, 260, 362);
+  // Dorsal armored tower
+  const tBoxes = cfg.tower.boxes;
+  for (let i = 0; i < tBoxes.length; i++) {
+    const tb = tBoxes[i];
+    addBox(THREE, sections.tower[tb.bucket], tb.w, tb.h, tb.d, tb.x, tb.y, tb.z);
+  }
 
-  // Merge section buckets into minimal meshes
   const createdGeos = [];
   const sectionKeys = ['bow', 'mid', 'stern', 'tower'];
   let mergedCalls = 0;
@@ -411,10 +377,11 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
     }
   }
 
-  // ---- Instanced 40 red marker lamps along perimeter & tower ----
-  const lampGeo = new THREE.BoxGeometry(4, 3, 4);
+  // ---- Instanced red marker lamps ----
+  const lCfg = cfg.lamps;
+  const lampGeo = new THREE.BoxGeometry(lCfg.boxW, lCfg.boxH, lCfg.boxD);
   createdGeos.push(lampGeo);
-  const lampMesh = new THREE.InstancedMesh(lampGeo, lampMat, 40);
+  const lampMesh = new THREE.InstancedMesh(lampGeo, lampMat, lCfg.count);
   const _m4 = new THREE.Matrix4();
   const _pos = new THREE.Vector3();
   const _quat = new THREE.Quaternion();
@@ -422,10 +389,10 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
   const _euler = new THREE.Euler();
 
   let lampIdx = 0;
-  for (let i = 0; i < 18 && lampIdx < 36; i++) {
-    const z = -560 + (i / 17) * 1120;
-    const hw = hullHalfW(z) - 6;
-    const y = hullDeckY(z) + 4;
+  for (let i = 0; i < lCfg.sidePairs && lampIdx < lCfg.sideCount; i++) {
+    const z = lCfg.zMin + (i / (lCfg.sidePairs - 1)) * lCfg.zSpan;
+    const hw = hullHalfW(z) - lCfg.hwInset;
+    const y = hullDeckY(z) + lCfg.yOff;
     _pos.set(hw, y, z);
     _m4.compose(_pos, _quat, _scl);
     lampMesh.setMatrixAt(lampIdx++, _m4);
@@ -433,37 +400,33 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
     _m4.compose(_pos, _quat, _scl);
     lampMesh.setMatrixAt(lampIdx++, _m4);
   }
-  const towerLamps = [[-12, 276, 366], [14, 286, 362], [-30, 236, 354], [30, 236, 354]];
-  for (let i = 0; i < towerLamps.length && lampIdx < 40; i++) {
-    _pos.set(towerLamps[i][0], towerLamps[i][1], towerLamps[i][2]);
+  for (let i = 0; i < lCfg.towerCoords.length && lampIdx < lCfg.count; i++) {
+    const tc = lCfg.towerCoords[i];
+    _pos.set(tc[0], tc[1], tc[2]);
     _m4.compose(_pos, _quat, _scl);
     lampMesh.setMatrixAt(lampIdx++, _m4);
   }
   lampMesh.instanceMatrix.needsUpdate = true;
   midGroup.add(lampMesh);
 
-  // ---- Instanced 12 flak guns (dorsal & ventral deck edges) ----
-  const flakGeo = new THREE.BoxGeometry(9, 7, 14);
+  // ---- Instanced flak guns ----
+  const flCfg = cfg.flak;
+  const flakGeo = new THREE.BoxGeometry(flCfg.boxW, flCfg.boxH, flCfg.boxD);
   createdGeos.push(flakGeo);
-  const flakMesh = new THREE.InstancedMesh(flakGeo, brassMat, 12);
-  const flakDefs = [
-    [-165, 84, -220], [165, 84, -220], [-165, 84, 0], [165, 84, 0],
-    [-165, 84, 220], [165, 84, 220], [-145, -84, -220], [145, -84, -220],
-    [-145, -84, 0], [145, -84, 0], [-145, -84, 220], [145, -84, 220],
-  ];
+  const flakMesh = new THREE.InstancedMesh(flakGeo, brassMat, flCfg.count);
   const flakParts = [];
-  for (let i = 0; i < 12; i++) {
-    const f = flakDefs[i];
+  for (let i = 0; i < flCfg.count; i++) {
+    const f = flCfg.defs[i];
     flakParts.push({
       id: i,
       kind: 'flak',
       localPos: new THREE.Vector3(f[0], f[1], f[2]),
       pos: new THREE.Vector3(),
-      hp: 12,
-      maxHp: 12,
-      r: 12,
+      hp: flCfg.hp,
+      maxHp: flCfg.hp,
+      r: flCfg.r,
       alive: true,
-      fireCD: (i % 4) * 0.35,
+      fireCD: (i % flCfg.cdMod) * flCfg.cdStep,
       stage: true,
     });
     _pos.set(f[0], f[1], f[2]);
@@ -473,12 +436,13 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
   flakMesh.instanceMatrix.needsUpdate = true;
   midGroup.add(flakMesh);
 
-  // ---- 4 Barrier Emitter Domes at EMITTERS (±110, 80, ±420; 14 m high) ----
-  const emBaseGeo = new THREE.CylinderGeometry(12, 16, 10, 8);
-  const emCoreGeo = new THREE.SphereGeometry(9, 12, 8);
+  // ---- 4 Barrier Emitter Domes ----
+  const emCfg = cfg.emitters;
+  const emBaseGeo = new THREE.CylinderGeometry(emCfg.baseTopR, emCfg.baseBotR, emCfg.baseH, emCfg.baseSegs);
+  const emCoreGeo = new THREE.SphereGeometry(emCfg.coreR, emCfg.coreSegW, emCfg.coreSegH);
   createdGeos.push(emBaseGeo, emCoreGeo);
-  const emBaseMesh = new THREE.InstancedMesh(emBaseGeo, brassMat, 4);
-  const emCoreMesh = new THREE.InstancedMesh(emCoreGeo, coreMat, 4);
+  const emBaseMesh = new THREE.InstancedMesh(emBaseGeo, brassMat, emCfg.count);
+  const emCoreMesh = new THREE.InstancedMesh(emCoreGeo, coreMat, emCfg.count);
 
   const emitterParts = [];
   for (let i = 0; i < EMITTERS.length; i++) {
@@ -488,16 +452,16 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
       kind: 'emitter',
       localPos: new THREE.Vector3(e.x, e.y + EMITTER_TOP * 0.5, e.z),
       pos: new THREE.Vector3(),
-      hp: 40,
-      maxHp: 40,
-      r: 18,
+      hp: emCfg.hp,
+      maxHp: emCfg.hp,
+      r: emCfg.r,
       alive: true,
       stage: true,
     });
-    _pos.set(e.x, e.y + 5, e.z);
+    _pos.set(e.x, e.y + emCfg.baseYOff, e.z);
     _m4.compose(_pos, _quat, _scl);
     emBaseMesh.setMatrixAt(i, _m4);
-    _pos.set(e.x, e.y + EMITTER_TOP * 0.65, e.z);
+    _pos.set(e.x, e.y + EMITTER_TOP * emCfg.coreYFrac, e.z);
     _m4.compose(_pos, _quat, _scl);
     emCoreMesh.setMatrixAt(i, _m4);
   }
@@ -505,28 +469,28 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
   emCoreMesh.instanceMatrix.needsUpdate = true;
   midGroup.add(emBaseMesh, emCoreMesh);
 
-  // Thin glowing link beams connecting the 4 emitters (barrier ribs)
-  const ribGeo = new THREE.BoxGeometry(2.5, 2.5, 840);
+  const ribGeo = new THREE.BoxGeometry(emCfg.ribW, emCfg.ribH, emCfg.ribD);
   createdGeos.push(ribGeo);
   const ribMesh = new THREE.InstancedMesh(ribGeo, ribMat, 2);
-  _pos.set(110, 88, 0);
+  _pos.set(emCfg.ribX, emCfg.ribY, 0);
   _m4.compose(_pos, _quat, _scl);
   ribMesh.setMatrixAt(0, _m4);
-  _pos.set(-110, 88, 0);
+  _pos.set(-emCfg.ribX, emCfg.ribY, 0);
   _m4.compose(_pos, _quat, _scl);
   ribMesh.setMatrixAt(1, _m4);
   ribMesh.instanceMatrix.needsUpdate = true;
   midGroup.add(ribMesh);
 
-  // ---- 6 Belly Lift Fans at FANS (±120, -80, -350 / 0 / +350) + 6x8 = 48 instanced louvre slats ----
-  const fanWellGeo = new THREE.CylinderGeometry(28, 30, 12, 12);
-  const slatGeo = new THREE.BoxGeometry(46, 2.4, 5.5);
+  // ---- 6 Belly Lift Fans + 48 instanced louvre slats ----
+  const fnCfg = cfg.fans;
+  const fanWellGeo = new THREE.CylinderGeometry(fnCfg.wellTopR, fnCfg.wellBotR, fnCfg.wellH, fnCfg.wellSegs);
+  const slatGeo = new THREE.BoxGeometry(fnCfg.slatW, fnCfg.slatH, fnCfg.slatD);
   createdGeos.push(fanWellGeo, slatGeo);
-  const fanWellMesh = new THREE.InstancedMesh(fanWellGeo, fanGlowMat, 6);
-  const slatMesh = new THREE.InstancedMesh(slatGeo, hullMat, 48);
+  const fanWellMesh = new THREE.InstancedMesh(fanWellGeo, fanGlowMat, fnCfg.count);
+  const slatMesh = new THREE.InstancedMesh(slatGeo, hullMat, fnCfg.totalSlats);
 
   const fanParts = [];
-  const fanOpenK = new Float32Array(6);
+  const fanOpenK = new Float32Array(fnCfg.count);
   const _col = new THREE.Color();
 
   for (let i = 0; i < FANS.length; i++) {
@@ -534,77 +498,79 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
     fanParts.push({
       id: i,
       kind: 'fan',
-      localPos: new THREE.Vector3(f.x, f.y - 4, f.z),
+      localPos: new THREE.Vector3(f.x, f.y + fnCfg.localYOff, f.z),
       pos: new THREE.Vector3(),
-      hp: 30,
-      maxHp: 30,
-      r: 30,
+      hp: fnCfg.hp,
+      maxHp: fnCfg.hp,
+      r: fnCfg.r,
       alive: true,
       open: false,
       stage: true,
     });
-    _pos.set(f.x, f.y + 2, f.z);
+    _pos.set(f.x, f.y + fnCfg.wellYOff, f.z);
     _m4.compose(_pos, _quat, _scl);
     fanWellMesh.setMatrixAt(i, _m4);
-    _col.setRGB(0.15, 0.08, 0.05);
+    _col.setRGB(fnCfg.initColor[0], fnCfg.initColor[1], fnCfg.initColor[2]);
     fanWellMesh.setColorAt(i, _col);
   }
   fanWellMesh.instanceMatrix.needsUpdate = true;
   if (fanWellMesh.instanceColor) fanWellMesh.instanceColor.needsUpdate = true;
   midGroup.add(fanWellMesh, slatMesh);
 
+  const slatMaxRad = (fnCfg.slatMaxDeg * Math.PI) / 180;
   function setFanOpen(i, k) {
-    if (i < 0 || i >= 6) return;
+    if (i < 0 || i >= fnCfg.count) return;
     const clamped = Math.max(0, Math.min(1, k));
     fanOpenK[i] = clamped;
     const f = FANS[i];
     const alive = fanParts[i].alive;
-    const angle = (alive ? clamped : 1.0) * (80 * Math.PI / 180);
+    const angle = (alive ? clamped : 1) * slatMaxRad;
     _euler.set(angle, 0, 0);
     _quat.setFromEuler(_euler);
     _scl.set(1, 1, 1);
 
-    for (let s = 0; s < 8; s++) {
-      const sz = f.z - 21 + s * 6;
-      _pos.set(f.x, f.y - 3, sz);
+    for (let s = 0; s < fnCfg.slatsPerFan; s++) {
+      const sz = f.z + fnCfg.slatZStart + s * fnCfg.slatZStep;
+      _pos.set(f.x, f.y + fnCfg.slatYOff, sz);
       _m4.compose(_pos, _quat, _scl);
-      slatMesh.setMatrixAt(i * 8 + s, _m4);
+      slatMesh.setMatrixAt(i * fnCfg.slatsPerFan + s, _m4);
     }
     slatMesh.instanceMatrix.needsUpdate = true;
 
     if (!alive) {
-      _col.setRGB(0.08, 0.05, 0.04);
+      _col.setRGB(fnCfg.deadColor[0], fnCfg.deadColor[1], fnCfg.deadColor[2]);
     } else {
-      const g = 0.12 + 0.88 * clamped;
-      _col.setRGB(g * 1.4, g * 0.55, g * 0.14);
+      const g = fnCfg.glowBase + fnCfg.glowSpan * clamped;
+      _col.setRGB(g * fnCfg.glowRGB[0], g * fnCfg.glowRGB[1], g * fnCfg.glowRGB[2]);
     }
     fanWellMesh.setColorAt(i, _col);
     if (fanWellMesh.instanceColor) fanWellMesh.instanceColor.needsUpdate = true;
     _quat.identity();
   }
-  for (let i = 0; i < 6; i++) setFanOpen(i, 0);
+  for (let i = 0; i < fnCfg.count; i++) setFanOpen(i, 0);
 
-  // ---- Dorsal Reactor Vent at VENT (0, 80, -100, 40 x 60 m) + Twin Doors ----
-  const ventCoreGeo = new THREE.BoxGeometry(VENT.w - 4, 8, VENT.l - 4);
-  const ventDoorGeo = new THREE.BoxGeometry(VENT.w * 0.5, 4, VENT.l);
+  // ---- Dorsal Reactor Vent + Twin Doors ----
+  const vCfg = cfg.vent;
+  const ventCoreGeo = new THREE.BoxGeometry(VENT.w - vCfg.coreInset, vCfg.coreH, VENT.l - vCfg.coreInset);
+  const ventDoorGeo = new THREE.BoxGeometry(VENT.w * 0.5, vCfg.doorH, VENT.l);
   createdGeos.push(ventCoreGeo, ventDoorGeo);
-  const ventCoreMat = new THREE.MeshBasicMaterial({ color: 0xFFAA44 });
+  const ventCoreMat = new THREE.MeshBasicMaterial({ color: cols.ventCore });
   const ventCoreMesh = new THREE.Mesh(ventCoreGeo, ventCoreMat);
-  ventCoreMesh.position.set(VENT.x, VENT.y - 2, VENT.z);
+  ventCoreMesh.position.set(VENT.x, VENT.y + vCfg.coreYOff, VENT.z);
   const ventDoorL = new THREE.Mesh(ventDoorGeo, redMat);
   const ventDoorR = new THREE.Mesh(ventDoorGeo, redMat);
-  ventDoorL.position.set(VENT.x - VENT.w * 0.25, VENT.y + 2, VENT.z);
-  ventDoorR.position.set(VENT.x + VENT.w * 0.25, VENT.y + 2, VENT.z);
+  ventDoorL.position.set(VENT.x - VENT.w * 0.25, VENT.y + vCfg.doorYOff, VENT.z);
+  ventDoorR.position.set(VENT.x + VENT.w * 0.25, VENT.y + vCfg.doorYOff, VENT.z);
   midGroup.add(ventCoreMesh, ventDoorL, ventDoorR);
 
   const ventPart = {
     id: 0,
     kind: 'vent',
-    localPos: new THREE.Vector3(VENT.x, VENT.y + 2, VENT.z),
+    localPos: new THREE.Vector3(VENT.x, VENT.y + vCfg.doorYOff, VENT.z),
     pos: new THREE.Vector3(),
-    hp: 1,
-    maxHp: 1,
-    r: 30,
+    hp: vCfg.hp,
+    maxHp: vCfg.hp,
+    r: vCfg.r,
     alive: true,
     open: false,
     openK: 0,
@@ -614,20 +580,21 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
   function setVentOpen(k) {
     const c = Math.max(0, Math.min(1, k));
     ventPart.openK = c;
-    ventPart.open = c > 0.5;
-    const slide = c * (VENT.w * 0.52);
-    ventDoorL.position.set(VENT.x - VENT.w * 0.25 - slide, VENT.y + 2 + c * 4, VENT.z);
-    ventDoorR.position.set(VENT.x + VENT.w * 0.25 + slide, VENT.y + 2 + c * 4, VENT.z);
-    ventDoorL.rotation.z = c * 0.45;
-    ventDoorR.rotation.z = -c * 0.45;
+    ventPart.open = c > vCfg.openThreshold;
+    const slide = c * (VENT.w * vCfg.doorSlideFrac);
+    ventDoorL.position.set(VENT.x - VENT.w * 0.25 - slide, VENT.y + vCfg.doorYOff + c * vCfg.doorLift, VENT.z);
+    ventDoorR.position.set(VENT.x + VENT.w * 0.25 + slide, VENT.y + vCfg.doorYOff + c * vCfg.doorLift, VENT.z);
+    ventDoorL.rotation.z = c * vCfg.doorRotZ;
+    ventDoorR.rotation.z = -c * vCfg.doorRotZ;
   }
 
-  // ---- 8 Reused Scorch Decals (thick laser hits on hull outside vent) ----
-  const scorchGeo = new THREE.PlaneGeometry(44, 44);
+  // ---- 8 Reused Scorch Decals ----
+  const scCfg = cfg.scorch;
+  const scorchGeo = new THREE.PlaneGeometry(scCfg.size, scCfg.size);
   createdGeos.push(scorchGeo);
   const scorches = [];
   let scorchCursor = 0;
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < scCfg.count; i++) {
     const smat = new THREE.ShaderMaterial({
       uniforms: { uHeat: { value: 0 } },
       vertexShader: SCORCH_VERT,
@@ -635,20 +602,20 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
       transparent: true,
       depthWrite: false,
       polygonOffset: true,
-      polygonOffsetFactor: -3,
+      polygonOffsetFactor: scCfg.polygonOffsetFactor,
       side: THREE.DoubleSide,
     });
     const smesh = new THREE.Mesh(scorchGeo, smat);
     smesh.visible = false;
     midGroup.add(smesh);
-    scorches.push({ mesh: smesh, mat: smat, age: 99 });
+    scorches.push({ mesh: smesh, mat: smat, age: scCfg.initAge });
   }
 
   const _up = new THREE.Vector3(0, 0, 1);
   const _nrm = new THREE.Vector3();
   function addScorch(localPos, localNormal) {
     const sc = scorches[scorchCursor];
-    scorchCursor = (scorchCursor + 1) & 7;
+    scorchCursor = (scorchCursor + 1) & scCfg.mask;
     sc.age = 0;
     sc.mat.uniforms.uHeat.value = 1.0;
     sc.mesh.visible = true;
@@ -658,23 +625,24 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
       _nrm.set(0, 1, 0);
     }
     sc.mesh.position.set(
-      localPos.x + _nrm.x * 1.2,
-      localPos.y + _nrm.y * 1.2,
-      localPos.z + _nrm.z * 1.2,
+      localPos.x + _nrm.x * scCfg.normalOffset,
+      localPos.y + _nrm.y * scCfg.normalOffset,
+      localPos.z + _nrm.z * scCfg.normalOffset,
     );
     sc.mesh.quaternion.setFromUnitVectors(_up, _nrm);
   }
 
-  // ---- Lightweight Scan-Outline Helper (Phase 0 mio_scan; replaces missing kit Outline) ----
+  // ---- Lightweight Scan-Outline Helper ----
+  const snCfg = cfg.scan;
   const scanMat = new THREE.MeshBasicMaterial({
-    color: 0x62F0FF,
+    color: cols.scan,
     wireframe: true,
     transparent: true,
     opacity: 0,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const scanGeo = new THREE.BoxGeometry(390, 168, 1210);
+  const scanGeo = new THREE.BoxGeometry(snCfg.boxW, snCfg.boxH, snCfg.boxD);
   createdGeos.push(scanGeo);
   const scanMesh = new THREE.Mesh(scanGeo, scanMat);
   scanMesh.visible = false;
@@ -683,21 +651,22 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
   function setScanFlash(active, t) {
     scanMesh.visible = !!active;
     if (active) {
-      scanMat.opacity = 0.25 + 0.35 * Math.abs(Math.sin(t * 7.0));
+      scanMat.opacity = snCfg.opacityBase + snCfg.opacityAmp * Math.abs(Math.sin(t * snCfg.freq));
     }
   }
 
-  // ---- Ellipsoid Barrier Shell (BARRIER radii 260, 150, 720) ----
-  const barSegW = pc ? 64 : 32;
-  const barSegH = pc ? 32 : 16;
+  // ---- Ellipsoid Barrier Shell ----
+  const bCfg = cfg.barrier;
+  const barSegW = tierCfg.barrierSegW;
+  const barSegH = tierCfg.barrierSegH;
   const barGeo = new THREE.SphereGeometry(1, barSegW, barSegH);
   createdGeos.push(barGeo);
 
   const ripplePos = [];
   const rippleTime = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < bCfg.rippleCount; i++) {
     ripplePos.push(new THREE.Vector3(0, 0, 0));
-    rippleTime.push(-10);
+    rippleTime.push(bCfg.rippleInitTime);
   }
   let rippleCursor = 0;
 
@@ -724,7 +693,7 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
   const barMesh = new THREE.Mesh(barGeo, barMat);
   barMesh.name = 'carrier_barrier';
   barMesh.scale.set(BARRIER.a, BARRIER.b, BARRIER.c);
-  barMesh.renderOrder = 5;
+  barMesh.renderOrder = bCfg.renderOrder;
   group.add(barMesh);
 
   let barrierCollapsed = false;
@@ -736,7 +705,7 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
     uniforms: barrierUniforms,
     addRipple(localPos) {
       const slot = rippleCursor;
-      rippleCursor = (rippleCursor + 1) & 7;
+      rippleCursor = (rippleCursor + 1) & bCfg.rippleMask;
       ripplePos[slot].set(localPos.x, localPos.y, localPos.z);
       rippleTime[slot] = barrierUniforms.uTime.value;
     },
@@ -757,7 +726,7 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
     setDown(down) {
       barrierCollapsed = !!down;
       collapsing = false;
-      barrierUniforms.uCollapseT.value = down ? 1.1 : -1;
+      barrierUniforms.uCollapseT.value = down ? bCfg.collapseDownVal : -1;
       barMesh.visible = !down;
       ribMesh.visible = !down;
     },
@@ -767,23 +736,23 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
       collapseElapsed = 0;
       barrierUniforms.uCollapseT.value = -1;
       barrierUniforms.uQuarterAlive.value.set(1, 1, 1, 1);
-      for (let i = 0; i < 8; i++) rippleTime[i] = -10;
+      for (let i = 0; i < bCfg.rippleCount; i++) rippleTime[i] = bCfg.rippleInitTime;
       barMesh.visible = true;
       ribMesh.visible = true;
     },
   };
 
   function setEmitter(i, alive) {
-    if (i < 0 || i >= 4) return;
+    if (i < 0 || i >= emCfg.count) return;
     emitterParts[i].alive = !!alive;
     const e = EMITTERS[i];
     _quat.identity();
     if (alive) {
-      _pos.set(e.x, e.y + EMITTER_TOP * 0.65, e.z);
+      _pos.set(e.x, e.y + EMITTER_TOP * emCfg.coreYFrac, e.z);
       _scl.set(1, 1, 1);
     } else {
-      _pos.set(e.x, e.y - 40, e.z);
-      _scl.set(0.001, 0.001, 0.001);
+      _pos.set(e.x, e.y + emCfg.hiddenYOff, e.z);
+      _scl.set(emCfg.hiddenScale, emCfg.hiddenScale, emCfg.hiddenScale);
     }
     _m4.compose(_pos, _quat, _scl);
     emCoreMesh.setMatrixAt(i, _m4);
@@ -792,27 +761,28 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
   }
 
   function setFlakAlive(i, alive) {
-    if (i < 0 || i >= 12) return;
+    if (i < 0 || i >= flCfg.count) return;
     flakParts[i].alive = !!alive;
-    const f = flakDefs[i];
+    const f = flCfg.defs[i];
     _quat.identity();
     if (alive) {
       _pos.set(f[0], f[1], f[2]);
       _scl.set(1, 1, 1);
     } else {
-      _pos.set(f[0], f[1] - 40, f[2]);
-      _scl.set(0.001, 0.001, 0.001);
+      _pos.set(f[0], f[1] + flCfg.hiddenYOff, f[2]);
+      _scl.set(flCfg.hiddenScale, flCfg.hiddenScale, flCfg.hiddenScale);
     }
     _m4.compose(_pos, _quat, _scl);
     flakMesh.setMatrixAt(i, _m4);
     flakMesh.instanceMatrix.needsUpdate = true;
   }
 
-  // Phase 5 falling pieces state (bow, mid, stern split at t = 6 s)
+  // Phase 5 falling pieces state
+  const sp = cfg.split;
   const pieces = [
-    { group: bowGroup, vel: new THREE.Vector3(), ang: new THREE.Vector3(0.08, -0.05, 0.11), splashed: false, basePos: new THREE.Vector3() },
-    { group: midGroup, vel: new THREE.Vector3(), ang: new THREE.Vector3(-0.06, 0.04, -0.07), splashed: false, basePos: new THREE.Vector3() },
-    { group: sternGroup, vel: new THREE.Vector3(), ang: new THREE.Vector3(-0.10, -0.06, 0.09), splashed: false, basePos: new THREE.Vector3() },
+    { group: bowGroup, vel: new THREE.Vector3(), ang: new THREE.Vector3(sp.bowAng.x, sp.bowAng.y, sp.bowAng.z), splashed: false, basePos: new THREE.Vector3() },
+    { group: midGroup, vel: new THREE.Vector3(), ang: new THREE.Vector3(sp.midAng.x, sp.midAng.y, sp.midAng.z), splashed: false, basePos: new THREE.Vector3() },
+    { group: sternGroup, vel: new THREE.Vector3(), ang: new THREE.Vector3(sp.sternAng.x, sp.sternAng.y, sp.sternAng.z), splashed: false, basePos: new THREE.Vector3() },
   ];
   let isSplit = false;
 
@@ -822,15 +792,15 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
     const vx = carrierVel ? carrierVel.x : 0;
     const vy = carrierVel ? carrierVel.y : 0;
     const vz = carrierVel ? carrierVel.z : 0;
-    pieces[0].vel.set(vx - 12, vy + 8, vz - 18);
-    pieces[1].vel.set(vx, vy - 4, vz);
-    pieces[2].vel.set(vx + 14, vy + 5, vz + 20);
-    for (let i = 0; i < 3; i++) pieces[i].splashed = false;
+    pieces[0].vel.set(vx + sp.bowVelOff.x, vy + sp.bowVelOff.y, vz + sp.bowVelOff.z);
+    pieces[1].vel.set(vx + sp.midVelOff.x, vy + sp.midVelOff.y, vz + sp.midVelOff.z);
+    pieces[2].vel.set(vx + sp.sternVelOff.x, vy + sp.sternVelOff.y, vz + sp.sternVelOff.z);
+    for (let i = 0; i < pieces.length; i++) pieces[i].splashed = false;
   }
 
   function resetPieces() {
     isSplit = false;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < pieces.length; i++) {
       pieces[i].group.position.set(0, 0, 0);
       pieces[i].group.rotation.set(0, 0, 0);
       pieces[i].vel.set(0, 0, 0);
@@ -848,18 +818,15 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
     fans: fanParts,
     vent: ventPart,
     pieces,
-    hangars: [
-      new THREE.Vector3(-90, 8, -515),
-      new THREE.Vector3(90, 8, -515),
-    ],
+    hangars: hg.offsets.map((o) => new THREE.Vector3(o.x, o.y, o.z)),
   };
 
   return {
     group,
     parts,
     barrier,
-    calls: mergedCalls + 10, // hull/tower + lamps + flak + emBase + emCore + ribs + fanWells + slats + vent + barrier
-    tris: Math.round(mergedTris + barSegW * barSegH * 2 + 2400),
+    calls: mergedCalls + cfg.stats.extraCalls,
+    tris: Math.round(mergedTris + barSegW * barSegH * 2 + cfg.stats.extraTris),
     get texBytes() { return texSet.bytes; },
 
     setFanOpen,
@@ -871,6 +838,7 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
     split,
     resetPieces,
     get isSplit() { return isSplit; },
+    get collapsing() { return collapsing; },
 
     update(dt, t, camPos) {
       barrierUniforms.uTime.value = t;
@@ -878,7 +846,7 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
 
       if (collapsing) {
         collapseElapsed += dt;
-        const p = Math.min(1, collapseElapsed / 2.0);
+        const p = Math.min(1, collapseElapsed / bCfg.collapseSec);
         barrierUniforms.uCollapseT.value = p;
         if (p >= 1) {
           collapsing = false;
@@ -888,13 +856,12 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
         }
       }
 
-      // Cool down scorch decals over 6 s
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < scCfg.count; i++) {
         const sc = scorches[i];
         if (!sc.mesh.visible) continue;
-        if (sc.age < 6.0) {
+        if (sc.age < scCfg.coolSec) {
           sc.age += dt;
-          sc.mat.uniforms.uHeat.value = Math.max(0, 1.0 - sc.age / 6.0);
+          sc.mat.uniforms.uHeat.value = Math.max(0, 1 - sc.age / scCfg.coolSec);
         }
       }
     },
@@ -914,7 +881,7 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
       ventCoreMat.dispose();
       scanMat.dispose();
       barMat.dispose();
-      for (let i = 0; i < 8; i++) scorches[i].mat.dispose();
+      for (let i = 0; i < scCfg.count; i++) scorches[i].mat.dispose();
     },
   };
 }

@@ -1,37 +1,49 @@
-// Math of the bright-ocean stage (ORBITAL). Pure functions, no imports, no allocation in exports.
+// Math of the bright-ocean stage (ORBITAL). Pure functions reading CONFIG, zero allocation.
 // Metres, seconds, radians; Y up. Carrier space: -Z = bow, +X = right, +Y = up, origin = centre.
 
-// ---- Step 1: constants ----
-const DEG = Math.PI / 180;
+import { CONFIG } from './ocean_config.js';
 
-export const FLOOR = 400, SOFT = 600, PUSH_MAX = 40;
-export const CIRCLE_C = { x: 0, y: 2200, z: 0 }, CIRCLE_R = 6000, CARRIER_V = 60;
-export const BANK = 3 * DEG, ANG0 = 1.94505;
-export const SPAWN = { x: -9000, y: 2600, z: 4000 };
-export const BARRIER = { a: 260, b: 150, c: 720 };
-export const EMITTERS = [{ x: 110, y: 80, z: 420 }, { x: -110, y: 80, z: 420 }, { x: 110, y: 80, z: -420 }, { x: -110, y: 80, z: -420 }];
-export const EMITTER_TOP = 14;
-export const FANS = [{ x: 120, y: -80, z: -350 }, { x: -120, y: -80, z: -350 }, { x: 120, y: -80, z: 0 }, { x: -120, y: -80, z: 0 }, { x: 120, y: -80, z: 350 }, { x: -120, y: -80, z: 350 }];
-export const VENT = { x: 0, y: 80, z: -100, w: 40, l: 60 };
-// [x0, y0, z0, x1, y1, z1]: middle hull, bow in 4 steps, stern in 4 steps, tower.
-// The steps follow the visible hull (half-width 190 at |z| 250 narrowing to 50 at |z| 600; deck 80 sloping to 50 after |z| 450):
-// each step takes the visible half-width and deck height at its middle, so collision and model differ by at most about 18 m.
-// (Changed by Claude 2026-12-14: one wide box per end and two wing capsules left invisible walls up to 130 m from the model.)
-export const HULL_BOXES = [
-  [-190, -80, -250, 190, 80, 250],
-  [-172.5, -80, -337.5, 172.5, 80, -250], [-137.5, -80, -425, 137.5, 80, -337.5], [-102.5, -80, -512.5, 102.5, 76.25, -425], [-67.5, -80, -600, 67.5, 58.75, -512.5],
-  [-172.5, -80, 250, 172.5, 80, 337.5], [-137.5, -80, 337.5, 137.5, 80, 425], [-102.5, -80, 425, 102.5, 76.25, 512.5], [-67.5, -80, 512.5, 67.5, 58.75, 600],
-  [-35, 0, 310, 35, 240, 390]];
-export const LOUVRE_PERIOD = 12, LOUVRE_OPEN = 4, FAN_STAGGER = 2;
-export const SUN_BREAK = 12 * DEG, MISSILE_V = 450, MISSILE_TURN = 1.2, MISSILE_LIFE = 12, CLIMB_KM = 15;
-export const SINK_DROP = 40, SINK_LIST = 2 * DEG, SINK_EASE = 3, SINK_PITCH = 8 * DEG, SINK_RATE = 8, SINK_MAX = 900;
-export const SUN_DIR = { x: 0.063607, y: 0.848048, z: 0.526088 };
-{
-  const len = Math.sqrt(SUN_DIR.x * SUN_DIR.x + SUN_DIR.y * SUN_DIR.y + SUN_DIR.z * SUN_DIR.z);
-  SUN_DIR.x /= len; SUN_DIR.y /= len; SUN_DIR.z /= len;
-}
+// ---- Re-exported constants from CONFIG (backward compatibility for tests & consumers) ----
+export const FLOOR = CONFIG.floor.y;
+export const SOFT = CONFIG.floor.soft;
+export const PUSH_MAX = CONFIG.floor.pushMax;
+export const CIRCLE_C = CONFIG.carrier.circleC;
+export const CIRCLE_R = CONFIG.carrier.circleR;
+export const CARRIER_V = CONFIG.carrier.speed;
+export const BANK = CONFIG.carrier.bankRad;
+export const ANG0 = CONFIG.carrier.ang0;
+export const SPAWN = CONFIG.stage.spawn;
+export const BARRIER = CONFIG.carrier.barrier;
+export const EMITTERS = CONFIG.carrier.emitters.positions;
+export const EMITTER_TOP = CONFIG.carrier.emitters.top;
+export const FANS = CONFIG.carrier.fans.positions;
+export const VENT = CONFIG.carrier.vent;
+export const HULL_BOXES = CONFIG.carrier.hull.boxes;
+export const LOUVRE_PERIOD = CONFIG.carrier.fans.louvrePeriod;
+export const LOUVRE_OPEN = CONFIG.carrier.fans.louvreOpen;
+export const FAN_STAGGER = CONFIG.carrier.fans.stagger;
+export const SUN_BREAK = CONFIG.sun.breakRad;
+export const MISSILE_V = CONFIG.fighters.missileV;
+export const MISSILE_TURN = CONFIG.fighters.missileTurn;
+export const MISSILE_LIFE = CONFIG.fighters.missileLife;
+export const CLIMB_KM = CONFIG.flow.phase5.climbKm;
+export const SINK_DROP = CONFIG.carrier.sink.drop;
+export const SINK_LIST = CONFIG.carrier.sink.listRad;
+export const SINK_EASE = CONFIG.carrier.sink.ease;
+export const SINK_PITCH = CONFIG.carrier.sink.pitchRad;
+export const SINK_RATE = CONFIG.carrier.sink.rate;
+export const SINK_MAX = CONFIG.carrier.sink.max;
+export const SUN_DIR = CONFIG.sun.dir;
 
-// ---- Step 2: helpers ----
+const RAMP_SEC = CONFIG.carrier.fans.rampSec;
+const OPEN_THRESH = CONFIG.carrier.fans.openThreshold;
+const ALL_FANS_MASK = CONFIG.carrier.fans.allMask;
+const SINK_MAX_FANS = CONFIG.carrier.sink.maxFans;
+const SINK_PITCH_THRESH = CONFIG.carrier.sink.pitchThreshold;
+const PUSH_EPS = CONFIG.carrier.hull.pushEps;
+const UNION_DEPTH_EPS = CONFIG.carrier.hull.unionDepthEps;
+
+// ---- Helpers ----
 export function smoothstep(a, b, v) {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -41,16 +53,16 @@ export function floorPush(y) {
   return PUSH_MAX * Math.min(1, Math.max(0, (SOFT - y) / (SOFT - FLOOR)));
 }
 
-// ---- Step 3: carrier pose ----
+// ---- Carrier pose ----
 export function carrierPose(t, sink, out) {
-  const ang = ANG0 + CARRIER_V / CIRCLE_R * t;
+  const ang = ANG0 + (CARRIER_V / CIRCLE_R) * t;
   const c = Math.cos(ang), s = Math.sin(ang);
   const fx = -s, fz = c;
 
-  const n = Math.min(sink.lost, 6);
+  const n = Math.min(sink.lost, SINK_MAX_FANS);
   const steps = n > 0 ? n - 1 + smoothstep(0, SINK_EASE, sink.sinceLast) : 0;
   let drop = SINK_DROP * steps, pitch = 0, vy = 0;
-  if (n >= 4) {
+  if (n >= SINK_PITCH_THRESH) {
     pitch = SINK_PITCH * smoothstep(0, SINK_EASE, sink.since4);
     const d = SINK_RATE * Math.max(0, sink.since4);
     drop += Math.min(SINK_MAX, d);
@@ -92,7 +104,7 @@ export function carrierPose(t, sink, out) {
   return out;
 }
 
-// ---- Step 4: space conversion ----
+// ---- Space conversion ----
 function rotate(qx, qy, qz, qw, x, y, z, out) {
   const ix = qw * x + qy * z - qz * y, iy = qw * y + qz * x - qx * z, iz = qw * z + qx * y - qy * x, iw = -qx * x - qy * y - qz * z;
   out.x = ix * qw - iw * qx - iy * qz + iz * qy;
@@ -125,7 +137,7 @@ export function toLocal(pose, p, out) {
   return rotate(-q.x, -q.y, -q.z, q.w, x, y, z, out);
 }
 
-// ---- Step 5: barrier (carrier space) ----
+// ---- Barrier (carrier space) ----
 export function insideBarrier(p) {
   const x = p.x / BARRIER.a, y = p.y / BARRIER.b, z = p.z / BARRIER.c;
   return x * x + y * y + z * z < 1;
@@ -147,7 +159,7 @@ export function rayBarrier(o, d, L) {
   return L;
 }
 
-// ---- Step 6: louvres ----
+// ---- Louvres ----
 function phase(i, t) {
   const v = (t + i * FAN_STAGGER) % LOUVRE_PERIOD;
   return v < 0 ? v + LOUVRE_PERIOD : v;
@@ -156,11 +168,11 @@ function phase(i, t) {
 export function louvreK(i, t) {
   const ph = phase(i, t);
   if (ph >= LOUVRE_OPEN) return 0;
-  return smoothstep(0, 0.5, ph) * (1 - smoothstep(LOUVRE_OPEN - 0.5, LOUVRE_OPEN, ph));
+  return smoothstep(0, RAMP_SEC, ph) * (1 - smoothstep(LOUVRE_OPEN - RAMP_SEC, LOUVRE_OPEN, ph));
 }
 
 export function fanOpen(i, t) {
-  return louvreK(i, t) > 0.5;
+  return louvreK(i, t) > OPEN_THRESH;
 }
 
 export function nextOpenIn(t, aliveMask) {
@@ -175,14 +187,13 @@ export function nextOpenIn(t, aliveMask) {
 }
 
 export function louvreBar(t, aliveMask) {
-  if ((aliveMask & 63) === 0) return 0;
+  if ((aliveMask & ALL_FANS_MASK) === 0) return 0;
   return 1 - nextOpenIn(t, aliveMask) / LOUVRE_PERIOD;
 }
 
-// ---- Step 7: push-out (carrier space) ----
+// ---- Push-out (carrier space) ----
 const _n = { x: 0, y: 0, z: 0 };
 
-// Depth of the sphere (p, r) in one box; writes the outward normal into _n when > 0.
 function boxDepth(p, r, b) {
   const x0 = b[0], y0 = b[1], z0 = b[2], x1 = b[3], y1 = b[4], z1 = b[5];
   const px = p.x, py = p.y, pz = p.z;
@@ -209,16 +220,17 @@ function boxDepth(p, r, b) {
   return ez + r;
 }
 
-// 統合時修正（Claude 2026-12-14）：船体は段になった箱の集まりなので、箱ひとつだけを見て押し出すと
-// 隣の段の箱の中へ押し込むことがあった（試験7）。中に入っているときは、6 方向の出口のうち
-// 押し出した先がどの箱にも入らない最短のものを選ぶ。外から近づいているときは今までどおり。割り当てなし。
 const _q = { x: 0, y: 0, z: 0 };
 function unionDepthAt(x, y, z, r) {
   _q.x = x; _q.y = y; _q.z = z;
   let worst = 0;
-  for (let k = 0; k < HULL_BOXES.length; k++) { const d = boxDepth(_q, r, HULL_BOXES[k]); if (d > worst) worst = d; }
+  for (let k = 0; k < HULL_BOXES.length; k++) {
+    const d = boxDepth(_q, r, HULL_BOXES[k]);
+    if (d > worst) worst = d;
+  }
   return worst;
 }
+
 export function carrierPushOut(p, r, outN) {
   let inside = false;
   for (let k = 0; k < HULL_BOXES.length && !inside; k++) {
@@ -233,10 +245,10 @@ export function carrierPushOut(p, r, outN) {
       for (let f = 0; f < 6; f++) {
         const ax = f >> 1, sg = (f & 1) ? 1 : -1;
         const pc = ax === 0 ? p.x : ax === 1 ? p.y : p.z;
-        const e = (sg > 0 ? b[3 + ax] - pc : pc - b[ax]) + r + 1e-3;
+        const e = (sg > 0 ? b[3 + ax] - pc : pc - b[ax]) + r + PUSH_EPS;
         if (e >= bestD) continue;
         const qx = p.x + (ax === 0 ? sg * e : 0), qy = p.y + (ax === 1 ? sg * e : 0), qz = p.z + (ax === 2 ? sg * e : 0);
-        if (unionDepthAt(qx, qy, qz, r) > 1e-2) continue;
+        if (unionDepthAt(qx, qy, qz, r) > UNION_DEPTH_EPS) continue;
         bestD = e; bx = ax === 0 ? sg : 0; by = ax === 1 ? sg : 0; bz = ax === 2 ? sg : 0;
       }
     }
@@ -253,7 +265,7 @@ export function carrierPushOut(p, r, outN) {
   return best;
 }
 
-// ---- Step 8: sun ----
+// ---- Sun ----
 export function sunAngle(d) {
   const len = Math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
   if (len === 0) return Math.PI;
@@ -263,4 +275,65 @@ export function sunAngle(d) {
 
 export function missileLosesSun(d) {
   return sunAngle(d) < SUN_BREAK;
+}
+
+// ---- Ray-shape intersections ----
+export function rayBox(ox, oy, oz, dx, dy, dz, L, x0, y0, z0, x1, y1, z1, outN) {
+  let tmin = 0;
+  let tmax = L;
+  let nx = 0, ny = 1, nz = 0;
+
+  if (Math.abs(dx) < 1e-8) {
+    if (ox < x0 || ox > x1) return Infinity;
+  } else {
+    const inv = 1 / dx;
+    let t1 = (x0 - ox) * inv;
+    let t2 = (x1 - ox) * inv;
+    let s = -1;
+    if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; s = 1; }
+    if (t1 > tmin) { tmin = t1; nx = s; ny = 0; nz = 0; }
+    if (t2 < tmax) tmax = t2;
+    if (tmin > tmax) return Infinity;
+  }
+
+  if (Math.abs(dy) < 1e-8) {
+    if (oy < y0 || oy > y1) return Infinity;
+  } else {
+    const inv = 1 / dy;
+    let t1 = (y0 - oy) * inv;
+    let t2 = (y1 - oy) * inv;
+    let s = -1;
+    if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; s = 1; }
+    if (t1 > tmin) { tmin = t1; nx = 0; ny = s; nz = 0; }
+    if (t2 < tmax) tmax = t2;
+    if (tmin > tmax) return Infinity;
+  }
+
+  if (Math.abs(dz) < 1e-8) {
+    if (oz < z0 || oz > z1) return Infinity;
+  } else {
+    const inv = 1 / dz;
+    let t1 = (z0 - oz) * inv;
+    let t2 = (z1 - oz) * inv;
+    let s = -1;
+    if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; s = 1; }
+    if (t1 > tmin) { tmin = t1; nx = 0; ny = 0; nz = s; }
+    if (t2 < tmax) tmax = t2;
+    if (tmin > tmax) return Infinity;
+  }
+
+  if (outN) { outN.x = nx; outN.y = ny; outN.z = nz; }
+  return tmin;
+}
+
+export function raySphere(ox, oy, oz, dx, dy, dz, L, cx, cy, cz, r) {
+  const mx = ox - cx, my = oy - cy, mz = oz - cz;
+  const b = mx * dx + my * dy + mz * dz;
+  const c = mx * mx + my * my + mz * mz - r * r;
+  if (c <= 0) return 0;
+  if (b > 0) return Infinity;
+  const disc = b * b - c;
+  if (disc < 0) return Infinity;
+  const t = -b - Math.sqrt(disc);
+  return t <= L ? Math.max(0, t) : Infinity;
 }
