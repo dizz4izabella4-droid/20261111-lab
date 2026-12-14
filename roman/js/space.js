@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { GLSL_NOISE, rng } from './util.js';
 import { glowTexture } from './textures.js';
+import { IS_PHONE, PHONE_TUNE, loadQuality } from './quality.js';
+import { LOOK } from './space_look.js';
 
 // Background universe, rendered first in its own scene (units: km).
 // Earth radius 6371, we orbit 400 km above. The playfield (meters) is mapped in with scale 0.001.
@@ -82,18 +84,58 @@ export function createSpace(renderer, opts = {}) {
   const sunDir = SUN_DIR.clone();
   const { tA, tB } = bakeEarth(renderer, opts.earth);
 
+  // [G37] Read active quality tier from quality.js (safe fallback if location/matchMedia unavailable)
+  let tier = 'high';
+  try {
+    tier = loadQuality();
+  } catch (_) {
+    tier = (opts.earth != null && opts.earth <= 1024) ? 'min'
+      : (opts.earth != null && opts.earth <= 2048) ? 'low' : 'high';
+  }
+  const isPhone = IS_PHONE || PHONE_TUNE;
+  const isMin = tier === 'min' || (opts.earth != null && opts.earth <= 1024) || (opts.stars != null && opts.stars < 0.6);
+  const isLow = isMin || tier === 'low' || (opts.earth != null && opts.earth <= 2048);
+  const isPC = !isPhone && !isLow && tier === 'high';
+  const isMidPC = !isPhone && !isLow && tier === 'mid';
+  // 0 = off (exact original look), 1 = phone/low, 2 = PC mid, 3 = PC high
+  const lookLvl = (flag, allowMin = false) => {
+    if (!flag) return 0;
+    if (isMin) return allowMin ? 1 : 0;
+    if (isPhone || isLow) return 1;
+    return isPC ? 3 : 2;
+  };
+
   // ---------- Earth
   const earthMat = new THREE.ShaderMaterial({
     uniforms: { tA: { value: tA }, tB: { value: tB }, sunDir: { value: sunDir }, sunObj: { value: new THREE.Vector3() }, spin: { value: 0 }, cloudShift: { value: 0 },
       // [2026-12-10] 実写の地球（Gemini 指示書18）。画像が3枚そろって読めたら useTex を 1 にして切り替える（それまでは従来の手続き模様）
-      useTex: { value: 0 }, eDay: { value: null }, eCloud: { value: null }, eNight: { value: null } },
+      useTex: { value: 0 }, eDay: { value: null }, eCloud: { value: null }, eNight: { value: null },
+      // [G37] additive look flags (0 = exact original look)
+      uLookRelief: { value: lookLvl(LOOK.earthTerrainRelief) },
+      uLookCloud: { value: lookLvl(LOOK.earthCloudDepth) },
+      uLookOcean: { value: lookLvl(LOOK.earthOceanGlint) },
+      uLookNight: { value: lookLvl(LOOK.earthNightGlow, true) },
+      uTime: { value: 0 } },
     vertexShader: /* glsl */`
       varying vec3 vObjN; varying vec3 vWN; varying vec3 vWP;
-      void main(){ vObjN=normalize(position); vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz;
-        vWN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*wp; }`,
+      varying vec3 vWT; varying vec3 vWB;
+      void main(){
+        vObjN=normalize(position);
+        vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz;
+        mat3 nm=mat3(modelMatrix);
+        vWN=normalize(nm*normal);
+        vec3 upRef=abs(vObjN.y)<0.99 ? vec3(0.0,1.0,0.0) : vec3(1.0,0.0,0.0);
+        vec3 objT=normalize(cross(upRef, vObjN));
+        vec3 objB=cross(vObjN, objT);
+        vWT=normalize(nm*objT);
+        vWB=normalize(nm*objB);
+        gl_Position=projectionMatrix*viewMatrix*wp;
+      }`,
     fragmentShader: GLSL_NOISE + EQUI + /* glsl */`
       uniform sampler2D tA, tB, eDay, eCloud, eNight; uniform vec3 sunDir, sunObj; uniform float spin, cloudShift, useTex;
+      uniform float uLookRelief, uLookCloud, uLookOcean, uLookNight, uTime;
       varying vec3 vObjN; varying vec3 vWN; varying vec3 vWP;
+      varying vec3 vWT; varying vec3 vWB;
       float detail(vec3 p){ return snoise(p*170.0)*0.5+snoise(p*430.0)*0.3+snoise(p*1150.0)*0.2; }
       void main(){
         vec3 o=normalize(vObjN);
@@ -110,6 +152,9 @@ export function createSpace(renderer, opts = {}) {
         float depth=smoothstep(0.05,-0.35,h);
         vec3 ocean=mix(vec3(0.02,0.12,0.2), vec3(0.002,0.018,0.06), depth);
         ocean=mix(ocean, vec3(0.03,0.2,0.24), smoothstep(0.0,0.035,h)*0.7);
+        if(uLookOcean>0.5){
+          ocean=mix(ocean, vec3(0.035,0.26,0.31), smoothstep(-0.02,0.035,h)*0.42);
+        }
         landCol*=1.0+dl*0.5;
         vec3 alb=mix(ocean, landCol, land);
         alb=mix(alb, vec3(0.75,0.8,0.86), B.b);
@@ -120,6 +165,36 @@ export function createSpace(renderer, opts = {}) {
           landT=smoothstep(-0.01,0.05, dc.r-dc.b*0.85); iceT=0.0;
           cityT=dot(sampleEq(eNight,p).rgb, vec3(0.45,0.4,0.15));
         }
+        // [G37] earthTerrainRelief: tangent-space height gradient bump shading
+        vec3 Nterr=N;
+        if(uLookRelief>0.5){
+          vec3 upRef=abs(o.y)<0.99 ? vec3(0.0,1.0,0.0) : vec3(1.0,0.0,0.0);
+          vec3 objT=normalize(cross(upRef, o));
+          vec3 objB=cross(o, objT);
+          vec3 pT=rotY(objT, spin), pB=rotY(objB, spin);
+          float eps=0.0012;
+          float dhT=0.0, dhB=0.0;
+          if(useTex>0.5){
+            float l0=dot(alb, vec3(0.299,0.587,0.114));
+            float lT=dot(pow(sampleEq(eDay, normalize(p+pT*eps)).rgb, vec3(2.2)), vec3(0.299,0.587,0.114));
+            float lB=dot(pow(sampleEq(eDay, normalize(p+pB*eps)).rgb, vec3(2.2)), vec3(0.299,0.587,0.114));
+            dhT=(lT-l0)/eps*0.35; dhB=(lB-l0)/eps*0.35;
+          } else {
+            float h0=A.a*2.0-1.0;
+            float hT=sampleEq(tA, normalize(p+pT*eps)).a*2.0-1.0;
+            float hB=sampleEq(tA, normalize(p+pB*eps)).a*2.0-1.0;
+            dhT=(hT-h0)/eps; dhB=(hB-h0)/eps;
+            if(uLookRelief>1.5 && dk>0.01){
+              float de=0.0005;
+              dhT+=(detail(normalize(p+pT*de))*dk-dl)/de*0.012;
+              dhB+=(detail(normalize(p+pB*de))*dk-dl)/de*0.012;
+            }
+          }
+          dhT=clamp(dhT, -35.0, 35.0); dhB=clamp(dhB, -35.0, 35.0);
+          float poleFade=smoothstep(0.98, 0.90, abs(o.y));
+          float rStr=(uLookRelief>1.5 ? 0.016 : 0.010)*landT*(1.0-iceT)*poleFade;
+          Nterr=normalize(N-(normalize(vWT)*dhT+normalize(vWB)*dhB)*rStr);
+        }
         // clouds: baked large scale field + real-time detail for crisp edges
         float cf=useTex>0.5 ? sampleEq(eCloud,pc).r*1.5-0.55 : sampleEq(tB,pc).r*2.0-1.0;
         float dc=dk>0.001 ? detail(pc*1.3+vec3(7.0))*dk : 0.0;
@@ -127,21 +202,80 @@ export function createSpace(renderer, opts = {}) {
         clouds*=0.85+0.15*dc;
         float day=smoothstep(-0.10,0.22,NdL);
         float diff=max(NdL,0.0);
+        if(uLookRelief>0.5){
+          float diffT=max(dot(Nterr,sunDir),0.0);
+          diff=mix(diff, diffT, smoothstep(-0.08,0.05,NdL));
+        }
         vec3 col=alb*(diff*1.8+0.003);
         vec3 H=normalize(sunDir+V);
         float nh=max(dot(N,H),0.0);
         float glint=pow(nh,260.0)*5.0+pow(nh,28.0)*0.18;
-        col+=vec3(1.0,0.88,0.7)*glint*(1.0-landT)*(1.0-iceT)*(1.0-clouds)*step(0.0,NdL);
+        float oceanMask=(1.0-landT)*(1.0-iceT)*(1.0-clouds)*step(0.0,NdL);
+        if(uLookOcean>0.5){
+          float spark=1.0;
+          if(uLookOcean>1.5 && oceanMask>0.01 && nh>0.72){
+            float rip=snoise(p*580.0+vec3(0.0, uTime*0.12, uTime*0.07));
+            spark=0.78+0.48*smoothstep(-0.1,0.75,rip);
+          }
+          float gBroad=pow(nh,18.0)*0.22;
+          float gSharp=pow(nh,340.0)*5.4*spark;
+          vec3 glintCol=mix(vec3(1.0,0.88,0.70), vec3(1.0,0.96,0.88), pow(nh,80.0));
+          col+=glintCol*(gSharp+gBroad)*oceanMask;
+          float oFres=pow(1.0-max(dot(N,V),0.0), 4.0);
+          col+=vec3(0.06,0.16,0.32)*oFres*oceanMask*day*0.35;
+        } else {
+          col+=vec3(1.0,0.88,0.7)*glint*oceanMask;
+        }
         float term=smoothstep(0.3,0.0,NdL)*smoothstep(-0.12,0.04,NdL);
-        vec3 cloudCol=vec3(0.96,0.97,1.0)*(diff*1.55+0.002);
+        float cDiff=max(NdL,0.0);
+        vec3 cloudCol=vec3(0.96,0.97,1.0)*(cDiff*1.55+0.002);
         cloudCol*=mix(vec3(1.0), vec3(1.0,0.48,0.22), term);
         vec3 pcs=rotY(normalize(o+sunObj*0.004), spin+cloudShift);
         float cs=smoothstep(0.08,0.42, useTex>0.5 ? sampleEq(eCloud,pcs).r*1.5-0.55 : sampleEq(tB,pcs).r*2.0-1.0);
+        // [G37] earthCloudDepth: directional self-shadowing, silver lining & high cirrus layer
+        float cirrus=0.0;
+        if(uLookCloud>0.5){
+          float cShade=1.0;
+          if(uLookCloud>1.5){
+            vec3 pcTop=rotY(normalize(o+sunObj*0.0018), spin+cloudShift);
+            float cfTop=useTex>0.5 ? sampleEq(eCloud,pcTop).r*1.5-0.55 : sampleEq(tB,pcTop).r*2.0-1.0;
+            cShade=clamp(0.76+(cf-cfTop)*1.35, 0.48, 1.18);
+            vec3 pCir=rotY(o, spin+cloudShift*1.42+0.35);
+            float cRaw=useTex>0.5 ? sampleEq(eCloud,pCir).r*1.5-0.55 : sampleEq(tB,pCir).r*2.0-1.0;
+            cirrus=smoothstep(0.32,0.72, cRaw)*0.28*(1.0-clouds*0.7);
+          } else {
+            cShade=clamp(0.84+cf*0.35, 0.62, 1.12);
+          }
+          vec3 cShadowTint=mix(vec3(0.66,0.75,0.88), vec3(1.0,0.99,0.97), smoothstep(0.55,1.05,cShade));
+          cloudCol*=cShadowTint*cShade;
+          float fwd=pow(max(dot(V, -sunDir), 0.0), 3.0);
+          cloudCol+=vec3(1.0,0.68,0.38)*term*(0.24+0.42*fwd)*(1.0-clouds*0.35);
+        }
         col*=1.0-cs*0.45*day;
         col=mix(col, cloudCol, clouds);
+        if(cirrus>0.001){
+          vec3 cirCol=vec3(0.92,0.95,1.0)*(cDiff*1.45+0.003)*mix(vec3(1.0), vec3(1.0,0.58,0.32), term);
+          col=mix(col, cirCol, cirrus);
+        }
         float city=cityT*(1.0-day)*(1.0-clouds*0.85)*(useTex>0.5 ? 2.2 : land);
-        col+=vec3(1.0,0.62,0.28)*city*1.6;
+        if(uLookNight>0.5){
+          vec3 cityHue=mix(vec3(1.0,0.50,0.18), vec3(1.0,0.82,0.52), smoothstep(0.15,0.85,cityT));
+          col+=cityHue*city*1.75;
+          col+=alb*vec3(0.012,0.022,0.044)*(1.0-day);
+          if(uLookNight>1.5){
+            vec3 pH1=normalize(p+vec3(0.0035,0.0020,-0.0025));
+            float cityH=useTex>0.5 ? dot(sampleEq(eNight,pH1).rgb, vec3(0.45,0.4,0.15)) : sampleEq(tB,pH1).g*land;
+            float halo=(cityT+cityH)*0.5*(1.0-day)*(useTex>0.5 ? 1.8 : 1.0);
+            col+=vec3(1.0,0.56,0.22)*halo*(0.28+clouds*0.42);
+          }
+        } else {
+          col+=vec3(1.0,0.62,0.28)*city*1.6;
+        }
         float fres=pow(1.0-max(dot(N,V),0.0), 5.0);
+        if(uLookRelief>0.5){
+          float haze=pow(1.0-max(dot(N,V),0.0), 2.8)*day*0.18;
+          col=mix(col, vec3(0.24,0.50,0.95)*day*0.72, haze);
+        }
         col=mix(col, vec3(0.3,0.55,1.0)*day*0.6, fres*0.35);
         gl_FragColor=vec4(col,1.0);
       }`,
@@ -155,9 +289,10 @@ export function createSpace(renderer, opts = {}) {
   // ---------- atmosphere shells
   const RA = R + 120;
   const atmMat = new THREE.ShaderMaterial({
-    uniforms: { sunDir: { value: sunDir }, center: { value: earthCenter }, R: { value: R }, RA: { value: RA }, reentry: { value: 0 } }, // [EMBER G7]
+    uniforms: { sunDir: { value: sunDir }, center: { value: earthCenter }, R: { value: R }, RA: { value: RA }, reentry: { value: 0 }, // [EMBER G7]
+      uLookAtm: { value: lookLvl(LOOK.earthAtmosphereScatter) } },
     vertexShader: `varying vec3 vWP; void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
-    fragmentShader: /* glsl */`uniform vec3 sunDir, center; uniform float R, RA, reentry; varying vec3 vWP; // [EMBER G7]
+    fragmentShader: /* glsl */`uniform vec3 sunDir, center; uniform float R, RA, reentry, uLookAtm; varying vec3 vWP; // [EMBER G7]
       void main(){
         vec3 ro=cameraPosition-center, rd=normalize(vWP-cameraPosition);
         float b=dot(ro,rd), c=dot(ro,ro)-RA*RA, hh=b*b-c;
@@ -166,20 +301,63 @@ export function createSpace(renderer, opts = {}) {
         float c2=dot(ro,ro)-R*R, h2=b*b-c2; bool hitE=false;
         if(h2>0.0){ float te=-b-sqrt(h2); if(te>0.0){ t1=min(t1,te); hitE=true; } }
         float L=max(t1-t0,0.0);
-        // closest approach altitude -> density
-        float tm=clamp(-b,t0,t1); vec3 pm=ro+rd*tm; float alt=length(pm)-R;
-        float dens=exp(-max(alt,0.0)/28.0);
-        float od=L*dens/260.0;
-        if(hitE) od=L/(RA-R)*0.04;
-        float sc=1.0-exp(-od);
-        vec3 n=normalize(pm); float s=dot(n,sunDir);
-        float lit=hitE ? smoothstep(-0.04,0.3,s) : smoothstep(-0.28,0.2,s);
-        vec3 col=mix(vec3(1.0,0.35,0.1), vec3(0.22,0.48,1.0), hitE ? smoothstep(-0.08,0.12,s) : smoothstep(-0.12,0.3,s));
-        col=mix(col, vec3(0.75,0.85,1.0), pow(sc,4.0)*0.4);
+        if(uLookAtm<0.5){
+          // closest approach altitude -> density
+          float tm=clamp(-b,t0,t1); vec3 pm=ro+rd*tm; float alt=length(pm)-R;
+          float dens=exp(-max(alt,0.0)/28.0);
+          float od=L*dens/260.0;
+          if(hitE) od=L/(RA-R)*0.04;
+          float sc=1.0-exp(-od);
+          vec3 n=normalize(pm); float s=dot(n,sunDir);
+          float lit=hitE ? smoothstep(-0.04,0.3,s) : smoothstep(-0.28,0.2,s);
+          vec3 col=mix(vec3(1.0,0.35,0.1), vec3(0.22,0.48,1.0), hitE ? smoothstep(-0.08,0.12,s) : smoothstep(-0.12,0.3,s));
+          col=mix(col, vec3(0.75,0.85,1.0), pow(sc,4.0)*0.4);
+          // [EMBER G7] 大気圏突入中は大気縁を赤橙〜白熱側へ寄せて強調
+          col=mix(col, vec3(1.25,0.42,0.10), reentry*0.65);
+          float boost=1.5 + reentry*1.35;
+          gl_FragColor=vec4(col*sc*max(lit, reentry*0.45)*boost,1.0);
+          return;
+        }
+        // [G37] earthAtmosphereScatter: multi-step Rayleigh + Mie scattering integral
+        int steps = uLookAtm>2.5 ? 6 : (uLookAtm>1.5 ? 4 : 2);
+        float ds = L / float(steps);
+        vec3 sumR = vec3(0.0), sumM = vec3(0.0);
+        float odR = 0.0, odM = 0.0;
+        for(int i=0; i<6; i++){
+          if(i>=steps) break;
+          vec3 pos = ro + rd * (t0 + (float(i) + 0.5) * ds);
+          float alt = max(length(pos) - R, 0.0);
+          float hR = exp(-alt / 22.0);
+          float hM = exp(-alt / 7.5);
+          odR += hR * ds / 270.0;
+          odM += hM * ds / 180.0;
+          float s = dot(normalize(pos), sunDir);
+          float lit = hitE ? smoothstep(-0.06, 0.28, s) : smoothstep(-0.30, 0.18, s);
+          vec3 sunExt = mix(vec3(1.0, 0.25, 0.06), vec3(1.0, 0.96, 0.92), smoothstep(-0.15, 0.26, s));
+          vec3 atten = exp(-(vec3(0.24, 0.54, 1.18) * odR + vec3(0.42) * odM));
+          sumR += atten * sunExt * hR * lit * ds / 250.0;
+          sumM += atten * sunExt * hM * lit * ds / 230.0;
+        }
+        float mu = dot(rd, sunDir);
+        float phR = 0.72 + 0.28 * mu * mu;
+        float g = 0.74;
+        float phM = (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * mu, 0.06), 1.5);
+        vec3 betaR = vec3(0.18, 0.48, 1.0);
+        vec3 col = sumR * betaR * phR * 1.65 + sumM * vec3(1.0, 0.84, 0.68) * min(phM, 3.0) * 0.24;
+        if(!hitE){
+          float tm = clamp(-b, t0, t1);
+          vec3 pm = ro + rd * tm;
+          float minAlt = max(length(pm) - R, 0.0);
+          float airglow = exp(-pow((minAlt - 76.0) / 14.0, 2.0)) * 0.14 * smoothstep(-0.36, 0.14, dot(normalize(pm), sunDir));
+          col += vec3(0.20, 0.74, 1.0) * airglow;
+        } else {
+          col *= 0.34;
+        }
         // [EMBER G7] 大気圏突入中は大気縁を赤橙〜白熱側へ寄せて強調
-        col=mix(col, vec3(1.25,0.42,0.10), reentry*0.65);
-        float boost=1.5 + reentry*1.35;
-        gl_FragColor=vec4(col*sc*max(lit, reentry*0.45)*boost,1.0);
+        float baseI = max(max(col.r, col.g), col.b);
+        col = mix(col, vec3(1.25, 0.42, 0.10) * max(baseI * 1.15, 0.22), reentry * 0.65);
+        col *= (1.0 + reentry * 0.95);
+        gl_FragColor = vec4(col, 1.0);
       }`,
     blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
   });
@@ -189,20 +367,22 @@ export function createSpace(renderer, opts = {}) {
   // ---------- aurora (sun-fixed oval around the pole)
   const auroraLat = 23 * Math.PI / 180;
   const aR = R * Math.sin(auroraLat), aH = 320;
-  const aGeo = new THREE.CylinderGeometry(aR, aR, aH, 720, 1, true);
-  const auroraMat = new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, sunDir: { value: sunDir }, center: { value: earthCenter } },
+  const auroraLvl = lookLvl(LOOK.auroraCurtains);
+  const makeAuroraMat = (phase, gain) => new THREE.ShaderMaterial({
+    uniforms: { time: { value: 0 }, sunDir: { value: sunDir }, center: { value: earthCenter },
+      uLookAurora: { value: auroraLvl }, uPhase: { value: phase }, uGain: { value: gain } },
     vertexShader: /* glsl */`
-      uniform float time; varying vec2 vUv; varying vec3 vWP;
+      uniform float time, uLookAurora, uPhase; varying vec2 vUv; varying vec3 vWP;
       void main(){ vUv=uv; vec3 p=position;
-        float a=uv.x*6.2831853;
+        float a=uv.x*6.2831853 + uPhase;
         float wob=sin(a*7.0+time*0.07)*90.0+sin(a*19.0-time*0.11)*35.0+sin(a*53.0+time*0.3)*10.0;
+        if(uLookAurora>1.5){ wob+=sin(a*31.0+time*0.19+uv.y*2.4)*18.0; }
         p.xz*=1.0+wob/${aR.toFixed(1)};
         vec4 wp=modelMatrix*vec4(p,1.0); vWP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
     fragmentShader: GLSL_NOISE + /* glsl */`
-      uniform float time; uniform vec3 sunDir, center; varying vec2 vUv; varying vec3 vWP;
+      uniform float time, uLookAurora, uPhase, uGain; uniform vec3 sunDir, center; varying vec2 vUv; varying vec3 vWP;
       void main(){
-        float y=vUv.y, a=vUv.x;
+        float y=vUv.y, a=vUv.x + uPhase*0.1591549;
         float rays=0.55+0.45*snoise(vec3(a*900.0, y*1.5, time*0.25));
         rays*=0.6+0.4*snoise(vec3(a*260.0, 0.0, time*0.08));
         float pch=smoothstep(-0.25,0.6, snoise(vec3(a*22.0, 0.0, time*0.02)));
@@ -210,23 +390,55 @@ export function createSpace(renderer, opts = {}) {
         float edge=smoothstep(0.0,0.03,y)*(1.0-smoothstep(0.03,0.12,y));
         vec3 green=vec3(0.15,1.0,0.45), red=vec3(0.85,0.15,0.55);
         vec3 c=mix(green, red, smoothstep(0.35,0.95,y));
+        if(uLookAurora>0.5){
+          vec3 violet=vec3(0.55,0.18,0.95);
+          vec3 emerald=vec3(0.12,1.0,0.52);
+          vec3 crimson=vec3(0.88,0.14,0.48);
+          c=mix(violet, emerald, smoothstep(0.0,0.11,y));
+          c=mix(c, crimson, smoothstep(0.40,0.92,y));
+          if(uLookAurora>1.5){
+            float fine=0.72+0.28*sin(a*3800.0+time*0.65+y*6.0);
+            rays*=fine;
+          }
+        }
         c+=vec3(0.6,1.0,0.8)*edge*0.8;
         float night=1.0-smoothstep(-0.25,0.15, dot(normalize(vWP-center), sunDir));
-        float I=base*rays*pch*night*1.6;
+        float I=base*rays*pch*night*1.6*uGain;
         gl_FragColor=vec4(c*I,1.0);
       }`,
     blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
+  const aGeo = new THREE.CylinderGeometry(aR, aR, aH, 720, 1, true);
+  const auroraMat = makeAuroraMat(0, 1);
   const aurora = new THREE.Mesh(aGeo, auroraMat);
   aurora.quaternion.copy(earth.quaternion);
   aurora.position.copy(earthCenter).addScaledVector(poleAxis, R * Math.cos(auroraLat) + 100 + aH / 2);
   scene.add(aurora);
+  const auroraMats = [auroraMat];
+  if (LOOK.auroraCurtains && (isPC || isMidPC)) {
+    const innerGeo = new THREE.CylinderGeometry(aR * 0.94, aR * 0.94, aH * 1.15, 720, 1, true);
+    const innerMat = makeAuroraMat(1.7, 0.56);
+    const auroraInner = new THREE.Mesh(innerGeo, innerMat);
+    auroraInner.quaternion.copy(earth.quaternion);
+    auroraInner.position.copy(earthCenter).addScaledVector(poleAxis, R * Math.cos(auroraLat) + 105 + (aH * 1.15) / 2);
+    scene.add(auroraInner);
+    auroraMats.push(innerMat);
+
+    const southMat = makeAuroraMat(3.1, 0.68);
+    const auroraSouth = new THREE.Mesh(aGeo, southMat);
+    const flipQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
+    auroraSouth.quaternion.copy(earth.quaternion).multiply(flipQ);
+    auroraSouth.position.copy(earthCenter).addScaledVector(poleAxis, -(R * Math.cos(auroraLat) + 100 + aH / 2));
+    scene.add(auroraSouth);
+    auroraMats.push(southMat);
+  }
 
   // ---------- milky way + stars
   const sky = new THREE.Mesh(new THREE.SphereGeometry(300000, 64, 32), new THREE.ShaderMaterial({
-    uniforms: { useTex: { value: 0 }, tMW: { value: null }, tNW: { value: null }, tNC: { value: null } },
+    uniforms: { useTex: { value: 0 }, tMW: { value: null }, tNW: { value: null }, tNC: { value: null },
+      sunDir: { value: sunDir }, uLookMW: { value: lookLvl(LOOK.milkyWayDepth) } },
     vertexShader: `varying vec3 vD; void main(){ vD=normalize(position); vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position=p.xyww; }`,
-    fragmentShader: GLSL_NOISE + EQUI + /* glsl */`varying vec3 vD; uniform float useTex; uniform sampler2D tMW, tNW, tNC;
+    fragmentShader: GLSL_NOISE + EQUI + /* glsl */`varying vec3 vD; uniform float useTex, uLookMW; uniform vec3 sunDir; uniform sampler2D tMW, tNW, tNC;
       void main(){ vec3 d=normalize(vD);
         vec3 bn=normalize(vec3(0.3,0.85,0.42));
         float b=dot(d,bn);
@@ -236,8 +448,28 @@ export function createSpace(renderer, opts = {}) {
         vec3 c=vec3(0.55,0.6,0.8)*band*n*0.028*(1.0-dust*0.8);
         c+=vec3(0.9,0.6,0.4)*band*exp(-pow(b/0.05,2.0))*n*0.025;
         c+=vec3(0.25,0.12,0.4)*smoothstep(0.55,0.9,fbm(d*1.5+vec3(9.0),4)*0.5+0.5)*0.03;
+        if(uLookMW>0.5 && useTex<=0.5){
+          float rift=smoothstep(0.42,0.78, fbm(d*9.5+vec3(1.7),4)*0.5+0.5);
+          c*=mix(1.18, 0.55, rift*band);
+          if(uLookMW>1.5){
+            float core=exp(-pow(b/0.08,2.0))*smoothstep(0.35,0.85, n);
+            c+=vec3(0.95,0.72,0.48)*core*0.018;
+            c+=vec3(0.18,0.28,0.52)*band*smoothstep(0.55,0.88, fbm(d*4.5+vec3(11.0),4)*0.5+0.5)*0.014;
+          }
+        }
         if(useTex>0.5){   // 実写の天の川と星雲（Gemini 指示書18）に差し替え。星の点（下の Points）は残す
           c=pow(sampleEq(tMW,d).rgb, vec3(2.2))*0.55 + pow(sampleEq(tNW,d).rgb, vec3(2.2))*0.6 + pow(sampleEq(tNC,d).rgb, vec3(2.2))*0.6;
+          if(uLookMW>0.5){
+            c=pow(max(c, vec3(0.0)), vec3(1.06))*1.12;
+          }
+        }
+        if(uLookMW>0.5){
+          // Subtle ecliptic zodiacal light glow aligned with sunDir
+          vec3 eclN=normalize(vec3(-0.22,0.91,-0.35));
+          float zBand=exp(-pow(abs(dot(d,eclN))/0.22, 2.0));
+          float sunAlign=pow(max(dot(d,sunDir),0.0), 3.0);
+          float geg=pow(max(dot(d,-sunDir),0.0), 10.0)*0.35;
+          c+=vec3(0.020,0.019,0.024)*zBand*(0.20+1.25*sunAlign+geg)*(uLookMW>1.5 ? 1.0 : 0.7);
         }
         gl_FragColor=vec4(c,1.0); }`,
     side: THREE.BackSide, depthWrite: false,
@@ -246,6 +478,7 @@ export function createSpace(renderer, opts = {}) {
 
   const NS = Math.round(14000 * (opts.stars || 1)), r = rng(77);   // [2026-12-11] 画質「最軽量」は星を減らす
   const sp = new Float32Array(NS * 3), ss = new Float32Array(NS), sc = new Float32Array(NS * 3);
+  const sphase = new Float32Array(NS), smag = new Float32Array(NS);
   const bn = new THREE.Vector3(0.3, 0.85, 0.42).normalize();
   for (let i = 0; i < NS; i++) {
     let v = new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1);
@@ -255,6 +488,8 @@ export function createSpace(renderer, opts = {}) {
     v.multiplyScalar(250000); sp.set([v.x, v.y, v.z], i * 3);
     const m = Math.pow(r(), 6);
     ss[i] = 0.9 + m * 3.2;
+    smag[i] = m;
+    sphase[i] = (((i + 1) * 2654435761) >>> 0) / 4294967296;
     const t = r();
     const c = t < 0.2 ? [1.0, 0.75, 0.55] : t < 0.75 ? [1, 0.97, 0.92] : [0.7, 0.82, 1.0];
     const br = 0.1 + m * 2.4;
@@ -264,11 +499,42 @@ export function createSpace(renderer, opts = {}) {
   sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
   sg.setAttribute('size', new THREE.BufferAttribute(ss, 1));
   sg.setAttribute('scol', new THREE.BufferAttribute(sc, 3));
+  sg.setAttribute('sphase', new THREE.BufferAttribute(sphase, 1));
+  sg.setAttribute('smag', new THREE.BufferAttribute(smag, 1));
   const starMat = new THREE.ShaderMaterial({
-    uniforms: { pr: { value: renderer.getPixelRatio() } },
-    vertexShader: `attribute float size; attribute vec3 scol; uniform float pr; varying vec3 vC;
-      void main(){ vC=scol; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position=p.xyww; gl_PointSize=size*pr; }`,
-    fragmentShader: `varying vec3 vC; void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.0,d); gl_FragColor=vec4(vC*a*a,1.0); }`,
+    uniforms: { pr: { value: renderer.getPixelRatio() }, time: { value: 0 }, uLookStars: { value: lookLvl(LOOK.starTwinkleAndSpikes) } },
+    vertexShader: /* glsl */`attribute float size, sphase, smag; attribute vec3 scol; uniform float pr, uLookStars;
+      varying vec3 vC; varying float vPhase, vMag;
+      void main(){
+        vC=scol; vPhase=sphase; vMag=smag;
+        vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position=p.xyww;
+        float boost=(uLookStars>1.5) ? (1.0+smoothstep(0.25,0.85,smag)*1.45) : 1.0;
+        gl_PointSize=size*pr*boost;
+      }`,
+    fragmentShader: /* glsl */`uniform float time, uLookStars; varying vec3 vC; varying float vPhase, vMag;
+      void main(){
+        vec2 q=gl_PointCoord-0.5;
+        float d=length(q);
+        if(uLookStars<0.5){
+          float a=smoothstep(0.5,0.0,d);
+          gl_FragColor=vec4(vC*a*a,1.0);
+          return;
+        }
+        float tw=1.0+sin(time*(1.3+vPhase*2.4)+vPhase*6.2831853)*(0.07+0.13*vMag);
+        float a=smoothstep(0.5,0.0,d);
+        float core=a*a;
+        if(uLookStars>1.5 && vMag>0.25){
+          float spkMask=smoothstep(0.25,0.75,vMag);
+          float edgeFade=smoothstep(0.5,0.22,d);
+          float sx=exp(-abs(q.y)*34.0)*exp(-abs(q.x)*5.2);
+          float sy=exp(-abs(q.x)*34.0)*exp(-abs(q.y)*5.2);
+          float airy=exp(-d*12.0)*1.15;
+          core=mix(core, (airy+(sx+sy)*0.55)*edgeFade, spkMask);
+        } else {
+          core=a*a*(0.85+0.35*smoothstep(0.22,0.0,d));
+        }
+        gl_FragColor=vec4(vC*core*tw,1.0);
+      }`,
     blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
   });
   const stars = new THREE.Points(sg, starMat); stars.renderOrder = -9; stars.frustumCulled = false;
@@ -277,14 +543,47 @@ export function createSpace(renderer, opts = {}) {
   // ---------- moon
   const moonDir = new THREE.Vector3(-0.45, 0.32, -0.83).normalize();
   const moon = new THREE.Mesh(new THREE.SphereGeometry(1500, 96, 48), new THREE.ShaderMaterial({
-    uniforms: { sunDir: { value: sunDir }, tMoon: { value: null }, useTex: { value: 0 } },
-    vertexShader: `varying vec3 vN; varying vec3 vO; void main(){ vO=normalize(position); vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-    fragmentShader: GLSL_NOISE + EQUI + `uniform vec3 sunDir; uniform float useTex; uniform sampler2D tMoon; varying vec3 vN; varying vec3 vO;
-      void main(){ float m=fbm(vO*2.5,4); float cr=fbm(vO*14.0,4);
+    uniforms: { sunDir: { value: sunDir }, tMoon: { value: null }, useTex: { value: 0 },
+      uLookMoon: { value: lookLvl(LOOK.moonReliefAndEarthshine) } },
+    vertexShader: /* glsl */`varying vec3 vN, vO, vWT, vWB;
+      void main(){
+        vO=normalize(position);
+        mat3 nm=mat3(modelMatrix);
+        vN=normalize(nm*normal);
+        vec3 upRef=abs(vO.y)<0.99 ? vec3(0.0,1.0,0.0) : vec3(1.0,0.0,0.0);
+        vec3 objT=normalize(cross(upRef, vO));
+        vec3 objB=cross(vO, objT);
+        vWT=normalize(nm*objT);
+        vWB=normalize(nm*objB);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+      }`,
+    fragmentShader: GLSL_NOISE + EQUI + /* glsl */`uniform vec3 sunDir; uniform float useTex, uLookMoon; uniform sampler2D tMoon;
+      varying vec3 vN, vO, vWT, vWB;
+      void main(){
+        vec3 o=normalize(vO);
+        float m=fbm(o*2.5,4); float cr=fbm(o*14.0,4);
         vec3 c=vec3(0.55,0.54,0.52)*(0.75+0.25*cr)*(1.0-smoothstep(0.0,0.35,m)*0.45);
-        if(useTex>0.5) c=pow(sampleEq(tMoon,normalize(vO)).rgb, vec3(2.2))*1.9;
-        float l=max(dot(normalize(vN),sunDir),0.0);
-        gl_FragColor=vec4(c*l*1.4,1.0); }`,
+        if(useTex>0.5) c=pow(sampleEq(tMoon,o).rgb, vec3(2.2))*1.9;
+        vec3 N=normalize(vN);
+        float l=max(dot(N,sunDir),0.0);
+        if(uLookMoon<0.5){
+          gl_FragColor=vec4(c*l*1.4,1.0);
+          return;
+        }
+        vec3 Nm=N;
+        if(uLookMoon>1.5 && useTex<=0.5){
+          vec3 upRef=abs(o.y)<0.99 ? vec3(0.0,1.0,0.0) : vec3(1.0,0.0,0.0);
+          vec3 objT=normalize(cross(upRef, o));
+          vec3 objB=cross(o, objT);
+          float eps=0.008;
+          float crT=fbm(normalize(o+objT*eps)*14.0, 4);
+          float crB=fbm(normalize(o+objB*eps)*14.0, 4);
+          Nm=normalize(N-(normalize(vWT)*(crT-cr)+normalize(vWB)*(crB-cr))*1.6);
+        }
+        float lR=pow(max(dot(Nm,sunDir),0.0), 0.82);
+        vec3 earthshine=c*vec3(0.032,0.052,0.088)*(1.0-smoothstep(-0.10,0.28,l));
+        gl_FragColor=vec4(c*lR*1.42+earthshine, 1.0);
+      }`,
   }));
   moon.position.copy(moonDir).multiplyScalar(120000); scene.add(moon);
 
@@ -295,6 +594,43 @@ export function createSpace(renderer, opts = {}) {
   const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(1.1, 0.95, 0.8), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
   sunHalo.scale.setScalar(52000); sunHalo.position.copy(sunCore.position);
   scene.add(sunHalo, sunCore);
+  // [G37] sunCorona: layered procedural solar corona & diffraction rays (skipped on min or when flag is false)
+  let sunCorona = null, sunCoronaMat = null;
+  const sunCoronaLvl = lookLvl(LOOK.sunCorona);
+  if (sunCoronaLvl > 0) {
+    sunCoronaMat = new THREE.ShaderMaterial({
+      uniforms: { time: { value: 0 }, uDetail: { value: sunCoronaLvl } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+      fragmentShader: GLSL_NOISE + /* glsl */`uniform float time, uDetail; varying vec2 vUv;
+        void main(){
+          vec2 q=(vUv-0.5)*2.0;
+          float r=length(q);
+          if(r>=1.0) discard;
+          float edge=pow(1.0-r, 2.2);
+          float ang=atan(q.y, q.x);
+          float chromo=exp(-pow((r-0.11)/0.045, 2.0))*0.85;
+          float inner=exp(-r*6.2)*0.75;
+          float rays=0.0;
+          if(uDetail>1.5){
+            float s1=snoise(vec3(cos(ang*2.0)*2.2, sin(ang*2.0)*2.2, time*0.04));
+            float s2=snoise(vec3(cos(ang*5.0)*3.5, sin(ang*5.0)*3.5, -time*0.06));
+            float stream=(0.55+0.45*s1)*(0.70+0.30*s2);
+            inner*=0.75+0.55*stream;
+            float sp6=pow(abs(cos(ang*3.0+0.26)), 38.0)*exp(-r*3.1)*0.55;
+            float sp2=pow(abs(cos(ang+0.12)), 48.0)*exp(-r*2.4)*0.32;
+            rays=(sp6+sp2)*smoothstep(0.06,0.16,r);
+          }
+          vec3 col=vec3(1.0,0.88,0.70)*inner + vec3(1.0,0.68,0.34)*chromo + vec3(1.0,0.94,0.84)*rays;
+          gl_FragColor=vec4(col*edge*0.72, 1.0);
+        }`,
+      blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
+    });
+    sunCorona = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), sunCoronaMat);
+    sunCorona.scale.setScalar(44000);
+    sunCorona.position.copy(sunCore.position);
+    sunCorona.quaternion.copy(camera.quaternion);
+    scene.add(sunCorona);
+  }
   // [2026-12-10] 太陽の光の実写画像（Gemini 指示書20、真円・端は黒）。読めたら芯の光だけ差し替える
   new THREE.TextureLoader().load('textures/tex_sun_glare.webp', (tx) => { tx.colorSpace = THREE.SRGBColorSpace; sunCore.material.map = tx; sunCore.material.color.setRGB(9, 8.4, 7.6); sunCore.material.needsUpdate = true; });
 
@@ -405,15 +741,21 @@ export function createSpace(renderer, opts = {}) {
       t += dt;
       earthMat.uniforms.spin.value = t * 0.0009;
       earthMat.uniforms.cloudShift.value = t * 0.00025;
-      auroraMat.uniforms.time.value = t;
+      earthMat.uniforms.uTime.value = t;
+      for (let i = 0; i < auroraMats.length; i++) auroraMats[i].uniforms.time.value = t;
+      starMat.uniforms.time.value = t;
       camera.quaternion.copy(mainCam.quaternion);
       camera.fov = mainCam.fov; camera.aspect = mainCam.aspect; camera.updateProjectionMatrix();
       camera.position.copy(mainCam.position).multiplyScalar(0.001);
+      if (sunCorona) {
+        sunCorona.quaternion.copy(camera.quaternion);
+        sunCoronaMat.uniforms.time.value = t;
+      }
     },
     setPixelRatio(pr) { starMat.uniforms.pr.value = pr; },
     /** is the sun hidden behind the Earth from the current bg camera? */
     sunBehindEarth() {
-      const o = camera.position, L = earthCenter.clone().sub(o);
+      const o = camera.position, L = tmpV.copy(earthCenter).sub(o);
       const tca = L.dot(sunDir); if (tca < 0) return false;
       const d2 = L.lengthSq() - tca * tca; return d2 < (R + 40) * (R + 40);
     },
