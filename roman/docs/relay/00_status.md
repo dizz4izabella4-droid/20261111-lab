@@ -164,5 +164,5 @@
 - 氷の峡谷（canyon, 基点 z -360000）・砂漠の陸上艦（landship, -480000）・洋上の空（ocean, -600000）を warp.js と各話選択（WHITE VEIN / IRON TIDE / AZURE SPAN）につないだ。spacetest は峡谷と重なるので -720000 へ移動。
 - 未合格3件を修正（峡谷の試験2は段差の測り方、陸上艦の試験9は試験側の複製、洋上の試験7は母艦の押し出しを箱の合体で判定）。3ステージとも ALL_PASSED=true。
 - stage/base 85c8002 を main に入れて公開（ユーザー承認）。
-- G19（採掘環）・G20（軌道エレベーター）の入力 zip を Drive gemini_G19 / gemini_G20 に置いた。貼り付け文は project-files orbital/paste/G19_paste.txt・G20_paste.txt。G19/G20 のワープ基点は -840000 以降を使う予定。
+- G19（採掘環）・G20（軌道エレベーター）の入力 zip を Drive gemini_G19 / gemini_G20 に置いた。貼り付け文は project-files orbital/paste/G19_paste.txt・G20_paste.txt。G19/G20 のワープ基点は設計書のとおり（採掘環 [360000,0,0]、軌道エレベーター [0,0,360000]。95 §4）。
 - 彗星ステージ（G26 等）は未承認。
