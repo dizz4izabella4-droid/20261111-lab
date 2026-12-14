@@ -2016,7 +2016,7 @@ async function boot() {
     const g = input.gpHit;
     if (S.title) {
       if (S.epOpen) {   // [2026-12-13] 各話選択：十字キー上下で選ぶ、Ⓐで決定、Ⓑで閉じる
-        const eb = $('episodes').querySelectorAll('.epbtn'), en = eb.length;   // [2026-12-13] 話の数は episodes.js の一覧から
+        const eb = [...$('episodes').querySelectorAll('.epbtn')].filter(x => x.style.display !== 'none'), en = eb.length;   // [2026-12-14] 開発者モードで隠した話は飛ばす   // [2026-12-13] 話の数は episodes.js の一覧から
         if (g.down) { S.epSel = (S.epSel + 1) % en; eb.forEach((b, i) => b.classList.toggle('sel', i === S.epSel)); }
         if (g.up) { S.epSel = (S.epSel + en - 1) % en; eb.forEach((b, i) => b.classList.toggle('sel', i === S.epSel)); }
         if (g.a && !S.starting) { S.starting = true; eb[S.epSel].click(); }
@@ -2251,12 +2251,16 @@ async function boot() {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'epbtn'; b.dataset.ep = e.id;
     b.innerHTML = `<div class="epn"><b></b><i></i></div><span></span>`;
     b.querySelector('b').textContent = e.code; b.querySelector('i').textContent = e.kana; b.querySelector('span').textContent = e.desc;
+    if (e.dev) b.dataset.dev = '1';   // [2026-12-14] 開発者モードのときだけ出す話
     epBox.querySelector('.epbox').insertBefore(b, $('epBack'));
   }
-  const epBtns = [...epBox.querySelectorAll('.epbtn')];
+  const epAll = [...epBox.querySelectorAll('.epbtn')];
+  let epBtns = epAll;   // [2026-12-14] 今見えているボタン（開くたびに開発者モードで選び直す）
   S.epSel = 0;
   const epMark = () => epBtns.forEach((b, i) => b.classList.toggle('sel', i === S.epSel));
-  const epOpen = (on) => { epBox.classList.toggle('hidden', !on); S.epOpen = on; if (on) epMark(); };
+  const epOpen = (on) => { epBox.classList.toggle('hidden', !on); S.epOpen = on;
+    if (on) { const dev = devMode(); epAll.forEach(b => { b.style.display = (b.dataset.dev && !dev) ? 'none' : ''; });
+      epBtns = epAll.filter(b => b.style.display !== 'none'); if (S.epSel >= epBtns.length) S.epSel = 0; epMark(); } };
   const epGo = (id) => { // [CINE G24]
     if (epGoing) return; // [CINE G24]
     epGoing = true; // [CINE G24]
@@ -2283,7 +2287,7 @@ async function boot() {
     if (e.code === 'KeyY') { const ep = epById(S.episode); epFrame.eyecatch(ep ? ep.code : 'TEST'); } // [CINE G24]
     else if (e.code === 'KeyU') { const ep = epById(S.episode); epFrame.outro(ep ? ep.code : 'TEST', { player, onDone: () => { const db = $('destBack'); if (db) db.click(); } }); } // [CINE G24]
   }); // [CINE G24]
-  epBtns.forEach((b, i) => { b.addEventListener('click', (e) => { e.stopPropagation(); epGo(b.dataset.ep); }); b.addEventListener('pointerenter', () => { S.epSel = i; epMark(); }); });
+  epAll.forEach((b) => { b.addEventListener('click', (e) => { e.stopPropagation(); epGo(b.dataset.ep); }); b.addEventListener('pointerenter', () => { const i = epBtns.indexOf(b); if (i >= 0) { S.epSel = i; epMark(); } }); });
   $('epBack').addEventListener('click', (e) => { e.stopPropagation(); epOpen(false); });
   addEventListener('keydown', (e) => {
     if (!S.title || !S.epOpen) return;
