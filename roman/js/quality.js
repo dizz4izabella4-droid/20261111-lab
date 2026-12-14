@@ -29,7 +29,18 @@ export const MEM = {
   min:  { texMax: 512, skyMax: 1024, discMax: 256, discSkip: ['sb_', 'st_', 'disc2_'], voiceMB: 24, voicePreload: false },
 };
 const PHONE_CAP = { texMax: 1024, skyMax: 2048, discMax: 512, discSkip: [], voiceMB: 48, voicePreload: false };
-export const IS_PHONE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+// [2026-12-14] スマホの判定。(pointer: coarse) だけだと、ペン付きの Galaxy など一部の Android は「細かい指し方」と答えて外れる。
+//   any-pointer（どれか1つでも指）と、タッチ点の数＋端末名（Android・iPhone・iPad・Mobile）でも拾う。Windows のタッチ付きノートPCは拾わない
+function detectPhone() {
+  if (typeof matchMedia === 'undefined') return false;
+  if (matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: coarse)').matches) return true;
+  const nav = typeof navigator !== 'undefined' ? navigator : {};
+  const tp = nav.maxTouchPoints || 0, ua = nav.userAgent || '';
+  if (tp > 0 && /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua)) return true;
+  if (tp > 1 && /Macintosh/.test(ua)) return true;   // iPadOS はデスクトップの名前を名乗る
+  return false;
+}
+export const IS_PHONE = detectPhone();
 const FULL = typeof location !== 'undefined' && new URLSearchParams(location.search).has('full');
 /** その段階で使うメモリの設定（スマホは上限を重ねる。?full なら段階どおり） */
 export function memFor(level) {
@@ -77,7 +88,7 @@ export function loadQuality() {
   return savedQuality() || defaultQuality();
 }
 function savedQuality() { try { const v = localStorage.getItem(KEY); if (LEVELS[v]) return v; } catch (e) { /* */ } return null; }
-function defaultQuality() { return matchMedia('(pointer: coarse)').matches ? 'mid' : 'high'; }
+function defaultQuality() { return IS_PHONE ? 'mid' : 'high'; }
 
 /**
  * [2026-12-11] 起動の一番最初に出す「負荷（画質）を選ぶ」画面。選ぶまで重い読み込みを始めないので、どの段階も再読み込みなしで効く。

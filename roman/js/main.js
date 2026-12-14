@@ -475,7 +475,7 @@ async function boot() {
   };
   const toggleUi = () => { uiMin = !uiMin; applyUi(); };
   // スマホ（タッチ端末、または ?touch）: 画面タッチ操作を有効にする
-  const isTouch = matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(location.search);
+  const isTouch = IS_PHONE || /[?&]touch\b/.test(location.search);   // [2026-12-14] Galaxy など Android でも出す（判定は quality.js の IS_PHONE）
   const doPause = () => { if (S.title) return; S.paused = !S.paused; $('pause').classList.toggle('hidden', !S.paused); if (S.range && tune) tune.show(S.paused); };
   const touch = isTouch ? new TouchControls({ onPause: doPause }) : null;
   if (touch) input.touch = touch;
