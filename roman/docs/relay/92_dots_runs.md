@@ -118,7 +118,7 @@ The concept art for this stage is in Google Drive: My Drive/orbital-relay/stage_
 Canyon palette: ice deep #1E4E79, ice mid #4F8FBF, ice light #BFE3F2, snow #F2F6FA, snow in shadow #9DB4CC, rock #2B2F36, sediment #5B4E46, sky top #2C5FA8, horizon #CFE4F2, sunlight #FFF4E0.
 
 COMMON RULES
-1. Original designs only. Do not copy or imitate any existing game, film, anime or book design. Specifically do not resemble: the desert crawler from Star Wars, AT-AT walkers, Gundam mobile suits, Armored Core, Macross, Mad Max vehicles, the Dune harvester or sandworm, Mortal Engines traction cities, Ace Combat aircraft, Horizon Zero Dawn machines.
+1. Original designs only. Do not copy or imitate any existing game, film, anime or book design. Specifically do not resemble: the desert crawler from Star Wars, AT-AT walkers, Gundam Assault Forms, Armored Core, Macross, Mad Max vehicles, the Dune harvester or sandworm, Mortal Engines traction cities, Ace Combat aircraft, Horizon Zero Dawn machines.
 2. No text, letters, digits, logos, watermarks, signatures, UI, people.
 3. Flat, even lighting for textures (no strong shadows baked in, no vignette, no perspective): they are applied to 3D surfaces in the game. Backdrop cards keep the concept art's sunlight direction (canyon: sun high behind the viewer; desert: sun high, slightly from the viewer's right).
 4. "Transparent" means a PNG with a real alpha channel (no checkerboard painted in).
@@ -177,7 +177,7 @@ The concept art for this stage is in Google Drive: My Drive/orbital-relay/stage_
 Desert palette: sand light #E8C99A, sand mid #C9965E, sand in shadow #8A5A3A, rock #6B4A36, sky top #4F86C6, horizon haze #E9D7B8, sandstorm #B07A4A, ship hull #5C5A55, hull dark #1C1F24, oxide red paint #7E2B22, brass trim #A88F4C, red lamps #FF3B2E, heat glow #FF8A3D.
 
 COMMON RULES
-1. Original designs only. Do not copy or imitate any existing game, film, anime or book design. Specifically do not resemble: the desert crawler from Star Wars, AT-AT walkers, Gundam mobile suits, Armored Core, Macross, Mad Max vehicles, the Dune harvester or sandworm, Mortal Engines traction cities, Ace Combat aircraft, Horizon Zero Dawn machines.
+1. Original designs only. Do not copy or imitate any existing game, film, anime or book design. Specifically do not resemble: the desert crawler from Star Wars, AT-AT walkers, Gundam Assault Forms, Armored Core, Macross, Mad Max vehicles, the Dune harvester or sandworm, Mortal Engines traction cities, Ace Combat aircraft, Horizon Zero Dawn machines.
 2. No text, letters, digits, logos, watermarks, signatures, UI, people.
 3. Flat, even lighting for textures (no strong shadows baked in, no vignette, no perspective): they are applied to 3D surfaces in the game. Backdrop cards keep the concept art's sunlight direction (canyon: sun high behind the viewer; desert: sun high, slightly from the viewer's right).
 4. "Transparent" means a PNG with a real alpha channel (no checkerboard painted in).

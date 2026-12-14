@@ -38,7 +38,7 @@ B4_landship_breakup.png: the climax: the ship breaking in two in a chain of expl
 B5_landship_material_sheet.png: a material and palette sheet on a neutral grey background: 6 square swatches (rippled dune sand, packed sand with track marks, sun-bleached steel plates, oxide red paint worn at the edges, dull brass trim, scorched and burnt metal) plus the palette colours as flat squares. No text.
 
 RULES
-1. All designs must be original. Do not copy or imitate any existing game, film, anime or book design. Specifically do not resemble: the desert crawler from Star Wars, AT-AT walkers, Gundam mobile suits, Armored Core, Macross, Mad Max vehicles, the Dune harvester or sandworm, Mortal Engines traction cities, Ace Combat aircraft, Horizon Zero Dawn machines.
+1. All designs must be original. Do not copy or imitate any existing game, film, anime or book design. Specifically do not resemble: the desert crawler from Star Wars, AT-AT walkers, Gundam Assault Forms, Armored Core, Macross, Mad Max vehicles, the Dune harvester or sandworm, Mortal Engines traction cities, Ace Combat aircraft, Horizon Zero Dawn machines.
 2. No text, letters, numbers, logos, watermarks, signatures or UI in any image.
 3. No people visible. No gore.
 4. Keep the palette colours above. Keep the scale described (use the fighters and the robot as scale references).
