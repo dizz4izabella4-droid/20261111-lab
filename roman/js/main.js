@@ -791,7 +791,8 @@ async function boot() {
     placePlayer(_v.copy(gate.c).add(V(0, 0, 400)), 0, 160);
     for (const w of wing) { w.state = 'formation'; w.pos.copy(w.slot).applyQuaternion(player.quat).add(player.pos); w.vel.copy(player.vel); w.quat.copy(player.quat); w.trails.forEach(t => t.reset()); }
     world.update(player.pos, true);
-    enterDest(gate, -1);
+    // [2026-12-14] 本人「各ステージ 始める時に一瞬 宇宙から始まるので修正頼む」：暗転は行き先の読み込みが済んでから明ける（呼ぶ側では明けない）
+    enterDest(gate, -1).finally(() => fade(false));
     return true;
   }
 
@@ -847,6 +848,8 @@ async function boot() {
   { const b = document.getElementById('devBtn');
     const sync = () => { const on = devMode(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); };
     if (b) { sync(); b.addEventListener('click', (e) => { e.stopPropagation(); try { localStorage.setItem('roman.devMode', devMode() ? '0' : '1'); } catch (err) { /* */ } sync(); }); } }
+  // [2026-12-14] 本人「とりあえず極太レーザー 一般開放する 各話作ったら制限かけよう」。true＝誰でも極太を撃てる。false に戻すと元の解放条件（初回任務のクリア）
+  const THICK_OPEN = true;
   const m1Cleared = () => { if (devMode()) return true; try { return localStorage.getItem('roman.m1Cleared') === '1'; } catch (e) { return false; } };   // [2026-12-11] 初回任務をクリアした（自機が改修され、極太を単独で撃てる）
   const inM1 = () => !!(mission && mission.active);
   /** [2026-12-13] 僚機セリフ（conversation/wing_lines.json）の鳴らし口。初回任務・チュートリアル・射撃場・僚機が編隊にいないときは鳴らさない。
@@ -2037,7 +2040,7 @@ async function boot() {
       const fl = S.mode === 'flight', io = input.out;
       // [2026-12-11 試遊の手直し] 極太レーザーは、初回任務をクリアするまで使えない（テスト場は使える）。初回任務の中は任務が決める（リンと接続した一撃だけ）
       // [2026-12-13] 細いレーザーは未クリアでも撃てる（極太だけ止める：lzThinOnly）。以前は細いのまで止まっていた
-      if (!inM1()) { weapons.lzLock = false; weapons.lzThinOnly = !S.range && !m1Cleared() && !(ember && ember.thickOk); weapons.lzState = ''; } else weapons.lzThinOnly = false;
+      if (!inM1()) { weapons.lzLock = false; weapons.lzThinOnly = !THICK_OPEN && !S.range && !m1Cleared() && !(ember && ember.thickOk); weapons.lzState = ''; } else weapons.lzThinOnly = false;
       input.allowLaser = !weapons.lzLock; weapons.sel = input.sel || 'msl'; weapons.wset = input.wset || 'A';
       if (io.selDenied && fl) { audio.beep(300, 0.15); mlog(inM1() ? 'LASER LOCKED ― リンの給電を待つ' : 'LASER LOCKED ― 初回任務のクリアで解放', 'w'); }
       if (io.selHit && fl) { weapons.flashSet(input.wset); audio.beep(input.wset === 'B' ? 620 : 980, 0.07, 0.05); }   // [2026-12-12] 武装セットの切替を大きく知らせる
@@ -2278,15 +2281,15 @@ async function boot() {
     if (!enterOnce()) return;
     audio.init(); bgm.set('launch'); input.requestLock(); fade(true);
     setTimeout(() => { epOpen(false); $('title').classList.add('hidden'); S.title = false;
-      if (!startDest('icarus')) setupLaunch(); else bgm.set('flight');
-      hud.show(true); fade(false); }, 650);
+      if (!startDest('icarus')) { setupLaunch(); fade(false); } else bgm.set('flight');   // [2026-12-14] 行き先のときは startDest が読み込み後に暗転を明ける
+      hud.show(true); }, 650);
   };
   const startStageEp = (id) => { // [STAGE G14] G15〜G17地上ステージへの共通入口
     if (!enterOnce()) return;
     audio.init(); bgm.set('launch'); input.requestLock(); fade(true);
     setTimeout(() => { epOpen(false); $('title').classList.add('hidden'); S.title = false;
-      if (!startDest(id)) setupLaunch(); else bgm.set('flight');
-      hud.show(true); fade(false); }, 650);
+      if (!startDest(id)) { setupLaunch(); fade(false); } else bgm.set('flight');   // [2026-12-14] 同上
+      hud.show(true); }, 650);
   };
   function startFree() {
     if (!enterOnce()) return;
@@ -2297,8 +2300,8 @@ async function boot() {
       $('title').classList.add('hidden');
       S.title = false;
       epOpen(false);
-      if (!(DEST_Q && startDest(DEST_Q))) setupLaunch(); else bgm.set('flight');   // [2026-12-11] ?dest=<id>：その行き先へ直接
-      hud.show(true); fade(false);
+      if (!(DEST_Q && startDest(DEST_Q))) { setupLaunch(); fade(false); } else bgm.set('flight');   // [2026-12-11] ?dest=<id>：その行き先へ直接（[2026-12-14] 暗転は startDest が読み込み後に明ける）
+      hud.show(true);
     }, 650);
   }
 
