@@ -156,3 +156,6 @@
 - 66 の手順3〜4と6を実施：stage/base 7bb09da に `roman/textures/stage/{canyon,landship}/{pc,sp}/<名前>_{col,nrm,orm}.webp`（PC 1024、スマホ 512、色は D1 の色に合わせ済み）と CREDITS.md。名前は読み込み側に合わせた（landship は sand・sand_packed・desert_rock・steel・rust）。
 - 容量：峡谷 PC 3.5MB・スマホ 0.9MB、砂漠 PC 5.5MB・スマホ 1.3MB（D2 画像込み、上限内）。
 - つなぎ目確認は後回し。S4（テッサ）は不要になった部分が多いが、承認待ちのため作っていない。
+
+## 未合格の試験3件の方針（ユーザー回答、2026-12-14）
+- 氷の峡谷（canyon_shape の段差）・砂漠の陸上艦（landship の複製数）・洋上（母艦の押し出し）の3件は、今は個別に直さない。各ステージをワープにつなぐときにまとめて直す。
