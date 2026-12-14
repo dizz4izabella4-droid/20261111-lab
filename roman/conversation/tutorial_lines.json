@@ -63,7 +63,9 @@
     "s": "L3",
     "en": "Can you show the transformation? Cruise to Assault Form.",
     "ja": "変形も見せて。巡航からアサルトフォームへ。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L3/tut_xform.mp3",
+    "dur": 3.13
    }
   ]
  ],
@@ -74,7 +76,9 @@
     "s": "L2",
     "en": "In Assault Form, how do you move around?",
     "ja": "アサルトフォームだと、どうやって動くの？",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/tut_ms.mp3",
+    "dur": 2.17
    }
   ]
  ],
