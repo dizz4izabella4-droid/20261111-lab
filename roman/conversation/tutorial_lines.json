@@ -76,7 +76,9 @@
     "s": "L2",
     "en": "Show us the sideways quick evade.",
     "ja": "横滑りのクイック回避、頼む。",
-    "voiced": false
+    "voiced": true,
+    "file": "conversation/audio/L2/tof_evade_v3.mp3",
+    "dur": 1.75
    }
   ]
  ],
