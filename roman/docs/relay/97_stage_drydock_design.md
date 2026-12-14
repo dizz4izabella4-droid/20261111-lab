@@ -11,7 +11,7 @@
   6. 艦尾の制御室：乗っ取り装置のよろい戸が9秒ごとに3秒だけ開く。その一瞬に極太レーザー。艦の明かりが一斉に消え、横の外板が外れて外へ出る。艦は足場に固定されたまま静まり、終わり。
 - 腕は外れきらない（進み具合は95%で止まる）。失敗はない。
 - 僚機：ハル（艦の砲台の正面に出て弾を引きつける、艦首の開口で待つ）、リン（クレーンの上から、腕の作業機を一撃で1機ずつ落とす）、ミオ（腕が外れるまでの進み具合のバー、よろい戸の拍子）。
-- 共通の決まり：`60_stage_common.md`、`73_space_stage_common.md`。絵：D7（`92` の RUN 8、2026-12-14 発注）。作る指示書：G29（未作成、採用後。G19・G20・G28 と同じ形）。
+- 共通の決まり：`60_stage_common.md`、`73_space_stage_common.md`。絵：D7（`92` の RUN 8、2026-12-14 発注）。作る指示書：G29（`102`）。
 
 The rest is the build spec. English on purpose. Every number here is the value to use; do not change numbers unless a test proves one wrong (then write it in ASSUMPTIONS.md).
 

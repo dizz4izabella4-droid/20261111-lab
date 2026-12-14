@@ -168,3 +168,4 @@
 - 彗星ステージ（G26 等）は未承認。
 - 2026-12-14：95 の4点が決定（話順・COLD WAKE・全話選べる・極太は各話ごと）。極太の仕組みは stage/base 2aff2d3。新ステージは 100（階層分け：config／world／actors／cine／flow／lines）で作る（ユーザー「改修て困らないように各階層で分けて作ってね」）。G28・97〜99 に反映。
 - 2026-12-14：DRYDOCK・SUNSAIL・FAR DISH を採用（ユーザー決定）。絵は Dots RUN 8〜10（D7〜D9、92）。貼り付け文は project-files orbital/paste/DOTS_RUN_8〜10_paste.txt。
+- 2026-12-14：Gemini 指示書 G29（102 DRYDOCK）・G30（103 SUNSAIL）・G31（104 FAR DISH）を 100 の階層分けで作成。入力 zip は絵（RUN 8〜10）が届いて見比べてから。貼り付け文は orbital/paste/G29〜G31_paste.txt。

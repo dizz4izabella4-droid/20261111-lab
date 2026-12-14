@@ -11,7 +11,7 @@
 - 地球の見え方：月の裏なので、終わりまで地球は出さない。終わりの場面だけ、縁の向こうから昇る演出（§2）。
 - 僚機：ミオが主役（妨害を晴らす・乗っ取り返す）。ハル（妨害の中へ先に飛び込み、近くの敵を見えるようにする）。リン（縁の上から、受信機を守る砲台を一撃ずつ）。
 - 暗い場面だが、海・嵐・水中ではない。地面は明るい灰色、太陽は低く強い。
-- 共通の決まり：`60_stage_common.md`（地上ステージのキット G14）。宇宙の部品は使わない。絵：D9（`92` の RUN 10、2026-12-14 発注）。作る指示書：G31（未作成、採用後）。
+- 共通の決まり：`60_stage_common.md`（地上ステージのキット G14）。宇宙の部品は使わない。絵：D9（`92` の RUN 10、2026-12-14 発注）。作る指示書：G31（`104`）。
 
 The rest is the build spec. English on purpose. Every number here is the value to use; do not change numbers unless a test proves one wrong (then write it in ASSUMPTIONS.md).
 
