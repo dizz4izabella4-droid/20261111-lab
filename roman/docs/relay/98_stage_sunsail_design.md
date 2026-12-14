@@ -10,7 +10,7 @@
   5. S3 の帆の印を極太で撃つと、光の筋が曲がって受光器に入り、旗艦の帆が光の粒になって崩れる。
   6. 光の粒の中を抜けて終わり。
 - 僚機：ハル（帆の間を低く飛んで護衛を引きはがす、旗艦の砲台を引きつける）、リン（遠くから帆の綱を一撃で切る。綱の切れる火花と帆の角がはねるのでわかる）、ミオ（はね返りの立ち位置と狙う点を印で出す）。
-- 共通の決まり：`60_stage_common.md`、`73_space_stage_common.md`。絵：D8（未作成、採用後）。作る指示書：G30（未作成、採用後）。
+- 共通の決まり：`60_stage_common.md`、`73_space_stage_common.md`。絵：D8（`92` の RUN 9、2026-12-14 発注）。作る指示書：G30（未作成、採用後）。
 - まぶしさは見えなくならない程度に抑える（§2）。
 
 The rest is the build spec. English on purpose. Every number here is the value to use; do not change numbers unless a test proves one wrong (then write it in ASSUMPTIONS.md).

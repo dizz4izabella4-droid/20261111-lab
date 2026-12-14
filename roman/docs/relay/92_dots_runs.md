@@ -1,4 +1,4 @@
-# Dots（ChatGPT）実行の順番と貼り付け文（DOTS RUN 1〜7）
+# Dots（ChatGPT）実行の順番と貼り付け文（DOTS RUN 1〜10）
 
 - 2026-12-14 本人「dots30分に一回しか動けないから混乱しないように指示作ってね」→ Dots 宛ては 1回の実行で1枚の貼り付け文が完結する形にした。
 - 決まった形：先頭に「DOTS RUN n」と「この実行でやること（THIS RUN DOES）」の番号リスト、途中で止まったときのやり直し方、最後に決まった形の完了報告（Drive `My Drive/orbital-relay/dots_runs/DOTS_RUN_n_REPORT.md` と最後のメッセージ）。前の実行を覚えている前提にしない。
@@ -17,8 +17,11 @@
 | RUN 5 | D4 回る採掘環の絵6枚（済 2026-12-14、6枚とも合格） | stage_art/D4_millring/ | なし |
 | RUN 6 | D5 軌道エレベーターの絵6枚（済 2026-12-14、6枚とも合格） | stage_art/D5_tether/ | なし |
 | RUN 7 | D6 彗星の尾の絵6枚（済 2026-12-14、合格） | stage_art/D6_comet/ | なし |
+| RUN 8 | D7 建造ドック DRYDOCK の絵6枚（2026-12-14 ユーザー決定で発注） | stage_art/D7_drydock/ | なし |
+| RUN 9 | D8 光の帆の船団 SUNSAIL の絵6枚 | stage_art/D8_sunsail/ | なし |
+| RUN 10 | D9 月の裏の電波望遠鏡 FAR DISH の絵6枚 | stage_art/D9_fardish/ | なし |
 
-届いたら：T1 → Claude が 66 の手順3〜7。D2 → Claude が圧縮（継ぎ目の確認は後回し）。D3〜D6 → Claude が設計（70・75・78・88）と見比べて直す。
+届いたら：T1 → Claude が 66 の手順3〜7。D2 → Claude が圧縮（継ぎ目の確認は後回し）。D3〜D9 → Claude が設計（70・75・78・88・97・98・99）と見比べて直す。
 
 ## RUN 1：T1 photo textures download
 
@@ -484,4 +487,208 @@ CHANGES FROM THIS TEXT: <short, or none>
 NEXT: <what is still left for a repeat of this same run, or none>
 
 END OF DOTS RUN 7
+```
+
+## RUN 8：D7 drydock concept art
+
+```
+DOTS RUN 8: D7 drydock concept art
+
+This text is complete by itself. Do not rely on any earlier run, chat or memory. Everything you need is below. Do only what this text asks.
+
+THIS RUN DOES (only these, in this order)
+1. Make 6 concept art images of this stage (E1 to E6).
+2. Save them to My Drive/orbital-relay/stage_art/D7_drydock/ with D7_NOTES.md.
+3. Save the run report.
+
+IF PART OF THIS WAS DONE BEFORE
+If the target folder already holds some of these files from an earlier try, check each one against this text. Keep the ones that pass. Make only the missing or failing ones. Never make duplicates (no "copy" or "(1)" in names).
+If you run out of time, save what is finished, write the report with STATUS: PARTIAL, and stop. The same text will be sent again as the next run.
+
+==== TASK ====
+TASK D7: Make 6 concept art images for a new stage of an original browser flight game, ORBITAL. Image generation only. Save them to Google Drive.
+
+GAME CONTEXT (read, do not draw text about it)
+1. The player flies a small angular fighter (about 15 m long) that can transform into a humanoid robot about 16 m tall. Two wingmen fly the same kind of craft, white #E8ECF0 with blue #3A7BD5 trim.
+2. Machines in this world are built from boxes and flat plates: chunky, angular, hard-edged silhouettes, panel lines, bolted plates, no smooth organic curves on machines.
+3. Hostile machines have red glowing eyes and red lamps (#FF3B2E). Hostile parts are dull iron grey (#4A4F57) with rusted red (#7E2B22) and dull brass (#A88F4C) trim.
+4. Look: cinematic and photoreal-leaning, strong light, bloom on bright lights, high detail, no cartoon, no cel shading, no painterly brush look.
+
+STAGE: THE ORBITAL DRYDOCK (space, near the Earth; black space, a strong white sun behind the viewer, the grey Moon large in the background)
+A huge unfinished warship, 1600 m long, sits in an orbital drydock. The ship is mostly bare skeleton: 41 octagonal hull frames in a row, a box truss keel, thin stringers, and only about half of the hull covered by plates (primer grey-green #7A8079 with red-oxide patches #7E2B22). Inside the open frames you see half-built deck plates and warm work floodlights (#FFF1D0) every 80 m. The dock around it: square lattice towers on both sides, hazard yellow #D9A62E with black #1C1F24 stripes, girders and braces between them, cranes on top, and four big clamp arms holding the ship (two near the stern, two near the bow). Hostile box-built work machines (iron grey, red eyes) cling to the clamp arms, trying to unbolt them; welding sparks everywhere. At the stern inside the hull: a control room with a glowing red column behind an armoured shutter. Hijacked parts show red lamps: the bridge tower's windows, turrets on the hull top. When the clamps are secured their lamps turn green #90FFB0.
+
+IMAGES TO MAKE (exactly these 6, landscape 1536x1024, PNG)
+E1_drydock_establishing.png: the whole ship in its dock seen from a distance, the Moon behind it, sunlight on the scaffolding, welding sparks dotted along it, three tiny friendly fighters in the foreground for scale.
+E2_scaffold_weave.png: flying between the yellow-and-black towers and girders close up, a swarm of small hostile welding drones, a wingman banking through a gap.
+E3_clamp_arm.png: one clamp arm close up: three hostile work machines on it prying at the clamp, a hydraulic actuator under a red energy shield, the hull frames behind, a fighter attacking.
+E4_bow_entry.png: looking into the open bow of the ship: a long corridor of octagonal frames receding into the distance, floodlights making stripes of light and dark, unfinished deck plates sticking out, a fighter flying in.
+E5_control_shutter.png: inside the hull at the stern: the control room with a glowing red column behind an armoured shutter that is half open, a fighter in robot form aiming a heavy beam weapon at it.
+E6_lights_out.png: the ending: all the ship's red lamps gone dark, a side hull plate blown out with debris drifting, the fighters flying out into open space, the dock still holding the silent ship, the Moon behind.
+
+RULES
+1. All designs must be original. Do not copy or imitate any existing game, film, anime or book design. Specifically do not resemble: Star Wars star destroyers or shipyards, Battlestar Galactica, The Expanse shipyards, Gundam, Macross, Halo, Mass Effect.
+2. No text, letters, numbers, logos, watermarks, signatures or UI in any image.
+3. No people visible. No gore. No sea, no water, no storm.
+4. Keep the palette colours above. Keep the scale described (use the fighters as scale references).
+5. Photoreal-leaning concept art, sharp, high detail, cinematic composition.
+6. If an image comes out wrong (text in it, wrong scale, a design that looks like a known franchise), regenerate it. Do not deliver it.
+
+DELIVERY
+1. Google Drive folder: My Drive/orbital-relay/stage_art/D7_drydock/ (create it if missing).
+2. File names exactly as listed above. PNG. Each file 10 MB or less (if larger, save as JPG quality 92 with the same base name).
+3. Also save D7_NOTES.md in the same folder: one line per image saying what it shows and anything you changed from this brief, and an ASSUMPTIONS section.
+4. If the Drive folder or a file name differs from what you expect, find the nearest match yourself (parent or child folder), continue, and write what you did in ASSUMPTIONS. Do not stop.
+
+CHECK BEFORE YOU FINISH (all must be true)
+1. 6 images exist with the exact names. 2. None contains text or logos. 3. Each is landscape 1536x1024 (or larger, same ratio). 4. D7_NOTES.md exists.
+
+==== RUN REPORT (always write it, even if the run failed) ====
+1. Save it as DOTS_RUN_8_REPORT.md in My Drive/orbital-relay/dots_runs/ (create the folder if missing; overwrite an older one with the same name).
+2. Also print the same text as your last message.
+3. Use exactly this form, one line each:
+DOTS RUN 8 REPORT
+STATUS: DONE or PARTIAL or FAILED
+FOLDER: My Drive/orbital-relay/stage_art/D7_drydock/
+SAVED: <number> of 6 images + D7_NOTES.md
+MISSING OR FAILED: <file names, or none>
+CHANGES FROM THIS TEXT: <short, or none>
+NEXT: <what is still left for a repeat of this same run, or none>
+
+END OF DOTS RUN 8
+```
+
+## RUN 9：D8 sunsail fleet concept art
+
+```
+DOTS RUN 9: D8 sunsail fleet concept art
+
+This text is complete by itself. Do not rely on any earlier run, chat or memory. Everything you need is below. Do only what this text asks.
+
+THIS RUN DOES (only these, in this order)
+1. Make 6 concept art images of this stage (F1 to F6).
+2. Save them to My Drive/orbital-relay/stage_art/D8_sunsail/ with D8_NOTES.md.
+3. Save the run report.
+
+IF PART OF THIS WAS DONE BEFORE
+If the target folder already holds some of these files from an earlier try, check each one against this text. Keep the ones that pass. Make only the missing or failing ones. Never make duplicates (no "copy" or "(1)" in names).
+If you run out of time, save what is finished, write the report with STATUS: PARTIAL, and stop. The same text will be sent again as the next run.
+
+==== TASK ====
+TASK D8: Make 6 concept art images for a new stage of an original browser flight game, ORBITAL. Image generation only. Save them to Google Drive.
+
+GAME CONTEXT (read, do not draw text about it)
+1. The player flies a small angular fighter (about 15 m long) that can transform into a humanoid robot about 16 m tall. Two wingmen fly the same kind of craft, white #E8ECF0 with blue #3A7BD5 trim.
+2. Machines in this world are built from boxes and flat plates: chunky, angular, hard-edged silhouettes, panel lines, bolted plates, no smooth organic curves on machines.
+3. Hostile machines have red glowing eyes and red lamps (#FF3B2E). Hostile parts are dull iron grey (#4A4F57) with rusted red (#7E2B22) and dull brass (#A88F4C) trim.
+4. Look: cinematic and photoreal-leaning, strong light, bloom on bright lights, high detail, no cartoon, no cel shading, no painterly brush look.
+
+STAGE: THE SOLAR-SAIL FLEET (space; black space, a strong white sun shining from the side, the Earth small and far away)
+A hostile fleet moves on sunlight. Each ship is a small box-built hull (iron grey #4A4F57, brass #A88F4C trim, red lamps) with a huge flat square sail: a thin mirror film of pale gold #E8D9A8 with soft wrinkles, 1200 m on a side for cargo ships and 1600 m for the flagship. The front faces of the sails (toward the sun) glow and glint; their back faces are dark. Each sail is tied to its hull by four thin dark cables #1C1F24 with small red lamps. The flagship has a long boom through a hole in the centre of its sail, ending in a glowing sphere (the collector, #FFE7A0, strong bloom) inside a faint hexagon-patterned energy shell. One cargo ship's sail faces the flagship and sends a faint golden cone of light (#FFD98A) to the collector.
+
+IMAGES TO MAKE (exactly these 6, landscape 1536x1024, PNG)
+F1_sails_establishing.png: the fleet from a distance: several huge golden square sails in a row catching the side light, the flagship in the middle, the faint golden cone of light, three tiny friendly fighters in the foreground for scale.
+F2_sail_faces.png: flying close along one sail: the bright wrinkled mirror face on one side, the dark back face on the other, its edge as a thin bright line, a wingman and hostile drones crossing the edge.
+F3_cable_cut.png: a sail's corner cable snapping with a spark, the sail corner flipping back, a second sail half folded and sagging, a fighter passing.
+F4_collector_shield.png: the flagship's collector close up: the glowing sphere in its hexagon energy shell on the end of the boom, turrets on the hull below firing red bolts, a fighter's beam stopped on the shell with a ripple.
+F5_mirror_shot.png: the key moment: a fighter in robot form fires a heavy beam at a cargo ship's sail; the beam bounces off the mirror sail and travels as a bright line to the collector.
+F6_gold_collapse.png: the ending: the flagship's huge sail breaking up into glittering gold fragments, the collector burnt out, the fighters flying out through the sparkling cloud toward black space.
+
+RULES
+1. All designs must be original. Do not copy or imitate any existing game, film, anime or book design. Specifically do not resemble: Star Wars solar sailers, Interstellar, Halo, Mass Effect, The Expanse, Gundam, real NASA or JAXA solar sail mission photos used directly.
+2. No text, letters, numbers, logos, watermarks, signatures or UI in any image.
+3. No people visible. No gore. No sea, no water, no storm.
+4. Keep the palette colours above. Keep the scale described (use the fighters as scale references).
+5. Photoreal-leaning concept art, sharp, high detail, cinematic composition.
+6. If an image comes out wrong (text in it, wrong scale, a design that looks like a known franchise), regenerate it. Do not deliver it.
+
+DELIVERY
+1. Google Drive folder: My Drive/orbital-relay/stage_art/D8_sunsail/ (create it if missing).
+2. File names exactly as listed above. PNG. Each file 10 MB or less (if larger, save as JPG quality 92 with the same base name).
+3. Also save D8_NOTES.md in the same folder: one line per image saying what it shows and anything you changed from this brief, and an ASSUMPTIONS section.
+4. If the Drive folder or a file name differs from what you expect, find the nearest match yourself (parent or child folder), continue, and write what you did in ASSUMPTIONS. Do not stop.
+
+CHECK BEFORE YOU FINISH (all must be true)
+1. 6 images exist with the exact names. 2. None contains text or logos. 3. Each is landscape 1536x1024 (or larger, same ratio). 4. D8_NOTES.md exists.
+
+==== RUN REPORT (always write it, even if the run failed) ====
+1. Save it as DOTS_RUN_9_REPORT.md in My Drive/orbital-relay/dots_runs/ (create the folder if missing; overwrite an older one with the same name).
+2. Also print the same text as your last message.
+3. Use exactly this form, one line each:
+DOTS RUN 9 REPORT
+STATUS: DONE or PARTIAL or FAILED
+FOLDER: My Drive/orbital-relay/stage_art/D8_sunsail/
+SAVED: <number> of 6 images + D8_NOTES.md
+MISSING OR FAILED: <file names, or none>
+CHANGES FROM THIS TEXT: <short, or none>
+NEXT: <what is still left for a repeat of this same run, or none>
+
+END OF DOTS RUN 9
+```
+
+## RUN 10：D9 far-side dish concept art
+
+```
+DOTS RUN 10: D9 far-side dish concept art
+
+This text is complete by itself. Do not rely on any earlier run, chat or memory. Everything you need is below. Do only what this text asks.
+
+THIS RUN DOES (only these, in this order)
+1. Make 6 concept art images of this stage (M1 to M6).
+2. Save them to My Drive/orbital-relay/stage_art/D9_fardish/ with D9_NOTES.md.
+3. Save the run report.
+
+IF PART OF THIS WAS DONE BEFORE
+If the target folder already holds some of these files from an earlier try, check each one against this text. Keep the ones that pass. Make only the missing or failing ones. Never make duplicates (no "copy" or "(1)" in names).
+If you run out of time, save what is finished, write the report with STATUS: PARTIAL, and stop. The same text will be sent again as the next run.
+
+==== TASK ====
+TASK D9: Make 6 concept art images for a new stage of an original browser flight game, ORBITAL. Image generation only. Save them to Google Drive.
+
+GAME CONTEXT (read, do not draw text about it)
+1. The player flies a small angular fighter (about 15 m long) that can transform into a humanoid robot about 16 m tall. Two wingmen fly the same kind of craft, white #E8ECF0 with blue #3A7BD5 trim.
+2. Machines in this world are built from boxes and flat plates: chunky, angular, hard-edged silhouettes, panel lines, bolted plates, no smooth organic curves on machines.
+3. Hostile machines have red glowing eyes and red lamps (#FF3B2E). Hostile parts are dull iron grey (#4A4F57) with rusted red (#7E2B22) and dull brass (#A88F4C) trim.
+4. Look: cinematic and photoreal-leaning, strong light, bloom on bright lights, high detail, no cartoon, no cel shading, no painterly brush look.
+
+STAGE: THE FAR-SIDE RADIO TELESCOPE (on the Moon's far side; airless, black sky full of sharp stars, a low hard white sun making long black shadows; no Earth in the sky except in the ending image M6)
+A crater about 6 km across with a rim 420 m high. On its light grey floor (regolith #8A8781, darker #5E5B57 in small craterlets) stand 36 white bowl-shaped radio dishes (each 60 m across on a pedestal) in three rings, each with a small beige-grey #B8B2A6 control hut beside it and a flat landing pad in front of the hut. In the centre, one giant dish 320 m across on a tripod, with a receiver housing at its focus. Six dishes have been hijacked: iron grey retrofit plates #4A4F57, red lamps #FF3B2E and a pulsing red haze at the feed horn; around them the view shimmers with red interference (the jamming). Low gravity: a robot can leap from dish rim to dish rim.
+
+IMAGES TO MAKE (exactly these 6, landscape 1536x1024, PNG)
+M1_crater_reveal.png: flying low over the outer plain, cresting the crater rim: the whole valley of white dishes revealed below in long shadows, the giant central dish in the middle, three tiny friendly fighters for scale, black starry sky.
+M2_jammed_view.png: inside the jamming: red interference shimmer around a hijacked dish, hostile drones flickering half visible, a wingman diving in ahead.
+M3_pad_hold.png: a fighter in robot form standing on the landing pad in front of a control hut, the hijacked dish behind it with its red haze fading.
+M4_dish_leap.png: a robot in mid-leap in low gravity from the rim of one white dish to the next, long shadows, dust drifting slowly.
+M5_central_receiver.png: the giant central dish: its receiver housing opening at the focus, turrets around it, a sniper flash from the crater rim far away, a fighter aiming a heavy beam.
+M6_earthrise.png: the ending: the jamming gone, stars sharp, the blue-and-white Earth slowly rising over the crater rim, the fighters flying above the quiet white dishes.
+
+RULES
+1. All designs must be original. Do not copy or imitate any existing game, film, anime or book design. Specifically do not resemble: 2001: A Space Odyssey, Contact, real Arecibo or FAST telescope photos used directly, Halo, Mass Effect, Gundam, the film Moon (2009).
+2. No text, letters, numbers, logos, watermarks, signatures or UI in any image.
+3. No people visible. No gore. No sea, no water, no storm.
+4. Keep the palette colours above. Keep the scale described (use the fighters as scale references).
+5. Photoreal-leaning concept art, sharp, high detail, cinematic composition.
+6. If an image comes out wrong (text in it, wrong scale, a design that looks like a known franchise), regenerate it. Do not deliver it.
+
+DELIVERY
+1. Google Drive folder: My Drive/orbital-relay/stage_art/D9_fardish/ (create it if missing).
+2. File names exactly as listed above. PNG. Each file 10 MB or less (if larger, save as JPG quality 92 with the same base name).
+3. Also save D9_NOTES.md in the same folder: one line per image saying what it shows and anything you changed from this brief, and an ASSUMPTIONS section.
+4. If the Drive folder or a file name differs from what you expect, find the nearest match yourself (parent or child folder), continue, and write what you did in ASSUMPTIONS. Do not stop.
+
+CHECK BEFORE YOU FINISH (all must be true)
+1. 6 images exist with the exact names. 2. None contains text or logos. 3. Each is landscape 1536x1024 (or larger, same ratio). 4. D9_NOTES.md exists.
+
+==== RUN REPORT (always write it, even if the run failed) ====
+1. Save it as DOTS_RUN_10_REPORT.md in My Drive/orbital-relay/dots_runs/ (create the folder if missing; overwrite an older one with the same name).
+2. Also print the same text as your last message.
+3. Use exactly this form, one line each:
+DOTS RUN 10 REPORT
+STATUS: DONE or PARTIAL or FAILED
+FOLDER: My Drive/orbital-relay/stage_art/D9_fardish/
+SAVED: <number> of 6 images + D9_NOTES.md
+MISSING OR FAILED: <file names, or none>
+CHANGES FROM THIS TEXT: <short, or none>
+NEXT: <what is still left for a repeat of this same run, or none>
+
+END OF DOTS RUN 10
 ```

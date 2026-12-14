@@ -167,3 +167,4 @@
 - G19（採掘環）・G20（軌道エレベーター）の入力 zip を Drive gemini_G19 / gemini_G20 に置いた。貼り付け文は project-files orbital/paste/G19_paste.txt・G20_paste.txt。G19/G20 のワープ基点は設計書のとおり（採掘環 [360000,0,0]、軌道エレベーター [0,0,360000]。95 §4）。
 - 彗星ステージ（G26 等）は未承認。
 - 2026-12-14：95 の4点が決定（話順・COLD WAKE・全話選べる・極太は各話ごと）。極太の仕組みは stage/base 2aff2d3。新ステージは 100（階層分け：config／world／actors／cine／flow／lines）で作る（ユーザー「改修て困らないように各階層で分けて作ってね」）。G28・97〜99 に反映。
+- 2026-12-14：DRYDOCK・SUNSAIL・FAR DISH を採用（ユーザー決定）。絵は Dots RUN 8〜10（D7〜D9、92）。貼り付け文は project-files orbital/paste/DOTS_RUN_8〜10_paste.txt。
