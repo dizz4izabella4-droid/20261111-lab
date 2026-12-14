@@ -36,6 +36,7 @@ import { MON } from './monitor.js';   // [2026-12-13] 軽い画質で計器の�
 import { PlayerArms } from './playerarms.js';
 import { EdgeArrows } from './edgearrows.js';   // [2026-12-12] 画面外の敵の方向   // [2026-12-12] 自機の追加武器
 import { Targets } from './targets.js';
+import { TutTargets } from './tut_targets.js'; // [G41]
 import { Hostiles, HOSTILE } from './hostiles.js';   // [2026-12-13] 群れ（特攻自爆ドローン）・番機・浮遊物
 import { Bgm } from './bgm.js';
 import { Cine, CINE } from './cine/cine.js'; // [CINE G21]
@@ -349,6 +350,7 @@ async function boot() {
   if (typeof audio.laserFire === 'function') { const f = audio.laserFire.bind(audio); audio.laserFire = (thick, ...a) => { const k = thick ? 'laserThick' : 'laser'; ace.flash(k); shake.add(ACE.recoil[k] || 0); return f(thick, ...a); }; }
   // ---- 武器と標的
   const targets = new Targets(scene);
+  const tutTargets = new TutTargets(scene, qLevel); // [G41]
   // [2026-12-10] 敵ドローン（体当たり型）。武器からは標的と同じに見えるよう、標的とまとめて渡す
   const drones = new Drones(scene);
   // [2026-12-12] 敵艦隊（戦場跡の奥で待機）と、僚機のライフル。敵機も標的と同じ形 { pos, r, alive } で武器に渡す
@@ -439,7 +441,7 @@ async function boot() {
   // [2026-12-13] 攻撃できる相手を増やした（hostiles.js）：群れと番機はロックできる。浮遊物（コンテナ・燃料タンク）はロックできないが壊れる
   const hostiles = new Hostiles(scene); hostiles.explosions = explosions; hostiles.audio = audio;
   let rescue = null;   // [RESCUE G10] tgtAll より前に置く（宣言前の参照を避ける）
-  const tgtAll = { get list() { return targets.list.concat(drones.list, fleet.list, hostiles.list, rescue ? rescue.foes : [], S.stageHost ? S.stageHost.foes : STAGE_EMPTY); }, kill: (t) => (t.stage ? (S.stageHost && S.stageHost.kill(t)) : t.rescue && rescue ? rescue.kill(t) : t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : (t.swarm || t.warden) ? hostiles.kill(t) : targets.kill(t)) }; // [STAGE G14]
+  const tgtAll = { get list() { return targets.list.concat(tutTargets.list, drones.list, fleet.list, hostiles.list, rescue ? rescue.foes : [], S.stageHost ? S.stageHost.foes : STAGE_EMPTY); }, kill: (t) => (t.tut ? tutTargets.kill(t) : t.stage ? (S.stageHost && S.stageHost.kill(t)) : t.rescue && rescue ? rescue.kill(t) : t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : (t.swarm || t.warden) ? hostiles.kill(t) : targets.kill(t)) }; // [STAGE G14] // [G41]
   const weapons = new Weapons({ scene, particles, explosions, shake, input, targets: tgtAll, obstacle: (o, d, L) => rayObstacle(o, d, L),
     log: (t, k) => mlog(t, k),
     onKill: (t) => { ace.kill(t, camera, camera.position); S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.swarm ? 'SWARM DOWN' : t && t.warden ? 'WARDEN DOWN' : t && t.enemy ? 'ENEMY DOWN' : t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); wingSay('player_kill', 1, 0.6); feel.kill(t); }, // [CINE G22]
@@ -2054,6 +2056,7 @@ async function boot() {
       weapons.update(dt, player, ctrl ? { laser: io.laser, msl: io.msl && !bladeUsed } : null, camera.position); // [EMBER G7]
       if (fl) { updateDirector(dt); seqUpdate(); }
       targets.update(dt);
+      tutTargets.update(dt); // [G41]
       drones.update(dt, player, PLAYER_R, fl, (d) => {   // [2026-12-10] 体当たり
         explosions.spawn(d.pos.clone(), 12); drones.kill(d); audio.explosion(0.6); mlog('DRONE RAM', 'w'); hitPlayer(22, d.pos.clone(), 'drone');
       });
@@ -2363,7 +2366,7 @@ async function boot() {
   const keycfg = new KeyConfig(input);
   for (const id of ['kcfgBtn', 'kcfgPause']) { const b = $(id); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); keycfg.show(true); }); }
   // チュートリアル [2026-12-09]：平たい巨岩のコースで、僚機の頼み→自動操縦のお手本→自分でやる。終わったら母艦から発進
-  tut = new Tutorial({ S, player, weapons, input, radio, audio, lines: RADIO_LINES, range: () => range,
+  tut = new Tutorial({ S, player, weapons, input, radio, audio, lines: RADIO_LINES, range: () => range, tgt: tutTargets, arms, // [G41]
     // [2026-12-10] チュートリアルが終わったら、テスト場（的のある飛行場）へ。テスト場は一時停止の「発艦へ」（パッドはY）で母艦から発進
     finish: () => {
       fade(true);

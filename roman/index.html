@@ -9,6 +9,54 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rajdhani@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/share-tech-mono@5/400.css">
 <link rel="stylesheet" href="css/style.css">
+<style>
+/* [G41] Tutorial course selection buttons (#tut only) */
+#tut .tc {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 6px;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, "Segoe UI", Roboto, sans-serif;
+}
+#tut[data-ph="intro"] .tc {
+  display: flex;
+}
+#tut .tc button {
+  flex: 1 1 0;
+  min-width: 112px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid rgba(110, 225, 255, 0.45);
+  border-radius: 4px;
+  background: rgba(10, 28, 42, 0.85);
+  color: #e6f7ff;
+  font: 600 13px/1.25 system-ui, -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+#tut .tc button:hover,
+#tut .tc button:focus-visible {
+  background: rgba(24, 72, 102, 0.92);
+  border-color: rgba(150, 240, 255, 0.85);
+  outline: none;
+}
+#tut .tc button.sel {
+  background: rgba(34, 118, 158, 0.95);
+  border-color: #8cf2ff;
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(96, 232, 255, 0.45);
+}
+@media (pointer: coarse) {
+  #tut .tc button {
+    min-height: 44px;
+    padding: 9px 12px;
+    font-size: 14px;
+  }
+}
+</style>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
