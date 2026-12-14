@@ -78,7 +78,12 @@ export class HUD {
     }
     this.threatMarks(d.threats || [], cam);
     if (d.warn !== this.warnText) { this.warnText = d.warn; e.warn.textContent = d.warn; e.warn.classList.toggle('blink', !!d.warn); }
-    if (d.prompt !== this.promptText) { this.promptText = d.prompt; e.prompt.textContent = d.prompt; }
+    if (d.prompt !== this.promptText) {
+      // [2026-12-14] 案内が変わったら出し直す。スマホ（touchmode）では6秒で薄く消す（数字だけ変わったときは出し直さない＝給電中 45% など）
+      const sameHead = (a, b) => a && b && a.replace(/[0-9.,%]+/g, '') === b.replace(/[0-9.,%]+/g, '');
+      if (!sameHead(d.prompt, this.promptText)) { e.prompt.classList.remove('dim'); clearTimeout(this._promptDim);
+        if (d.prompt && document.body.classList.contains('touchmode')) this._promptDim = setTimeout(() => e.prompt.classList.add('dim'), 6000); }
+      this.promptText = d.prompt; e.prompt.textContent = d.prompt; }
   }
 
   nearMiss(gap, chain, razor) {
