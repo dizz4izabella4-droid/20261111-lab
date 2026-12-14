@@ -2271,7 +2271,12 @@ async function boot() {
       return startFree();   // descent・free：母艦から発進
     }; // [CINE G24]
     const ep = epById(id); // [CINE G24]
-    if (ep) epFrame.title(ep.code, run); else run(); // [CINE G24]
+    if (ep) {
+      // [2026-12-14] 本人「ステージを選んで始まる前、一旦暗くなったあともう一度メニューが見える不具合修正」：
+      // タイトル字幕（黒）が出ている間に暗転を入れ、メニューも閉じる（字幕が明けたとき下にメニューが残っていた）
+      fade(true); epOpen(false); $('title').classList.add('hidden');
+      epFrame.title(ep.code, run);
+    } else run(); // [CINE G24]
   }; // [CINE G24]
   if (EPF_TEST) addEventListener('keydown', (e) => { // [CINE G24]
     if (e.repeat || S.title || S.paused || keycfg.open) return; // [CINE G24]
