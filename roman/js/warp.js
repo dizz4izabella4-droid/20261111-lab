@@ -22,6 +22,13 @@ export const DESTS = [
   // [2026-12-13] イカロスの舞台（icarus/ の夕暮れの崩れた街）。僚機も一緒にワープする。名所をお蔵入りにしている間も、この輪だけは置く（always）
   { id: 'icarus', label: 'イカロスの街', credit: '僚機と一緒に', color: 0xffa060, load: () => import('./dest/icarus.js'),
     gate: [700, 250, -2200], base: [0, 0, -120000], wingFollow: true, episode: true },   // [2026-12-13] 本人「イカロスは第二話。だからワープなくして」：輪は置かず、各話選択の「第二話」から直接入る
+  // [STAGE G14] 地上ステージ共通基盤の検証用ステージ（?dest=stagetest で直接入場）
+  { id: 'stagetest', label: 'ステージ検証場', credit: 'G14', color: 0x80d8ff, load: () => import('./stage/stage_test.js'),
+    gate: [700, 250, -2200], base: [0, 0, -240000], wingFollow: true, episode: true },
+  // [STAGE G14] G15〜G17で有効化する地上ステージの予約枠
+  // { id: 'canyon', label: '氷の渓谷', credit: 'G15', color: 0xa0e4ff, load: () => import('./stage/canyon/index.js'), gate: [700, 250, -2200], base: [0, 0, -360000], wingFollow: true, episode: true },
+  // { id: 'landship', label: '陸上戦艦', credit: 'G16', color: 0xffc070, load: () => import('./stage/landship/index.js'), gate: [700, 250, -2200], base: [0, 0, -480000], wingFollow: true, episode: true },
+  // { id: 'ocean', label: '洋上空戦', credit: 'G17', color: 0x60c8ff, load: () => import('./stage/ocean/index.js'), gate: [700, 250, -2200], base: [0, 0, -600000], wingFollow: true, episode: true },
 ];
 const GATE_R = 140;       // 輪の半径（太さの中心）
 const GATE_TUBE = 9;      // 輪の太さ（半径）
@@ -107,10 +114,11 @@ export class Warp {
       const rp = this.world.addPart('dest_' + id + '_ret', ro, { origin: [d.base[0] + ex.c[0], d.base[1] + ex.c[1], d.base[2] + ex.c[2]] }, { dest: id, keep: true, nowarp: true });
       ret = { part: rp, own: ro, c: new THREE.Vector3(...ex.c).add(base), axis: ex.axis, rin: (r.exitR || 120) - 16 };
     }
-    const info = { d, part, ret, base, spawn: own.spawn.clone().add(base), yaw: own.yaw,
+    const info = { id, d, part, ret, base, spawn: own.spawn.clone().add(base), yaw: own.yaw,
       ground: r.ground || null, gravity: r.gravity != null ? r.gravity : GRAVITY, stats: r.stats || null, label: d.label,
       fog: r.fog || null, wingFollow: !!(d.wingFollow || r.wingFollow),
-      stage: r.stage || null, boxesAt: r.boxesAt || null };   // [2026-12-13] stage：自前の描き方を持つ行き先（イカロス）。boxesAt：自機のまわりの当たり判定を入れ替える
+      stage: r.stage || null, boxesAt: r.boxesAt || null,
+      radius: r.radius || null, game: r.game || null, space: r.space != null ? r.space : true };   // [STAGE G14] id / radius / game / space を引き渡す
     this.dests.set(id, info);
     return info;
   }

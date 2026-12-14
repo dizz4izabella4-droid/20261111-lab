@@ -1,0 +1,27 @@
+{
+  "stage": "ocean",
+  "lines": [],
+  "keys": {
+    "start": "High-altitude entry above the sunlit ocean and cumulus deck",
+    "mio_scan": "Mio scans the airborne carrier and escort formation",
+    "dogfight": "First fighter wave engages over the sea",
+    "missile_first": "Player fires first missile salvo in the dogfight",
+    "sun_break": "Breaking through the cloud deck into bright sunlight",
+    "wave_clear": "Escort fighter wave cleared",
+    "rin_barrier": "Rin tests the carrier hexagonal barrier with a sniper round",
+    "mio_barrier": "Mio identifies the barrier emitter nodes",
+    "haru_inside": "Haru darts inside the barrier perimeter",
+    "emitter_down": "Barrier emitter destroyed",
+    "barrier_down": "Hexagonal barrier collapses",
+    "louvre_rhythm": "Mio reports the carrier vent louvre open/close cycle",
+    "louvre_open": "Vent louvres open, exposing the cooling fans",
+    "fan_down": "Cooling fan destroyed",
+    "vent_open": "Main core vent opens",
+    "armor_hold": "Carrier armor plates block direct fire",
+    "vent_hit": "Direct laser hit inside the open core vent",
+    "low_alt": "Altitude warning near the ocean surface",
+    "climb": "Post-battle climb toward the upper atmosphere and stars",
+    "finish": "Mission complete at high altitude",
+    "idle_hint": "Periodic hint if the player lingers without advancing"
+  }
+}

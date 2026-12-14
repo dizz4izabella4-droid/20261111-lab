@@ -7,6 +7,8 @@ export const EPISODES = [
   { id: 'spearpoint', code: 'SPEARPOINT', kana: 'スピアポイント', desc: '初回任務', start: 'm1' },
   { id: 'ember-line', code: 'EMBER LINE', kana: 'エンバー・ライン', desc: '救難信号を追って、宇宙から無人の街へ降りる', start: 'descent' },
   { id: 'steel-garden', code: 'STEEL GARDEN', kana: 'スチール・ガーデン', desc: 'イカロスの街の空から始まる（話はこれから）', start: 'icarus' },
+  // { id: 'white-vein', code: 'WHITE VEIN', kana: 'ホワイト・ヴェイン', desc: '氷の峡谷を飛ぶ地上ステージ', start: 'canyon' }, // [STAGE G14]
+  // { id: 'iron-tide', code: 'IRON TIDE', kana: 'アイアン・タイド', desc: '砂漠の巨大陸上艦を攻略する地上ステージ', start: 'landship' }, // [STAGE G14]
   { id: 'no-orders', code: 'NO ORDERS', kana: 'ノー・オーダーズ', desc: 'フリーフライト。母艦から発進して自由に飛ぶ', start: 'free' },
 ];
 export const epById = (id) => EPISODES.find(e => e.id === id) || null;

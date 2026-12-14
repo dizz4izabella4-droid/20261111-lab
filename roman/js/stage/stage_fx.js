@@ -1,0 +1,803 @@
+// GPU-instanced stage particle systems, shared procedural soft-sprite atlas,
+// blob shadows, and PC half-res heat haze (G14). Zero per-frame allocations.
+
+const ATLAS_CELLS = 4; // 4x4 grid = 16 cells
+
+export const FX_CELL = {
+  DOT: 0,
+  STREAK: 1,
+  SMOKE: 2,
+  SPARK: 3,
+  FLAKE: 4,
+  SAND: 5,
+  SHARD: 6,
+  RING: 7,
+  SMOKE_VAR0: 8,
+};
+
+let _atlasPC = null;
+let _atlasSP = null;
+
+function paintAtlasCell(ctx, cellIdx, size) {
+  const col = cellIdx % ATLAS_CELLS;
+  const row = Math.floor(cellIdx / ATLAS_CELLS);
+  const ox = col * size;
+  const oy = row * size;
+  const cx = ox + size * 0.5;
+  const cy = oy + size * 0.5;
+  const r = size * 0.45;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ox, oy, size, size);
+  ctx.clip();
+
+  if (cellIdx === FX_CELL.DOT) {
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.5, 'rgba(255,255,255,0.5)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(ox, oy, size, size);
+  } else if (cellIdx === FX_CELL.STREAK) {
+    const g = ctx.createLinearGradient(ox + 2, cy, ox + size - 2, cy);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.25, 'rgba(255,255,255,0.9)');
+    g.addColorStop(0.75, 'rgba(255,255,255,0.9)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(ox + 2, cy - size * 0.08, size - 4, size * 0.16);
+  } else if (cellIdx === FX_CELL.SPARK) {
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.7);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.25, 'rgba(255,245,210,0.85)');
+    g.addColorStop(1, 'rgba(255,200,120,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(ox, oy, size, size);
+  } else if (cellIdx === FX_CELL.FLAKE) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = Math.max(1.5, size * 0.05);
+    for (let i = 0; i < 3; i++) {
+      const a = (i * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.moveTo(cx - Math.cos(a) * r * 0.75, cy - Math.sin(a) * r * 0.75);
+      ctx.lineTo(cx + Math.cos(a) * r * 0.75, cy + Math.sin(a) * r * 0.75);
+      ctx.stroke();
+    }
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.5);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(ox, oy, size, size);
+  } else if (cellIdx === FX_CELL.SAND) {
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.55);
+    g.addColorStop(0, 'rgba(255,255,255,0.95)');
+    g.addColorStop(0.7, 'rgba(255,255,255,0.6)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(ox, oy, size, size);
+  } else if (cellIdx === FX_CELL.SHARD) {
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r * 0.85);
+    ctx.lineTo(cx + r * 0.45, cy + r * 0.15);
+    ctx.lineTo(cx - r * 0.1, cy + r * 0.85);
+    ctx.lineTo(cx - r * 0.55, cy - r * 0.1);
+    ctx.closePath();
+    ctx.fill();
+  } else if (cellIdx === FX_CELL.RING) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = Math.max(2, size * 0.08);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.7, 0, Math.PI * 2);
+    ctx.stroke();
+  } else {
+    // Smoke puff + 8 variants (cells 2 and 8..15)
+    let seed = (cellIdx + 1) * 9301 + 49297;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return (seed >>> 8) / 16777216;
+    };
+    const puffs = 5;
+    for (let i = 0; i < puffs; i++) {
+      const a = rnd() * Math.PI * 2;
+      const dist = rnd() * r * 0.32;
+      const pr = r * (0.45 + rnd() * 0.35);
+      const px = cx + Math.cos(a) * dist;
+      const py = cy + Math.sin(a) * dist;
+      const g = ctx.createRadialGradient(px, py, 0, px, py, pr);
+      g.addColorStop(0, 'rgba(255,255,255,0.34)');
+      g.addColorStop(0.6, 'rgba(255,255,255,0.14)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(ox, oy, size, size);
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * Get or create the shared procedural 4x4 soft-sprite atlas texture.
+ */
+export function getSharedAtlas(THREE, pc = true) {
+  if (pc && _atlasPC) return _atlasPC;
+  if (!pc && _atlasSP) return _atlasSP;
+
+  const dim = pc ? 512 : 256;
+  const cellPx = dim / ATLAS_CELLS;
+  let tex;
+
+  if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+    const canvas = document.createElement('canvas');
+    canvas.width = dim;
+    canvas.height = dim;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, dim, dim);
+      for (let i = 0; i < 16; i++) paintAtlasCell(ctx, i, cellPx);
+      tex = new THREE.CanvasTexture(canvas);
+    }
+  }
+  if (!tex) {
+    // Headless Node fallback
+    const data = new Uint8Array(dim * dim * 4);
+    data.fill(255);
+    tex = new THREE.DataTexture(data, dim, dim, THREE.RGBAFormat);
+  }
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+
+  if (pc) _atlasPC = tex;
+  else _atlasSP = tex;
+  return tex;
+}
+
+const SPRITE_VERT = /* glsl */ `
+attribute vec3 aPos;
+attribute vec4 aCol;
+attribute vec2 aSizeCell;
+varying vec2 vUv;
+varying vec4 vCol;
+
+void main() {
+  float sz = aSizeCell.x;
+  float cell = floor(aSizeCell.y + 0.5);
+  float cx = mod(cell, 4.0);
+  float cy = floor(cell / 4.0);
+  vUv = (uv + vec2(cx, 3.0 - cy)) * 0.25;
+  vCol = aCol;
+
+  // Camera-facing billboard in view space
+  vec4 mvCenter = modelViewMatrix * vec4(aPos, 1.0);
+  mvCenter.xy += position.xy * sz;
+  gl_Position = projectionMatrix * mvCenter;
+}
+`;
+
+const SPRITE_FRAG = /* glsl */ `
+uniform sampler2D uAtlas;
+uniform float uOpacity;
+varying vec2 vUv;
+varying vec4 vCol;
+
+void main() {
+  vec4 t = texture2D(uAtlas, vUv);
+  float a = t.a * vCol.a * uOpacity;
+  if (a < 0.01) discard;
+  gl_FragColor = vec4(t.rgb * vCol.rgb, a);
+}
+`;
+
+/**
+ * Base fixed-pool GPU-instanced sprite particle system (1 draw call, zero per-frame allocation).
+ */
+export class InstancedSprites {
+  constructor(THREE, max, opts = {}) {
+    this.THREE = THREE;
+    this.max = Math.max(0, max | 0);
+    this.cap = this.max;
+    this.count = 0;
+    this.defaultCell = opts.cell ?? FX_CELL.DOT;
+    this.gravity = opts.gravity ?? 0;
+    this.drag = opts.drag ?? 0;
+
+    // CPU simulation arrays
+    this.pos = new Float32Array(this.max * 3);
+    this.vel = new Float32Array(this.max * 3);
+    this.life = new Float32Array(this.max);
+    this.maxLife = new Float32Array(this.max);
+    this.col = new Float32Array(this.max * 4);
+    this.sizeCell = new Float32Array(this.max * 2);
+
+    const baseGeo = new THREE.PlaneGeometry(1, 1);
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.index = baseGeo.index;
+    geo.attributes.position = baseGeo.attributes.position;
+    geo.attributes.uv = baseGeo.attributes.uv;
+    geo.instanceCount = 0;
+
+    this.attrPos = new THREE.InstancedBufferAttribute(this.pos, 3);
+    this.attrCol = new THREE.InstancedBufferAttribute(this.col, 4);
+    this.attrSC = new THREE.InstancedBufferAttribute(this.sizeCell, 2);
+    this.attrPos.setUsage(THREE.DynamicDrawUsage);
+    this.attrCol.setUsage(THREE.DynamicDrawUsage);
+    this.attrSC.setUsage(THREE.DynamicDrawUsage);
+
+    geo.setAttribute('aPos', this.attrPos);
+    geo.setAttribute('aCol', this.attrCol);
+    geo.setAttribute('aSizeCell', this.attrSC);
+    this.geo = geo;
+
+    const atlas = getSharedAtlas(THREE, opts.pc !== false);
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uAtlas: { value: atlas },
+        uOpacity: { value: opts.opacity ?? 0.85 },
+      },
+      vertexShader: SPRITE_VERT,
+      fragmentShader: SPRITE_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: opts.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      fog: false,
+    });
+
+    this.mesh = new THREE.Mesh(geo, this.mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = opts.renderOrder ?? 4;
+    this._baseGeo = baseGeo;
+  }
+
+  get alive() {
+    return this.count;
+  }
+
+  setScale(factor) {
+    this.cap = Math.max(0, Math.min(this.max, Math.floor(this.max * factor)));
+    if (this.count > this.cap) {
+      this.count = this.cap;
+      this.geo.instanceCount = this.count;
+    }
+  }
+
+  spawn(px, py, pz, vx, vy, vz, life, size, r, g, b, a = 1, cell = this.defaultCell) {
+    if (this.count >= this.cap) return -1;
+    const i = this.count++;
+    const i3 = i * 3;
+    const i4 = i * 4;
+    const i2 = i * 2;
+    this.pos[i3] = px; this.pos[i3 + 1] = py; this.pos[i3 + 2] = pz;
+    this.vel[i3] = vx; this.vel[i3 + 1] = vy; this.vel[i3 + 2] = vz;
+    this.life[i] = life;
+    this.maxLife[i] = life > 0 ? life : 1;
+    this.col[i4] = r; this.col[i4 + 1] = g; this.col[i4 + 2] = b; this.col[i4 + 3] = a;
+    this.sizeCell[i2] = size;
+    this.sizeCell[i2 + 1] = cell;
+    return i;
+  }
+
+  _uploadRange() {
+    const n = this.count;
+    this.geo.instanceCount = n;
+    if (n <= 0) return;
+    if (typeof this.attrPos.clearUpdateRanges === 'function') {
+      this.attrPos.clearUpdateRanges();
+      this.attrPos.addUpdateRange(0, n * 3);
+      this.attrCol.clearUpdateRanges();
+      this.attrCol.addUpdateRange(0, n * 4);
+      this.attrSC.clearUpdateRanges();
+      this.attrSC.addUpdateRange(0, n * 2);
+    }
+    this.attrPos.needsUpdate = true;
+    this.attrCol.needsUpdate = true;
+    this.attrSC.needsUpdate = true;
+  }
+
+  update(dt) {
+    if (dt <= 0 || this.count <= 0) {
+      this.geo.instanceCount = this.count;
+      return;
+    }
+    const damp = this.drag > 0 ? Math.exp(-this.drag * dt) : 1;
+    const grav = this.gravity * dt;
+    let i = 0;
+    while (i < this.count) {
+      this.life[i] -= dt;
+      if (this.life[i] <= 0) {
+        const last = --this.count;
+        if (i < last) {
+          const i3 = i * 3, l3 = last * 3;
+          const i4 = i * 4, l4 = last * 4;
+          const i2 = i * 2, l2 = last * 2;
+          this.pos[i3] = this.pos[l3]; this.pos[i3 + 1] = this.pos[l3 + 1]; this.pos[i3 + 2] = this.pos[l3 + 2];
+          this.vel[i3] = this.vel[l3]; this.vel[i3 + 1] = this.vel[l3 + 1]; this.vel[i3 + 2] = this.vel[l3 + 2];
+          this.life[i] = this.life[last];
+          this.maxLife[i] = this.maxLife[last];
+          this.col[i4] = this.col[l4]; this.col[i4 + 1] = this.col[l4 + 1]; this.col[i4 + 2] = this.col[l4 + 2]; this.col[i4 + 3] = this.col[l4 + 3];
+          this.sizeCell[i2] = this.sizeCell[l2]; this.sizeCell[i2 + 1] = this.sizeCell[l2 + 1];
+        }
+        continue;
+      }
+      const i3 = i * 3;
+      this.vel[i3 + 1] -= grav;
+      if (damp !== 1) {
+        this.vel[i3] *= damp;
+        this.vel[i3 + 1] *= damp;
+        this.vel[i3 + 2] *= damp;
+      }
+      this.pos[i3] += this.vel[i3] * dt;
+      this.pos[i3 + 1] += this.vel[i3 + 1] * dt;
+      this.pos[i3 + 2] += this.vel[i3 + 2] * dt;
+      // Smooth fade near end of life
+      const frac = this.life[i] / this.maxLife[i];
+      if (frac < 0.25) {
+        this.col[i * 4 + 3] = frac * 4.0;
+      }
+      i++;
+    }
+    this._uploadRange();
+  }
+
+  dispose() {
+    this._baseGeo.dispose();
+    this.geo.dispose();
+    this.mat.dispose();
+  }
+}
+
+/**
+ * Wind-driven snow or sand streaks recycled around the camera.
+ */
+export class Streaks extends InstancedSprites {
+  constructor(THREE, o = {}) {
+    const pc = o.pc !== false;
+    const max = o.max ?? (pc ? 1400 : 320);
+    super(THREE, max, {
+      pc,
+      cell: o.cell ?? FX_CELL.STREAK,
+      opacity: o.opacity ?? 0.55,
+      additive: !!o.additive,
+    });
+    this.box = o.box ?? 260;
+    const w = o.wind || [24, -6, 12];
+    this.wx = w[0]; this.wy = w[1]; this.wz = w[2];
+    const c = o.color || [0.92, 0.96, 1.0];
+    this.cr = c[0]; this.cg = c[1]; this.cb = c[2];
+    this.size = o.size ?? 1.8;
+    this._seeded = false;
+  }
+
+  update(dt, camPos) {
+    if (!camPos || this.cap <= 0) return;
+    const half = this.box * 0.5;
+    if (!this._seeded) {
+      this._seeded = true;
+      for (let i = 0; i < this.cap; i++) {
+        this.spawn(
+          camPos.x + (Math.random() - 0.5) * this.box,
+          camPos.y + (Math.random() - 0.5) * this.box,
+          camPos.z + (Math.random() - 0.5) * this.box,
+          this.wx * (0.8 + Math.random() * 0.4),
+          this.wy * (0.8 + Math.random() * 0.4),
+          this.wz * (0.8 + Math.random() * 0.4),
+          10,
+          this.size * (0.7 + Math.random() * 0.6),
+          this.cr, this.cg, this.cb, 0.7,
+          this.defaultCell,
+        );
+      }
+    }
+    // Keep count matched to cap
+    if (this.count > this.cap) this.count = this.cap;
+    const n = this.count;
+    for (let i = 0; i < n; i++) {
+      const i3 = i * 3;
+      let px = this.pos[i3] + this.vel[i3] * dt;
+      let py = this.pos[i3 + 1] + this.vel[i3 + 1] * dt;
+      let pz = this.pos[i3 + 2] + this.vel[i3 + 2] * dt;
+      if (px - camPos.x > half) px -= this.box;
+      else if (px - camPos.x < -half) px += this.box;
+      if (py - camPos.y > half) py -= this.box;
+      else if (py - camPos.y < -half) py += this.box;
+      if (pz - camPos.z > half) pz -= this.box;
+      else if (pz - camPos.z < -half) pz += this.box;
+      this.pos[i3] = px; this.pos[i3 + 1] = py; this.pos[i3 + 2] = pz;
+    }
+    this._uploadRange();
+  }
+}
+
+/**
+ * Spindrift curtains falling off rim line segments.
+ */
+export class Curtains extends InstancedSprites {
+  constructor(THREE, o = {}) {
+    const pc = o.pc !== false;
+    const max = o.max ?? (pc ? 900 : 200);
+    super(THREE, max, {
+      pc,
+      cell: FX_CELL.SMOKE,
+      gravity: 4.5,
+      drag: 0.35,
+      opacity: o.opacity ?? 0.42,
+    });
+    this.rims = o.rims || []; // [[x0,y0,z0,x1,y1,z1], ...]
+    this.rate = o.rate ?? (pc ? 140 : 40);
+    const c = o.color || [0.9, 0.95, 1.0];
+    this.cr = c[0]; this.cg = c[1]; this.cb = c[2];
+    this._acc = 0;
+  }
+
+  update(dt) {
+    if (dt > 0 && this.rims.length > 0 && this.cap > 0) {
+      this._acc += dt * this.rate * (this.cap / Math.max(1, this.max));
+      while (this._acc >= 1 && this.count < this.cap) {
+        this._acc -= 1;
+        const r = this.rims[(Math.random() * this.rims.length) | 0];
+        const t = Math.random();
+        const px = r[0] + (r[3] - r[0]) * t;
+        const py = r[1] + (r[4] - r[1]) * t;
+        const pz = r[2] + (r[5] - r[2]) * t;
+        this.spawn(
+          px, py, pz,
+          (Math.random() - 0.5) * 14, -4 - Math.random() * 8, (Math.random() - 0.5) * 14,
+          3.0 + Math.random() * 2.5,
+          16 + Math.random() * 18,
+          this.cr, this.cg, this.cb, 0.65,
+          FX_CELL.SMOKE_VAR0 + ((Math.random() * 8) | 0),
+        );
+      }
+    }
+    super.update(dt);
+  }
+}
+
+/**
+ * Dust plume trail behind a moving emitter (e.g., land ship tracks).
+ */
+export class Plume extends InstancedSprites {
+  constructor(THREE, o = {}) {
+    const pc = o.pc !== false;
+    const max = o.max ?? (pc ? 1000 : 220);
+    super(THREE, max, {
+      pc,
+      cell: FX_CELL.SMOKE,
+      gravity: -2.0,
+      drag: 0.6,
+      opacity: o.opacity ?? 0.5,
+    });
+    this.rate = o.rate ?? (pc ? 160 : 45);
+    const c = o.color || [0.82, 0.70, 0.52];
+    this.cr = c[0]; this.cg = c[1]; this.cb = c[2];
+    this.spread = o.spread ?? 28;
+    this.size = o.size ?? 24;
+    this._acc = 0;
+  }
+
+  update(dt, emitPos, emitVel) {
+    if (dt > 0 && emitPos && this.cap > 0) {
+      const spd = emitVel ? Math.hypot(emitVel.x, emitVel.y, emitVel.z) : 20;
+      if (spd > 1) {
+        this._acc += dt * this.rate * (this.cap / Math.max(1, this.max));
+        while (this._acc >= 1 && this.count < this.cap) {
+          this._acc -= 1;
+          this.spawn(
+            emitPos.x + (Math.random() - 0.5) * this.spread,
+            emitPos.y + Math.random() * 8,
+            emitPos.z + (Math.random() - 0.5) * this.spread,
+            (Math.random() - 0.5) * 12, 4 + Math.random() * 10, (Math.random() - 0.5) * 12,
+            2.5 + Math.random() * 2.5,
+            this.size * (0.7 + Math.random() * 0.7),
+            this.cr, this.cg, this.cb, 0.72,
+            FX_CELL.SMOKE_VAR0 + ((Math.random() * 8) | 0),
+          );
+        }
+      }
+    }
+    super.update(dt);
+  }
+}
+
+/**
+ * On-demand bursts: shards, dust, steam, fire, soot.
+ */
+export class Burst extends InstancedSprites {
+  constructor(THREE, o = {}) {
+    const pc = o.pc !== false;
+    const max = o.max ?? (pc ? 1500 : 340);
+    super(THREE, max, {
+      pc,
+      cell: FX_CELL.SMOKE,
+      gravity: 14,
+      drag: 0.45,
+      opacity: o.opacity ?? 0.85,
+    });
+  }
+
+  emit(pos, kind = 'dust', count = 24, scale = 1, tint = null) {
+    const n = Math.min(count, this.cap - this.count);
+    let r = 0.85, g = 0.82, b = 0.76, cell = FX_CELL.SMOKE, spd = 45, sz = 10, life = 1.6;
+    if (kind === 'shards') { r = 0.75; g = 0.90; b = 1.0; cell = FX_CELL.SHARD; spd = 95; sz = 5; life = 1.4; }
+    else if (kind === 'steam') { r = 0.94; g = 0.97; b = 1.0; cell = FX_CELL.SMOKE_VAR0; spd = 28; sz = 18; life = 2.2; }
+    else if (kind === 'fire') { r = 1.0; g = 0.52; b = 0.16; cell = FX_CELL.SPARK; spd = 65; sz = 14; life = 0.9; }
+    else if (kind === 'soot') { r = 0.18; g = 0.17; b = 0.16; cell = FX_CELL.SMOKE_VAR0 + 2; spd = 35; sz = 20; life = 2.6; }
+    if (tint) { r = tint.r ?? r; g = tint.g ?? g; b = tint.b ?? b; }
+
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const el = (Math.random() - 0.2) * Math.PI * 0.5;
+      const s = spd * (0.4 + Math.random() * 0.8) * scale;
+      this.spawn(
+        pos.x, pos.y, pos.z,
+        Math.cos(a) * Math.cos(el) * s,
+        Math.sin(el) * s + 10 * scale,
+        Math.sin(a) * Math.cos(el) * s,
+        life * (0.6 + Math.random() * 0.6),
+        sz * (0.6 + Math.random() * 0.8) * scale,
+        r, g, b, 0.9,
+        cell,
+      );
+    }
+  }
+}
+
+/**
+ * Snow glints near the camera (PC only; phone is a zero-cost no-op).
+ */
+export class Sparkles extends InstancedSprites {
+  constructor(THREE, o = {}) {
+    const pc = o.pc !== false;
+    const max = pc ? (o.max ?? 900) : 0;
+    super(THREE, max, {
+      pc,
+      cell: FX_CELL.SPARK,
+      opacity: 0.95,
+      additive: true,
+    });
+    this.pc = pc;
+    this.radius = o.radius ?? 180;
+    this._seeded = false;
+  }
+
+  update(dt, camPos, groundFn) {
+    if (!this.pc || !camPos || this.cap <= 0) return;
+    if (!this._seeded) {
+      this._seeded = true;
+      for (let i = 0; i < this.cap; i++) {
+        const rx = camPos.x + (Math.random() - 0.5) * this.radius * 2;
+        const rz = camPos.z + (Math.random() - 0.5) * this.radius * 2;
+        const gy = groundFn ? (groundFn(rx, rz) ?? 0) : 0;
+        this.spawn(rx, gy + 0.6, rz, 0, 0, 0, 10, 0.8 + Math.random() * 1.1, 1.0, 0.98, 0.92, Math.random(), FX_CELL.SPARK);
+      }
+    }
+    if (this.count > this.cap) this.count = this.cap;
+    const r2 = this.radius * this.radius;
+    for (let i = 0; i < this.count; i++) {
+      const i3 = i * 3;
+      const dx = this.pos[i3] - camPos.x;
+      const dz = this.pos[i3 + 2] - camPos.z;
+      if (dx * dx + dz * dz > r2) {
+        const rx = camPos.x + (Math.random() - 0.5) * this.radius * 2;
+        const rz = camPos.z + (Math.random() - 0.5) * this.radius * 2;
+        const gy = groundFn ? (groundFn(rx, rz) ?? 0) : 0;
+        this.pos[i3] = rx;
+        this.pos[i3 + 1] = gy + 0.6;
+        this.pos[i3 + 2] = rz;
+      }
+      // Subtle twinkle
+      this.col[i * 4 + 3] = 0.25 + 0.75 * Math.abs(Math.sin(i * 1.7 + this.life[i] * 5.0));
+      this.life[i] += dt;
+    }
+    this._uploadRange();
+  }
+}
+
+/**
+ * Soft dark blob shadows projected onto ground(x, z) under player, wingmen, or props.
+ * Phone's primary shadow solution (1 draw call).
+ */
+export class BlobShadow {
+  constructor(THREE, max = 16, o = {}) {
+    this.THREE = THREE;
+    this.max = Math.max(1, max | 0);
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.rotateX(-Math.PI / 2);
+
+    const atlas = getSharedAtlas(THREE, o.pc !== false);
+    const mat = new THREE.MeshBasicMaterial({
+      map: atlas,
+      color: 0x050810,
+      transparent: true,
+      opacity: o.opacity ?? 0.42,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      fog: false,
+    });
+    // Restrict UVs to cell 0 (soft dot)
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, uv.getX(i) * 0.25, 0.75 + uv.getY(i) * 0.25);
+    }
+
+    this.mesh = new THREE.InstancedMesh(geo, mat, this.max);
+    this.mesh.frustumCulled = false;
+    this.mesh.count = 0;
+    this.mesh.renderOrder = 2;
+    this._geo = geo;
+    this._mat = mat;
+    this._m4 = new THREE.Matrix4();
+    this._pos = new THREE.Vector3();
+    this._quat = new THREE.Quaternion();
+    this._scl = new THREE.Vector3();
+  }
+
+  /**
+   * Update blob shadows for a list of { pos, radius } in stage-local coordinates.
+   */
+  update(items, groundFn) {
+    if (!items || !groundFn) {
+      this.mesh.count = 0;
+      return;
+    }
+    let n = 0;
+    for (let i = 0; i < items.length && n < this.max; i++) {
+      const it = items[i];
+      if (!it || !it.pos) continue;
+      const g = groundFn(it.pos.x, it.pos.z);
+      if (g == null) continue;
+      const h = it.pos.y - g;
+      if (h < -5 || h > 220) continue;
+      const fade = 1 - Math.max(0, h) / 220;
+      const r = (it.radius || 12) * (1 + Math.max(0, h) * 0.012) * (0.4 + 0.6 * fade);
+      this._pos.set(it.pos.x, g + 0.35, it.pos.z);
+      this._scl.set(r * 2, 1, r * 2);
+      this._m4.compose(this._pos, this._quat, this._scl);
+      this.mesh.setMatrixAt(n++, this._m4);
+    }
+    this.mesh.count = n;
+    if (n > 0) this.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  dispose() {
+    this._geo.dispose();
+    this._mat.dispose();
+  }
+}
+
+const HAZE_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}
+`;
+
+const HAZE_FRAG = /* glsl */ `
+uniform sampler2D tDiffuse;
+uniform float uTime;
+uniform float uStrength;
+varying vec2 vUv;
+
+float h21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float vn(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+    mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+
+void main() {
+  vec2 uv = vUv;
+  if (uStrength > 0.0001) {
+    // Stronger shimmer near bottom of frame (closer to hot ground)
+    float low = smoothstep(0.65, 0.0, uv.y);
+    float n1 = vn(uv * vec2(26.0, 42.0) + vec2(0.0, -uTime * 3.8)) - 0.5;
+    float n2 = vn(uv * vec2(52.0, 74.0) + vec2(uTime * 1.4, -uTime * 5.2)) - 0.5;
+    uv += vec2(n1, n2) * uStrength * low;
+  }
+  gl_FragColor = texture2D(tDiffuse, clamp(uv, vec2(0.001), vec2(0.999)));
+}
+`;
+
+/**
+ * PC-only half-resolution heat haze pass executed inside stage_kit.js render().
+ * Zero extra passes added to main.js.
+ */
+export class HeatHaze {
+  constructor(THREE, o = {}) {
+    this.THREE = THREE;
+    this.enabled = o.enabled !== false && o.pc !== false;
+    this.maxHeight = o.maxHeight ?? 60;
+    this.amplitude = o.amplitude ?? 0.003;
+    this._rt = null;
+    this._w = 0;
+    this._h = 0;
+    this._size = new THREE.Vector2();
+
+    this._scene = new THREE.Scene();
+    this._cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this._geo = new THREE.PlaneGeometry(2, 2);
+    this._mat = new THREE.ShaderMaterial({
+      uniforms: {
+        tDiffuse: { value: null },
+        uTime: { value: 0 },
+        uStrength: { value: 0 },
+      },
+      vertexShader: HAZE_VERT,
+      fragmentShader: HAZE_FRAG,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this._quad = new THREE.Mesh(this._geo, this._mat);
+    this._scene.add(this._quad);
+  }
+
+  update(dt) {
+    this._mat.uniforms.uTime.value += dt;
+  }
+
+  render(renderer, stageScene, stageCam, target, heightAboveGround = 0) {
+    if (!this.enabled || !renderer || typeof renderer.getDrawingBufferSize !== 'function') {
+      if (renderer) {
+        renderer.setRenderTarget(target || null);
+        renderer.clear();
+        renderer.render(stageScene, stageCam);
+      }
+      return;
+    }
+
+    const k = 1 - Math.max(0, Math.min(1, heightAboveGround / this.maxHeight));
+    const smoothK = k * k * (3 - 2 * k);
+    if (smoothK <= 0.01) {
+      renderer.setRenderTarget(target || null);
+      renderer.clear();
+      renderer.render(stageScene, stageCam);
+      return;
+    }
+
+    renderer.getDrawingBufferSize(this._size);
+    const hw = Math.max(2, (this._size.x * 0.5) | 0);
+    const hh = Math.max(2, (this._size.y * 0.5) | 0);
+    if (!this._rt || this._w !== hw || this._h !== hh) {
+      if (this._rt) this._rt.dispose();
+      this._rt = new this.THREE.WebGLRenderTarget(hw, hh, {
+        minFilter: this.THREE.LinearFilter,
+        magFilter: this.THREE.LinearFilter,
+      });
+      this._w = hw;
+      this._h = hh;
+    }
+
+    // Draw stage into half-res target, then distort into destination target
+    renderer.setRenderTarget(this._rt);
+    renderer.clear();
+    renderer.render(stageScene, stageCam);
+
+    this._mat.uniforms.tDiffuse.value = this._rt.texture;
+    this._mat.uniforms.uStrength.value = this.amplitude * smoothK;
+
+    renderer.setRenderTarget(target || null);
+    renderer.clear();
+    renderer.render(this._scene, this._cam);
+  }
+
+  dispose() {
+    if (this._rt) {
+      this._rt.dispose();
+      this._rt = null;
+    }
+    this._geo.dispose();
+    this._mat.dispose();
+  }
+}

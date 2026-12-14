@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORBITAL G14 ステージ共通基盤ビューア (stagetest)</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #0b1420; color: #e6f2fa;
+    font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+    user-select: none;
+  }
+  #view { display: block; width: 100%; height: 100%; cursor: grab; }
+  #view.drag { cursor: grabbing; }
+  #panel {
+    position: fixed; left: 14px; top: 14px; z-index: 20;
+    background: rgba(8, 16, 26, 0.84);
+    border: 1px solid rgba(128, 216, 255, 0.45);
+    border-radius: 6px; padding: 10px 12px; width: 270px;
+    font-size: 12px; line-height: 1.5;
+  }
+  #panel h1 {
+    margin: 0 0 8px 0; font-size: 13px; letter-spacing: 0.06em; color: #8be6ff;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; align-items: center; }
+  .lbl { width: 100%; font-size: 11px; color: #9ab5c9; margin-bottom: 2px; }
+  button {
+    background: rgba(24, 42, 62, 0.9); color: #dcecf8;
+    border: 1px solid rgba(128, 216, 255, 0.35); border-radius: 4px;
+    padding: 4px 8px; font-size: 12px; cursor: pointer;
+    font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  }
+  button.on {
+    background: #1d6f96; border-color: #8be6ff; color: #ffffff; font-weight: bold;
+  }
+  #stats {
+    position: fixed; right: 14px; top: 14px; z-index: 20;
+    background: rgba(8, 16, 26, 0.84);
+    border: 1px solid rgba(141, 255, 214, 0.45);
+    border-radius: 6px; padding: 10px 14px; min-width: 210px;
+    font-size: 12px; line-height: 1.65;
+    font-variant-numeric: tabular-nums;
+  }
+  #stats b { color: #8dffd6; }
+  #help {
+    position: fixed; left: 14px; bottom: 14px; z-index: 20;
+    background: rgba(8, 16, 26, 0.72);
+    border: 1px solid rgba(128, 216, 255, 0.25);
+    border-radius: 6px; padding: 6px 10px; font-size: 11px; color: #b7cede;
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="panel">
+  <h1>G14 ステージ共通基盤ビューア</h1>
+  <div class="row">
+    <div class="lbl">描画プリセット</div>
+    <button id="btnPC" class="on">PC</button>
+    <button id="btnPhone">Phone</button>
+  </div>
+  <div class="row">
+    <div class="lbl">負荷段階（Stress 0〜4）</div>
+    <button class="sbtn" data-s="0">0</button>
+    <button class="sbtn" data-s="1">1</button>
+    <button class="sbtn on" data-s="2">2</button>
+    <button class="sbtn" data-s="3">3</button>
+    <button class="sbtn" data-s="4">4</button>
+  </div>
+  <div class="row">
+    <div class="lbl">機能トグル</div>
+    <button id="togShadow" class="on">影 ON</button>
+    <button id="togFog" class="on">霧 ON</button>
+    <button id="togParticles" class="on">粒子 ON</button>
+    <button id="togHaze" class="on">陽炎 ON</button>
+  </div>
+</div>
+
+<div id="stats">
+  <div>状態: <b id="stMode">PC / Stress 2</b></div>
+  <div>FPS: <b id="stFps">--</b> (<span id="stMs">--</span> ms)</div>
+  <div>ドローコール: <b id="stCalls">--</b></div>
+  <div>三角形数: <b id="stTris">--</b></div>
+  <div>テクスチャ容量: <b id="stTex">--</b> MB</div>
+  <div>粒子上限: <b id="stPart">--</b></div>
+</div>
+
+<div id="help">操作: WASD 移動 / Q・E 上下 / Shift 加速 / マウスドラッグ 視点回転</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { build as buildTestStage } from '../../../js/stage/stage_test.js';
+import { StageHost } from '../../../js/stage/stage_host.js';
+
+const canvas = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.5, 14000);
+const base = new THREE.Vector3(0, 0, 0);
+
+const state = {
+  pc: true,
+  stress: 2,
+  shadow: true,
+  fog: true,
+  particles: true,
+  haze: true,
+  yaw: 0,
+  pitch: -0.14,
+  built: null,
+  host: null,
+  fogDensityOrig: 0.00014,
+};
+
+const keys = new Set();
+let dragging = false;
+let lastX = 0;
+let lastY = 0;
+
+canvas.addEventListener('pointerdown', (e) => {
+  dragging = true;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  canvas.classList.add('drag');
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointerup', (e) => {
+  dragging = false;
+  canvas.classList.remove('drag');
+  canvas.releasePointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  state.yaw -= dx * 0.004;
+  state.pitch = Math.max(-1.45, Math.min(1.45, state.pitch - dy * 0.004));
+});
+addEventListener('keydown', (e) => keys.add(e.code));
+addEventListener('keyup', (e) => keys.delete(e.code));
+
+function resize() {
+  const pr = Math.min(devicePixelRatio || 1, state.pc ? 1.5 : 1.0);
+  renderer.setPixelRatio(pr);
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+function applyToggles() {
+  if (!state.built) return;
+  const st = state.built.stage;
+  st.setShadowEnabled(state.shadow && state.pc);
+  st.fogU.uStageFogDensity.value = state.fog ? state.fogDensityOrig : 0;
+  if (state.host && state.host.game && state.host.game.res) {
+    const fx = state.host.game.res.fx;
+    const vis = state.particles;
+    fx.streaks.mesh.visible = vis;
+    fx.curtains.mesh.visible = vis;
+    fx.plume.mesh.visible = vis;
+    fx.burst.mesh.visible = vis;
+    fx.sparkles.mesh.visible = vis && state.pc;
+    const hh = state.host.game.res.heatHaze;
+    if (hh) {
+      hh.enabled = state.haze && state.pc;
+      st.setHeatHaze(hh.enabled ? hh : null);
+    }
+  }
+}
+
+async function rebuild() {
+  if (state.host) {
+    state.host.dispose();
+    state.host = null;
+  }
+  state.built = null;
+  resize();
+
+  const built = await buildTestStage(THREE, { pc: state.pc, phone: !state.pc, stress: state.stress, renderer });
+  state.built = built;
+  state.fogDensityOrig = built.stage.fogU.uStageFogDensity.value;
+
+  camera.position.set(built.spawn[0], built.spawn[1], built.spawn[2]);
+  const player = { pos: camera.position.clone(), vel: new THREE.Vector3(), quat: new THREE.Quaternion(), form: 'ms', boosting: false };
+  const world = { parts: [], addPart(n, own) { const p = { name: n, own, bb: null }; this.parts.push(p); return p; }, update() {} };
+
+  state.host = new StageHost({
+    THREE,
+    scene: new THREE.Scene(),
+    camera,
+    renderer,
+    player,
+    wing: [],
+    world,
+    radio: { say() {} },
+    explosions: { spawn() {} },
+    shake: { add() {} },
+    hitPlayer() {},
+    mlog() {},
+    pc: state.pc,
+    phone: !state.pc,
+    S: { pPrev: player.pos.clone() },
+  }, { id: 'stagetest', base, ...built });
+  state.host.start();
+
+  applyToggles();
+  document.getElementById('stMode').textContent = `${state.pc ? 'PC' : 'Phone'} / Stress ${state.stress}`;
+}
+
+// UI wiring
+const btnPC = document.getElementById('btnPC');
+const btnPhone = document.getElementById('btnPhone');
+btnPC.onclick = () => { state.pc = true; btnPC.classList.add('on'); btnPhone.classList.remove('on'); rebuild(); };
+btnPhone.onclick = () => { state.pc = false; btnPhone.classList.add('on'); btnPC.classList.remove('on'); rebuild(); };
+
+for (const b of document.querySelectorAll('.sbtn')) {
+  b.onclick = () => {
+    state.stress = Number(b.dataset.s);
+    for (const x of document.querySelectorAll('.sbtn')) x.classList.toggle('on', x === b);
+    rebuild();
+  };
+}
+
+const bindToggle = (id, key, label) => {
+  const el = document.getElementById(id);
+  el.onclick = () => {
+    state[key] = !state[key];
+    el.classList.toggle('on', state[key]);
+    el.textContent = `${label} ${state[key] ? 'ON' : 'OFF'}`;
+    applyToggles();
+  };
+};
+bindToggle('togShadow', 'shadow', '影');
+bindToggle('togFog', 'fog', '霧');
+bindToggle('togParticles', 'particles', '粒子');
+bindToggle('togHaze', 'haze', '陽炎');
+
+const _fwd = new THREE.Vector3();
+const _right = new THREE.Vector3();
+const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+let lastT = performance.now();
+let fpsAcc = 60;
+let msAcc = 16.6;
+let hudT = 0;
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  const raw = Math.max(0.001, (now - lastT) / 1000);
+  const dt = Math.min(0.05, raw);
+  lastT = now;
+
+  fpsAcc += (1 / raw - fpsAcc) * 0.1;
+  msAcc += (raw * 1000 - msAcc) * 0.1;
+
+  // Free camera movement
+  _euler.set(state.pitch, state.yaw, 0);
+  camera.quaternion.setFromEuler(_euler);
+  const spd = (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 420 : 140;
+  _fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  _right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  if (keys.has('KeyW')) camera.position.addScaledVector(_fwd, spd * dt);
+  if (keys.has('KeyS')) camera.position.addScaledVector(_fwd, -spd * dt);
+  if (keys.has('KeyD')) camera.position.addScaledVector(_right, spd * dt);
+  if (keys.has('KeyA')) camera.position.addScaledVector(_right, -spd * dt);
+  if (keys.has('KeyE')) camera.position.y += spd * dt;
+  if (keys.has('KeyQ')) camera.position.y -= spd * dt;
+  camera.updateMatrixWorld();
+
+  if (state.host && state.built) {
+    state.host.deps.player.pos.copy(camera.position);
+    state.host.update(dt);
+    state.built.stage.update(dt, camera, base, innerHeight * renderer.getPixelRatio());
+    renderer.info.reset();
+    state.built.stage.render(renderer, null);
+  }
+
+  hudT += raw;
+  if (hudT >= 0.25 && state.built) {
+    hudT = 0;
+    const st = state.built.stats();
+    document.getElementById('stFps').textContent = fpsAcc.toFixed(0);
+    document.getElementById('stMs').textContent = msAcc.toFixed(1);
+    document.getElementById('stCalls').textContent = String(renderer.info.render.calls || st.calls);
+    document.getElementById('stTris').textContent = `${((renderer.info.render.triangles || st.tris) / 1000).toFixed(1)}k`;
+    document.getElementById('stTex').textContent = String(st.texMB);
+    document.getElementById('stPart').textContent = String(st.particlesMax);
+  }
+}
+
+rebuild().then(() => requestAnimationFrame(loop));
+</script>
+</body>
+</html>

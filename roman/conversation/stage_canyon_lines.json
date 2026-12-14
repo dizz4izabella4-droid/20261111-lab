@@ -1,0 +1,26 @@
+{
+  "stage": "canyon",
+  "lines": [],
+  "keys": {
+    "start": "Canyon entry over the upper glacier rim; Haru and Rin in formation",
+    "haru_dive": "Haru dives into the canyon mouth first",
+    "canyon_enter": "Player enters the main ice canyon channel",
+    "arch_first": "First natural ice arch sighted ahead",
+    "arch_broken": "Player breaks the ice arch with laser fire",
+    "pods_awake": "Wall-mounted gun pods activate in the narrows",
+    "swarm_wave": "Swarm drones launch from the canyon walls",
+    "rin_snipe": "Rin takes a sniper shot on a distant pod or weak point",
+    "mio_mark_arch": "Mio highlights an unstable ice arch above hostiles",
+    "arch_drop": "Collapsed ice arch buries hostiles below",
+    "narrows_clear": "Canyon narrows cleared; basin opens ahead",
+    "serac_first": "First serac ice spire cluster ahead",
+    "lock_seen": "Glacier lock dam and control pad come into view",
+    "pad_hold": "Player lands in MS form on the control pad to hold position",
+    "gate_open": "Lock gate opens or dam seal releases",
+    "dam_broken": "Dam barrier shattered",
+    "port_seen": "Frozen basin port and final hostiles sighted",
+    "port_clear": "All hostiles at the frozen port eliminated",
+    "finish": "Mission complete over the ice canyon",
+    "idle_hint": "Periodic hint if the player lingers without advancing"
+  }
+}

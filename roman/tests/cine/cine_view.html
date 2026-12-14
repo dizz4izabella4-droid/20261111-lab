@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORBITAL LANCER — Cine G21 Viewer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #14171c; color: #e6ecf5; font-family: system-ui, -apple-system, sans-serif; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #ui {
+      position: fixed; top: 12px; left: 12px; z-index: 60;
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      background: rgba(12, 16, 24, 0.78); border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 8px 10px; border-radius: 6px; backdrop-filter: blur(4px);
+    }
+    button {
+      background: #232b38; color: #eaf2ff; border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 4px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+    }
+    button:hover { background: #313d50; }
+    button.on { background: #2c6be0; border-color: #7ab0ff; }
+    #status {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; color: #9ec2ff; margin-left: 6px;
+    }
+    #subs {
+      position: fixed; left: 50%; bottom: 24px; z-index: 45;
+      transform: translateX(-50%) scale(var(--subS, 1));
+      background: rgba(0, 0, 0, 0.62); color: #fff; padding: 6px 14px;
+      border-radius: 4px; font-size: 14px; pointer-events: none; white-space: nowrap;
+    }
+  </style>
+  <script type="importmap">
+  { "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  } }
+  </script>
+</head>
+<body>
+  <div id="ui">
+    <button id="btnDemo" type="button">play demo</button>
+    <button id="btnSlow" type="button">slow 0.25</button>
+    <button id="btnDuck" type="button">duck</button>
+    <button id="btnBar" type="button">letterbox on/off</button>
+    <button id="btnMode" type="button">PC/phone</button>
+    <span id="status"></span>
+  </div>
+  <div id="subs">LANCER 1 — Sample radio subtitle (shifts above letterbox bars)</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { Cine, CINE } from '../../js/cine/cine.js';
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1b2029);
+    scene.fog = new THREE.Fog(0x1b2029, 300, 2600);
+
+    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.5, 4000);
+
+    scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x262c36, 0.9));
+    const dir = new THREE.DirectionalLight(0xffffff, 1.4);
+    dir.position.set(120, 220, 140);
+    scene.add(dir);
+
+    // Grey grid floor
+    const grid = new THREE.GridHelper(3000, 120, 0x6c7582, 0x3b424d);
+    grid.position.y = -20;
+    scene.add(grid);
+
+    // Three box "aircraft": lead + 2 wingmen
+    function makeCraft(color) {
+      const group = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(4, 2.2, 12),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.35 })
+      );
+      const wings = new THREE.Mesh(
+        new THREE.BoxGeometry(14, 0.5, 4.5),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.3 })
+      );
+      wings.position.set(0, 0, 1.2);
+      const nose = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 1.1, 3.5),
+        new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.3 })
+      );
+      nose.position.set(0, 0, -7.2);
+      group.add(body, wings, nose);
+      scene.add(group);
+      return { mesh: group, pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+    }
+
+    const player = makeCraft(0x52a8ff);
+    const wing = [makeCraft(0xffaa44), makeCraft(0xd966ff)];
+    const wingOffsets = [new THREE.Vector3(-42, -6, 34), new THREE.Vector3(42, -6, 34)];
+
+    const bgm = { cineK: 1 };
+    const cine = new Cine({ camera, cockpit: null, playerModel: player.mesh, player, wing, audio: null, bgm, pc: true });
+
+    const btnDemo = document.getElementById('btnDemo');
+    const btnSlow = document.getElementById('btnSlow');
+    const btnDuck = document.getElementById('btnDuck');
+    const btnBar = document.getElementById('btnBar');
+    const btnMode = document.getElementById('btnMode');
+    const statusEl = document.getElementById('status');
+
+    let barOn = false;
+    let duckOn = false;
+
+    const DEMO_SHOTS = [
+      { anchor: 'player', from: [-40, 6, -10], to: [-25, 4, 30], look: [0, 0, 0], fov: 45, dur: 3, cut: 'white' },
+      { anchor: 'player', from: [0, 60, -400], look: [0, 0, 0], fov: 14, dur: 3, cut: 'hard' },
+      { anchor: 'player', from: [12, -8, -30], look: [0, 0, -200], fov: 60, dur: 2.5, slow: 0.3, cut: 'black' },
+      { cockpit: true, dur: 0.1 },
+    ];
+
+    btnDemo.addEventListener('click', () => {
+      cine.play(DEMO_SHOTS, { duck: 0.25, skippable: false, tag: 'viewer_demo' });
+    });
+
+    btnSlow.addEventListener('click', () => {
+      cine.slow(0.25, 1.5);
+    });
+
+    btnDuck.addEventListener('click', () => {
+      duckOn = !duckOn;
+      if (duckOn) cine.duck(0.2, CINE.duckIn, null);
+      else cine.unduck(CINE.duckOut);
+      btnDuck.classList.toggle('on', duckOn);
+    });
+
+    btnBar.addEventListener('click', () => {
+      barOn = !barOn;
+      cine.letterbox(barOn);
+      btnBar.classList.toggle('on', barOn);
+    });
+
+    btnMode.addEventListener('click', () => {
+      cine.pc = !cine.pc;
+      btnMode.classList.toggle('on', !cine.pc);
+      btnMode.textContent = cine.pc ? 'PC/phone (PC)' : 'PC/phone (phone)';
+    });
+    btnMode.textContent = 'PC/phone (PC)';
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const _v = new THREE.Vector3();
+    const _up = new THREE.Vector3(0, 1, 0);
+    const _fwd = new THREE.Vector3();
+    const _mat = new THREE.Matrix4();
+    const _bankQ = new THREE.Quaternion();
+    let simT = 0;
+    let last = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const raw = Math.min(0.1, (now - last) / 1000);
+      last = now;
+
+      cine.update(raw, false);
+      const dt = Math.min(0.05, raw) * cine.timeScale;
+      simT += dt;
+
+      // Smooth figure-eight flight path over the grid
+      const a = simT * 0.35;
+      const x = Math.sin(a) * 180;
+      const y = 30 + Math.sin(a * 1.7) * 12;
+      const z = Math.sin(a * 2) * 140;
+      const dx = Math.cos(a) * 180 * 0.35;
+      const dy = Math.cos(a * 1.7) * 12 * 1.7 * 0.35;
+      const dz = Math.cos(a * 2) * 140 * 2 * 0.35;
+
+      player.pos.set(x, y, z);
+      _fwd.set(dx, dy, dz).normalize();
+      _mat.lookAt(player.pos, _v.copy(player.pos).add(_fwd), _up);
+      player.quat.setFromRotationMatrix(_mat);
+      _bankQ.setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.cos(a * 2) * 0.35);
+      player.quat.multiply(_bankQ);
+      player.mesh.position.copy(player.pos);
+      player.mesh.quaternion.copy(player.quat);
+
+      for (let i = 0; i < 2; i++) {
+        wing[i].pos.copy(wingOffsets[i]).applyQuaternion(player.quat).add(player.pos);
+        wing[i].quat.copy(player.quat);
+        wing[i].mesh.position.copy(wing[i].pos);
+        wing[i].mesh.quaternion.copy(wing[i].quat);
+      }
+
+      // Default chase camera when Cine is inactive
+      camera.fov = 72;
+      camera.position.set(0, 10, 36).applyQuaternion(player.quat).add(player.pos);
+      camera.lookAt(_v.set(0, 2, -60).applyQuaternion(player.quat).add(player.pos));
+      camera.updateProjectionMatrix();
+
+      cine.camera(camera, dt);
+      camera.updateMatrixWorld();
+
+      statusEl.textContent = `active:${cine.active} scale:${cine.timeScale.toFixed(2)} duck:${bgm.cineK.toFixed(2)} mode:${cine.pc ? 'PC' : 'phone'}`;
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

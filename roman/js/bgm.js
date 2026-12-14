@@ -23,6 +23,7 @@ export class Bgm {
     this.audio = audio; this.scene = null; this.track = null; this.slots = [];
     this.order = Object.keys(TRACKS).filter(k => !TRACKS[k].scene); this.idx = -1;   // 飛行用の曲の順番
     this.vol = 0.7; this.on = true; this.duck = 1; this.started = false;
+    this.cineK = 1; // [CINE G21]
     this._fadeMult = 1; this._fadeTarget = 1; this._fadeRate = 0; this._held = false; // [EMBER G3]
     try { const v = parseFloat(localStorage.getItem('roman.bgmVol')); if (!isNaN(v)) this.vol = Math.min(1, Math.max(0, v)); this.on = localStorage.getItem('roman.bgmOn') !== '0'; } catch (e) {}
   }
@@ -83,7 +84,7 @@ export class Bgm {
       const rate = dt / XF;
       s.fade += Math.max(-rate, Math.min(rate, s.target - s.fade));
       const t = TRACKS[s.key] || { gain: 1 };
-      s.g.gain.setTargetAtTime(s.fade * master * this.duck * t.gain, this.audio.ctx.currentTime, 0.08);
+      s.g.gain.setTargetAtTime(s.fade * master * this.duck * this.cineK * t.gain, this.audio.ctx.currentTime, 0.08); // [CINE G21]
       // ループ: 終わり際に、もう一方の枠で同じ曲を頭から重ねる
       if (!this._held && s.target > 0 && s.el.duration && s.el.currentTime > s.el.duration - XF) { // [EMBER G3]
         const other = this.slots[1 - i];

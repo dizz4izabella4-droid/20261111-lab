@@ -1,0 +1,25 @@
+{
+  "stage": "landship",
+  "lines": [],
+  "keys": {
+    "start": "Desert approach; wind and dust across the dunes",
+    "mio_scan": "Mio detects the massive land ship signature ahead",
+    "ship_seen": "Land ship hull and dust plume come into visual range",
+    "turrets_awake": "Deck turrets power up and open fire",
+    "haru_decoy": "Haru draws turret fire along the flank",
+    "squad_launch": "Escort drones launch from the land ship",
+    "swarm_hangar": "Swarm group exits the side hangar bay",
+    "hub_exposed": "Track drive hub armor opens and exposes the hub",
+    "rin_hub": "Rin calls a sniper shot on a drive hub",
+    "player_hub": "Player destroys a drive hub",
+    "tracks_down": "All track hubs disabled; ship slows down",
+    "deck_order": "Order to land in MS form on the moving deck",
+    "deck_landed": "Player touches down on the land ship deck",
+    "stack_down": "Exhaust stack or deck superstructure destroyed",
+    "ship_stops": "Land ship grinds to a halt in the sand",
+    "core_open": "Central reactor core shutters open",
+    "breakup": "Land ship hull fractures after core destruction",
+    "finish": "Mission complete over the desert wreck",
+    "idle_hint": "Periodic hint if the player lingers without advancing"
+  }
+}

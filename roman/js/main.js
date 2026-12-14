@@ -19,6 +19,8 @@ import { EPISODES, epById, epByStart } from './episodes.js';   // [2026-12-13] �
 import { Descent, DSC } from './descent.js';   // [2026-12-13] EMBER LINE：宇宙から街へ途切れずに降りる
 import { EmberLine, makePropMux } from './ember/ember_line.js';   // [EMBER 骨組み] 第二話 EMBER LINE の進行役
 import { RescueDirector } from './rescue/director.js';   // [RESCUE G10]
+import { StageHost } from './stage/stage_host.js'; // [STAGE G14]
+const STAGE_EMPTY = []; // [STAGE G14]
 import { HeadLook, headLookButtons } from './headlook.js';   // [2026-12-13] 首の動き（スクリーン側とバイザー側の表示を分ける）
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
@@ -35,6 +37,7 @@ import { EdgeArrows } from './edgearrows.js';   // [2026-12-12] 画面外の敵�
 import { Targets } from './targets.js';
 import { Hostiles, HOSTILE } from './hostiles.js';   // [2026-12-13] 群れ（特攻自爆ドローン）・番機・浮遊物
 import { Bgm } from './bgm.js';
+import { Cine, CINE } from './cine/cine.js'; // [CINE G21]
 import { TouchControls } from './touch.js';
 import { Quality, LEVELS, chooseQuality, qualityButtons, memFor, installTextureCap, LOWVIS, IS_PHONE, PHONE_TUNE } from './quality.js';
 import { Input } from './input.js';
@@ -312,6 +315,9 @@ async function boot() {
   { const _say = radio.say.bind(radio), _ep = radio.episode.bind(radio); radio.say = (k, p, f) => (evtQuiet() ? false : _say(k, p, f)); radio.episode = (e) => (evtQuiet() ? false : _ep(e)); }
   const bgm = new Bgm(audio);
   const input = new Input(canvas);
+  const cine = new Cine({ camera, cockpit, playerModel, player, wing, audio, bgm, pc: !PHONE_TUNE, input }); // [CINE G21]
+  const CINE_DEMO = new URLSearchParams(location.search).get('cine') === 'demo'; // [CINE G21]
+  let cineDemoPlayed = false; // [CINE G21]
   const lastInp = input.out;
   const hud = new HUD();
   const padmap = new PadMap($('hud'));
@@ -347,6 +353,7 @@ async function boot() {
     if (S.range || inM1()) return _rinFoes; // [G8]
     if (S.dest) { // [G8]
       if (hostiles.active && hostiles._lights !== false) for (let i = 0; i < hostiles.swarm.length; i++) _rinFoes.push(hostiles.swarm[i]); // [G8] 赤い灯が消えて眠っている群れ（EMBER LINE の襲撃前）は撃たない
+      if (S.stageHost) { const rf = S.stageHost.rinFoes; for (let i = 0; i < rf.length; i++) _rinFoes.push(rf[i]); } // [STAGE G14]
     } else { // [G8]
       if (fleetOn()) { for (let i = 0; i < fleet.squads.length; i++) { const us = fleet.squads[i].units; for (let j = 0; j < us.length; j++) _rinFoes.push(us[j]); } } // [G8]
       if (drones.active) { for (let i = 0; i < drones.list.length; i++) _rinFoes.push(drones.list[i]); } // [G8]
@@ -368,7 +375,7 @@ async function boot() {
   // [2026-12-13] 攻撃できる相手を増やした（hostiles.js）：群れと番機はロックできる。浮遊物（コンテナ・燃料タンク）はロックできないが壊れる
   const hostiles = new Hostiles(scene); hostiles.explosions = explosions; hostiles.audio = audio;
   let rescue = null;   // [RESCUE G10] tgtAll より前に置く（宣言前の参照を避ける）
-  const tgtAll = { get list() { return targets.list.concat(drones.list, fleet.list, hostiles.list, rescue ? rescue.foes : []); }, kill: (t) => (t.rescue && rescue ? rescue.kill(t) : t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : (t.swarm || t.warden) ? hostiles.kill(t) : targets.kill(t)) };   // [RESCUE G10]
+  const tgtAll = { get list() { return targets.list.concat(drones.list, fleet.list, hostiles.list, rescue ? rescue.foes : [], S.stageHost ? S.stageHost.foes : STAGE_EMPTY); }, kill: (t) => (t.stage ? (S.stageHost && S.stageHost.kill(t)) : t.rescue && rescue ? rescue.kill(t) : t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : (t.swarm || t.warden) ? hostiles.kill(t) : targets.kill(t)) }; // [STAGE G14]
   const weapons = new Weapons({ scene, particles, explosions, shake, input, targets: tgtAll, obstacle: (o, d, L) => rayObstacle(o, d, L),
     log: (t, k) => mlog(t, k),
     onKill: (t) => { ace.kill(t, camera, camera.position); S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.swarm ? 'SWARM DOWN' : t && t.warden ? 'WARDEN DOWN' : t && t.enemy ? 'ENEMY DOWN' : t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); wingSay('player_kill', 1, 0.6); },
@@ -384,6 +391,7 @@ async function boot() {
   // [2026-12-12] 自機の追加武器（拡散ニードル・追尾光弾・光刃）。撃墜は weapons と同じ流れ（得点・爆発・記録）
   const arms = new PlayerArms({ scene, targets: tgtAll, weapons, audio, shake, input, muzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; } });
   const propMux = makePropMux(hostiles.props);   // [EMBER 骨組み] 浮遊物の当たり判定に、修復ドローン・リングを足せるように
+  const stageHostProps = { get list() { return (S.stageHost && S.stageHost.props && S.stageHost.props.list) || STAGE_EMPTY; }, hit(p, dmg, at) { return S.stageHost && S.stageHost.props && S.stageHost.props.hit(p, dmg, at); } }; propMux.add(stageHostProps); // [STAGE G14]
   weapons.props = arms.props = propMux; hostiles.onBlast = (p, R, dmg) => arms.blast(p, R, dmg);   // [2026-12-13] 浮遊物の当たり判定と、燃料タンクの誘爆
   // [2026-12-13] バイザー表示：自分の状態（速度・推力・ブースト・耐久・武装・警告など）を #visor にまとめる。照準・印・ロック枠は #hud の直下（スクリーン側）
   const visorEl = document.createElement('div'); visorEl.id = 'visor'; $('hud').appendChild(visorEl);
@@ -464,6 +472,7 @@ async function boot() {
     flightT: 0, kickAvail: false, prox: 9999, perf: { fps: 60, ms: 16, calls: 0, tris: 0 }, thr: [0, 0, 0, 0, 0, 0, 0, 0], chatT: 40, offerT: 0, hulkSaid: new Set(), wingSched: [], launchDist: 0, fov: 72, time: 0,
     title: true, prevInp: { p: 0, y: 0, r: 0 }, glitch: 0, range: false, rangeLast: new THREE.Vector3(), pPrev: new THREE.Vector3(),
     dest: null, warping: false,   // [2026-12-11] ワープの行き先にいる間（warp.js の行き先の情報）／暗転中
+    stageHost: null, // [STAGE G14]
   };
   const chase = { q: new THREE.Quaternion(), pos: V(0, 0, 0) };
   const fadeEl = $('fade');
@@ -471,6 +480,7 @@ async function boot() {
 
   function setupLaunch() {
     bgm.set('launch');   // [2026-12-13] 甲板に戻るたび（帰艦・やり直しも）出撃準備の曲へ。音がまだ許可されていなければ何もしない
+    if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
     if (S.dest) { if (S.dest.fog) { scene.fog = S.fogPrev || null; S.fogPrev = null; } world.setDest(null); S.dest = null; field.meshes.forEach(m => (m.visible = true)); showDestUi(); }   // [2026-12-13] 霧も戻す   // [2026-12-11] 行き先から出撃し直すときは、本編へ戻す
     radioEp.newMission();   // [2026-12-11] 追加無線：ここから次の出撃準備までを1任務と数える
     player.reset();
@@ -487,6 +497,7 @@ async function boot() {
     if (!S.range && !hostiles.placed) hostiles.place(gapAt);   // [2026-12-13] 置き場所は世界ができてから1回だけ決める
     hostiles.setActive(!S.range); hostiles.reset();
     fleet.setActive(!S.range); fleet.reset(); wingGuns.clear(); rinSniper.clear(); edgeArrows.hide();   // [G8] 敵艦隊・僚機武器を初期化
+    cine.stop(); // [CINE G21]
     cockpit.headPos.set(0, 0, 0); cockpit.headVel.set(0, 0, 0); headLook.reset();
     // レーザーで壊した大きな残骸を戻す（[Claude追記] 2026-12-09）
     for (const it of field.items) if (it.kind === 'hulk' && it.dead) { it.dead = false; it.r = it.baseR; }
@@ -536,6 +547,7 @@ async function boot() {
   /** [2026-12-13] 行き先の中へ切り替える（暗転の中から／EMBER LINE は突入の炎の中から）。place()：自機を置く */
   function destSwitch(gate, info, dir, place) {
     rinSniper.clear(); // [G8]
+    cine.stop(); // [CINE G21]
     weapons.clearFlying(); arms.clearFlying();
     if (rescue) rescue.reset();   // [RESCUE G10]
     if (!info.wingFollow) for (const w of wing) if (w.state === 'formation' || w.state === 'launching') { w.state = 'hold'; w.vel.set(0, 0, 0); }
@@ -549,6 +561,8 @@ async function boot() {
     if (info.fog) { S.fogPrev = scene.fog; scene.fog = new THREE.Fog(info.fog.color, info.fog.near, info.fog.far); }
     world.update(player.pos, true);
     if (PHONE_TUNE) { drones.setActive(false); hostiles.setActive(false); }   // [2026-12-13] スマホ：行き先（120km先）では本編の敵を動かさない・描かない（もともと見えない距離）
+    if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
+    if (info.game) { S.stageHost = new StageHost({ THREE, scene, camera, renderer, player, wing, world, weapons, radio, audio, explosions, shake, hitPlayer, mlog, devMode, rinSnipe, pc: !IS_PHONE && quality.level === 'high', phone: PHONE_TUNE, S }, info); S.stageHost.start(); } // [STAGE G14]
     showDestUi();
   }
   // ---------------------------------------------------------------- [2026-12-13] EMBER LINE（descent.js）：宇宙から街の空へ
@@ -610,11 +624,13 @@ async function boot() {
   }
   function leaveDest() {
     rinSniper.clear(); // [G8]
+    cine.stop(); // [CINE G21]
     if (!S.dest || S.warping) return; S.warping = true;
     const g = S.dest.gate, dir = S.dest.dir;
     fade(true); audio.whoosh(0, 1);
     setTimeout(() => {
       const follow = S.dest.wingFollow, hadFog = !!S.dest.fog;
+      if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
       weapons.clearFlying(); arms.clearFlying(); world.setDest(null); S.dest = null;
       if (hadFog) { scene.fog = S.fogPrev || null; S.fogPrev = null; }
       field.meshes.forEach(m => (m.visible = true));
@@ -679,11 +695,13 @@ async function boot() {
       player.pos.y += S.gv * dt;
     } else S.gv = 0;
     if (D.ground && !S.stick) {
-      const lx = player.pos.x - D.base.x, lz = player.pos.z - D.base.z, h = D.ground(lx, lz);
+      const lx = player.pos.x - D.base.x, lz = player.pos.z - D.base.z, ly = player.pos.y - D.base.y;
+      const sh = S.stageHost ? S.stageHost.groundAt(lx, lz, ly) : null, gh = D.ground(lx, lz, ly);
+      const h = (sh != null && (gh == null || sh >= gh)) ? sh : gh; // [STAGE G14]
       if (h != null) { const y0 = D.base.y + h + PLAYER_R + 1.5; if (player.pos.y < y0) { player.pos.y = y0; S.gv = 0; if (player.vel.y < 0) player.vel.y = 0; } }
     }
-    const d = _v.copy(player.pos).sub(D.base);
-    if (d.length() > DEST_R) { player.vel.addScaledVector(d.normalize(), -160 * dt); return 'LEAVING AREA'; }
+    const d = _v.copy(player.pos).sub(D.base), R = D.radius || DEST_R; // [STAGE G14]
+    if (d.length() > R) { player.vel.addScaledVector(d.normalize(), -160 * dt); return 'LEAVING AREA'; }
     return '';
   }
   function showDestUi() {}   // [2026-12-13] 一時停止の「各話選択へ」はどの話でも出す（以前は行き先の中だけ「ワープ元へ戻る」）
@@ -1006,12 +1024,14 @@ async function boot() {
   };
   function laserDestroy(P, D, L) {
     if (S.mode !== 'flight') return;
+    if (S.stageHost) L = S.stageHost.clip(P, D, L); // [STAGE G14]
     fxBudget = 3; let n = 0;
     const thin = !!weapons.lz.thin;   // 通常（細い）レーザーは、母艦・コロニー・僚機に当たっても壊さず、ゲームオーバーにもならない [2026-12-11]（細いレーザーは同日廃止。thin は常に偽）
     if (ember && ember.active) ember.beam(P, D, L, thin);   // [EMBER 骨組み] 雲の壁に穴を開ける
     // [2026-12-11 試遊の手直し] 極太：当たり幅＝見えているビームの太さ（visR。根元の細い所も同じ式）。射線上の物は手前で止めずにまとめて壊す
     const R = thin ? LASER.radius : visR(L), NR = thin ? BEAM_NEAR_R : visR(BEAM_NEAR / 2);
     const hitsBox = (b) => Math.min(beamHitsBox(P, D, 0, BEAM_NEAR, NR, b), beamHitsBox(P, D, BEAM_NEAR, L, R, b));
+    if (S.stageHost) n += S.stageHost.beam(P, D, L, R, thin, hitsBox); // [STAGE G14]
     if (S.range) {
       const mother = courseName === 'carrier' || courseName === 'hangar'; // 母艦アルバトロス（外と格納庫）は味方
       const hits = [];
@@ -1113,6 +1133,7 @@ async function boot() {
   /** 誤射でゲームオーバー（kind: 'mother' 母艦／'wing' 僚機） */
   function gameOver(kind, at, w) {
     if (S.mode === 'over') return;
+    if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
     if (rescue) rescue.reset();   // [RESCUE G10]
     S.mode = 'over'; S.t = 0; S.overClick = false;
     weapons.reset(); arms.reset(); radio.clear(); if (AIV) AIV.stop();
@@ -1405,7 +1426,9 @@ async function boot() {
     if (S.stick) { n.fromArray(S.stick.n); return true; }
     const D = S.dest; if (!D || !D.ground) return false;
     const p = player.pos, R = PLAYER_R, reach = R + 8;
-    const h = D.ground(p.x - D.base.x, p.z - D.base.z);
+    const lx = p.x - D.base.x, lz = p.z - D.base.z, ly = p.y - D.base.y;
+    const sh = S.stageHost ? S.stageHost.groundAt(lx, lz, ly) : null, gh = D.ground(lx, lz, ly);
+    const h = (sh != null && (gh == null || sh >= gh)) ? sh : gh; // [STAGE G14]
     if (h != null && p.y - (D.base.y + h) < reach + 1.5) { n.set(0, 1, 0); return true; }
     for (const bx of world.boxes) {
       const b = bx.b, m = R * 0.5;
@@ -1462,6 +1485,7 @@ async function boot() {
   const _lockV = V(0, 0, 0), _lockInp = {};
   const _thrR = V(0, 0, 0), _thrP = V(0, 0, 0), _thrV = V(0, 0, 0), THR_COL = new THREE.Color(1.6, 2.4, 3.2);   // [2026-12-12] 姿勢制御の噴射（回避・ターン）
   function pilot(dt, inp, chatty) {
+    if (cine.locked) { inp = Object.assign(_lockInp, inp, { pitch: 0, yaw: 0, roll: 0, steer: false, steerX: 0, throttleDelta: 0, thrStick: null, boost: false, brake: false, xform: false, flip: false, slideX: 0, slideY: 0, fwd: 0, rev: 0, dash: 0, thrust: false, drift: false, barrel: 0, qb: false, jump: false, dodge: null, land: false, mainThr: 0, ndl: false, orb: false, atkHit: false, laser: false, msl: false }); } // [CINE G21]
     if (weapons.locked() || (descent && descent.autoOn)) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, qb: false, jump: false, dodge: null }); } // [EMBER G7]
     input.rangeMode = !!S.range; input.dodgeTap = FLIGHT.dodgeTap; input.dodgeTilt = FLIGHT.dodgeTilt;
     if (inp.dodge && player.form === 'cruise') {   // [2026-12-12] 巡航のクイック回避（機体から見た左右・上下へ横滑り）
@@ -1624,6 +1648,7 @@ async function boot() {
         bgm.set('flight');   // [2026-12-11 試遊] 曲は発艦したところから（流れていれば続ける）。[2026-12-13] 出撃準備の曲から飛行用の曲へ替わる
         S.wingSched = [[1.4, () => wing[0].launch()], [2.9, () => wing[1].launch()], [3.6, () => radio.say('wing_launch', 2, true)], [10, () => radio.say('formation', 2, true)], [16, () => radio.say('brief', 2, true)]];
         if (inM1()) { S.wingSched = [[1.4, () => wing[0].launch()], [2.9, () => wing[1].launch()]]; mission.onLaunched(); }   // [2026-12-11] 初回任務：僚機の無線は台本29行だけ
+        if (CINE_DEMO && !cineDemoPlayed) { cineDemoPlayed = true; S.wingSched.push([6, () => cine.play([{ anchor: 'player', from: [-40, 6, -10], to: [-25, 4, 30], look: [0, 0, 0], fov: 45, dur: 3, cut: 'white' }, { anchor: 'player', from: [0, 60, -400], look: [0, 0, 0], fov: 14, dur: 3, cut: 'hard' }, { anchor: 'player', from: [12, -8, -30], look: [0, 0, -200], fov: 60, dur: 2.5, slow: 0.3, cut: 'black' }, { cockpit: true, dur: 0.1 }], { duck: 0.25, skippable: true, tag: 'cine_demo' })]); } // [CINE G21]
       }
     } else if (S.mode === 'flight' && S.range) {
       S.flightT += dt;
@@ -1656,6 +1681,7 @@ async function boot() {
       // [2026-12-11] ワープ：自由飛行では輪、行き先では帰りの輪を、自機がくぐったか
       warp.update(dt);
       let destWarn = '';
+      if (S.stageHost) S.stageHost.update(dt); // [STAGE G14]
       if (S.dest) { destWarn = destPhysics(dt); if (!S.warping && warp.checkReturn(S.dest, S.pPrev, player.pos)) leaveDest(); }
       else if (!inM1() && !S.warping) { const hit = warp.check(S.pPrev, player.pos); if (hit) enterDest(hit.g, hit.dir); }
       const dHome = player.pos.distanceTo(V(0, 0, 0));
@@ -1696,6 +1722,7 @@ async function boot() {
       if (player.hull <= 0) {
         S.mode = 'down'; S.t = 0; explosions.spawn(player.pos.clone(), 14, 'blue'); audio.explosion(1.3); shake.add(1);
         radio.clear(); radio.say('down', 3, true); S.downPos = player.pos.clone();
+        if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
         if (rescue) rescue.reset();   // [RESCUE G10]
       }
     } else if (S.mode === 'landing') {
@@ -1870,10 +1897,12 @@ async function boot() {
     $('hud').classList.toggle('hint', hintT > 0);
     padMenus();
     if (S.paused || window.__hold) dt = 0;
+    cine.update(Math.min(0.1, raw), S.paused || !!window.__hold); dt *= cine.timeScale; // [CINE G21]
     if (protoCityG) protoCityG.userData.tick(S.time);
     simulate(dt);
     input.endFrame();
     { const st = (S.dest && S.dest.stage) || null;   // [2026-12-13] イカロスの舞台
+      bgPass.enabled = !(S.dest && S.dest.space === false); // [STAGE G14]
       stagePass.stage = st; stagePass.enabled = !!st; mainPass.clearDepth = !st;
       if (st && !window.__noRender) st.update(dt, camera, S.dest.base, renderer.getDrawingBufferSize(_dbs).y); }
     if (!window.__noRender) composer.render();
@@ -1918,7 +1947,7 @@ async function boot() {
       if (io.selDenied && fl) { audio.beep(300, 0.15); mlog(inM1() ? 'LASER LOCKED ― リンの給電を待つ' : 'LASER LOCKED ― 初回任務のクリアで解放', 'w'); }
       if (io.selHit && fl) { weapons.flashSet(input.wset); audio.beep(input.wset === 'B' ? 620 : 980, 0.07, 0.05); }   // [2026-12-12] 武装セットの切替を大きく知らせる
       // [2026-12-12 試遊] セットA（拡散・ホーミング）は初回任務でも使える。攻撃①＝X、攻撃②＝A
-      const ctrl = fl && !(descent && descent.autoOn); // [EMBER G7]
+      const ctrl = fl && !(descent && descent.autoOn) && !cine.locked; // [EMBER G7] // [CINE G21]
       const bladeUsed = arms.update(dt, player, ctrl ? { ndl: io.ndl, orb: io.orb, hit: io.atkHit } : null, camera.position); // [EMBER G7]
       weapons.update(dt, player, ctrl ? { laser: io.laser, msl: io.msl && !bladeUsed } : null, camera.position); // [EMBER G7]
       if (fl) { updateDirector(dt); seqUpdate(); }
@@ -1958,6 +1987,7 @@ async function boot() {
     else if (S.title) { edgeArrows.hide(); carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }
     field.update(dt);
     updateCamera(dt);
+    if (cine.camera(camera, dt)) { cockPass.enabled = false; playerModel.visible = true; } // [CINE G21]
     if (ember && ember.camera(camera, dt)) { const ext = !!ember.returnExternal; cockPass.enabled = !ext; playerModel.visible = ext; } // [EMBER G9]
     camera.updateMatrixWorld();
     if (!S.title) {
@@ -2113,6 +2143,7 @@ async function boot() {
     if (st === 'tut') return startTut();
     if (st === 'm1') return startM1();
     if (st === 'icarus') return startIcarusEp();
+    // if (st === 'canyon' || st === 'landship' || st === 'ocean') return startStageEp(st); // [STAGE G14]
     if (st === 'descent') dscPreload();   // 暗転の間から街を読み込み始める（甲板でも続ける）
     return startFree();   // descent・free：母艦から発進
   };
@@ -2131,6 +2162,13 @@ async function boot() {
     audio.init(); bgm.set('launch'); input.requestLock(); fade(true);
     setTimeout(() => { epOpen(false); $('title').classList.add('hidden'); S.title = false;
       if (!startDest('icarus')) setupLaunch(); else bgm.set('flight');
+      hud.show(true); fade(false); }, 650);
+  };
+  const startStageEp = (id) => { // [STAGE G14] G15〜G17地上ステージへの共通入口
+    if (!enterOnce()) return;
+    audio.init(); bgm.set('launch'); input.requestLock(); fade(true);
+    setTimeout(() => { epOpen(false); $('title').classList.add('hidden'); S.title = false;
+      if (!startDest(id)) setupLaunch(); else bgm.set('flight');
       hud.show(true); fade(false); }, 650);
   };
   function startFree() {
