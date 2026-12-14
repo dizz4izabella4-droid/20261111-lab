@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EpFrame Viewer — G24</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #20364a 0%, #0b131d 70%, #05080d 100%);
+      color: #e6eef7;
+      font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", "Noto Sans JP", sans-serif;
+    }
+    #grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(160, 210, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(160, 210, 255, 0.08) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+    #panel {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 12px 14px;
+      background: rgba(10, 16, 24, 0.82);
+      border: 1px solid rgba(180, 210, 240, 0.25);
+      border-radius: 6px;
+    }
+    button {
+      background: #1a2a3c;
+      color: #f0f6fc;
+      border: 1px solid rgba(190, 220, 250, 0.35);
+      border-radius: 4px;
+      padding: 8px 12px;
+      font: 13px/1.2 inherit;
+      cursor: pointer;
+    }
+    button:hover { background: #263d56; }
+    #log {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      z-index: 10;
+      max-width: min(92vw, 560px);
+      padding: 10px 12px;
+      background: rgba(10, 16, 24, 0.78);
+      border: 1px solid rgba(180, 210, 240, 0.2);
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="grid"></div>
+  <div id="panel">
+    <button id="btnTitle" type="button">title</button>
+    <button id="btnEye" type="button">eyecatch</button>
+    <button id="btnOutro" type="button">outro (card only)</button>
+    <button id="btnMode" type="button">PC/phone: PC</button>
+  </div>
+  <div id="log">Ready. Click any button to preview EpFrame.</div>
+
+  <script type="module">
+    import { EpFrame, EPF } from '../../js/cine/epframe.js';
+
+    const logEl = document.getElementById('log');
+    const modeBtn = document.getElementById('btnMode');
+    const lines = [];
+    const log = (msg) => {
+      lines.push(msg);
+      while (lines.length > 8) lines.shift();
+      logEl.textContent = lines.join('\n');
+    };
+
+    const fakeCine = {
+      active: false,
+      play(shots, opts) {
+        fakeCine.active = true;
+        log(`cine.play: dur=${shots[0].dur} target=${shots[0].target} lock=${opts.lock}`);
+      },
+      stop() {
+        fakeCine.active = false;
+        log('cine.stop');
+      },
+      duck(level, fadeSec) {
+        log(`cine.duck: level=${level} fade=${fadeSec}s`);
+      },
+      unduck(fadeSec) {
+        log(`cine.unduck: fade=${fadeSec}s`);
+      },
+    };
+
+    const audio = { ready: false, ctx: null, master: null, noise: null };
+    function ensureAudio() {
+      if (audio.ready) {
+        if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume().catch(() => {});
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const master = ctx.createGain();
+      master.gain.value = 0.8;
+      master.connect(ctx.destination);
+      audio.ctx = ctx;
+      audio.master = master;
+      audio.ready = true;
+    }
+
+    const fakePlayer = {
+      pos: { x: 0, y: 120, z: 0 },
+      quat: { x: 0, y: 0, z: 0, w: 1 },
+    };
+
+    let isPc = true;
+    let ef = new EpFrame({ cine: fakeCine, audio, pc: isPc });
+
+    function rebuild() {
+      ef.dispose();
+      ef = new EpFrame({ cine: fakeCine, audio, pc: isPc });
+      modeBtn.textContent = `PC/phone: ${isPc ? 'PC' : 'phone'}`;
+      log(`Switched layout mode to ${isPc ? 'PC' : 'phone'}`);
+    }
+
+    document.getElementById('btnTitle').addEventListener('click', () => {
+      ensureAudio();
+      log('Start title("EMBER LINE")');
+      ef.title('EMBER LINE', () => log('title onDone'));
+    });
+
+    document.getElementById('btnEye').addEventListener('click', () => {
+      ensureAudio();
+      log('Start eyecatch("SPEARPOINT")');
+      ef.eyecatch('SPEARPOINT', () => log('eyecatch onDone'));
+    });
+
+    document.getElementById('btnOutro').addEventListener('click', () => {
+      ensureAudio();
+      log('Start outro("EMBER LINE") — skipping 6.5s camera to card');
+      ef.outro('EMBER LINE', {
+        player: fakePlayer,
+        onDone: () => log('outro onDone'),
+      });
+      // Advance directly past the aerial pull-back so the end card preview begins immediately.
+      ef.update(EPF.outroSec);
+    });
+
+    modeBtn.addEventListener('click', () => {
+      isPc = !isPc;
+      rebuild();
+    });
+
+    let last = performance.now();
+    function tick(now) {
+      const raw = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      ef.update(raw);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

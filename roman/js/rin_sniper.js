@@ -312,6 +312,9 @@ export class RinSniper {
     this.beamLen = 0;
     this.cooldown = RIN.initialDelay;
     this.lastShotDist = 0;
+    this.onShot = null; // [CINE G25]
+    this._glowDur = 0; // [CINE G25]
+    this._glowT = 0; // [CINE G25]
 
     // ---- Pooled sniper-kill explosions (zero per-frame allocation)
     const maxE = this.cfg.maxExplosions;
@@ -500,6 +503,8 @@ export class RinSniper {
     this.beamT = 0;
     this.beamLen = dist;
     this.lastShotDist = dist;
+    this._glowDur = 0; // [CINE G25]
+    this._glowT = 0; // [CINE G25]
 
     // Spawn distinct distant-readable sniper explosion
     this._spawnExplosion(_hitPos);
@@ -522,6 +527,32 @@ export class RinSniper {
       if (this.audio.rinShot) this.audio.rinShot(panShot);
       if (this.audio.rinBoom) this.audio.rinBoom(boomDist, panBoom);
     }
+    if (this.onShot) this.onShot(_muzzle, _hitPos, target); // [CINE G25]
+  }
+
+  /** Keep a faint afterglow of the last beam visible for `sec` seconds without altering the first 0.2 s. */
+  holdGlow(sec) { // [CINE G25]
+    if (!(sec > 0) || !(this.beamLen > 0)) return;
+    this._glowDur = sec;
+    this._glowT = 0;
+  }
+
+  _updateGlow(dt) { // [CINE G25]
+    if (!(this._glowDur > 0)) return;
+    this._glowT += dt;
+    if (this._glowT >= this._glowDur) {
+      this._glowDur = 0;
+      this._glowT = 0;
+      if (!this.beamActive) this.beamAfterglow.visible = false;
+      return;
+    }
+    if (this.beamActive && this.beamT < 0.2) return;
+    const rem = this._glowDur - this._glowT;
+    const fade = rem < 0.3 ? Math.max(0, rem / 0.3) : 1;
+    this.beamAfterglow.visible = true;
+    this.beamAfterglow.material.uniforms.uRadius.value = RIN.afterglowRadius;
+    this.beamAfterglow.material.uniforms.uAlpha.value = 0.25 * fade;
+    this.beamAfterglow.material.uniforms.uTime.value = this.beamT + this._glowT;
   }
 
   _spawnExplosion(pos) {
@@ -784,6 +815,7 @@ export class RinSniper {
 
     // Advance existing visuals first
     this._updateBeam(dt);
+    this._updateGlow(dt); // [CINE G25]
     this._updateExplosions(dt);
 
     if (this.cooldown > 0) this.cooldown = Math.max(0, this.cooldown - dt);
@@ -816,6 +848,8 @@ export class RinSniper {
   clear() {
     this.beamActive = false;
     this.beamT = 0;
+    this._glowDur = 0; // [CINE G25]
+    this._glowT = 0; // [CINE G25]
     this.beamCore.visible = false;
     this.beamOuter.visible = false;
     this.beamAfterglow.visible = false;

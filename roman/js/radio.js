@@ -223,7 +223,63 @@ export class Radio {
   }
   episodeActive() { return !!this.epId && (!!(this.cur && this.cur.ep) || this.queue.some(l => l.ep)); }
   clear() { if (this.cur && this.cur.mid && this.onEnd) this.onEnd(this.cur.mid);   // [2026-12-11] 初回任務の台詞（mid）が途中で消えても、終わった扱いにして進行を止めない
+    this._stopDropout(); // [CINE G22]
     this.epId = null; this.queue.length = 0; if (this.cur && this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } if (this.synth) this.synth.cancel(); this.cur = null; this.el.classList.remove('on'); this.audio.static(false); }
+  _stopDropout() { // [CINE G22]
+    if (this._dropFlick) { clearTimeout(this._dropFlick); this._dropFlick = 0; }
+    if (this._dropEnd) { clearTimeout(this._dropEnd); this._dropEnd = 0; }
+    if (this._dropSaved) {
+      for (let i = 0; i < this._dropSaved.length; i++) {
+        const s = this._dropSaved[i];
+        if (s.el && s.el.style) { s.el.style.opacity = s.opacity; s.el.style.filter = s.filter; }
+      }
+      this._dropSaved = null;
+    }
+    if (this._dropOn) { this._dropOn = false; if (this.audio && this.audio.static) this.audio.static(false); }
+  }
+  dropout(sec = 1.6) { // [CINE G22]
+    const els = [this.faceImg, this.ja, this.en];
+    if (!this._dropSaved) {
+      this._dropSaved = els.map((el) => ({ el, opacity: el && el.style ? el.style.opacity : '', filter: el && el.style ? el.style.filter : '' }));
+    }
+    if (this._dropFlick) { clearTimeout(this._dropFlick); this._dropFlick = 0; }
+    if (this._dropEnd) { clearTimeout(this._dropEnd); this._dropEnd = 0; }
+    this._dropOn = true;
+    if (this.audio && this.audio.static) this.audio.static(true);
+    if (this.audio && this.audio.ready && this.audio.ctx && this.audio.master) {
+      try {
+        const ctx = this.audio.ctx;
+        const now = ctx.currentTime;
+        const dur = 0.25;
+        const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        src.connect(g);
+        g.connect(this.audio.master);
+        src.start(now);
+        src.stop(now + dur);
+      } catch (_e) { /* audio context unavailable */ }
+    }
+    let flip = false;
+    const step = () => {
+      if (!this._dropOn) return;
+      flip = !flip;
+      const op = flip ? '0.15' : '0.9';
+      const fl = flip ? 'contrast(1.8) brightness(1.4)' : 'none';
+      for (let i = 0; i < els.length; i++) {
+        if (els[i] && els[i].style) { els[i].style.opacity = op; els[i].style.filter = fl; }
+      }
+      this._dropFlick = setTimeout(step, 60 + Math.random() * 60);
+    };
+    step();
+    this._dropEnd = setTimeout(() => this._stopDropout(), Math.max(0, sec) * 1000);
+  }
   /** [2026-12-12] 今の字幕は声の無い行（追加無線・会話の中の機体AI）：名前の欄に「文字のみ」を足す */
   textOnly() { const t = document.createElement('i'); t.textContent = '  ［文字のみ］'; t.style.cssText = 'opacity:.6;font-style:normal'; this.who.appendChild(t); }
   busy() { return !!this.cur || this.queue.length > 0; }

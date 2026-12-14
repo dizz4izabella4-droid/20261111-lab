@@ -38,6 +38,12 @@ import { Targets } from './targets.js';
 import { Hostiles, HOSTILE } from './hostiles.js';   // [2026-12-13] 群れ（特攻自爆ドローン）・番機・浮遊物
 import { Bgm } from './bgm.js';
 import { Cine, CINE } from './cine/cine.js'; // [CINE G21]
+import { Feel } from './cine/feel.js'; // [CINE G22]
+import { SpaceShots } from './cine/space_shots.js'; // [CINE G23]
+import { EpFrame } from './cine/epframe.js'; // [CINE G24]
+import { WingShots } from './cine/wing_shots.js'; // [CINE G25]
+const _wsBolts = []; // [CINE G25]
+const _wsCtx = { inDest: false, bolts: _wsBolts, foesNear: 0 }; // [CINE G25]
 import { TouchControls } from './touch.js';
 import { Quality, LEVELS, chooseQuality, qualityButtons, memFor, installTextureCap, LOWVIS, IS_PHONE, PHONE_TUNE } from './quality.js';
 import { Input } from './input.js';
@@ -296,7 +302,7 @@ async function boot() {
     new Wingman(scene, buildMobileSuit(T, 'three'), V(42, -6, 34), 'L3', new THREE.Color(1.4, 0.6, 1.5)),
   ];
   wing[0].role = 'haru'; wing[1].role = 'rin';   // [2026-12-13] 僚機の性格（wingmen.js の WING）
-  wing[0].onAcro = (kind, why) => (why === 'dodge' ? wingSay('haru_dodge', 1, 0.5) : wingSay('haru_acro', 1, 0.3));   // [2026-12-13] ハルの曲芸・回避ロールの無線（間引いて鳴らす）
+  wing[0].onAcro = (kind, why) => { wingShots.onHaruAcro(kind, why); (why === 'dodge' ? wingSay('haru_dodge', 1, 0.5) : wingSay('haru_acro', 1, 0.3)); }; // [CINE G25] ハルの曲芸・回避ロールの無線（間引いて鳴らす）
 
   let range = new Range(scene); range.group.visible = false; const baseRange = range; let courseName = null;
   let tune = null;
@@ -316,6 +322,11 @@ async function boot() {
   const bgm = new Bgm(audio);
   const input = new Input(canvas);
   const cine = new Cine({ camera, cockpit, playerModel, player, wing, audio, bgm, pc: !PHONE_TUNE, input }); // [CINE G21]
+  const feel = new Feel({ cine, audio, radio, player, camera, pc: !PHONE_TUNE }); // [CINE G22]
+  const _feelFoes = [], _feelCtx = { foes: _feelFoes, charging: false }; // [CINE G22]
+  const epFrame = new EpFrame({ cine, audio, pc: !PHONE_TUNE }); // [CINE G24]
+  const EPF_TEST = new URLSearchParams(location.search).get('epf') === 'test'; // [CINE G24]
+  let epGoing = false; // [CINE G24]
   const CINE_DEMO = new URLSearchParams(location.search).get('cine') === 'demo'; // [CINE G21]
   let cineDemoPlayed = false; // [CINE G21]
   const lastInp = input.out;
@@ -338,7 +349,56 @@ async function boot() {
   const drones = new Drones(scene);
   // [2026-12-12] 敵艦隊（戦場跡の奥で待機）と、僚機のライフル。敵機も標的と同じ形 { pos, r, alive } で武器に渡す
   const fleet = new EnemyFleet(scene, T, world), wingGuns = new WingGuns(scene);
+  const spaceShots = new SpaceShots({ cine, player, wing, fleet, radio, pc: !PHONE_TUNE }); // [CINE G23]
+  const _ssCtx = { mode: 'title', inDest: false, foesNear: 0, foesNear1500: 0, start: null }; // [CINE G23]
+  function fillSpaceShotsCtx() { // [CINE G23]
+    let n5 = 0, n15 = 0; const p = player.pos; // [CINE G23]
+    if (drones.active) for (let i = 0; i < drones.list.length; i++) { const u = drones.list[i]; if (!u.alive) continue; const d2 = u.pos.distanceToSquared(p); if (d2 < 25000000) { n5++; if (d2 < 2250000) n15++; } } // [CINE G23]
+    if (hostiles.active && !S.dest) { for (let i = 0; i < hostiles.swarm.length; i++) { const u = hostiles.swarm[i]; if (!u.alive) continue; const d2 = u.pos.distanceToSquared(p); if (d2 < 25000000) { n5++; if (d2 < 2250000) n15++; } } for (let i = 0; i < hostiles.wardens.length; i++) { const u = hostiles.wardens[i]; if (!u.alive) continue; const d2 = u.pos.distanceToSquared(p); if (d2 < 25000000) { n5++; if (d2 < 2250000) n15++; } } } // [CINE G23]
+    if (fleetOn()) for (let i = 0; i < fleet.squads.length; i++) { const us = fleet.squads[i].units; for (let j = 0; j < us.length; j++) { const u = us[j]; if (!u.alive) continue; const d2 = u.pos.distanceToSquared(p); if (d2 < 25000000) { n5++; if (d2 < 2250000) n15++; } } } // [CINE G23]
+    _ssCtx.mode = S.mode; _ssCtx.inDest = !!S.dest; _ssCtx.foesNear = n5; _ssCtx.foesNear1500 = n15; _ssCtx.start = curStart(); // [CINE G23]
+    return _ssCtx; // [CINE G23]
+  } // [CINE G23]
   const rinSniper = new RinSniper(scene, { pc: !PHONE_TUNE, audio }); // [G8]
+  const wingShots = new WingShots({ cine, player, wing, rinSniper, camera, pc: !PHONE_TUNE }); // [CINE G25]
+  function updateWingShots(dt) { // [CINE G25]
+    _wsBolts.length = 0;
+    if (fleetOn() && fleet.bolts && fleet.bolts.list) {
+      const fb = fleet.bolts.list;
+      for (let i = 0; i < fb.length; i++) if (fb[i].on) _wsBolts.push(fb[i].p);
+    }
+    if (hostiles.active && hostiles.bolts) {
+      const hb = hostiles.bolts;
+      for (let i = 0; i < hb.length; i++) if (hb[i].on) _wsBolts.push(hb[i].pos);
+    }
+    let foesNear = 0;
+    const pp = player.pos;
+    const r2 = 3000 * 3000;
+    if (fleetOn()) {
+      for (let i = 0; i < fleet.squads.length; i++) {
+        const us = fleet.squads[i].units;
+        for (let j = 0; j < us.length; j++) if (us[j].alive && us[j].pos && us[j].pos.distanceToSquared(pp) <= r2) foesNear++;
+      }
+    }
+    if (drones.active) {
+      for (let i = 0; i < drones.list.length; i++) if (drones.list[i].alive && drones.list[i].pos && drones.list[i].pos.distanceToSquared(pp) <= r2) foesNear++;
+    }
+    if (hostiles.active) {
+      for (let i = 0; i < hostiles.swarm.length; i++) if (hostiles.swarm[i].alive && hostiles.swarm[i].pos && hostiles.swarm[i].pos.distanceToSquared(pp) <= r2) foesNear++;
+      for (let i = 0; i < hostiles.wardens.length; i++) if (hostiles.wardens[i].alive && hostiles.wardens[i].pos && hostiles.wardens[i].pos.distanceToSquared(pp) <= r2) foesNear++;
+    }
+    if (S.dest && S.stageHost && S.stageHost.foes) {
+      const sf = S.stageHost.foes;
+      for (let i = 0; i < sf.length; i++) if (sf[i].alive && sf[i].pos && sf[i].pos.distanceToSquared(pp) <= r2) foesNear++;
+    }
+    if (rescue && rescue.foes) {
+      const rf = rescue.foes;
+      for (let i = 0; i < rf.length; i++) if (rf[i].alive && rf[i].pos && rf[i].pos.distanceToSquared(pp) <= r2) foesNear++;
+    }
+    _wsCtx.inDest = !!S.dest;
+    _wsCtx.foesNear = foesNear;
+    wingShots.update(dt, _wsCtx);
+  }
   const _haruOnly = [wing[0]], _rinFoes = [], _rinDir = V(0, 0, 0); // [G8]
   function rinBlocked(a, b) { // [G8] 行き先（イカロスの街など）の建物箱で射線が遮られるか判定
     if (!S.dest || !world.boxes.length) return false; // [G8]
@@ -363,8 +423,8 @@ async function boot() {
   } // [G8]
   // [2026-12-13] 敵艦を極太レーザーで壊し切った（箱が4割を切った）：大きな爆発を艦首から艦尾へ並べる。その艦からは発艦しなくなる
   fleet.onSunk = (i, port) => {
-    mlog(`ENEMY SHIP ${i + 1} DOWN`, 'g'); audio.explosion(1.5); shake.add(0.5); input.rumble(0.8, 0.8, 500);
-    for (let k = 0; k < 6; k++) setTimeout(() => explosions.spawn(port.clone().add(V((Math.random() - 0.5) * 80, (Math.random() - 0.5) * 60, 30 + k * 60)), 40 + Math.random() * 30), k * 180);
+    mlog(`ENEMY SHIP ${i + 1} DOWN`, 'g'); audio.explosion(1.5); shake.add(0.5); input.rumble(0.8, 0.8, 500); feel.blast(port, 30 / 20); // [CINE G22]
+    for (let k = 0; k < 6; k++) setTimeout(() => { const ep = port.clone().add(V((Math.random() - 0.5) * 80, (Math.random() - 0.5) * 60, 30 + k * 60)), es = 40 + Math.random() * 30; explosions.spawn(ep, es); feel.blast(ep, es / 20); }, k * 180); // [CINE G22]
   };
   // [2026-12-12] 敵弾が近くをかすめたら通過音（左右は機体から見た向き）
   const _fbV = V(0, 0, 0), _fbQ = new THREE.Quaternion();
@@ -378,7 +438,7 @@ async function boot() {
   const tgtAll = { get list() { return targets.list.concat(drones.list, fleet.list, hostiles.list, rescue ? rescue.foes : [], S.stageHost ? S.stageHost.foes : STAGE_EMPTY); }, kill: (t) => (t.stage ? (S.stageHost && S.stageHost.kill(t)) : t.rescue && rescue ? rescue.kill(t) : t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : (t.swarm || t.warden) ? hostiles.kill(t) : targets.kill(t)) }; // [STAGE G14]
   const weapons = new Weapons({ scene, particles, explosions, shake, input, targets: tgtAll, obstacle: (o, d, L) => rayObstacle(o, d, L),
     log: (t, k) => mlog(t, k),
-    onKill: (t) => { ace.kill(t, camera, camera.position); S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.swarm ? 'SWARM DOWN' : t && t.warden ? 'WARDEN DOWN' : t && t.enemy ? 'ENEMY DOWN' : t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); wingSay('player_kill', 1, 0.6); },
+    onKill: (t) => { ace.kill(t, camera, camera.position); S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.swarm ? 'SWARM DOWN' : t && t.warden ? 'WARDEN DOWN' : t && t.enemy ? 'ENEMY DOWN' : t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); wingSay('player_kill', 1, 0.6); feel.kill(t); }, // [CINE G22]
     onLaser: (k) => { S.glitch = Math.max(S.glitch || 0, 0.35 + 0.3 * k); },
     // MS形態のレーザーは右手の銃の先から出す（[Claude追記] 2026-12-09）
     msMuzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; },
@@ -386,13 +446,13 @@ async function boot() {
     destroy: (P, D, L) => laserDestroy(P, D, L), audio,
     // 発射シークエンスの台詞（[Claude追記] 2026-12-09 夜。ai_voice/laser_lines.json）
     onChargeStart: () => seqStart(), onReady: () => seqPlay(seqLine('ready'), false, true),
-    onAbort: () => seqPlay(seqLine('abort'), true, true), onFire: () => seqPlay(seqLine('fire'), true, true),
+    onAbort: () => seqPlay(seqLine('abort'), true, true), onFire: () => { seqPlay(seqLine('fire'), true, true); feel.bigFire(); }, // [CINE G22]
     onFireEnd: () => { seqPlay(seqLine('after'), true, false); if (Math.random() < 0.7) S.afterT = S.time + 2.8; } });
   // [2026-12-12] 自機の追加武器（拡散ニードル・追尾光弾・光刃）。撃墜は weapons と同じ流れ（得点・爆発・記録）
   const arms = new PlayerArms({ scene, targets: tgtAll, weapons, audio, shake, input, muzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; } });
   const propMux = makePropMux(hostiles.props);   // [EMBER 骨組み] 浮遊物の当たり判定に、修復ドローン・リングを足せるように
   const stageHostProps = { get list() { return (S.stageHost && S.stageHost.props && S.stageHost.props.list) || STAGE_EMPTY; }, hit(p, dmg, at) { return S.stageHost && S.stageHost.props && S.stageHost.props.hit(p, dmg, at); } }; propMux.add(stageHostProps); // [STAGE G14]
-  weapons.props = arms.props = propMux; hostiles.onBlast = (p, R, dmg) => arms.blast(p, R, dmg);   // [2026-12-13] 浮遊物の当たり判定と、燃料タンクの誘爆
+  weapons.props = arms.props = propMux; hostiles.onBlast = (p, R, dmg) => { arms.blast(p, R, dmg); feel.blast(p, R / 20); }; // [CINE G22] // [2026-12-13] 浮遊物の当たり判定と、燃料タンクの誘爆
   // [2026-12-13] バイザー表示：自分の状態（速度・推力・ブースト・耐久・武装・警告など）を #visor にまとめる。照準・印・ロック枠は #hud の直下（スクリーン側）
   const visorEl = document.createElement('div'); visorEl.id = 'visor'; $('hud').appendChild(visorEl);
   for (const id of ['leftCol', 'rightCol', 'modes', 'status', 'score', 'nearmiss', 'xform', 'warn', 'prompt', 'wpn', 'wsetFlash', 'acefx']) { const e = $(id); if (e) visorEl.appendChild(e); }
@@ -498,6 +558,10 @@ async function boot() {
     hostiles.setActive(!S.range); hostiles.reset();
     fleet.setActive(!S.range); fleet.reset(); wingGuns.clear(); rinSniper.clear(); edgeArrows.hide();   // [G8] 敵艦隊・僚機武器を初期化
     cine.stop(); // [CINE G21]
+    feel.reset(); // [CINE G22]
+    spaceShots.resetSortie(); // [CINE G23]
+    epFrame.cancel(); epGoing = false; // [CINE G24]
+    wingShots.resetEpisode(); // [CINE G25]
     cockpit.headPos.set(0, 0, 0); cockpit.headVel.set(0, 0, 0); headLook.reset();
     // レーザーで壊した大きな残骸を戻す（[Claude追記] 2026-12-09）
     for (const it of field.items) if (it.kind === 'hulk' && it.dead) { it.dead = false; it.r = it.baseR; }
@@ -548,6 +612,10 @@ async function boot() {
   function destSwitch(gate, info, dir, place) {
     rinSniper.clear(); // [G8]
     cine.stop(); // [CINE G21]
+    feel.reset(); // [CINE G22]
+    spaceShots.resetSortie(); // [CINE G23]
+    epFrame.cancel(); epGoing = false; // [CINE G24]
+    wingShots.resetEpisode(); // [CINE G25]
     weapons.clearFlying(); arms.clearFlying();
     if (rescue) rescue.reset();   // [RESCUE G10]
     if (!info.wingFollow) for (const w of wing) if (w.state === 'formation' || w.state === 'launching') { w.state = 'hold'; w.vel.set(0, 0, 0); }
@@ -625,6 +693,10 @@ async function boot() {
   function leaveDest() {
     rinSniper.clear(); // [G8]
     cine.stop(); // [CINE G21]
+    feel.reset(); // [CINE G22]
+    spaceShots.resetSortie(); // [CINE G23]
+    epFrame.cancel(); epGoing = false; // [CINE G24]
+    wingShots.resetEpisode(); // [CINE G25]
     if (!S.dest || S.warping) return; S.warping = true;
     const g = S.dest.gate, dir = S.dest.dir;
     fade(true); audio.whoosh(0, 1);
@@ -732,6 +804,7 @@ async function boot() {
   }
 
   function hitPlayer(dmg, point, src = 'collision') {
+    if (wingShots.shielding) return; // [CINE G25]
     // [2026-12-09] 接触しても損傷しない（すれすれを攻める遊びのため）。手応え（音・揺れ・画面）だけ
     mlog('CONTACT', 'w'); dmg = Math.min(dmg, 30); S.hitT = S.time;
     // [2026-12-14 試遊] 建物・岩への接触（collision）は画面を乱さない程度にする（街で何度も当たると前が見えなくなっていた）。敵の攻撃は従来どおり
@@ -1010,6 +1083,7 @@ async function boot() {
   const DEB_COL = new THREE.Color(1.6, 1.1, 0.7);
   let fxBudget = 0;
   function boomAt(p, size) {
+    if (size >= 20) feel.blast(p, size / 20); // [CINE G22]（下の if/else を切らないよう前に置く：統合時に移動）
     if (fxBudget-- > 0) explosions.spawn(p.clone(), size);
     else particles.emit(p, _v.set(0, 0, 0), size * 7, 20, DEB_COL, size * 0.35, 1.4);
   }
@@ -1019,6 +1093,7 @@ async function boot() {
   let cascAudioT = 0;
   const cascBoom = (p, size, big) => {
     explosions.spawn(p, size);
+    if (big || size >= 20) feel.blast(p, size / 20); // [CINE G22]
     const now = performance.now();
     if (big || now - cascAudioT > 260) { cascAudioT = now; audio.explosion(big ? 1.6 : 0.55); shake.add(big ? 0.6 : 0.06); }
   };
@@ -1085,7 +1160,7 @@ async function boot() {
         if (it.kind === 'hulk') { // 大きな残骸は丸ごと壊す
           const h = field.hulks[it.hulk];
           for (const o of field.items) if (o.kind === 'hulk' && o.hulk === it.hulk) { o.dead = true; o.baseR = o.baseR || o.r; o.r = 0; }
-          if (h) { h.group.visible = false; explosions.spawn(it.pos.clone(), 40); }
+          if (h) { h.group.visible = false; explosions.spawn(it.pos.clone(), 40); feel.blast(it.pos, 40 / 20); } // [CINE G22]
           n += 3; continue;
         }
         it.dead = true; it.baseScale = it.baseScale || it.scale; it.baseR = it.baseR || it.r; it.scale = 0.0001; it.r = 0;
@@ -1113,8 +1188,8 @@ async function boot() {
       const sx = b[3] - b[0], sy = b[4] - b[1], sz = b[5] - b[2];
       collapse.from.copy(c); collapse.dir = D;
       if (h.big) {   // 浮島・環：大きな爆発をいくつも
-        explosions.spawn(c.clone(), 60);
-        for (const q of h.parts.slice(0, 6)) explosions.spawn(new THREE.Vector3((q[0] + q[3]) / 2 + o.x, (q[1] + q[4]) / 2 + o.y, (q[2] + q[5]) / 2 + o.z), 30);
+        explosions.spawn(c.clone(), 60); feel.blast(c, 60 / 20); // [CINE G22]
+        for (const q of h.parts.slice(0, 6)) { const qp = new THREE.Vector3((q[0] + q[3]) / 2 + o.x, (q[1] + q[4]) / 2 + o.y, (q[2] + q[5]) / 2 + o.z); explosions.spawn(qp, 30); feel.blast(qp, 30 / 20); } // [CINE G22]
         audio.explosion(1.6); shake.add(0.7);
       } else boomAt(c, clamp(Math.cbrt(sx * sy * sz) / 4, 3, 28));
       // 破片：壊れた箱の中から、大きさに合わせた石の塊を飛ばす（collapse.js が回しながら小さくして消す）
@@ -1137,7 +1212,7 @@ async function boot() {
     if (rescue) rescue.reset();   // [RESCUE G10]
     S.mode = 'over'; S.t = 0; S.overClick = false;
     weapons.reset(); arms.reset(); radio.clear(); if (AIV) AIV.stop();
-    explosions.spawn(at, 24, 'blue'); audio.explosion(1.8); shake.add(1); input.rumble(1, 1, 1200); S.glitch = 1;
+    explosions.spawn(at, 24, 'blue'); feel.blast(at, 24 / 20); audio.explosion(1.8); shake.add(1); input.rumble(1, 1, 1200); S.glitch = 1; // [CINE G22]
     if (w) { w.state = 'lost'; w.model.visible = false; }
     const big = kind === 'mother' || kind === 'colony' || kind === 'late';
     S.overBooms = [0.18, 0.42, 0.7, 1.0, 1.35].map((t, i) => ({ t, p: at.clone().add(_v.set(Math.sin(i * 2.1), Math.cos(i * 1.7), Math.sin(i * 3.3)).multiplyScalar(big ? 60 : 14)), s: big ? 18 : 9 }));
@@ -1541,7 +1616,7 @@ async function boot() {
     for (const e of player.events) {
       if (e === 'boostStart') { ace.kick('boost'); mlog('BOOST ON'); audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
       if (e === 'overheat') { mlog('BOOST OVERHEAT', 'w'); } // AIの節約助言・枯渇の発話は出さない（ゲージ切れは大事ではない）
-      if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to.toUpperCase()}`, 'k'); }
+      if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to.toUpperCase()}`, 'k'); spaceShots.onXformStart(fillSpaceShotsCtx()); } // [CINE G23]
       if (e === 'xformEnd') { ace.kick('xform'); mlog('XFORM LOCK', 'k'); audio.impact(0.45); shake.add(0.35); input.rumble(0.8, 0.3, 160); }
       if (e === 'flip') {   // [2026-12-12] クイックターン：左右の姿勢制御スラスターが逆向きに噴く
         ace.kick('flip'); mlog('QUICK TURN'); const rt = _thrR.set(1, 0, 0).applyQuaternion(player.quat);
@@ -1631,6 +1706,7 @@ async function boot() {
       player.prevVel.copy(player.vel); player.postStep(dt);
       if (ready && (inp.boost)) {
         S.mode = 'launch'; S.t = 0; S.launchDist = 0; audio.catapult(); input.rumble(0.7, 0.4, 2200); radio.say('launch_go', 3, true); shake.add(0.35);
+        fillSpaceShotsCtx(); spaceShots.onLaunchStart(); // [CINE G23]
         S.said1 = S.said2 = S.bootSnd = false; cockpit.setBoot(1.1);
       }
     } else if (S.mode === 'launch') {
@@ -1720,7 +1796,7 @@ async function boot() {
       if (player.hull < 35) { if (!S.hullLowSaid) { S.hullLowSaid = true; wingSay('hull_low', 2); } } else if (player.hull > 50) S.hullLowSaid = false;
       if (!radio.busy() && !inM1() && !(ember && ember.active)) { S.chatT -= dt; if (S.chatT <= 0) { S.chatT = 45 + Math.random() * 40; radio.say('chatter', 1); } }
       if (player.hull <= 0) {
-        S.mode = 'down'; S.t = 0; explosions.spawn(player.pos.clone(), 14, 'blue'); audio.explosion(1.3); shake.add(1);
+        S.mode = 'down'; S.t = 0; explosions.spawn(player.pos.clone(), 14, 'blue'); feel.blast(player.pos, 1.3); audio.explosion(1.3); shake.add(1); // [CINE G22]
         radio.clear(); radio.say('down', 3, true); S.downPos = player.pos.clone();
         if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
         if (rescue) rescue.reset();   // [RESCUE G10]
@@ -1881,7 +1957,7 @@ async function boot() {
   const _dbs = new THREE.Vector2();
   function frame(now) {
     requestAnimationFrame(frame);
-    const raw = (now - last) / 1000; let dt = Math.min(0.05, raw); last = now;
+    const raw = (now - last) / 1000; let dt = Math.min(0.05, raw); S.rawDt = Math.min(0.1, raw > 0 ? raw : 0); last = now; // [CINE G22]
     bgm.update(Math.min(0.1, raw), radio.speaking() && !S.title && !S.paused);   // [2026-12-11 試遊] 声が鳴っているときだけ下げる
     if (touch) { touch.show(!S.title && !S.paused); touch.setForm(player.form, S.mode); touch.setSet(input.wset || "A"); }
     if (raw > 0 && raw < 1) { const P = S.perf; P.fps += (1 / raw - P.fps) * 0.1; P.ms += (raw * 1000 - P.ms) * 0.1; }
@@ -1898,6 +1974,7 @@ async function boot() {
     padMenus();
     if (S.paused || window.__hold) dt = 0;
     cine.update(Math.min(0.1, raw), S.paused || !!window.__hold); dt *= cine.timeScale; // [CINE G21]
+    epFrame.update(S.paused ? 0 : Math.min(0.1, raw)); if (epFrame.holding) dt = 0; // [CINE G24]
     if (protoCityG) protoCityG.userData.tick(S.time);
     simulate(dt);
     input.endFrame();
@@ -1959,6 +2036,7 @@ async function boot() {
         ram: (d) => { explosions.spawn(d.pos.clone(), 8); hostiles.kill(d); audio.explosion(0.45); mlog('SWARM RAM', 'w'); hitPlayer(HOSTILE.swarm.ram, d.pos.clone(), 'drone'); },
         bolt: (p) => hitPlayer(HOSTILE.warden.bolt, p, 'enemy_fire'),
       });
+      spaceShots.update(dt, fillSpaceShotsCtx()); // [CINE G23]
       if (fleetOn()) {   // [2026-12-12] 敵艦隊・敵機・敵の弾（当たると揺れと画面の乱れだけ）・僚機のライフル
         fleet.update(dt, player, PLAYER_R, (p) => hitPlayer(8, p, 'enemy_fire'), () => {
           mlog('ENEMY LAUNCH', 'w');
@@ -1975,9 +2053,17 @@ async function boot() {
       const rinActive = fl && wing[1].state === 'formation' && !S.range && !inM1(); // [G8]
       rinSniper.update(dt, rinActive ? wing[1] : null, player, rinActive ? collectRinFoes() : null, (t) => { // [G8]
         tgtAll.kill(t); // [G8]
+        feel.kill(t); // [CINE G22]
         mlog('L3 SNIPE', 'g'); // [G8]
         wingSay('wing_kill_rin', 1); // [G8]
       }, camera, S.dest ? rinBlocked : null); // [G8]
+      _feelFoes.length = 0; // [CINE G22]
+      if (fleet && fleet.list) { for (let i = 0; i < fleet.list.length; i++) if (fleet.list[i].alive) _feelFoes.push(fleet.list[i]); } // [CINE G22]
+      if (drones && drones.list) { for (let i = 0; i < drones.list.length; i++) if (drones.list[i].alive) _feelFoes.push(drones.list[i]); } // [CINE G22]
+      if (hostiles && hostiles.list) { for (let i = 0; i < hostiles.list.length; i++) if (hostiles.list[i].alive) _feelFoes.push(hostiles.list[i]); } // [CINE G22]
+      _feelCtx.charging = weapons.lz.state === 'charge' && !!weapons.lz.full; // [CINE G22]
+      feel.update(dt, S.rawDt || dt, _feelCtx); // [CINE G22]
+      if (fl) updateWingShots(dt); // [CINE G25]
       if (fleetOn()) edgeArrows.update(camera, fleet.list, player.pos); else edgeArrows.hide();
       if (fleetOn() && fl) {   // [2026-12-13] 撃つ予告をしている敵のうち一番進んでいる1機の向きを、画面の縁の赤と警告音で知らせる（acefx.js）
         _thrQ.copy(camera.quaternion).invert();
@@ -2138,15 +2224,27 @@ async function boot() {
   S.epSel = 0;
   const epMark = () => epBtns.forEach((b, i) => b.classList.toggle('sel', i === S.epSel));
   const epOpen = (on) => { epBox.classList.toggle('hidden', !on); S.epOpen = on; if (on) epMark(); };
-  const epGo = (id) => { S.episode = id;
-    const st = curStart();
-    if (st === 'tut') return startTut();
-    if (st === 'm1') return startM1();
-    if (st === 'icarus') return startIcarusEp();
-    // if (st === 'canyon' || st === 'landship' || st === 'ocean') return startStageEp(st); // [STAGE G14]
-    if (st === 'descent') dscPreload();   // 暗転の間から街を読み込み始める（甲板でも続ける）
-    return startFree();   // descent・free：母艦から発進
-  };
+  const epGo = (id) => { // [CINE G24]
+    if (epGoing) return; // [CINE G24]
+    epGoing = true; // [CINE G24]
+    if (audio && audio.init) audio.init(); // [CINE G24]
+    const run = () => { epGoing = false; S.episode = id; wingShots.resetEpisode(); // [CINE G24][CINE G25]
+      const st = curStart();
+      if (st === 'tut') return startTut();
+      if (st === 'm1') return startM1();
+      if (st === 'icarus') return startIcarusEp();
+      // if (st === 'canyon' || st === 'landship' || st === 'ocean') return startStageEp(st); // [STAGE G14]
+      if (st === 'descent') dscPreload();   // 暗転の間から街を読み込み始める（甲板でも続ける）
+      return startFree();   // descent・free：母艦から発進
+    }; // [CINE G24]
+    const ep = epById(id); // [CINE G24]
+    if (ep) epFrame.title(ep.code, run); else run(); // [CINE G24]
+  }; // [CINE G24]
+  if (EPF_TEST) addEventListener('keydown', (e) => { // [CINE G24]
+    if (e.repeat || S.title || S.paused || keycfg.open) return; // [CINE G24]
+    if (e.code === 'KeyY') { const ep = epById(S.episode); epFrame.eyecatch(ep ? ep.code : 'TEST'); } // [CINE G24]
+    else if (e.code === 'KeyU') { const ep = epById(S.episode); epFrame.outro(ep ? ep.code : 'TEST', { player, onDone: () => { const db = $('destBack'); if (db) db.click(); } }); } // [CINE G24]
+  }); // [CINE G24]
   epBtns.forEach((b, i) => { b.addEventListener('click', (e) => { e.stopPropagation(); epGo(b.dataset.ep); }); b.addEventListener('pointerenter', () => { S.epSel = i; epMark(); }); });
   $('epBack').addEventListener('click', (e) => { e.stopPropagation(); epOpen(false); });
   addEventListener('keydown', (e) => {

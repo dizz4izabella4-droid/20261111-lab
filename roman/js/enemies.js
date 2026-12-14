@@ -320,8 +320,11 @@ let _shipM = null;
 export function buildEnemyShip(label) {
   const M = _shipM || (_shipM = shipMats());
   const group = new THREE.Group(), boxes = [];
+  const lamps = []; // [CINE G23]
   const box = (mat, w, h, d, x, y, z, solid = true) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = mat.type !== 'MeshBasicMaterial'; group.add(m);
+    const useMat = mat === M.lamp ? mat.clone() : mat; // [CINE G23]
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), useMat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = useMat.type !== 'MeshBasicMaterial'; group.add(m);
+    if (mat === M.lamp) lamps.push({ m, mat: useMat, z }); // [CINE G23]
     if (solid) boxes.push({ b: [x - w / 2, y - h / 2, z - d / 2, x + w / 2, y + h / 2, z + d / 2] });
     return m;
   };
@@ -340,7 +343,8 @@ export function buildEnemyShip(label) {
   box(M.lamp, 22, 3, 2, 0, 70, 34, false);                 // 艦橋の窓（赤）
   box(M.rust, 6, 40, 50, 0, 100, 90);                      // 背びれ
   box(M.dark, 90, 10, 40, 0, -30, 120);                    // 腹の板
-  return { group, boxes, label, port: new THREE.Vector3(0, -6, -L / 2 - 24) };
+  lamps.sort((a, b) => b.z - a.z); // [CINE G23] stern (+Z) to bow (-Z)
+  return { group, boxes, lamps, label, port: new THREE.Vector3(0, -6, -L / 2 - 24) }; // [CINE G23]
 }
 
 /** 艦隊（艦3隻と、それぞれの編隊） */
@@ -348,6 +352,7 @@ export class EnemyFleet {
   /** world：Hakoniwa（艦を壊れない構造物として置く）、scene・T：敵機の模型用 */
   constructor(scene, T, world) {
     this.active = false; this.ships = []; this.squads = []; this.bolts = new Bolts(scene); this.c = new THREE.Vector3(...FLEET.center);
+    this.hold = false; this._lampShipIdx = 0; this._lampOffCol = new THREE.Color(0.06, 0.01, 0.01); this._lampOnCol = new THREE.Color(4, 0.5, 0.25); // [CINE G23]
     FLEET.ships.forEach((o, i) => {
       const own = buildEnemyShip(`敵艦隊 ${i + 1}番艦`);
       const c = [FLEET.center[0] + o[0], FLEET.center[1] + o[1], FLEET.center[2] + o[2]];
@@ -364,7 +369,21 @@ export class EnemyFleet {
   get flying() { return this.squads.filter(s => s.state !== 'off').length; }
   kill(u) { u.despawn(); }
   setActive(on) { this.active = on; if (!on) this.reset(); }
-  reset() { for (const s of this.squads) { s.state = 'off'; s.cool = 0; s.units.forEach(u => u.despawn()); } this.bolts.clear(); }
+  reset() { for (const s of this.squads) { s.state = 'off'; s.cool = 0; s.units.forEach(u => u.despawn()); } this.bolts.clear(); this.hold = false; this.lampsReset(); } // [CINE G23]
+  lampsOff(shipIdx) { // [CINE G23]
+    if (shipIdx !== undefined) this._lampShipIdx = shipIdx; // [CINE G23]
+    for (let i = 0; i < this.ships.length; i++) { const ls = this.ships[i].own.lamps; if (!ls) continue; for (let j = 0; j < ls.length; j++) ls[j].mat.color.copy(this._lampOffCol); } // [CINE G23]
+  } // [CINE G23]
+  lampOn(k, shipIdx) { // [CINE G23]
+    const sh = this.ships[shipIdx !== undefined ? shipIdx : this._lampShipIdx]; // [CINE G23]
+    if (!sh || !sh.own || !sh.own.lamps) return 0; // [CINE G23]
+    const ls = sh.own.lamps, n = ls.length, lit = Math.floor(clamp(k, 0, 1) * n + 1e-6); // [CINE G23]
+    for (let i = 0; i < n; i++) ls[i].mat.color.copy(i < lit ? this._lampOnCol : this._lampOffCol); // [CINE G23]
+    return lit; // [CINE G23]
+  } // [CINE G23]
+  lampsReset() { // [CINE G23]
+    for (let i = 0; i < this.ships.length; i++) { const ls = this.ships[i].own.lamps; if (!ls) continue; for (let j = 0; j < ls.length; j++) ls[j].mat.color.copy(this._lampOnCol); } // [CINE G23]
+  } // [CINE G23]
   /**
    * player：自機、pr：自機の半径、onHit(点)：敵の弾が当たった、onLaunch(艦の番号)：発艦した
    * 戻り値：いま飛んでいる敵機の数
@@ -382,7 +401,7 @@ export class EnemyFleet {
       if (s.state === 'off' && s.cool > 0) s.cool -= dt;
       if (s.state !== 'off' && dFleet > FLEET.recall) { s.state = 'off'; s.units.forEach(u => u.despawn()); }
     }
-    if (dFleet < FLEET.wake && this.flying < FLEET.maxSquads) {
+    if (!this.hold && dFleet < FLEET.wake && this.flying < FLEET.maxSquads) { // [CINE G23]
       const ready = this.squads.filter(s => s.state === 'off' && s.cool <= 0 && !this.ships[s.ship].sunk)
         .sort((a, b) => this.ships[a.ship].port.distanceTo(player.pos) - this.ships[b.ship].port.distanceTo(player.pos));
       const s = ready[0];
