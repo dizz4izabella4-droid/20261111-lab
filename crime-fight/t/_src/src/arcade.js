@@ -175,6 +175,10 @@ window.CF_CORE = {
   audio, sfx, sampleEntry, freshEntry, tint, get ENT() { return ENT; }, screen, title: () => SCREENS.title(), resizeMain: () => resize(),
   bgmUpdate, get boxesOn() { return SHOW_BOX; },
   fx, fxTick, fxClear, fxPick, // 絵のエフェクト（assets/ui/fx_*.png）。ベルト・ダンジョンも使う。fx(種類, x, y, z, o)
+  // 拳（fps/）のためのつなぎ（2026-12-14）
+  get P1() { return P1; }, get P2() { return P2; }, press, INS, get FACE_ON() { return FACE_ON; }, get VS2() { return VS2; }, get FACE() { return FACE; },
+  setVs: (v2, face) => { VS2 = v2; FACE = face; }, setInputHook: f => { INPUT_HOOK = f; }, setNoGuard: v => { NO_GUARD = !!v; }, setCam: f => { camOverride = f; },
+  startMatch: async () => { const e1 = await freshEntry(ENT.p1), e2 = await freshEntry(ENT.p2); clearPlay(); screen('play'); startMatch(e1, e2); },
   endAttract: () => { if (ATTRACT) { ATTRACT = false; attractEndT = performance.now(); document.body.classList.remove('attract'); } },
 };
 /* ---------- ダンジョン（crime-fight/diablo/。T モード基準・見下ろし）へのつなぎ ----------
@@ -199,4 +203,21 @@ $('diablo1').onclick = () => startDiablo(1);
 $('diablo2').onclick = () => startDiablo(2);
 if (/[?&]mode=diablo\b/.test(location.search)) { // URL から直接（?mode=diablo、&seed=数字 で種を固定、2人は &p=2）
   const np = /[?&]p=2\b/.test(location.search) ? 2 : 1, t = setInterval(() => { if (!ENT.p1 || !ENT.p2) return; clearInterval(t); CF_CORE.endAttract(); startDiablo(np); }, 100);
+}
+/* ---------- 拳（crime-fight/t/fps/。T の対戦を一人称で）へのつなぎ（2026-12-14） ----------
+   戦う仕組みは T の対戦そのもの（コピーしない）。fps/main.js はカメラ・描画・方向の読み替え・ガードなしだけを差し込む */
+let fpsLoading = null;
+function loadFps() {
+  if (window.CF_FPS) return Promise.resolve();
+  return fpsLoading || (fpsLoading = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'fps/main.js'; s.onload = res; s.onerror = () => { fpsLoading = null; rej(new Error('fps/main.js を読めませんでした')); }; document.head.appendChild(s); }));
+}
+async function startFps(np) {
+  audio(); if (!ENT.p1 || !ENT.p2) return;
+  try { await loadFps(); } catch (e) { $('st').textContent = e.message; return; }
+  CF_FPS.start({ players: np || 1 });
+}
+$('fps1').onclick = () => startFps(1);
+$('fps2').onclick = () => startFps(2);
+if (/[?&]mode=fps\b/.test(location.search)) { // URL から直接（?mode=fps、2人の対戦台は &p=2）
+  const np = /[?&]p=2\b/.test(location.search) ? 2 : 1, t = setInterval(() => { if (!ENT.p1 || !ENT.p2) return; clearInterval(t); CF_CORE.endAttract(); startFps(np); }, 100);
 }

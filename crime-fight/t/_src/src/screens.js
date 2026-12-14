@@ -146,11 +146,11 @@ function drawTitle() {
 }
 /* ---------- タイトルの段階表示（2026-12-04）。'top' はモード選び、ほかはそのモードの設定（'set' は設定・操作） ---------- */
 let tStep = 'top';
-const STEP_NAME = { arcade: 'アーケード', free: 'フリー対戦', train: 'トレーニング', belt: 'ベルト', diablo: 'ダンジョン', set: '設定・操作' };
+const STEP_NAME = { arcade: 'アーケード', free: 'フリー対戦', train: 'トレーニング', belt: 'ベルト', diablo: 'ダンジョン', fps: '拳（一人称）', set: '設定・操作' };
 function drawStep() {
   const card = document.querySelector('.tcard'); card.dataset.step = tStep; $('tHead').textContent = STEP_NAME[tStep] || '';
   let n = 0; ['secModes', 'secVs', 'secChar'].forEach(id => { const s = $(id); if (getComputedStyle(s).display !== 'none') s.querySelector('.sh i').textContent = ++n; });
-  $('p2lbl').textContent = tStep === 'free' ? (VS2 ? '2P（人）' : '2P（CPU）') : tStep === 'arcade' ? '相手（読み込むと途中で登場）' : tStep === 'train' ? '相手' : '2P（2人協力のとき）';
+  $('p2lbl').textContent = tStep === 'free' ? (VS2 ? '2P（人）' : '2P（CPU）') : tStep === 'arcade' ? '相手（読み込むと途中で登場）' : tStep === 'train' ? '相手' : tStep === 'fps' ? '2P（CPU／2人対戦の相手）' : '2P（2人協力のとき）';
   $('how2').style.display = VS2 ? '' : 'none';
   const sw = e => e && e.sample && e.tintCol != null ? '<i class="sw" style="background:#' + STYLE_TINT[e.style || 'red'].toString(16).padStart(6, '0') + '"></i>' : ''; // 見本の体の色の印（系統の色）
   const line = (label, e) => '<span><b>' + label + '</b>　' + sw(e) + (e ? esc(e.name) + '・' + STYLES[e.style || 'red'].label : '読み込み中…') + '</span>';

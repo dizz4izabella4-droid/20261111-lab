@@ -99,11 +99,13 @@ function readPad(i, h, noPress) {
   if (b(14) || ax < -.5) h.l = 1; if (b(15) || ax > .5) h.r = 1; if (b(12) || ay < -.6) h.u = 1; if (b(13) || ay > .6) h.d = 1;
   if (!noPress) for (const n in PADB) { const on = b(+n); if (on && !I.padPrev[n]) press(I, PADB[n]); I.padPrev[n] = on; }
 }
+let INPUT_HOOK = null; // 拳（fps/）が入れる。null なら今までどおり
 function readHuman(facing, pi) {
   const I = INS[pi || 0], tch = !pi || FACE_ON, h = !tch ? { l: 0, r: 0, u: 0, d: 0, PR: 0, AS: 0 } : Object.assign(touchDirs(I.touch), { PR: I.touch.PR || 0, AS: I.touch.AS || 0 });
   if (tch) touchTick(I.touch);
   for (const c in I.keys) if (I.keys[c]) { const m = keyOf(c); if (m && m[0] === (pi || 0) && (m[1] === 'PR' || m[1] === 'AS' || 'lrud'.includes(m[1]))) h[m[1]] = 1; }
   readPad(pi || 0, h);
+  if (INPUT_HOOK) INPUT_HOOK(h, pi || 0, I, false); // 拳（fps/）：方向の読み替え（前後＝↑↓、横移動＝←→）
   I.frame++;
   h.uE = h.u && !I.prev.u;
   const dash = { l: 0, r: 0 };
@@ -119,7 +121,7 @@ function readHuman(facing, pi) {
 }
 /* ヒットストップ中も方向だけは記録する（コマンドのキャンセル用） */
 function readDirs(pi) { const I = INS[pi], h = pi && !FACE_ON ? { l: 0, r: 0, u: 0, d: 0 } : touchDirs(I.touch);
-  for (const c in I.keys) if (I.keys[c]) { const m = keyOf(c); if (m && m[0] === pi && 'lrud'.includes(m[1])) h[m[1]] = 1; } readPad(pi, h, true); return h; }
+  for (const c in I.keys) if (I.keys[c]) { const m = keyOf(c); if (m && m[0] === pi && 'lrud'.includes(m[1])) h[m[1]] = 1; } readPad(pi, h, true); if (INPUT_HOOK) INPUT_HOOK(h, pi, I, true); return h; }
 function holdStep() { if (!P1 || !P1.update || game.demo) return; P1.recordDir(readDirs(0)); if (VS2 && game.mode !== 'training' && P2 && P2.update) P2.recordDir(readDirs(1)); }
 function afterHuman(h, pi) { const I = INS[pi || 0]; if (h._sp && !h.SP) h.A = h.B = h.C = 0; for (const b of BTN) { if (I.buf[b] > 0 && !h[b]) I.buf[b] = 0; else if (I.buf[b] > 0) I.buf[b]--; } }
 /* スティックを短くタップしても方向キーとして届くよう、入った方向は最低 TAP_HOLD フレーム保つ（ちょこちょこ歩き・→→のダッシュ用） */
@@ -388,6 +390,7 @@ function checkHits(both) { const p1 = pendHits(P1, P2), p2 = both ? pendHits(P2,
 const HIT_OUT = { sfx: k => sfx(k), spark: (...a) => spark(...a), fx: (k, x, y, o) => fxv(k, x, y, o), /* 絵のエフェクト（x・y は対戦の線の上。ベルト・ダンジョンは自分の座標に直す） */ banner: (...a) => banner(...a), ko: (a, d) => endRound(a, 'ko'), score: (a, dmg) => onScore(a, dmg), read: a => readWin(a) };
 const HIT_OUT0 = Object.assign({}, HIT_OUT);
 /* 当たった・ガードされた（近接技と飛び道具の共通）。dir＝押す向き */
+let NO_GUARD = false; // 拳（fps/）：ガードなし
 function landHit(a, d, h, name, dir, hx, o) {
   const G = MODE === 'G', SF = MODE === 'S', dAir = d.y > .08, ht = h.h, proj = o && o.proj, GV = G && GVS();
   if (GV && d.state === 'shield') return ggShield(a, d, h, dir, hx, proj); // デフレクトシールド
@@ -405,7 +408,7 @@ function landHit(a, d, h, name, dir, hx, o) {
   if (SF && !proj && !h.di && d.state === 'attack' && d.atk && d.atk.def.armor && (d.atk.armorHits || 0) < d.atk.def.armor && d.atk.f < d.atk.def.hits[0].st + d.atk.def.hits[0].act) { // アーマーは出だし〜持続だけ（硬直中はない） // ドライブインパクトのアーマー
     d.atk.armorHits = (d.atk.armorHits || 0) + 1; const ab = Math.min(d.hp - 1, Math.round(h.dmg * .5)); d.hp -= ab; d.white = (d.white || 0) + ab; d.whiteT = 0; HIT_OUT.fx('armor', d.x + d.facing * .2, d.y + 1.1, { s: 1 }); /* 受けたダメージは白い回復分 */ hitstop = 6; hitSpark(hx, d.y + 1, false, false, 0x9cff6a); HIT_OUT.sfx('block'); return 'hit';
   }
-  const guarding = (d.back || (MODE === 'T' && d.ng)) && (d.free() || d.state === 'block' || (d.state === 'hit' && d.tGuardOnly) || (G && (d.state === 'jump' || d.state === 'airdash')));
+  const guarding = !NO_GUARD && (d.back || (MODE === 'T' && d.ng)) && (d.free() || d.state === 'block' || (d.state === 'hit' && d.tGuardOnly) || (G && (d.state === 'jump' || d.state === 'airdash')));
   let blocked = false;
   if (guarding) { if (dAir) blocked = G; else if (ht === 'low') blocked = d.crouch; else if (ht === 'smid') blocked = true; /* T：特殊中段（しゃがみジャブ）は立ちでもしゃがみでもガードできる */ else if (ht === 'over' || (!G && !SF && (ht === 'mid' || ht === 'high'))) blocked = !d.crouch; else blocked = true; }
   const hy = ht === 'low' ? .3 + d.y : ht === 'mid' ? 1.0 + d.y : 1.35 + d.y;
