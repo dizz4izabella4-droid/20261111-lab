@@ -44,8 +44,17 @@ export class HeadLook {
    * @param o.target 着艦中に見る点（ワールド座標）。null なら旋回・横滑りの先を見る
    * @param o.rolling 着艦して甲板を走っている・止まった
    */
-  update(dt, pl, { active = false, target = null, rolling = false } = {}) {
+  update(dt, pl, { active = false, target = null, rolling = false, track = null } = {}) {
     let ty = 0, tp = 0;
+    // [2026-12-14] 本人「常に砲台の方にカメラを向けるようにして」：track を渡すと、首の設定に関係なくその方を見る（大きく首を振る。真後ろ近くは向けない）
+    if (active && track) {
+      _v.copy(track).sub(pl.pos).applyQuaternion(_q.copy(pl.quat).invert());
+      ty = clamp(Math.atan2(-_v.x, -_v.z), -1.3, 1.3); tp = clamp(Math.atan2(_v.y, Math.hypot(_v.x, _v.z)), -0.9, 0.9);
+      this.yaw = damp(this.yaw, ty, LOOK.rate, dt); this.pitch = damp(this.pitch, tp, LOOK.rate, dt);
+      this.k = damp(this.k, 1, LOOK.blend, dt); this.outYaw = this.yaw * this.k; this.outPitch = this.pitch * this.k;
+      this.trackK = 1; return;
+    }
+    if (this.trackK) { this.trackK = 0; }
     if (active && rolling) tp = -LOOK.landDown * 0.6;
     else if (active && target) {
       _v.copy(target).sub(pl.pos).applyQuaternion(_q.copy(pl.quat).invert());

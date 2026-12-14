@@ -1895,7 +1895,8 @@ async function boot() {
       {   // [2026-12-13] 首の動き：飛行中は旋回・横滑りの先、着艦中は航路点・甲板の方を見る
         const L = S.land, landing = S.mode === 'landing' && L;
         const lt = landing && L.phase === 'nav' && L.wps[0] ? L.wps[0] : landing && L.phase === 'glide' ? _v.set(0, CARRIER.deckY, 285) : null;
-        headLook.update(dt, player, { active: !S.title && (S.mode === 'flight' || landing), target: lt, rolling: landing && (L.phase === 'roll' || L.phase === 'stop') });
+        const trk = inM1() && mission.cannonC && !mission.cannonDown && (mission.phase === 'P2' || mission.phase === 'P3') && S.mode === 'flight' ? mission.cannonC : null;   // [2026-12-14] 初回任務：砲の戦いの間は砲の方を見続ける
+        headLook.update(dt, player, { active: !S.title && (S.mode === 'flight' || landing), target: lt, rolling: landing && (L.phase === 'roll' || L.phase === 'stop'), track: trk });
         cockpit.lookYaw = headLook.outYaw; cockpit.lookPitch = headLook.outPitch;
       }
       cockpit.updateHead(dt, player, sh);
