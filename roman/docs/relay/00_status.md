@@ -172,3 +172,4 @@
 - 2026-12-14：G19（採掘環 MILLSTONE）・G20（軌道エレベーター LONG LINE）受け入れ。G20 はそのまま合格。G19 は粉砕ブロックと駆動部の重なり（設計 75 の「4区画ごと」が駆動部の角度と一致していた→2区画ずらした）、中央の当たり判定がコアをふさぐ（カプセルの端→円柱）ほかを直した。各話選択（STEEL GARDEN のあとに MILLSTONE、AZURE SPAN のあとに LONG LINE）とワープに入れ、main ec72d8d で公開。台詞ファイル（stage_millring_lines.json・stage_tether_lines.json）はまだ無い（ChatGPT 待ち）。
 - 2026-12-14：D7（DRYDOCK の絵6枚）合格。絵と設計の違い3点（E1 の太陽、E5 の画角、E6 の残り灯）は 97 §0 に注記。G29_inputs.zip（ec72d8d 基準）を Drive gemini_G29 に置き、貼り付け文 G29_paste.txt を更新。
 - 2026-12-14：Gemini 追加発注（ユーザー「もっと仕事を振って」「明日更新だから使い切りたい」）。G32〜G36＝既存5ステージの階層分け（105）。入力 zip は Drive gemini_G32〜G36、貼り付け文 G32〜G36_paste.txt。同時に出してよい。
+- 2026-12-14：G37〜G39＝見た目の強化（106、足し算で旗で消せる形）：G37 宇宙の背景（space.js）、G38 ステージ共通部品、G39 機体と母艦の形。入力 zip は Drive gemini_G37〜G39、貼り付け文 G37〜G39_paste.txt。地上と洋上の3ステージの見た目強化は G32〜G34 の分け直しが届いてから。
