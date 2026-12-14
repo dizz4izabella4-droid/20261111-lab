@@ -531,3 +531,13 @@ body.touchmode #subs .face.on ~ .who{top:180px}
 
 /* [2026-12-14] コントローラーで選んでいるボタン（js/padnav.js） */
 .padsel{outline:2px solid var(--hud,#7fd)!important;outline-offset:2px;box-shadow:0 0 14px rgba(120,255,210,.45)!important}
+
+/* [2026-12-14] 各話選択：チュートリアル（FIRST FEATHER）とフリーフライト（NO ORDERS）は小さめの枠にして、通常の話と分けて見せる */
+#title #episodes .epbtn.epsub{width:78%;align-self:center;padding:6px 12px;gap:10px;border-style:dashed;border-color:rgba(140,220,255,.18);background:rgba(20,40,60,.32)}
+#title #episodes .epbtn.epsub[data-ep="first-feather"]{margin-bottom:8px}
+#title #episodes .epbtn.epsub[data-ep="no-orders"]{margin-top:8px}
+#episodes .epbtn.epsub .epn b{font-size:13px}
+#episodes .epbtn.epsub .epn i{font-size:9px}
+#episodes .epbtn.epsub span{font-size:10.5px}
+#episodes .epbtn.epsub.sel,#episodes .epbtn.epsub:hover{border-style:solid}
+@media (max-height:480px){ #title #episodes .epbtn.epsub{padding:4px 10px!important} }

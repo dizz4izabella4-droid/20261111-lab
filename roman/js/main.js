@@ -2264,6 +2264,7 @@ async function boot() {
     b.innerHTML = `<div class="epn"><b></b><i></i></div><span></span>`;
     b.querySelector('b').textContent = e.code; b.querySelector('i').textContent = e.kana; b.querySelector('span').textContent = e.desc;
     if (e.dev) b.dataset.dev = '1';   // [2026-12-14] 開発者モードのときだけ出す話
+    if (e.id === 'first-feather' || e.id === 'no-orders') b.classList.add('epsub');   // [2026-12-14] 本人「チュートリアルと　フリーフライト　枠を小さくして　通常ミッションと差別化して」
     epBox.querySelector('.epbox').insertBefore(b, $('epBack'));
   }
   const epAll = [...epBox.querySelectorAll('.epbtn')];
