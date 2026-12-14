@@ -2,15 +2,28 @@
 // ・各話は番号ではなくコード名で持つ。内部の識別子（id）もコード名。
 // ・並び順はこの配列の順だけで決まる。話を入れ替える・足すときは、ここだけを書き換える。
 // ・start：始め方（main.js の各話の入口）。tut＝岩のコース、m1＝初回任務、descent＝宇宙から街へ降りる、icarus＝イカロスの街へ直接、free＝自由飛行
+// [2026-12-14] 本人「全てそのまま決定でいいよ」（relay 95）：並び・名前・全話選べるまま・極太は各話ごと。
+// 新しい話を足す位置（できたら入れる）：STEEL GARDEN のあとに MILLSTONE（採掘環）、WHITE VEIN のあとに COLD WAKE（彗星）、AZURE SPAN のあとに LONG LINE（軌道エレベーター）。
+// thick：極太レーザーの扱い。'story'＝話が決める（SPEARPOINT はリンとの接続、EMBER LINE は壁の場面から）、'open'＝最初から撃てる、'cleared'＝初回任務のクリア後。
+// main.js の THICK_OPEN が true の間は、どの話でも撃てる（各話がそろって制限をかける日に false にする）。
 export const EPISODES = [
-  { id: 'first-feather', code: 'FIRST FEATHER', kana: 'ファースト・フェザー', desc: 'チュートリアル。岩のコースで操作の練習、終わると的のある飛行場へ', start: 'tut' },
-  { id: 'spearpoint', code: 'SPEARPOINT', kana: 'スピアポイント', desc: '初回任務', start: 'm1' },
-  { id: 'ember-line', code: 'EMBER LINE', kana: 'エンバー・ライン', desc: '救難信号を追って、宇宙から無人の街へ降りる', start: 'descent' },
-  { id: 'steel-garden', code: 'STEEL GARDEN', kana: 'スチール・ガーデン', desc: 'イカロスの街の空から始まる（話はこれから）', start: 'icarus' },
-  { id: 'white-vein', code: 'WHITE VEIN', kana: 'ホワイト・ヴェイン', desc: '氷の峡谷を飛ぶ地上ステージ', start: 'canyon' }, // [STAGE G14]
-  { id: 'iron-tide', code: 'IRON TIDE', kana: 'アイアン・タイド', desc: '砂漠の巨大陸上艦を攻略する地上ステージ', start: 'landship' }, // [STAGE G14]
-  { id: 'azure-span', code: 'AZURE SPAN', kana: 'アズール・スパン', desc: '明るい洋上の空で、巨大な空中母艦と戦う', start: 'ocean' }, // [STAGE G17]
-  { id: 'no-orders', code: 'NO ORDERS', kana: 'ノー・オーダーズ', desc: 'フリーフライト。母艦から発進して自由に飛ぶ', start: 'free' },
+  { id: 'first-feather', code: 'FIRST FEATHER', kana: 'ファースト・フェザー', desc: 'チュートリアル。岩のコースで操作の練習、終わると的のある飛行場へ', start: 'tut', thick: 'cleared' },
+  { id: 'spearpoint', code: 'SPEARPOINT', kana: 'スピアポイント', desc: '初回任務', start: 'm1', thick: 'story' },
+  { id: 'ember-line', code: 'EMBER LINE', kana: 'エンバー・ライン', desc: '救難信号を追って、宇宙から無人の街へ降りる', start: 'descent', thick: 'story' },
+  { id: 'steel-garden', code: 'STEEL GARDEN', kana: 'スチール・ガーデン', desc: 'イカロスの街の空から始まる（話はこれから）', start: 'icarus', thick: 'open' },
+  { id: 'white-vein', code: 'WHITE VEIN', kana: 'ホワイト・ヴェイン', desc: '氷の峡谷を飛ぶ地上ステージ', start: 'canyon', thick: 'open' }, // [STAGE G14]
+  { id: 'iron-tide', code: 'IRON TIDE', kana: 'アイアン・タイド', desc: '砂漠の巨大陸上艦を攻略する地上ステージ', start: 'landship', thick: 'open' }, // [STAGE G14]
+  { id: 'azure-span', code: 'AZURE SPAN', kana: 'アズール・スパン', desc: '明るい洋上の空で、巨大な空中母艦と戦う', start: 'ocean', thick: 'open' }, // [STAGE G17]
+  { id: 'no-orders', code: 'NO ORDERS', kana: 'ノー・オーダーズ', desc: 'フリーフライト。母艦から発進して自由に飛ぶ', start: 'free', thick: 'cleared' },
 ];
 export const epById = (id) => EPISODES.find(e => e.id === id) || null;
 export const epByStart = (start) => EPISODES.find(e => e.start === start) || null;
+
+/** [2026-12-14] 極太だけ止めるか（true＝細いレーザーだけ）。初回任務の中（SPEARPOINT）は任務が決めるので、ここは呼ばれない */
+export function thickLocked(ep, { open = false, range = false, m1Cleared = false, emberOk = false } = {}) {
+  if (open || range) return false;
+  const t = ep && ep.thick ? ep.thick : 'cleared';
+  if (t === 'open') return false;
+  if (t === 'story') return !emberOk;   // EMBER LINE：壁の場面から撃てる
+  return !m1Cleared;
+}
