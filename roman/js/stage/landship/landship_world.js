@@ -1,0 +1,548 @@
+// Landship static desert world, terrain clipmap, rocks, wrecks, furrows, storm wall, and ambient FX.
+// Layer 2 (world): imports only config, world helpers, and stage kit.
+
+import { BlobShadow, Burst, HeatHaze, Plume, Streaks } from '../stage_fx.js';
+import { createStageRenderer } from '../stage_kit.js';
+import { Clipmap } from '../stage_terrain.js';
+import { loadImage, loadSet } from '../stage_tex.js';
+import { CONFIG, TIER } from './landship_config.js';
+import { makeMaterials } from './landship_world_materials.js';
+import {
+  DECK_Y_ABOVE,
+  groundH,
+  hash1,
+  noise,
+  pathH,
+  ROCKS,
+  SHIP_X0,
+  STORM,
+  WRECKS,
+} from './landship_world_shape.js';
+
+const DEG = Math.PI / 180;
+const W = CONFIG.world;
+const RG = W.rockGen;
+const WG = W.wreckGen;
+const FG = W.furrow;
+
+/**
+ * Build all 30 desert rock outcrops merged into one BufferGeometry (1 draw call)
+ * plus 1-2 static collision boxes per outcrop.
+ */
+export function buildRockOutcrops(THREE, mat, pc) {
+  const tier = pc ? TIER.pc : TIER.phone;
+  const segs = tier.rockSegs;
+  const unit = new THREE.BoxGeometry(1, 1, 1, segs, 1, segs);
+  const pA = unit.attributes.position;
+  const uA = unit.attributes.uv;
+  const iA = unit.index;
+  const vc = pA.count;
+  const ic = iA.count;
+
+  const layersPerRock = [];
+  let totalBoxes = 0;
+  for (let i = 0; i < ROCKS.length; i++) {
+    const n = RG.minLayers + (ROCKS[i].seed % RG.layerMod);
+    layersPerRock.push(n);
+    totalBoxes += n;
+  }
+
+  const pos = new Float32Array(totalBoxes * vc * 3);
+  const uv = new Float32Array(totalBoxes * vc * 2);
+  const idx = (totalBoxes * vc > RG.u16Max)
+    ? new Uint32Array(totalBoxes * ic)
+    : new Uint16Array(totalBoxes * ic);
+
+  const boxes = [];
+  let bCursor = 0;
+
+  for (let rIdx = 0; rIdx < ROCKS.length; rIdx++) {
+    const r = ROCKS[rIdx];
+    const baseY = groundH(r.x, r.z) - RG.baseSink;
+    const nLayers = layersPerRock[rIdx];
+    const layerH = (r.h + RG.baseSink) / nLayers;
+    const baseYaw = r.yaw * DEG;
+
+    for (let l = 0; l < nLayers; l++) {
+      const frac = l / Math.max(1, nLayers - 1);
+      const scaleW = r.w * (1.0 - frac * RG.widthTaper);
+      const scaleD = r.w * (RG.depthBase + hash1(r.seed + l * RG.seedMulD) * RG.depthVar) * (1.0 - frac * RG.depthTaper);
+      const ang = baseYaw + (hash1(r.seed + l * RG.seedMulAng) - 0.5) * RG.angVar;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      const ox = (hash1(r.seed + l * RG.seedMulOx) - 0.5) * r.w * RG.offsetFactor;
+      const oz = (hash1(r.seed + l * RG.seedMulOz) - 0.5) * r.w * RG.offsetFactor;
+      const cy = baseY + (l + 0.5) * layerH;
+
+      const vOff = bCursor * vc;
+      for (let i = 0; i < vc; i++) {
+        const lx = pA.getX(i) * scaleW;
+        const ly = pA.getY(i) * layerH;
+        const lz = pA.getZ(i) * scaleD;
+
+        const wx0 = r.x + ox + lx * ca - lz * sa;
+        const wz0 = r.z + oz + lx * sa + lz * ca;
+        const disp = (noise(wx0 / RG.dispScale + r.seed, wz0 / RG.dispScale) - 0.5) * Math.min(RG.dispCap, scaleW * RG.dispFactor);
+        const yDisp = (noise(wx0 / RG.yDispScale, wz0 / RG.yDispScale + l * RG.yDispStep) - 0.5) * layerH * RG.yDispFactor;
+
+        const o3 = (vOff + i) * 3;
+        const o2 = (vOff + i) * 2;
+        pos[o3] = wx0 + disp * ca;
+        pos[o3 + 1] = cy + ly + yDisp;
+        pos[o3 + 2] = wz0 + disp * sa;
+        uv[o2] = uA.getX(i) * (scaleW / RG.uvScaleW);
+        uv[o2 + 1] = uA.getY(i) * (layerH / RG.uvScaleH);
+      }
+
+      const iOff = bCursor * ic;
+      for (let i = 0; i < ic; i++) {
+        idx[iOff + i] = iA.getX(i) + vOff;
+      }
+      bCursor++;
+    }
+
+    const hw = r.w * 0.5;
+    boxes.push([r.x - hw, baseY, r.z - hw, r.x + hw, baseY + r.h * RG.baseBoxHFrac, r.z + hw]);
+    if (r.h >= RG.tallThresh) {
+      const hw2 = r.w * RG.upperHalfWFrac;
+      boxes.push([r.x - hw2, baseY + r.h * RG.upperBaseFrac, r.z - hw2, r.x + hw2, baseY + r.h + 1, r.z + hw2]);
+    }
+  }
+
+  unit.dispose();
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.computeVertexNormals();
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'desert_rocks';
+  mesh.castShadow = pc;
+  mesh.receiveShadow = true;
+  return { mesh, geo, boxes };
+}
+
+/**
+ * Build the 7 half-buried desert battleship wrecks merged into one mesh (1 draw call)
+ * plus static collision boxes.
+ */
+export function buildDesertWrecks(THREE, mat, pc) {
+  const unit = new THREE.BoxGeometry(1, 1, 1);
+  const pA = unit.attributes.position;
+  const uA = unit.attributes.uv;
+  const iA = unit.index;
+  const vc = pA.count;
+  const ic = iA.count;
+
+  const totalBoxes = WRECKS.length * WG.partsPerWreck;
+  const pos = new Float32Array(totalBoxes * vc * 3);
+  const uv = new Float32Array(totalBoxes * vc * 2);
+  const idx = new Uint16Array(totalBoxes * ic);
+  const boxes = [];
+
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const v = new THREE.Vector3();
+  let bCursor = 0;
+
+  for (let wIdx = 0; wIdx < WRECKS.length; wIdx++) {
+    const w = WRECKS[wIdx];
+    const gy = groundH(w.x, w.z);
+    const beam = w.len * WG.beamRatio;
+    const height = w.len * WG.heightRatio;
+    e.set(w.tilt * DEG, w.yaw * DEG, (w.tilt * WG.rollRatio) * DEG, 'YXZ');
+    q.setFromEuler(e);
+
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity;
+    let x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+
+    for (let s = 0; s < WG.parts.length; s++) {
+      const sp = WG.parts[s];
+      const sx = w.len * sp.sx;
+      const sy = height * sp.sy;
+      const sz = beam * sp.sz;
+      const ox = w.len * sp.ox;
+      const oy = height * sp.oy;
+      const oz = beam * sp.oz;
+      const vOff = bCursor * vc;
+      for (let i = 0; i < vc; i++) {
+        v.set(
+          pA.getX(i) * sx + ox,
+          pA.getY(i) * sy + oy,
+          pA.getZ(i) * sz + oz,
+        ).applyQuaternion(q);
+        const wx = w.x + v.x;
+        const wy = gy + v.y - WG.sinkY;
+        const wz = w.z + v.z;
+        if (wx < x0) x0 = wx; if (wx > x1) x1 = wx;
+        if (wy < y0) y0 = wy; if (wy > y1) y1 = wy;
+        if (wz < z0) z0 = wz; if (wz > z1) z1 = wz;
+
+        const o3 = (vOff + i) * 3;
+        const o2 = (vOff + i) * 2;
+        pos[o3] = wx;
+        pos[o3 + 1] = wy;
+        pos[o3 + 2] = wz;
+        uv[o2] = uA.getX(i) * (sx / WG.uvScale);
+        uv[o2 + 1] = uA.getY(i) * (sy / WG.uvScale);
+      }
+      const iOff = bCursor * ic;
+      for (let i = 0; i < ic; i++) {
+        idx[iOff + i] = iA.getX(i) + vOff;
+      }
+      bCursor++;
+    }
+
+    boxes.push([x0, y0, z0, x1, y1, z1]);
+  }
+
+  unit.dispose();
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.computeVertexNormals();
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'desert_wrecks';
+  mesh.castShadow = pc;
+  mesh.receiveShadow = true;
+  return { mesh, geo, boxes };
+}
+
+/**
+ * Track furrow strips (2 pairs, 50 m wide each, 1500 m long in 5 m steps).
+ * Fixed-size ring-buffer geometry updated in place with zero per-frame allocations.
+ */
+export function buildFurrowStrips(THREE, mat) {
+  const STEPS = FG.steps;
+  const STEP_M = FG.stepM;
+  const ROWS = STEPS + 1;
+  const PAIRS = FG.pairs;
+  const HALF_W = FG.halfW;
+
+  const vertsPerPair = ROWS * 2;
+  const totalVerts = PAIRS.length * vertsPerPair;
+  const trisPerPair = STEPS * 2;
+  const totalIndices = PAIRS.length * trisPerPair * 3;
+
+  const pos = new Float32Array(totalVerts * 3);
+  const nrm = new Float32Array(totalVerts * 3);
+  const uv = new Float32Array(totalVerts * 2);
+  const idx = new Uint16Array(totalIndices);
+
+  let iPtr = 0;
+  for (let p = 0; p < PAIRS.length; p++) {
+    const vBase = p * vertsPerPair;
+    for (let r = 0; r < ROWS; r++) {
+      const o0 = (vBase + r * 2) * 3;
+      const o1 = o0 + 3;
+      nrm[o0] = 0; nrm[o0 + 1] = 1; nrm[o0 + 2] = 0;
+      nrm[o1] = 0; nrm[o1 + 1] = 1; nrm[o1 + 2] = 0;
+      const u0 = (vBase + r * 2) * 2;
+      uv[u0] = 0; uv[u0 + 1] = r * FG.uvStep;
+      uv[u0 + 2] = 1; uv[u0 + 3] = r * FG.uvStep;
+    }
+    for (let r = 0; r < STEPS; r++) {
+      const a = vBase + r * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      idx[iPtr++] = a; idx[iPtr++] = c; idx[iPtr++] = b;
+      idx[iPtr++] = b; idx[iPtr++] = c; idx[iPtr++] = d;
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  const posAttr = new THREE.BufferAttribute(pos, 3);
+  posAttr.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position', posAttr);
+  geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), FG.boundRadius);
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'landship_furrows';
+  mesh.frustumCulled = false;
+  mesh.receiveShadow = true;
+
+  let headX = SHIP_X0 - FG.rearOffset;
+
+  function fillFrom(rearX) {
+    headX = rearX;
+    for (let p = 0; p < PAIRS.length; p++) {
+      const zc = PAIRS[p];
+      const vBase = p * vertsPerPair;
+      for (let r = 0; r < ROWS; r++) {
+        const x = rearX - (STEPS - r) * STEP_M;
+        const z0 = zc - HALF_W;
+        const z1 = zc + HALF_W;
+        const y0 = groundH(x, z0) + FG.yOffset;
+        const y1 = groundH(x, z1) + FG.yOffset;
+        const o0 = (vBase + r * 2) * 3;
+        pos[o0] = x; pos[o0 + 1] = y0; pos[o0 + 2] = z0;
+        pos[o0 + 3] = x; pos[o0 + 4] = y1; pos[o0 + 5] = z1;
+      }
+    }
+    posAttr.needsUpdate = true;
+  }
+
+  fillFrom(headX);
+
+  function advance(shipX) {
+    const rearX = shipX - FG.rearOffset;
+    const steps = Math.floor((rearX - headX) / STEP_M);
+    if (steps <= 0) return;
+    if (steps >= STEPS) {
+      fillFrom(rearX);
+      return;
+    }
+    for (let p = 0; p < PAIRS.length; p++) {
+      const zc = PAIRS[p];
+      const vBase = p * vertsPerPair;
+      const shiftFloats = steps * 2 * 3;
+      const pairStart = vBase * 3;
+      const pairLen = vertsPerPair * 3;
+      pos.copyWithin(pairStart, pairStart + shiftFloats, pairStart + pairLen);
+      for (let k = 0; k < steps; k++) {
+        const r = ROWS - steps + k;
+        const x = headX + (k + 1) * STEP_M;
+        const z0 = zc - HALF_W;
+        const z1 = zc + HALF_W;
+        const o0 = (vBase + r * 2) * 3;
+        pos[o0] = x; pos[o0 + 1] = groundH(x, z0) + FG.yOffset; pos[o0 + 2] = z0;
+        pos[o0 + 3] = x; pos[o0 + 4] = groundH(x, z1) + FG.yOffset; pos[o0 + 5] = z1;
+      }
+    }
+    headX += steps * STEP_M;
+    posAttr.needsUpdate = true;
+  }
+
+  return { mesh, geo, advance };
+}
+
+/**
+ * 3-layer vertical sandstorm wall at STORM.z.
+ */
+export function buildSandstormWall(THREE, stormMats) {
+  const group = new THREE.Group();
+  group.name = 'sandstorm_wall';
+  const geo = new THREE.PlaneGeometry(STORM.w, STORM.h, 1, 1);
+  const offsets = STORM.layerOffsets;
+  for (let i = 0; i < stormMats.length; i++) {
+    const m = new THREE.Mesh(geo, stormMats[i]);
+    m.position.set(0, STORM.h * STORM.yFactor, STORM.z + offsets[i]);
+    m.frustumCulled = false;
+    m.renderOrder = STORM.renderOrderBase + i;
+    group.add(m);
+  }
+  return {
+    group,
+    update(dt) {
+      for (let i = 0; i < stormMats.length; i++) {
+        stormMats[i].uniforms.uTime.value += dt;
+      }
+    },
+    dispose() {
+      geo.dispose();
+    },
+  };
+}
+
+/**
+ * Measurement points (62_stage_land_ship_design.md §8) for ?perf=1 and landship_view.html.
+ */
+export function getPerfPoints() {
+  const deckY = pathH(SHIP_X0) + DECK_Y_ABOVE;
+  return W.perfPoints.map((pt) => {
+    let pos;
+    let look;
+    if (pt.posAbs) {
+      pos = pt.posAbs.slice();
+    } else if (pt.posShipOff) {
+      pos = [SHIP_X0 + pt.posShipOff[0], deckY + pt.posShipOff[1], pt.posShipOff[2]];
+    } else {
+      pos = [SHIP_X0, groundH(SHIP_X0, pt.posGroundZ) + pt.posGroundYAdd, pt.posGroundZ];
+    }
+    if (pt.lookShipOff) {
+      look = [SHIP_X0 + pt.lookShipOff[0], deckY + pt.lookShipOff[1], pt.lookShipOff[2]];
+    } else {
+      look = [SHIP_X0, pt.lookY, STORM.z];
+    }
+    return { name: pt.name, pos, look };
+  });
+}
+
+/**
+ * Build the static desert world, materials, stage renderer, and ambient FX.
+ * @param {object} THREE
+ * @param {object} [opts] - { pc, phone, renderer }
+ */
+export async function buildWorld(THREE, opts = {}) {
+  const pc = opts.pc != null ? !!opts.pc : !opts.phone;
+  const tier = pc ? TIER.pc : TIER.phone;
+  const renderer = opts.renderer || null;
+
+  // 1. Load texture sets & standalone D2 cards via stage_tex
+  const [pbr, mesa1, mesa2, mesa3, stormImg] = await Promise.all([
+    loadSet(THREE, CONFIG.id, W.textures.pbr, pc),
+    loadImage(THREE, CONFIG.id, W.textures.mesas[0], pc),
+    loadImage(THREE, CONFIG.id, W.textures.mesas[1], pc),
+    loadImage(THREE, CONFIG.id, W.textures.mesas[2], pc),
+    loadImage(THREE, CONFIG.id, W.textures.storm, pc),
+  ]);
+
+  const horizonCards = [mesa1.tex, mesa2.tex, mesa3.tex].filter(Boolean);
+  const texSet = { ...pbr.tex, stormTex: stormImg.tex };
+  let totalTexBytes = pbr.bytes + mesa1.bytes + mesa2.bytes + mesa3.bytes + stormImg.bytes;
+
+  // 2. Stage renderer: sun at 68 deg elevation, slightly +Z, D1 desert sky & fog
+  const sunElev = W.sun.elevDeg * DEG;
+  const sunDir = [
+    Math.cos(sunElev) * W.sun.dirHorizX,
+    Math.sin(sunElev),
+    Math.cos(sunElev) * W.sun.dirHorizZ,
+  ];
+
+  const stage = createStageRenderer(THREE, renderer, {
+    pc,
+    phone: !pc,
+    far: tier.far,
+    sun: { dir: sunDir, color: W.sun.color, intensity: W.sun.intensity },
+    hemi: { sky: W.hemi.sky, ground: W.hemi.ground, intensity: W.hemi.intensity },
+    sky: {
+      zenith: W.sky.zenith,
+      horizon: W.sky.horizon,
+      horizonCards: horizonCards.length > 0 ? horizonCards : undefined,
+    },
+    fog: {
+      color: W.fog.color,
+      density: tier.fogDensity,
+      heightFalloff: W.fog.heightFalloff,
+      baseHeight: W.fog.baseHeight,
+    },
+    groundFn: groundH,
+  });
+
+  // 3. Materials
+  const mats = makeMaterials(THREE, texSet, pc, stage.fogU);
+
+  // 4. Terrain clipmap
+  const clipmap = new Clipmap(THREE, groundH, {
+    size: W.clipmap.size,
+    res: tier.clipmapRes,
+    levels: tier.clipmapLevels,
+    cell: tier.clipmapCell,
+    center: W.clipmap.center,
+    pc,
+    material: mats.sand,
+    receiveShadow: true,
+    castShadow: false,
+  });
+  stage.add(clipmap.group);
+  totalTexBytes += clipmap.bytes;
+  stage.setTexBytes(totalTexBytes);
+
+  // 5. Desert rock outcrops (merged), 7 wrecks (merged), track furrows, sandstorm wall
+  const rocks = buildRockOutcrops(THREE, mats.rock, pc);
+  const wrecks = buildDesertWrecks(THREE, mats.wreck, pc);
+  const furrows = buildFurrowStrips(THREE, mats.furrow);
+  const stormWall = buildSandstormWall(THREE, mats.storm);
+  stage.add(rocks.mesh);
+  stage.add(wrecks.mesh);
+  stage.add(furrows.mesh);
+  stage.add(stormWall.group);
+
+  const staticBoxes = [...wrecks.boxes, ...rocks.boxes];
+
+  // 6. Desert FX: wind streaks, track dust plume, shared burst pool, PC heat haze, phone blob shadow
+  const windStreaks = new Streaks(THREE, {
+    pc,
+    max: tier.windStreaksMax,
+    wind: W.fx.windStreaks.wind,
+    color: W.fx.windStreaks.color,
+    size: W.fx.windStreaks.size,
+    opacity: W.fx.windStreaks.opacity,
+  });
+  const trackPlume = new Plume(THREE, {
+    pc,
+    max: tier.trackPlumeMax,
+    rate: tier.trackPlumeRate,
+    color: W.fx.trackPlume.color,
+    spread: W.fx.trackPlume.spread,
+    size: W.fx.trackPlume.size,
+    opacity: W.fx.trackPlume.opacity,
+  });
+  const burst = new Burst(THREE, { pc, max: tier.burstMax });
+  const blobShadow = tier.blobShadow
+    ? new BlobShadow(THREE, W.fx.blobShadow.count, { pc: false, opacity: W.fx.blobShadow.opacity })
+    : null;
+
+  stage.add(windStreaks.mesh);
+  stage.add(trackPlume.mesh);
+  stage.add(burst.mesh);
+  if (blobShadow) stage.add(blobShadow.mesh);
+
+  const heatHaze = tier.heatHaze
+    ? new HeatHaze(THREE, { pc: true, maxHeight: W.fx.heatHaze.maxHeight, amplitude: W.fx.heatHaze.amplitude })
+    : null;
+  if (heatHaze) stage.setHeatHaze(heatHaze);
+
+  // 7. Main-scene light group matching the stage sun
+  const group = new THREE.Group();
+  group.name = 'landship_main_lights';
+  const mainSun = new THREE.DirectionalLight(W.sun.color, W.sun.mainIntensity);
+  mainSun.position.set(
+    sunDir[0] * W.sun.mainDist,
+    sunDir[1] * W.sun.mainDist,
+    sunDir[2] * W.sun.mainDist,
+  );
+  const mainHemi = new THREE.HemisphereLight(W.hemi.sky, W.hemi.ground, W.hemi.mainIntensity);
+  group.add(mainSun, mainHemi);
+
+  // Wrap stage.update so clipmap, sandstorm, and wind streaks update with the stage camera
+  const origStageUpdate = stage.update.bind(stage);
+  stage.update = (dt, camera, base, h) => {
+    origStageUpdate(dt, camera, base, h);
+    clipmap.update(stage.cam.position);
+    stormWall.update(dt);
+    windStreaks.update(dt, stage.cam.position);
+  };
+
+  const perfPoints = getPerfPoints();
+
+  return {
+    pc,
+    tier,
+    stage,
+    mats,
+    group,
+    boxes: staticBoxes,
+    clipmap,
+    rocks,
+    wrecks,
+    furrows,
+    stormWall,
+    windStreaks,
+    trackPlume,
+    burst,
+    blobShadow,
+    heatHaze,
+    perfPoints,
+    dispose() {
+      clipmap.dispose();
+      rocks.geo.dispose();
+      wrecks.geo.dispose();
+      furrows.geo.dispose();
+      stormWall.dispose();
+      windStreaks.dispose();
+      trackPlume.dispose();
+      burst.dispose();
+      if (blobShadow) blobShadow.dispose();
+      mats.dispose();
+      stage.dispose();
+    },
+  };
+}
