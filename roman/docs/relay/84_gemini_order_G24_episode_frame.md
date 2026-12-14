@@ -2,10 +2,11 @@
 
 - 作成：2026-12-14 03:20 JST（Claude）
 - もとのネタ：`cinematic_idea_bank.md` の M-01・M-02・M-03（束4）
-- **前提**：G21 が main に入ってから。G22・G23 と同時に出せる。
+- **前提**：G21 が入ってから（2026-12-14 stage/base 30b3f2e に入った。公開前なので main ではなく stage/base から zip を作る）。G22・G23 と同時に出せる。
 - 呼び出し場所：始まり（M-01）は各話ボタンの入口（main.js の `epGo`）につなぐ。アイキャッチ（M-02）と終わり（M-03）は「呼べば出る部品」まで作り、どの場面で呼ぶかは各話の作業（G4・G9 など）の合体のあとに Claude がつなぐ。EMBER LINE の終了画面（ember/endcard.js）は G9 が持っているので触らない。
 - 結果は Drive の My Drive/orbital-relay/gemini_G24/。
 - 持ち主表（05）：新規 `roman/js/cine/epframe.js`、`roman/tests/cine/t_epframe.mjs`、main.js の [CINE G24] の差し込み。
+- 2026-12-14 入力 zip を作って Drive に置いた（stage/base 30b3f2e から、Drive id 1LU1FdO_27egCAQJM-gNM8VDfoMS840e4）。
 
 ## 貼り付け文
 

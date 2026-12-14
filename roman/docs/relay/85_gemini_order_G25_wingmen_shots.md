@@ -2,10 +2,11 @@
 
 - 作成：2026-12-14 03:30 JST（Claude）
 - もとのネタ：`cinematic_idea_bank.md` の F-01・G-01（束5）
-- **前提**：G21 が main に入ってから。リンの狙撃（G8）はもう main にある。G22〜G24 と同時に出せる。
+- **前提**：G21 が入ってから（2026-12-14 stage/base 30b3f2e に入った。公開前なので main ではなく stage/base から zip を作る）。リンの狙撃（G8）はもう main にある。G22〜G24 と同時に出せる。
 - 本人のリンの狙撃の言葉「一瞬　一撃　遠く　爆発でわかる」は変えない。カメラが動くのは、爆発が見えた**あと**だけ。
 - 結果は Drive の My Drive/orbital-relay/gemini_G25/。
 - 持ち主表（05）：新規 `roman/js/cine/wing_shots.js`、`roman/tests/cine/t_wing_shots.mjs`、rin_sniper.js の2か所、main.js の [CINE G25] の差し込み。
+- 2026-12-14 入力 zip を作って Drive に置いた（stage/base 30b3f2e から、Drive id 1sjoBF77VWg9lxpMeF5i_BGosL1pi6Ret）。
 
 ## 貼り付け文
 

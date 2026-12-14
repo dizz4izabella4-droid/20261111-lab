@@ -3,9 +3,10 @@
 - 作成：2026-12-14 03:00 JST（Claude）
 - もとのネタ：`cinematic_idea_bank.md` の E-01・E-02・I-01・I-02・K-01（束3）
 - J-01（被弾で映像が欠ける）は、もう main にある（main.js の `S.scrHit`・`S.glitch`、全周スクリーンのタイルが乱れる）。だからこの指示書には入れず、代わりに I-02（耳鳴り）を入れた。
-- **前提**：G21 が main に入ってから。zip は main（G21 入り）から、下の INPUT FILES をそのまま。
+- **前提**：G21 が入ってから（2026-12-14 stage/base 30b3f2e に入った。公開前なので main ではなく stage/base から zip を作る）。zip は stage/base（G21 入り）から、下の INPUT FILES をそのまま。
 - 結果は Drive の My Drive/orbital-relay/gemini_G22/。
 - 持ち主表（05）：新規 `roman/js/cine/feel.js`、`roman/tests/cine/t_feel.mjs`、radio.js の `dropout` の追加、main.js の [CINE G22] の差し込み。
+- 2026-12-14 入力 zip を作って Drive に置いた（stage/base 30b3f2e から、Drive id 1O2LYxKKtVMvE_uf8CWV8BSX3b8R3mFmI）。
 
 ## 貼り付け文
 

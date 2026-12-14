@@ -1,8 +1,9 @@
 # Gemini 指示書 G18：宇宙ステージの土台（G14 への追加）
 
 - 出すのは G14 を Claude が受け入れたあと。G15〜G17 と同時に出せる（さわるファイルが違う）。
-- 入力の zip（G18_inputs.zip）：Claude の `stage/integration`（G14 入り）から、下の INPUT FILES。relay の 60・73・75・78・88。D4〜D6 の絵があれば `art/` に。zip の先頭に はじめに.md（63 §4 の一文）。
+- 入力の zip（G18_inputs.zip）：Claude の `stage/base`（G14・G21 入り）から、下の INPUT FILES。relay の 60・73・75・78・88。D4〜D6 の絵があれば `art/` に。zip の先頭に はじめに.md（63 §4 の一文）。
 - 結果：Drive `My Drive/orbital-relay/gemini_G18/`。
+- 2026-12-14 入力 zip を作って Drive に置いた（stage/base 30b3f2e から、Drive id 1MZNRIgrgi90YOSJVE1qFLz9ar_FbmBZO）。
 
 ## 貼り付け文
 

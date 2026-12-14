@@ -1,9 +1,10 @@
 # Gemini 指示書 G15：氷の峡谷（WHITE VEIN・仮）
 
 - 出すのは G14 を Claude が受け入れたあと（G15 と G16 は同時に出せる）。
-- 入力の zip（G15_inputs.zip）：Claude の `stage/integration`（G14 入り）から、下の INPUT FILES。relay の 60〜63 と D1 の絵、D2 の画像（あれば）も入れる。zip の先頭に はじめに.md（63 §4 の一文）。
+- 入力の zip（G15_inputs.zip）：Claude の `stage/base`（G14・G21 入り）から、下の INPUT FILES。relay の 60〜63 と D1 の絵、D2 の画像（あれば）も入れる。zip の先頭に はじめに.md（63 §4 の一文）。
 - 結果：Drive `My Drive/orbital-relay/gemini_G15/`。
 - 本人「モデルが低いAIでも作れるように丁寧に」→ 2026-12-14 に手順（STEPS：順番・式・決まった名前・確かめ方）を足した。
+- 2026-12-14 入力 zip を作って Drive に置いた（stage/base 30b3f2e から、Drive id 1TDh8r8OPlrI8twl_0EfkN_Szqijhbl1O）。
 
 ## 貼り付け文
 

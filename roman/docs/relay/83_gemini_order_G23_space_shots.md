@@ -4,9 +4,10 @@
 - もとのネタ：`cinematic_idea_bank.md` の A-01・B-01・C-01・D-01・H-01・H-02・H-03（束2）
 - B-01 は「地球の縁からの日の出」の案だったが、今の宇宙は太陽が地平線の上の決まった向きにあり、日の出の位置を作るには space.js（G7 が持っている）を変える必要がある。この指示書では、同じ見せ方を「太陽を背にした編隊の逆光」として作る。本当の日の出は G7 の合体のあとで別に頼む。
 - H-01（影が先）は、宇宙の敵艦が止まっているので「最初は灯の消えた黒い影、そこから赤い灯が順に点く」形にした（H-03 と一緒）。
-- **前提**：G21 が main に入ってから。G22 とは同時に出せる（触るファイルが重ならない。main.js は印つきの差し込みだけで、Claude が合わせる）。
+- **前提**：G21 が入ってから（2026-12-14 stage/base 30b3f2e に入った。公開前なので main ではなく stage/base から zip を作る）。G22 とは同時に出せる（触るファイルが重ならない。main.js は印つきの差し込みだけで、Claude が合わせる）。
 - 結果は Drive の My Drive/orbital-relay/gemini_G23/。
 - 持ち主表（05）：新規 `roman/js/cine/space_shots.js`、`roman/tests/cine/t_space_shots.mjs`、enemies.js の艦隊の2か所、main.js の [CINE G23] の差し込み。
+- 2026-12-14 入力 zip を作って Drive に置いた（stage/base 30b3f2e から、Drive id 1GuIzbW4xL7I5BUpfz2MhMuyJs9prFGzW）。
 
 ## 貼り付け文
 

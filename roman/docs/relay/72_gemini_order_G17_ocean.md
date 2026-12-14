@@ -1,7 +1,7 @@
 # Gemini 指示書 G17：明るい洋上の空中戦と空中母艦（AZURE BREAK・仮）
 
 - 出すのは G14 を Claude が受け入れたあと（G15・G16 と同時に出せる）。D3 の絵が届いていること。
-- 入力の zip（G17_inputs.zip）：Claude の `stage/integration`（G14 入り）から、下の INPUT FILES。relay の 60・63・70 と D3 の絵。zip の先頭に はじめに.md（63 §4 の一文）。
+- 入力の zip（G17_inputs.zip）：Claude の `stage/base`（G14・G21 入り）から、下の INPUT FILES。relay の 60・63・70 と D3 の絵。zip の先頭に はじめに.md（63 §4 の一文）。
 - 結果：Drive `My Drive/orbital-relay/gemini_G17/`。
 - 本人「モデルが低いAIでも作れるように丁寧に」→ 2026-12-14 に手順（STEPS：順番・式・決まった名前・確かめ方）を足した。
 
