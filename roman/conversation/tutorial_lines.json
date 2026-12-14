@@ -2,24 +2,24 @@
  "tut_intro": [
   [
    {
-    "id": "tut_intro_v2_1",
+    "id": "tut_intro_v3_1",
     "s": "L2",
-    "en": "Lead, give us a quick demo, would you?",
-    "ja": "リード、お手本をひとつ頼むぞ。",
+    "en": "Lead, show us. I'm a professional spectator.",
+    "ja": "リード、お手本頼むぞ。私は見学のプロだ。",
     "voiced": false
    },
    {
-    "id": "tut_intro_v2_2",
+    "id": "tut_intro_v3_2",
     "s": "L3",
-    "en": "Please let us see the basics first.",
-    "ja": "まず基本からお願いします。",
+    "en": "I'll watch too. Haru, please practice as well.",
+    "ja": "私も見ます。実技もお願いします、ハル。",
     "voiced": false
    },
    {
-    "id": "tut_intro_v2_3",
+    "id": "tut_intro_v3_3",
     "s": "AI",
-    "en": "Autopilot engaged. I will demonstrate.",
-    "ja": "自動操縦で実演します。",
+    "en": "I'll demonstrate on autopilot. Then you'll take manual control.",
+    "ja": "自動操縦で実演します。その後は手動です。",
     "voiced": false
    }
   ]
@@ -27,10 +27,10 @@
  "tut_pick": [
   [
    {
-    "id": "tut_pick_v2",
+    "id": "tut_pick_v3",
     "s": "AI",
-    "en": "Select Orbit Form, Assault Form, or both.",
-    "ja": "オービットフォーム/アサルトフォーム/両方。",
+    "en": "Choose the OF course, AF course, or both.",
+    "ja": "OF、AF、両方からコースを選択してください。",
     "voiced": false
    }
   ]
@@ -38,10 +38,10 @@
  "tof_fly": [
   [
    {
-    "id": "tof_fly_v2",
+    "id": "tof_fly_v3",
     "s": "L2",
-    "en": "Show us throttle, roll, and nose control, Lead.",
-    "ja": "リード、出力とロール、機首操作を頼む。",
+    "en": "Show us throttle control, rolling, and changing the nose direction.",
+    "ja": "スロットルとロール、機首操作を見せてくれ。",
     "voiced": false
    }
   ]
@@ -49,10 +49,10 @@
  "tof_boost": [
   [
    {
-    "id": "tof_boost_v2",
-    "s": "L3",
-    "en": "Please demonstrate boost and air braking.",
-    "ja": "ブーストとエアブレーキをお願いします。",
+    "id": "tof_boost_v3",
+    "s": "L2",
+    "en": "Show us the boost and air brake.",
+    "ja": "ブーストとエアブレーキ、見せてくれ。",
     "voiced": false
    }
   ]
@@ -60,10 +60,10 @@
  "tof_evade": [
   [
    {
-    "id": "tof_evade_v2",
+    "id": "tof_evade_v3",
     "s": "L2",
-    "en": "Show us a quick dodge and a barrel roll!",
-    "ja": "クイック回避とバレルロール、頼むぞ！",
+    "en": "Show us the sideways quick evade and barrel roll.",
+    "ja": "横滑りのクイック回避とバレルロール、頼む。",
     "voiced": false
    }
   ]
@@ -71,10 +71,17 @@
  "tof_msl": [
   [
    {
-    "id": "tof_msl_v2",
-    "s": "L2",
-    "en": "Targets ahead. Show us a missile volley!",
-    "ja": "前に的が出たぞ。ミサイルの一斉射、頼む！",
+    "id": "tof_msl_v3_1",
+    "s": "L3",
+    "en": "Please demonstrate firing a missile salvo.",
+    "ja": "ミサイルの一斉発射を見せてください。",
+    "voiced": false
+   },
+   {
+    "id": "tof_msl_v3_2",
+    "s": "AI",
+    "en": "Deploying practice targets ahead. Locking onto them together.",
+    "ja": "前方に練習標的を展開。一括ロックします。",
     "voiced": false
    }
   ]
@@ -82,10 +89,10 @@
  "tof_lz_thin": [
   [
    {
-    "id": "tof_lz_thin_v2",
+    "id": "tof_lz_thin_v3",
     "s": "L3",
-    "en": "Please demonstrate the thin laser with a tap.",
-    "ja": "短押しの細いレーザーをお願いします。",
+    "en": "Please demonstrate the thin laser with a short press.",
+    "ja": "短押しの細いレーザーを見せてください。",
     "voiced": false
    }
   ]
@@ -93,10 +100,10 @@
  "tof_lz_thick": [
   [
    {
-    "id": "tof_lz_thick_v2",
+    "id": "tof_lz_thick_v3",
     "s": "L2",
-    "en": "Show us the big beam. Hold, then release!",
-    "ja": "長押しで溜めて離す。極太、見せてくれ！",
+    "en": "Show us the thick laser: hold, charge, then release.",
+    "ja": "長押しで溜め、離す極太レーザーを頼む。",
     "voiced": false
    }
   ]
@@ -104,10 +111,10 @@
  "tof_end": [
   [
    {
-    "id": "tof_end_v2",
+    "id": "tof_end_v3",
     "s": "L2",
-    "en": "Orbit Form complete. Nice flying, Lead!",
-    "ja": "オービットフォーム終了。いい飛びだ！",
+    "en": "Nice flying. You're putting me out of a job.",
+    "ja": "いい飛びっぷりだ。私の出番が減るな。",
     "voiced": false
    }
   ]
@@ -115,10 +122,10 @@
  "tut_xform": [
   [
    {
-    "id": "tut_xform_v2",
+    "id": "tut_xform_v3",
     "s": "L3",
-    "en": "Please demonstrate switching to Assault Form.",
-    "ja": "アサルトフォームへの切り替えを。",
+    "en": "Please demonstrate transforming from Orbit Form to Assault Form.",
+    "ja": "アサルトフォームへの変形を見せてください。",
     "voiced": false
    }
   ]
@@ -126,10 +133,10 @@
  "taf_move": [
   [
    {
-    "id": "taf_move_v2",
+    "id": "taf_move_v3",
     "s": "L2",
-    "en": "Show us forward, back, sideways, vertical movement, and turning!",
-    "ja": "前後、横、上下。それに向きも頼むぞ。",
+    "en": "Show us moving forward, backward, sideways, vertically, and changing direction.",
+    "ja": "前後、横、上下と向きの変え方、頼むぞ。",
     "voiced": false
    }
   ]
@@ -137,10 +144,10 @@
  "taf_qb": [
   [
    {
-    "id": "taf_qb_v2",
+    "id": "taf_qb_v3",
     "s": "L3",
-    "en": "Please show us a quick boost.",
-    "ja": "クイックブーストをお願いします。",
+    "en": "Please demonstrate a quick boost with one leap.",
+    "ja": "クイックブースト、ひと跳びお願いします。",
     "voiced": false
    }
   ]
@@ -148,10 +155,10 @@
  "taf_turn": [
   [
    {
-    "id": "taf_turn_v2",
+    "id": "taf_turn_v3",
     "s": "L2",
-    "en": "Show us a quick turn. Face straight back!",
-    "ja": "クイックターンで真後ろ、頼むぞ！",
+    "en": "Show us a quick turn to face directly behind.",
+    "ja": "クイックターンで真後ろ、見せてくれ。",
     "voiced": false
    }
   ]
@@ -159,10 +166,10 @@
  "taf_kick": [
   [
    {
-    "id": "taf_kick_v2",
+    "id": "taf_kick_v3",
     "s": "L2",
-    "en": "Wall kick, please. That one always gets me.",
-    "ja": "壁蹴り頼む。あれ、私はどうも苦手でな。",
+    "en": "I'm bad at wall kicks. Show me how.",
+    "ja": "私、壁蹴りは苦手なんだ。お手本頼むぞ。",
     "voiced": false
    }
   ]
@@ -170,10 +177,10 @@
  "taf_land": [
   [
    {
-    "id": "taf_land_v2",
+    "id": "taf_land_v3",
     "s": "L3",
-    "en": "Please land on the rock. Its gravity draws you in.",
-    "ja": "岩への着陸を。重力に引かれて吸い付きます。",
+    "en": "Please demonstrate landing with gravity holding you against the rock.",
+    "ja": "重力で岩に吸い付く着陸、お願いします。",
     "voiced": false
    }
   ]
@@ -181,10 +188,10 @@
  "taf_needle": [
   [
    {
-    "id": "taf_needle_v2",
+    "id": "taf_needle_v3",
     "s": "L2",
-    "en": "A cluster of targets. Show us the needle spread!",
-    "ja": "的が固まったぞ。拡散ニードルを頼む！",
+    "en": "Show us sustained spread needle fire at close range.",
+    "ja": "拡散ニードル、近くで撃ち続けてくれ。",
     "voiced": false
    }
   ]
@@ -192,10 +199,10 @@
  "taf_orb": [
   [
    {
-    "id": "taf_orb_v2",
+    "id": "taf_orb_v3",
     "s": "L3",
-    "en": "The target is circling. Please show the homing orb.",
-    "ja": "的は円を描いています。ホーミング光弾を。",
+    "en": "Please demonstrate homing light orbs against the circling target.",
+    "ja": "回る的へホーミング光弾を見せてください。",
     "voiced": false
    }
   ]
@@ -203,10 +210,10 @@
  "taf_blade": [
   [
    {
-    "id": "taf_blade_v2",
+    "id": "taf_blade_v3",
     "s": "L2",
-    "en": "One tough target up close. Show us the light blade!",
-    "ja": "硬い的がすぐそこだ。光刃、頼むぞ！",
+    "en": "Show us lunging at that tough target with the light blade.",
+    "ja": "あの硬い的へ踏み込む光刃、見せてくれ。",
     "voiced": false
    }
   ]
@@ -214,10 +221,10 @@
  "taf_end": [
   [
    {
-    "id": "taf_end_v2",
+    "id": "taf_end_v3",
     "s": "L3",
-    "en": "Assault Form course complete. Well done.",
-    "ja": "アサルトフォーム終了。お見事です。",
+    "en": "Checks complete. You've found your footing, too.",
+    "ja": "動作確認完了です。地に足も着きましたね。",
     "voiced": false
    }
   ]
@@ -225,37 +232,37 @@
  "tut_you": [
   [
    {
-    "id": "tut_you_v2_1",
+    "id": "tut_you_v3_1",
     "s": "L2",
-    "en": "Your turn, Lead.",
-    "ja": "次はリードの番だ。",
+    "en": "Lead, you're up next.",
+    "ja": "リード、今度は頼むぞ。",
     "voiced": false
    }
   ],
   [
    {
-    "id": "tut_you_v2_2",
+    "id": "tut_you_v3_2",
     "s": "L3",
-    "en": "Please try the same maneuver.",
-    "ja": "同じ操作をお願いします。",
+    "en": "Lead, please repeat that maneuver.",
+    "ja": "リード、同じ動作をどうぞ。",
     "voiced": false
    }
   ],
   [
    {
-    "id": "tut_you_v2_3",
+    "id": "tut_you_v3_3",
     "s": "L2",
-    "en": "All yours. Show us!",
-    "ja": "任せた。見せてくれ！",
+    "en": "All right, Lead. Your turn.",
+    "ja": "よし、リードの番だな。",
     "voiced": false
    }
   ],
   [
    {
-    "id": "tut_you_v2_4",
+    "id": "tut_you_v3_4",
     "s": "L3",
-    "en": "Please go when you are ready.",
-    "ja": "準備ができたらどうぞ。",
+    "en": "Lead, please put it into practice.",
+    "ja": "リード、実践をお願いします。",
     "voiced": false
    }
   ]
@@ -263,55 +270,55 @@
  "tut_ok": [
   [
    {
-    "id": "tut_ok_v2_1",
+    "id": "tut_ok_v3_1",
     "s": "L2",
-    "en": "That is it!",
-    "ja": "それだ！",
+    "en": "Yeah, nailed it!",
+    "ja": "よし、決まったな！",
     "voiced": false
    }
   ],
   [
    {
-    "id": "tut_ok_v2_2",
+    "id": "tut_ok_v3_2",
     "s": "L3",
-    "en": "Nicely done.",
-    "ja": "お見事です。",
+    "en": "Precise work, Lead.",
+    "ja": "正確です、リード。",
     "voiced": false
    }
   ],
   [
    {
-    "id": "tut_ok_v2_3",
+    "id": "tut_ok_v3_3",
     "s": "L2",
-    "en": "Nice and clean!",
-    "ja": "きれいに決まった！",
+    "en": "Keep it up.",
+    "ja": "その調子だぞ。",
     "voiced": false
    }
   ],
   [
    {
-    "id": "tut_ok_v2_4",
+    "id": "tut_ok_v3_4",
     "s": "L3",
-    "en": "Confirmed.",
-    "ja": "確認しました。",
+    "en": "You're holding steady.",
+    "ja": "安定しています。",
     "voiced": false
    }
   ],
   [
    {
-    "id": "tut_ok_v2_5",
+    "id": "tut_ok_v3_5",
     "s": "L2",
-    "en": "Right on the mark!",
-    "ja": "ばっちりだな！",
+    "en": "You're better than me.",
+    "ja": "私より上手いぞ。",
     "voiced": false
    }
   ],
   [
    {
-    "id": "tut_ok_v2_6",
+    "id": "tut_ok_v3_6",
     "s": "L3",
-    "en": "No issues.",
-    "ja": "問題ありません。",
+    "en": "Excellent work.",
+    "ja": "見事です。",
     "voiced": false
    }
   ]
@@ -319,17 +326,17 @@
  "tut_end": [
   [
    {
-    "id": "tut_end_v2_1",
+    "id": "tut_end_v3_1",
     "s": "L2",
-    "en": "Off to the test range. Race you there, Rin!",
-    "ja": "試験場まで競争な、リン！",
+    "en": "Refresher complete. Let's head to the test area, Lead.",
+    "ja": "復習完了だ。テスト場へ行こうぜ、リード。",
     "voiced": false
    },
    {
-    "id": "tut_end_v2_2",
+    "id": "tut_end_v3_2",
     "s": "L3",
-    "en": "Let Lead go first. We will follow.",
-    "ja": "リードが先です。私たちは後ろに。",
+    "en": "Understood. Haru, your spectator days are over.",
+    "ja": "了解です。ハル、見学はもう終わりです。",
     "voiced": false
    }
   ]
