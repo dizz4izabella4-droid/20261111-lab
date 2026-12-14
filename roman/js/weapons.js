@@ -50,6 +50,8 @@ export const MISSILE = {
 // [2026-12-13] 本人の希望「ミサイルは、とにかく多くの的に対応できる」：ロック 8→16、一斉射 24→32発、ロックの円すい 30→40度、届く距離 3000→3500m。
 //   1発の威力は 8（耐久30の番機には4発。敵機・群れ・的は1発）。ロックの無い弾は前方へ散る（従来どおり）
 Object.assign(MISSILE, { count: 32, lockMax: 16, cone: 40 * Math.PI / 180, range: 3500, dmg: 8 });
+// [2026-12-14] 本人「狭いところで撃つ時は、あまり広がらないよう調整」：まわりの空きで散り方・弧・ねじれ・行き先のずれを絞る（_mslWide）
+Object.assign(MISSILE, { wideProbe: 160, wideMin: 0.12 });
 // [2026-12-13] ロックオンの手応え（見た目と音だけ。どの的を狙うかは従来どおり _lockList）。
 //   照準（機首）から枠が的へ吸い付きながら縮み、段階ごとに音程が上がる。締まりきると「LOCK」の音と閃き。
 //   2つ目以降の的は少し遅れて締まり、締まったときは短い音だけ（8つ同時でもうるさくしない）。音はミサイル（Bセット）を選んでいるときだけ
@@ -468,6 +470,17 @@ export class Weapons {
     return out.slice(0, MISSILE.lockMax).map((o) => o.t);
   }
 
+  /** [2026-12-14] 機体のまわりの空き（上下左右と斜め8方向、160mまで）から、ミサイルの広がりの倍率 0.12〜1 を返す */
+  _mslWide(pos, right, up) {
+    const L = MISSILE.wideProbe; let sum = 0, mn = L;
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4, d = _v5.copy(right).multiplyScalar(Math.cos(a)).addScaledVector(up, Math.sin(a)).normalize();
+      const r = Math.min(L, this.obstacle(pos, d, L)); sum += r; if (r < mn) mn = r;
+    }
+    const room = Math.min(sum / 8, mn * 2);   // 片側だけ壁でも少し絞る
+    return clamp((room - 15) / (L - 15), MISSILE.wideMin, 1);
+  }
+
   _missiles(dt, player, ctl, camPos) {
     if (this.mslCool > 0) this.mslCool -= dt;
     this.locks = this.mslCool <= 0 && (this.unlimited || this.mslAmmo > 0) ? this._lockList(player) : [];
@@ -479,11 +492,14 @@ export class Weapons {
       const right = _v.set(1, 0, 0).applyQuaternion(player.quat), up = _v2.set(0, 1, 0).applyQuaternion(player.quat), back = _v3.set(0, 0, 1).applyQuaternion(player.quat);
       // [2026-12-09] 24発を、機体のまわりへ花が開くように散らす（黄金角で方向をばらけさせ、少し後ろ向きにも出す）
       const N = MISSILE.count;
+      // [2026-12-14] 狭い所（筒・通路）では花の開き方を小さくする。機体の上下左右の空きを測り、wide＝0.12（狭い）〜1（広い）
+      const wide = this._mslWide(player.pos, right, up);
+      const fwdL = _v4.set(0, 0, -1).applyQuaternion(player.quat);
       for (let i = 0; i < N; i++) {
         const a = i * 2.39996 + 0.4, ring = 0.55 + 0.45 * ((i * 7) % N) / N;
         const side = new THREE.Vector3().addScaledVector(right, Math.cos(a) * ring).addScaledVector(up, Math.sin(a) * ring * 0.85)
-          .addScaledVector(back, 0.15 + 0.45 * ((i * 5) % 7) / 7).normalize();
-        this.pending.push({ at: i * MISSILE.interval, side, tgt: tg.length ? tg[i % tg.length] : null, from: i % 2 ? 1 : -1, k: i });
+          .addScaledVector(back, (0.15 + 0.45 * ((i * 5) % 7) / 7) * wide).multiplyScalar(wide).addScaledVector(fwdL, 1 - wide).normalize();
+        this.pending.push({ at: i * MISSILE.interval, side, tgt: tg.length ? tg[i % tg.length] : null, from: i % 2 ? 1 : -1, k: i, wide });
       }
       this.pending.sort((a, b) => a.at - b.at);
       this.mslCool = MISSILE.reload; this.input.rumble(0.35, 0.6, 700); this.audio && this.audio.missileLaunch && this.audio.missileLaunch();
@@ -498,13 +514,14 @@ export class Weapons {
       m.pos.set(p.from * 4, 1.5, -2).applyQuaternion(player.quat).add(player.pos);
       // 横の空きが少ない所（通路など）では、横に散る勢いを弱めて壁に当たらないようにする
       const room = this.obstacle(m.pos, p.side, 90);
-      const k = clamp((room - 8) / 70, 0.12, 1);
+      const k = clamp((room - 8) / 70, 0.12, 1) * (p.wide ?? 1);
+      m.wide = p.wide ?? 1;
       m.vel.copy(player.vel).addScaledVector(p.side, MISSILE.ejectSpeed * (0.75 + 0.5 * Math.random()) * k).addScaledVector(fwd, 30);
       // 曲がり方：最初に飛び出した向きへ弧をふくらませる＋1発ずつ違う回転のねじれ
       m.curveV = (m.curveV || new THREE.Vector3()).copy(p.side).multiplyScalar(k);
       m.ph = Math.random() * Math.PI * 2; m.spin = (p.k % 2 ? 1 : -1) * (3 + Math.random() * 4);
       // ロックが無いときの行き先：前方1.8km、散った向きに少しずらした点
-      m.aim = (m.aim || new THREE.Vector3()).copy(player.pos).addScaledVector(fwd, 1800).addScaledVector(p.side, 260);
+      m.aim = (m.aim || new THREE.Vector3()).copy(player.pos).addScaledVector(fwd, 1800).addScaledVector(p.side, 260 * m.wide);
       this.audio && (p.k % 4 === 0) && this.audio.missileFly(p.from * 0.5);
     }
     for (const m of this.ms) {
@@ -530,7 +547,8 @@ export class Weapons {
         // ねじれ：進む向きのまわりを回る横向きの力
         m.ph += m.spin * dt;
         _u.crossVectors(dir, Math.abs(dir.y) < 0.9 ? _w.set(0, 1, 0) : _w.set(1, 0, 0)).normalize(); _w.crossVectors(dir, _u);
-        want.addScaledVector(_u, Math.cos(m.ph) * MISSILE.spiral * (0.25 + c)).addScaledVector(_w, Math.sin(m.ph) * MISSILE.spiral * (0.25 + c)).normalize();
+        const sp = MISSILE.spiral * (0.25 + c) * (m.wide ?? 1);
+        want.addScaledVector(_u, Math.cos(m.ph) * sp).addScaledVector(_w, Math.sin(m.ph) * sp).normalize();
         const ang = Math.acos(clamp(dir.dot(want), -1, 1)), mx = MISSILE.turn * (0.45 + 0.55 * (1 - c)) * dt;
         if (ang > 1e-4) { _v3.crossVectors(dir, want); if (_v3.lengthSq() > 1e-10) dir.applyAxisAngle(_v3.normalize(), Math.min(ang, mx)); else dir.copy(want); }
         spd = Math.min(MISSILE.speed, spd + MISSILE.accel * (0.55 + 0.45 * (1 - c)) * dt);
