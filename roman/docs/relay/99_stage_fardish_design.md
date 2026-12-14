@@ -46,7 +46,7 @@ The Earth (phase 4 only): a sphere in the stage scene, radius 1000, at 60 km fro
 | jammers ×6 | the ring-3 dishes with i = 0, 3, 5, 8, 11, 13 | the same dish, plus iron-grey retrofit plates #4A4F57, red lamps #FF3B2E, and a pulsing red haze (additive sprite) at the feed horn | silenced: lamps off, a green lamp #90FFB0 on the hut |
 | central dish | at the origin | a paraboloid bowl 320 across, 70 deep, on a ring base 40 tall; the bowl faces straight up | white with panel lines; its surface is standable |
 | tripod | 3 legs from the central dish's rim (at 0°, 120°, 240°) to the focus | legs capsule r 3 | |
-| receiver | the focus at (0, 260, 0) | a drum r 18, 30 tall, inside an armoured housing (4 petals that open) | the final target |
+| receiver | the focus at (0, 135, 0) (focal length 160² / (4 · 70) = 91 m above the bowl bottom at y 40) | a drum r 18, 30 tall, inside an armoured housing (4 petals that open) | the final target |
 | central turrets ×8 | on the central dish's ring base, every 45°, at r 172, y 40 | stage_foes Turret | hp 12, asleep until phase 3 |
 
 ## 4. The jamming
@@ -70,7 +70,7 @@ The Earth (phase 4 only): a sphere in the stage scene, radius 1000, at 60 km fro
 
 | phase | starts when | what happens | trigger keys | typical time |
 |---|---|---|---|---|
-| 0 arrive | episode start | Spawn at (0, 260, 5600) facing the origin (yaw toward −Z): low over the plain, the rim ahead hides the crater. Wingmen in formation. Haru climbs ahead over the rim first. | `start`, `haru_over` (Haru crosses the rim) | 0–25 s |
+| 0 arrive | episode start | Spawn at (0, 300, 5600) facing the origin (yaw toward −Z): low over the plain, the rim ahead hides the crater. Wingmen in formation. Haru climbs ahead over the rim first. | `start`, `haru_over` (Haru crosses the rim) | 0–25 s |
 | 1 rim | the player passes r < 3400 | The crater opens below: 36 dishes, the central dish, long shadows. Jamming starts (section 4). Mio: outline ping on the 6 jammers is attempted and comes out broken (outline flickers for 2 s). 8 swarm. Markers: the nearest unsilenced jammer (wandering by J). | `crater_seen`, `jam_on`, `swarm` | 20–40 s |
 | 2 jammers | phase 1 swarm down, or 40 s | Silence 6 jammers in any order (section 4). Haru flies to the nearest unsilenced jammer ahead of the player and circles it at 120 m (holdWing), shooting gun pods. Each jammer silenced: `jammer_off` (1st to 6th); the 3rd: `half_clear`. | `low_gravity` (the first MS jump higher than 60 m), `pad_hold` (first pad), `jammer_off` ×6, `half_clear` | 180–260 s |
 | 3 receiver | all 6 silenced | J = 0. Central turrets wake. Rin goes to her ridge (0, 470, −3300) and snipes one central turret every 6 s (rinFoes = central turrets). 6 swarm. When 4 turrets are down or after 60 s: the receiver housing opens over 2 s (`housing_open`). A thick-laser hit on the open receiver: `core_hit`. A thin laser or missile only makes sparks. | `turrets_wake`, `rin_snipe` (first), `housing_open`, `core_hit` | 60–100 s |
@@ -119,7 +119,7 @@ Dev: `?stagephase=0..4` puts the player at that phase's start (phase 2: standing
 
 ## 10. Measurement points
 
-1. the spawn (0, 260, 5600) looking at the rim
+1. the spawn (0, 300, 5600) looking at the rim
 2. on the rim at (0, 520, 3300) looking down into the crater (the reveal)
 3. standing on a jammer's pad at ring 3, looking at the dish with the red haze
 4. mid-jump over ring 2 at y 180, looking across the dishes with long shadows
