@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>DRYDOCK ステージビュー (G29)</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #070b12; color: #e2f5ee; font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
+  #ui { position: fixed; top: 12px; left: 12px; z-index: 10; background: rgba(7,12,20,0.82); border: 1px solid rgba(141,255,214,0.35); padding: 10px 12px; border-radius: 6px; font-size: 12px; max-width: 340px; }
+  #ui h1 { margin: 0 0 6px; font-size: 14px; letter-spacing: 0.08em; color: #8dffd6; }
+  .row { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+  button { background: #142230; color: #dffdf2; border: 1px solid #35606e; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+  button:hover { background: #1f364b; }
+  button.active { background: #266058; border-color: #8dffd6; }
+  #stats { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #9ec8be; margin-top: 6px; white-space: pre; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>DRYDOCK ステージビュー</h1>
+  <div class="row">
+    <button id="btnPC" class="active">PC</button>
+    <button id="btnPhone">Phone</button>
+    <button id="btnReset">視点リセット</button>
+  </div>
+  <div class="row" id="phaseRow"></div>
+  <div class="row" id="perfRow"></div>
+  <div id="stats">読み込み中...</div>
+</div>
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+import { CONFIG } from '../../../js/stage/drydock/drydock_config.js';
+import { build } from '../../../js/stage/drydock/drydock_dest.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x060a12);
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 1, 20000);
+const sun = new THREE.DirectionalLight(0xfdf6ea, 2.2);
+sun.position.set(...CONFIG.sunDir).multiplyScalar(3000);
+const hemi = new THREE.HemisphereLight(0x4b6a88, 0x1a1e26, 0.7);
+scene.add(sun, hemi);
+
+let dest = null;
+let game = null;
+let isPC = true;
+const base = new THREE.Vector3(...CONFIG.base);
+const player = { pos: new THREE.Vector3(...CONFIG.spawn).add(base), vel: new THREE.Vector3(), form: 'ms', xf: false };
+
+const fakeCtx = {
+  THREE,
+  get pc() { return isPC; },
+  get phone() { return !isPC; },
+  base,
+  player,
+  camera,
+  wing: [{ pos: new THREE.Vector3().copy(player.pos) }, { pos: new THREE.Vector3().copy(player.pos) }],
+  say(k) { console.log('[RADIO]', k); return true; },
+  talking() { return false; },
+  explode() {},
+  shake() {},
+  hitPlayer() {},
+  holdWing() {},
+  wingShot() {},
+  rinSnipe(t) { t.alive = false; t.hp = 0; return true; },
+  marker: { set() {}, clear() {} },
+  bar: { set() {}, clear() {} },
+  push() {},
+  surface() {},
+  space: { tint() {}, dim() {}, altitude() {} },
+  end(kind) { console.log('[END]', kind); },
+};
+
+async function initStage(pcMode) {
+  isPC = pcMode;
+  if (game) game.dispose();
+  if (dest && dest.group) scene.remove(dest.group);
+  dest = await build(THREE, { pc: isPC, phone: !isPC });
+  scene.add(dest.group);
+  game = dest.game(fakeCtx);
+  game.start();
+  camera.position.set(...CONFIG.spawn);
+  camera.lookAt(0, 0, 0);
+}
+
+const phaseRow = document.getElementById('phaseRow');
+for (let i = 0; i <= 6; i++) {
+  const b = document.createElement('button');
+  b.textContent = `P${i}`;
+  b.onclick = () => {
+    if (!game) return;
+    game.jump(i);
+    const j = CONFIG.jump[i];
+    camera.position.set(...j.pos);
+    camera.lookAt(0, 0, 0);
+  };
+  phaseRow.appendChild(b);
+}
+
+const perfRow = document.getElementById('perfRow');
+CONFIG.perfPoints.forEach((pt, idx) => {
+  const b = document.createElement('button');
+  b.textContent = `Cam${idx + 1}`;
+  b.onclick = () => {
+    camera.position.set(...pt.pos);
+    camera.lookAt(...pt.look);
+  };
+  perfRow.appendChild(b);
+});
+
+document.getElementById('btnPC').onclick = () => initStage(true);
+document.getElementById('btnPhone').onclick = () => initStage(false);
+document.getElementById('btnReset').onclick = () => {
+  camera.position.set(...CONFIG.spawn);
+  camera.lookAt(0, 0, 0);
+};
+
+// Simple WASD + drag look
+const keys = new Set();
+window.addEventListener('keydown', (e) => keys.add(e.code));
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+let dragging = false, lx = 0, ly = 0, yaw = 2.6, pitch = 0.25;
+renderer.domElement.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
+window.addEventListener('pointerup', () => { dragging = false; });
+window.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  yaw -= (e.clientX - lx) * 0.004;
+  pitch = Math.max(-1.4, Math.min(1.4, pitch - (e.clientY - ly) * 0.004));
+  lx = e.clientX; ly = e.clientY;
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
+});
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+await initStage(true);
+
+let last = performance.now();
+const statsEl = document.getElementById('stats');
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const spd = keys.has('ShiftLeft') ? 650 : 220;
+  const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+  if (keys.has('KeyW')) camera.position.addScaledVector(fwd, spd * dt);
+  if (keys.has('KeyS')) camera.position.addScaledVector(fwd, -spd * dt);
+  if (keys.has('KeyD')) camera.position.addScaledVector(right, spd * dt);
+  if (keys.has('KeyA')) camera.position.addScaledVector(right, -spd * dt);
+  player.pos.copy(camera.position).add(base);
+  if (game) game.update(dt);
+  renderer.render(scene, camera);
+  if (dest) {
+    const st = dest.stats();
+    statsEl.textContent = `mode=${isPC ? 'PC' : 'Phone'}  phase=${st.phase}\ncalls=${st.calls}  tris=${st.tris}\ncolliders=${st.colliderShapes}`;
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

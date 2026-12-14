@@ -34,6 +34,7 @@ export const DESTS = [
   { id: 'millring', label: '回る採掘環', credit: 'G19', color: 0xffb040, load: () => import('./stage/millring/millring_dest.js'), gate: [700, 250, -2200], base: [360000, 0, 0], wingFollow: true, episode: true },
   { id: 'tether', label: '軌道エレベーター', credit: 'G20', color: 0xbfefff, load: () => import('./stage/tether/tether_dest.js'), gate: [700, 250, -2200], base: [0, 0, 360000], wingFollow: true, episode: true },
   { id: 'comet', label: '彗星の尾', credit: 'G28', color: 0x8ce8ff, load: () => import('./stage/comet/comet_dest.js'), gate: [700, 250, -2200], base: [-360000, 0, 0], wingFollow: true, episode: true },
+  { id: 'drydock', label: '建造ドック', credit: 'G29', color: 0xffd23c, load: () => import('./stage/drydock/drydock_dest.js'), gate: [700, 250, -2200], base: [-360000, 0, 360000], wingFollow: true, episode: true },
 ];
 const GATE_R = 140;       // 輪の半径（太さの中心）
 const GATE_TUBE = 9;      // 輪の太さ（半径）

@@ -1,0 +1,27 @@
+{
+  "stage": "drydock",
+  "lines": [],
+  "keys": {
+    "start": "stage begins at spawn facing drydock",
+    "mio_scan": "Mio finishes 4s scan and pings arms and bridge tower",
+    "dock_enter": "player enters dock within 1200m of origin",
+    "swarm": "Phase 1 swarm drones appear",
+    "arms_moving": "stern mooring arms A and B begin releasing",
+    "rin_snipe": "Rin snipes a worker bot from gantry crane",
+    "shield_on": "player hits actuator while red worker shield is active",
+    "arm_locked": "a mooring arm actuator is destroyed and arm locks",
+    "turrets_wake": "hull anti-air turrets wake in Phase 3",
+    "haru_draw": "Haru draws turret fire in front of nearest awake turret",
+    "arms_all": "all 4 mooring arms are locked",
+    "bow_open": "marker points to bow opening at x=+800",
+    "spine_enter": "player enters hull spine corridor through bow opening",
+    "spine_mid": "player passes hull midpoint x<0",
+    "room_seen": "player enters enclosed control room at x<-440",
+    "shutter_timing": "armoured shutter begins 9s open/close cycle",
+    "shutter_closed": "thick laser hits closed shutter (once)",
+    "core_hit": "thick laser destroys hijack node while shutter is open",
+    "lights_out": "all ship lights go out stern-to-bow over 1.5s",
+    "finish": "player escapes 1200m clear of hull",
+    "idle_hint": "no progress for 40s in current phase (once per phase)"
+  }
+}

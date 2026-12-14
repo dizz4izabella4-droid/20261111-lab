@@ -1,0 +1,312 @@
+// drydock_config.js — All constants, coordinates, colors, seeds, timings, and PC/phone tiers
+// for Stage DRYDOCK (Task G29). Pure data only (no imports, no functions, all frozen).
+
+const freezeDeep = (obj) => {
+  if (obj && typeof obj === 'object' && !Object.isFrozen(obj)) {
+    Object.freeze(obj);
+    for (const k of Object.keys(obj)) freezeDeep(obj[k]);
+  }
+  return obj;
+};
+
+export const TIER = freezeDeep({
+  pc: {
+    realSpotLights: 4,
+    weldingCount: 24,
+    boltPoolMax: 200,
+    burstMax: 900,
+    drawBracesDist: 99999,
+    innerDeckBevels: true,
+    towerShadows: true,
+    maxDrawCalls: 41,
+    maxTris: 1100000,
+    maxParticles: 5000,
+  },
+  phone: {
+    realSpotLights: 0,
+    weldingCount: 8,
+    boltPoolMax: 80,
+    burstMax: 260,
+    drawBracesDist: 900,
+    innerDeckBevels: false,
+    towerShadows: false,
+    maxDrawCalls: 28,
+    maxTris: 200000,
+    maxParticles: 1000,
+  },
+});
+
+export const CONFIG = freezeDeep({
+  id: 'drydock',
+  code: 'DRYDOCK',
+  base: [-360000, 0, 360000],
+  radius: 9000,
+  gravity: 0,
+  playerRadius: 6.5,
+  bumpDamageThreshold: 2.0,
+  colliderRange: 300,
+  maxColliderShapes: 400,
+
+  // Lighting & Sky directions (97 §0, §1)
+  sunDir: [0.501, 0.150, 0.852],
+  moonDir: [-0.415, 0.295, -0.861], // normalize(-0.45, 0.32, -0.83)
+  spawnDist: 4000,
+  spawn: [1800, -1280, 3320],
+  spawnYaw: 2.6,
+
+  // Colors (97 §2, §3, §4)
+  colors: {
+    frameSteel: 0x3A414A,
+    keelSteel: 0x2F353D,
+    primerGreen: 0x7A8079,
+    redOxide: 0x7E2B22,
+    interiorWall: 0x484F58,
+    controlRoomWall: 0x3E4650,
+    hazardYellow: 0xD9A62E,
+    hazardBlack: 0x1C1F24,
+    craneBody: 0xC8962A,
+    craneCable: 0x22262B,
+    armBeam: 0x525B66,
+    armClamp: 0x424952,
+    actuatorMetal: 0x8A939E,
+    redLamp: 0xFF3B2E,
+    greenLamp: 0x90FFB0,
+    floodLight: 0xFFF1D0,
+    hijackNode: 0xFF2818,
+    shutterMetal: 0x2D333B,
+    shieldRed: 0xFF3B2E,
+    outlineCyan: 0x66F0FF,
+    spaceTint: 0x101824,
+  },
+
+  // Deterministic PRNG seeds (97 §2, §3)
+  seeds: {
+    plating: 5107,
+    innerDecks: 5108,
+    welding: 5109,
+    platingPatches: 5110,
+  },
+
+  // Ship dimensions (97 §2)
+  ship: {
+    bowX: 800,
+    sternX: -800,
+    frameStepX: 40,
+    frameCount: 41,
+    outerZ: 180,
+    outerY: 220,
+    frameSection: 6,
+    bowClearZ: 120,
+    bowClearY: 160,
+    keelYMin: -100,
+    keelYMax: -80,
+    keelZHalf: 20,
+    keelStepX: 20,
+    platingThickness: 4,
+    platingChance: 0.55,
+    sternCapXMin: -800,
+    sternCapXMax: -720,
+    bowRingXMin: 700,
+    bowRingXMax: 760,
+    innerDeckChance: 0.45,
+    innerDeckXMin: -480,
+    innerDeckXMax: 760,
+    innerDeckThickness: 4,
+    innerDeckHalfZ: 80,
+    innerDeckMaxConsecutive: 2,
+    controlRoom: {
+      xMin: -560,
+      xMax: -480,
+      centerY: 10,
+      size: 80,
+      wallThickness: 4,
+    },
+    hijackNode: {
+      pos: [-556, 10, 0],
+      radius: 10,
+      height: 30,
+      hp: 1,
+    },
+    shutter: {
+      pos: [-546, 10, 0],
+      width: 40,
+      height: 40,
+      thickness: 4,
+    },
+    exitPanel: {
+      xMin: -560,
+      xMax: -520,
+      centerY: 10,
+      holeSize: 60,
+      zPos: 90,
+    },
+    bridgeTower: {
+      xMin: -620,
+      xMax: -500,
+      yMin: 110,
+      yMax: 190,
+      zHalf: 40,
+    },
+    shipFloodStepX: 80,
+    shipFloodY: 62,
+  },
+
+  // Dock scaffolding (97 §3)
+  dock: {
+    towerXMin: -800,
+    towerXMax: 800,
+    towerStepX: 100,
+    towerCountPerSide: 17,
+    towerZ: 200,
+    towerYMin: -240,
+    towerYMax: 240,
+    towerSection: 16,
+    stripeStepY: 20,
+    longGirderSection: 12,
+    crossGirderSection: 10,
+    crossGirderStepX: 200,
+    craneXs: [-600, -200, 200, 600],
+    craneY: 260,
+    craneLengthZ: 420,
+    craneBeamSection: 14,
+    trolleySize: [30, 20, 30],
+    hookBottomY: 140,
+    weldingIntervalMin: 0.8,
+    weldingIntervalMax: 2.0,
+    floodlightXs: [-600, -400, -200, 200, 400, 600],
+  },
+
+  // Mooring Arms (97 §4)
+  arms: {
+    beamSection: 40,
+    clampSize: [50, 60, 50],
+    actuatorRadius: 8,
+    actuatorLength: 60,
+    actuatorHp: 20,
+    shieldRadius: 12,
+    releaseRate: 1 / 50,
+    releaseCap: 0.95,
+    clampSlideDist: 30,
+    lockSlideTime: 2.0,
+    shudderAmp: 0.7,
+    shudderFreq: 42,
+    workerFractions: [0.25, 0.5, 0.75],
+    workerSize: [6, 4, 6],
+    workerHp: 3,
+    workerRadius: 6,
+    defs: [
+      { id: 'A', pair: 1, side: 'stern', tower: [-500, 0, 200], hull: [-500, 0, 90] },
+      { id: 'B', pair: 1, side: 'stern', tower: [-500, 0, -200], hull: [-500, 0, -90] },
+      { id: 'C', pair: 2, side: 'bow', tower: [500, 0, 200], hull: [500, 0, 90] },
+      { id: 'D', pair: 2, side: 'bow', tower: [500, 0, -200], hull: [500, 0, -90] },
+    ],
+  },
+
+  // Hostiles & Defense (97 §5, §6)
+  hostiles: {
+    turretXs: [-440, -280, -120, 120, 280, 440],
+    turretZ: 50,
+    turretY: 110,
+    turretHp: 12,
+    turretRadius: 14,
+    flakXs: [600, 360, 120, -120, -300, -420],
+    flakTopY: 78,
+    flakBotY: -72,
+    flakHp: 8,
+    flakRadius: 10,
+    flakFireEvery: 1.35,
+    flakBurstCount: 3,
+    flakBurstGap: 0.14,
+    swarmPhase1Wave1: 8,
+    swarmPhase1Wave2: 10,
+    swarmPhase1Wave2TriggerAlive: 2,
+    swarmPhase1Wave2TriggerSec: 45,
+    swarmPhase2Count: 6,
+    swarmPhase3Count: 6,
+    swarmPhase5Count: 8,
+    swarmWave1Center: [200, 80, 260],
+    swarmWave2Center: [-300, 60, -260],
+    swarmPhase2Center: [-500, 90, 0],
+    swarmPhase3Center: [500, 90, 0],
+    swarmPhase5Center: [-560, 210, 0],
+    bridgeTowerTargets: [-560, 150, 0],
+  },
+
+  shutterCycle: {
+    closedSec: 6.0,
+    openingSec: 0.4,
+    openSec: 2.2,
+    closingSec: 0.4,
+    totalSec: 9.0,
+    doorSlideY: 22,
+  },
+
+  // Flow & Phase thresholds (97 §7)
+  flow: {
+    mioScanDelay: 4.0,
+    mioScanDuration: 4.0,
+    dockEnterDist: 1200,
+    sternArmApproachDist: 400,
+    rinSnipeInterval: 6.0,
+    rinSnipeMaxRange: 1200,
+    haruDrawDist: 120,
+    chaseLightStepSec: 0.25,
+    idleHintSec: 40.0,
+    clearEscapeDist: 1200,
+    hullBounds: { xMin: -800, xMax: 800, yMin: -110, yMax: 110, zMin: -90, zMax: 90 },
+    bowMarkerPos: [800, 0, 0],
+    exitMarkerPos: [-540, 10, 95],
+    craneSternPos: [-600, 275, 0],
+    craneBowPos: [600, 275, 0],
+    haruBowWaitPos: [920, 20, 40],
+    lightsOutDuration: 1.5,
+  },
+
+  // Dev jump positions (?stagephase=0..6, 97 §7)
+  jump: [
+    { phase: 0, pos: [1800, -1280, 3320], yaw: 2.6 },
+    { phase: 1, pos: [0, 0, 1050], yaw: 0.0 },
+    { phase: 2, pos: [-500, 100, 350], yaw: 0.0 },
+    { phase: 3, pos: [500, 100, 350], yaw: 0.0 },
+    { phase: 4, pos: [920, 0, 0], yaw: 1.5708 },
+    { phase: 5, pos: [-430, 10, 0], yaw: 1.5708 },
+    { phase: 6, pos: [-530, 10, 120], yaw: 0.0 },
+  ],
+
+  // Radio trigger keys (21 keys, 97 §10)
+  radioKeys: [
+    'start',
+    'mio_scan',
+    'dock_enter',
+    'swarm',
+    'arms_moving',
+    'rin_snipe',
+    'shield_on',
+    'arm_locked',
+    'turrets_wake',
+    'haru_draw',
+    'arms_all',
+    'bow_open',
+    'spine_enter',
+    'spine_mid',
+    'room_seen',
+    'shutter_timing',
+    'shutter_closed',
+    'core_hit',
+    'lights_out',
+    'finish',
+    'idle_hint',
+  ],
+
+  // 6 Measurement points for ?perf=1 (97 §11)
+  perfPoints: [
+    { pos: [1800, -1280, 3320], look: [0, 0, 0] },
+    { pos: [300, 120, 320], look: [-500, 0, 0] },
+    { pos: [-500, 60, 260], look: [-500, 0, 145] },
+    { pos: [300, 260, 0], look: [200, 110, 0] },
+    { pos: [200, 20, 0], look: [-500, 10, 0] },
+    { pos: [-470, 10, 0], look: [-556, 10, 0] },
+  ],
+});
+
+export default CONFIG;
