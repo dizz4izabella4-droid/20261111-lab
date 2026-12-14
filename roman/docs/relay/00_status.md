@@ -169,3 +169,4 @@
 - 2026-12-14：95 の4点が決定（話順・COLD WAKE・全話選べる・極太は各話ごと）。極太の仕組みは stage/base 2aff2d3。新ステージは 100（階層分け：config／world／actors／cine／flow／lines）で作る（ユーザー「改修て困らないように各階層で分けて作ってね」）。G28・97〜99 に反映。
 - 2026-12-14：DRYDOCK・SUNSAIL・FAR DISH を採用（ユーザー決定）。絵は Dots RUN 8〜10（D7〜D9、92）。貼り付け文は project-files orbital/paste/DOTS_RUN_8〜10_paste.txt。
 - 2026-12-14：Gemini 指示書 G29（102 DRYDOCK）・G30（103 SUNSAIL）・G31（104 FAR DISH）を 100 の階層分けで作成。入力 zip は絵（RUN 8〜10）が届いて見比べてから。貼り付け文は orbital/paste/G29〜G31_paste.txt。
+- 2026-12-14：G19（採掘環 MILLSTONE）・G20（軌道エレベーター LONG LINE）受け入れ。G20 はそのまま合格。G19 は粉砕ブロックと駆動部の重なり（設計 75 の「4区画ごと」が駆動部の角度と一致していた→2区画ずらした）、中央の当たり判定がコアをふさぐ（カプセルの端→円柱）ほかを直した。各話選択（STEEL GARDEN のあとに MILLSTONE、AZURE SPAN のあとに LONG LINE）とワープに入れ、main ec72d8d で公開。台詞ファイル（stage_millring_lines.json・stage_tether_lines.json）はまだ無い（ChatGPT 待ち）。

@@ -29,7 +29,7 @@ The rest is the build spec. English on purpose. Every number here is the value t
 | ring floor (inner face) | ring | cylinder shell, inner radius `R_IN = 1400`, outer radius `R_OUT = 1520`, along Z from −110 to +110 | 48 identical segments of 7.5° each, built once and instanced (one InstancedMesh per material) |
 | ring side rims | ring | on both edges (z = ±110), a wall rising inward from radius 1400 to 1360 (40 m tall), 12 m thick | part of the segment |
 | ribs | ring | every segment: one rib across the floor, 8 m wide, 6 m tall | visual and small collision box |
-| grinder blocks | ring | in every 4th segment (12 blocks): a box 90 (along the circle) × 60 (height, toward the axis) × 120 (along Z), standing on the floor at z = 0 | obstacles; dull grey with hazard stripes |
+| grinder blocks | ring | in every 4th segment, starting at segment 2 so they stay off the drives (12 blocks; 2026-12-14 fix): a box 90 (along the circle) × 60 (height, toward the axis) × 120 (along Z), standing on the floor at z = 0 | obstacles; dull grey with hazard stripes |
 | spokes ×4 | ring | truss beams with a 60 × 60 square section, from radius 420 to 1400, at ring angles 45°, 135°, 225°, 315°, in the plane z = 0 | the player must pass between them to enter the ring's inside (they sweep past) |
 | collar | ring | a short cylinder around the asteroid: radius 420, along Z from −140 to +140 | the spokes meet it |
 | captured asteroid | ring | rough sphere radius 380 at the origin (noise-displaced, from stage_rocks shapes scaled up) | turns with the ring |
