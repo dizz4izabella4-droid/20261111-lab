@@ -273,8 +273,21 @@ export function createSky(THREE, o = {}) {
 
   if (cardTexList.length > 0) {
     const count = Math.max(8, Math.min(16, o.horizonCount ?? 12));
-    const cardW = (2 * Math.PI * ringR) / count * 1.08;
-    const qGeo = new THREE.PlaneGeometry(cardW, ringH);
+    // Cards are bent onto the ring (constant distance), overlap their
+    // neighbours by OVER and cross-fade there, and fade out at the bottom,
+    // so neither the skyline nor the ground edge steps at card joins.
+    const OVER = 1.25;
+    const cardW = (2 * Math.PI * ringR) / count * OVER;
+    const edgeU = (OVER - 1) / OVER;
+    const qGeo = new THREE.PlaneGeometry(cardW, ringH, 24, 1);
+    const qp = qGeo.attributes.position;
+    for (let i = 0; i < qp.count; i++) {
+      const phi = qp.getX(i) / ringR;
+      qp.setX(i, Math.sin(phi) * ringR);
+      qp.setZ(i, ringR - Math.cos(phi) * ringR);
+    }
+    qp.needsUpdate = true;
+    qGeo.computeBoundingSphere();
     disposables.push(qGeo);
     const mats = cardTexList.map((tx) => {
       const m = new THREE.MeshBasicMaterial({
@@ -283,7 +296,20 @@ export function createSky(THREE, o = {}) {
         transparent: true,
         depthWrite: false,
         fog: false,
+        side: THREE.DoubleSide,
       });
+      m.onBeforeCompile = (shader) => {
+        shader.uniforms.uCardEdge = { value: edgeU };
+        shader.uniforms.uCardBottom = { value: o.horizonCardBottom ?? 0.3 };
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform float uCardEdge;\nuniform float uCardBottom;')
+          .replace('#include <map_fragment>', `#include <map_fragment>
+#ifdef USE_MAP
+  diffuseColor.a *= smoothstep(0.0, uCardEdge, vMapUv.x) * smoothstep(0.0, uCardEdge, 1.0 - vMapUv.x);
+  diffuseColor.a *= smoothstep(0.0, uCardBottom, vMapUv.y);
+#endif`);
+      };
+      m.customProgramCacheKey = () => 'horizonCardFade';
       disposables.push(m);
       return m;
     });
