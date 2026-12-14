@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, moveTowards } from './util.js';
 
+const _sd = new THREE.Vector3();   // [2026-12-14] 横のスラスター用
 const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _t = new THREE.Vector3();
 const _dq = new THREE.Quaternion(), _iq = new THREE.Quaternion();
 const _sr = new THREE.Vector3(), _su = new THREE.Vector3(), _sw = new THREE.Vector3(), _sf = new THREE.Vector3(), _sh = new THREE.Vector3(), _sq = new THREE.Quaternion();   // [2026-12-14] スマホの巡航の旋回用
@@ -15,13 +16,13 @@ export const FLIGHT = {
   driftBoostAccel: 480, driftThrust: 90, driftMax: 1000,
   // MS形態（人型）: 向きと移動を分けて操る
   msPitchRate: 2.3, msYawRate: 2.3,
-  msDashSpeed: 460, msDashAccel: 1100,   // [2026-12-11] MS形態：左右スラスターで高速に横移動。組み替え後はパッドの LT/RT（押し込み量で強さ）・キーボードの 1/3
+  msDashSpeed: 520, msDashAccel: 3200,   // [2026-12-14] 本人「人型のときは左右スラスターの出力をかなり上げて瞬時に目の前の隕石を左右に避けられるように」：加速 1100→3200、速さ 460→520   // [2026-12-11] MS形態：左右スラスターで高速に横移動。組み替え後はパッドの LT/RT（押し込み量で強さ）・キーボードの 1/3
   msRollRate: 2.4,                        // [2026-12-11] MS形態のロール（パッドの LB/RB・キーボードの Q/E）を戻した
   // [2026-12-12 試遊] トリガーを最大まで引くと、横移動はクイックブースト並み（目標の速さ・加速を上げる）。途中までは今まで通り押し込み量に比例
-  msDashFullSpeed: 640, msDashFullAccel: 2400, msDashFullFrom: 0.85,
+  msDashFullSpeed: 700, msDashFullAccel: 5200, msDashFullFrom: 0.85,
   // [2026-12-12 試遊] ロールにもスラスターの推進力：押し続けると回る速さが msRollThrust 倍まで上がる（msRollSpool 秒で）
   msRollThrust: 1.8, msRollSpool: 0.35,
-  msFwdMax: 260, msRevMax: 110, msSlideMax: 170, msAccel: 240,
+  msFwdMax: 260, msRevMax: 110, msSlideMax: 340, msAccel: 240, msSideAccel: 2600,   // [2026-12-14] 左スティック・A/D の横滑りも強く：速さ 170→340、横向きだけ加速 2600（前後は 240 のまま）
   msBoostSpeed: 650, msBoostAccel: 650,
   qbSpeed: 260, qbTime: 0.12, qbCost: 0.08, qbCooldown: 0.15,
   kickSpeed: 400, kickRange: 40,   // [2026-12-09] 壁蹴りを易しく：届く距離 15→40m
@@ -177,7 +178,12 @@ export class Player {
         }
         if (!this.drift) {
           // FA ON: 姿勢制御が目標速度へ寄せる（手を離せば止まる）。クイックブースト中は寄せない
-          if (!this.qb) { _r.copy(_u).sub(this.vel); const l = _r.length(), st = acc * dt; if (l > 1e-6) this.vel.addScaledVector(_r, Math.min(1, st / l)); }
+          if (!this.qb) {
+            _r.copy(_u).sub(this.vel);
+            // [2026-12-14] 横（機体の左右）だけは強いスラスターで一気に寄せる。前後・上下はこれまでどおり
+            if (!this.boosting) { _sd.set(1, 0, 0).applyQuaternion(this.quat); const lat = _r.dot(_sd), ls = Math.max(acc, F.msSideAccel) * dt, dv = Math.max(-ls, Math.min(ls, lat)); this.vel.addScaledVector(_sd, dv); _r.addScaledVector(_sd, -lat); }
+            const l = _r.length(), st = acc * dt; if (l > 1e-6) this.vel.addScaledVector(_r, Math.min(1, st / l));
+          }
         } else {
           // FA OFF: 入力はそのまま推力。止める力は働かない
           if (this.boosting) this.vel.addScaledVector(this.boostDir, F.msBoostAccel * dt);
