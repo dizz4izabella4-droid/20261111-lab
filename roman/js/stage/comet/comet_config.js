@@ -47,7 +47,7 @@ export const CONFIG = Object.freeze({
 
   fog: Object.freeze({
     outside: Object.freeze({ near: 20000, far: 40000, color: 0x000000 }),
-    coma: Object.freeze({ near: 400, far: 2600, color: 0x8FA6BA }),
+    coma: Object.freeze({ near: 1200, far: 7000, color: 0x8FA6BA }),   // [2026-12-14] 400〜2600 だと 1km 先の核や氷塊が霧の色一色になり（背景の星は霧がかからない）、陰影のない白い塊に見えた
     tail: Object.freeze({ near: 150, far: 900, color: 0xB8CADA }),
     tailGold: Object.freeze({ near: 300, far: 1800, color: 0xE8D2A0 }),
   }),
