@@ -518,3 +518,13 @@ body.descent-cine #subs{z-index:45}
 body.descent-cine #subs .ja,
 body.descent-cine #subs .en,
 body.descent-cine #subs .who{background:rgba(8,6,12,.84);text-shadow:0 2px 10px rgba(0,0,0,.95),0 0 2px rgba(0,0,0,.95);box-shadow:0 4px 18px rgba(0,0,0,.45)}
+
+/* [2026-12-14] スマホ（touchmode）の無線。本人「左右の脇でいいよ　窓も小さくていい。操作して楽しいがメイン」「字幕脇だと読めないか。小さくして真ん中」「PCはそのままでいいや」
+   僚機の窓（顔＋名前）だけを左の脇（ヨーボタンの下・スティックの上）へ小さく出し、字幕の文は下の真ん中に小さく残す。PCは変えない。
+   #subs の transform を外すので、中の .face・.who の position:fixed は画面基準になる（不透明度は #subs ごと） */
+body.touchmode #subs{left:var(--subX,0vw);right:calc(-1 * var(--subX,0vw));margin:0 auto;width:max-content;max-width:46vw;transform:none;padding:.3em 1.2em}
+body.touchmode #subs .ja{font-size:calc(13px * var(--subS,1));line-height:1.4;padding:2px 8px}
+body.touchmode #subs .en{font-size:calc(9px * var(--subS,1));margin-top:2px}
+body.touchmode #subs .face{position:fixed;left:calc(env(safe-area-inset-left,0px) + 10px);top:132px;width:44px;height:44px;margin:0}
+body.touchmode #subs .who{position:fixed;left:calc(env(safe-area-inset-left,0px) + 10px);top:132px;margin:0;font-size:9px;letter-spacing:.1em;padding:1px 5px;max-width:100px;white-space:nowrap;overflow:hidden}
+body.touchmode #subs .face.on ~ .who{top:180px}

@@ -521,10 +521,11 @@ export class Cine {
       if (k > 0.001) {
         const touch = !!(document.body && document.body.classList.contains('touchmode'));
         const sc = touch ? 'calc(.8 * var(--subS,1))' : 'var(--subS,1)';
-        subs.style.transform = 'translateX(-50%) translateY(' + (-hPx * k).toFixed(1) + 'px) scale(' + sc + ')';
+        if (touch) subs.style.marginBottom = (hPx * k).toFixed(1) + 'px';   // [2026-12-14] スマホは transform を使わない（中の僚機の窓が画面基準で脇に出るため）。下の余白で持ち上げる
+        else subs.style.transform = 'translateX(-50%) translateY(' + (-hPx * k).toFixed(1) + 'px) scale(' + sc + ')';
         this._subsMoved = true;
       } else if (this._subsMoved) {
-        subs.style.transform = '';
+        subs.style.transform = ''; subs.style.marginBottom = '';
         this._subsMoved = false;
       }
     }
