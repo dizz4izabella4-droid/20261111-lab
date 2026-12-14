@@ -1,3 +1,4 @@
+import { keysLabel } from './keys.js';   // [2026-12-14] 極太のボタン名
 // [2026-12-11] 初回任務（ミッション1）：軌道照射砲を止めて、動けなくなったハルとリンを曳航して帰る。
 // 設計：ORBITAL_初回任務_実装設計書 v7.4（ノラ作成）。台詞は承認済みの29行（conversation/m1_lines.json）をそのまま使う。Claude は台詞を書かない。
 // 段階：P0_BRIEF（甲板で艦長の語り）→ P1_APPROACH（発艦〜砲から4km）→ P2_DECOY（ハルが囮・リンが給電）
@@ -197,6 +198,13 @@ export class MissionM1 {
     this.d.hud.marker(this.tgt, this.cannonC, cam, dd < 1000 ? `${Math.round(dd)}m` : `${(dd / 1000).toFixed(1)}km`);
   }
 
+  /** [2026-12-14] 攻撃②（極太）のボタン名。PC＝キー設定のキー／マウス中、コントローラー＝B、スマホ＝「極太」ボタン */
+  atk2Key() {
+    const inp = this.d.input;
+    if (inp && inp.pad && inp.padActive) return inp.pad.virtual ? '「極太」ボタン' : 'Bボタン';
+    return `${keysLabel(inp ? inp.km : {}, 'attack2')}／マウス中ボタン`;
+  }
+
   prompt() {
     if (!this.active) return '';
     if (this.skipT >= 0 && !this.skipped) return '帰投中…';
@@ -204,7 +212,7 @@ export class MissionM1 {
       case 'P0': return this.briefDone() ? 'SHIFT／RT（ブースト）でカタパルト発進' : '任務説明中…（Enter で飛ばす）';
       case 'P1': return '目標：軌道照射砲（艦首の先 約100km）へ急行 ― ブースト推奨。岩の帯をよけて進む';
       case 'P2': return `給電中… ${Math.round(this.supply * 100)}%`;
-      case 'P3': return this.strikeReady ? 'リンと接続した強化レーザー：攻撃②（A）を長押し →「撃てます」で離す　狙い：軌道照射砲' : '';
+      case 'P3': return this.strikeReady ? `リンと接続した強化レーザー：${this.atk2Key()}を長押し →「撃てます」で離す　狙い：軌道照射砲` : '';   // [2026-12-14] 本人「Aボタンを長押しで極太レーザーになっていた」：機器ごとの本当のボタン名に
       case 'HIT': return '';
       case 'P4': return `曳航中 ― 速さの上限 ${Math.round(this.speedCap || M1.capMax)} m/s`;
       default: return '';
