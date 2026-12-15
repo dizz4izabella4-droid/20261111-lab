@@ -108,10 +108,13 @@ export class AceFx {
     if (this._callT > 0) { this._callT -= dt; if (this._callT <= 0) this.call.classList.remove('on'); }
     // 狙われている警告：縁の赤と警告音（予告が進むほど速く）
     this.thrK += ((on ? this._thrTgt : 0) - this.thrK) * (1 - Math.exp(-12 * dt)); this._thrTgt = 0;
+    this._warnSndT = (this._warnSndT || 0) - dt;
     if (on && this.thrK > ACE.alertFrom && dt > 0) {
+      if (!this._alertOn && this._warnSndT <= 0 && this.audio && this.audio.sfx) { this.audio.sfx('ui_warning_01', 0.3); this._warnSndT = 1.5; }   // [2026-12-15] 狙われ始めの合図（利用者提供の素材・uisfx）。続く速まるピッは今まで通り
+      this._alertOn = true;
       this._alertT -= dt;
       if (this._alertT <= 0) { const g = ACE.alertGap; this._alertT = g[0] + (g[1] - g[0]) * Math.min(1, this.thrK); const a = this.audio; if (a && a.ready) a.beep(ACE.alertHz, 0.045, 0.035); }
-    } else this._alertT = 0;
+    } else { this._alertT = 0; this._alertOn = false; }
     this.hitK = on ? this.hitK * Math.exp(-ACE.hitDecay * dt) : 0;
     if (this.hitK > this.thrK) { this.outK = this.hitK; this.outDir.copy(this.hitDir); } else { this.outK = this.thrK; this.outDir.copy(this.thrDir); }
     for (let i = this._marks.length - 1; i >= 0; i--) { const m = this._marks[i]; m.t -= dt; if (m.t <= 0) { m.el.remove(); this._marks.splice(i, 1); } }

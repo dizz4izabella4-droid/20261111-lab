@@ -536,3 +536,10 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 ## 話づくり（2026-12-13）
 
 各話のあらすじ・演出の引き継ぎは `docs/story-handoff.md`（EMBER LINE の指示書は `docs/ember-line.md`。未実装）。
+
+## 曲と効果音の追加（2026-12-15、未公開・ブランチ orbital-assets）
+
+本人がGoogleドライブ（ORBITAL BGM・ORBITAL｜商用利用可の無料素材）に集めた素材から。耳では未確認。
+- 曲：Tear Down the Grid＝敵の編隊が発艦したとき（6km 以内に敵がいなくなって8秒で飛行用の曲へ戻る）と初回任務の砲台戦（任務の終わりまで）。Hjärta av stål＝WHITE VEIN（氷の峡谷）を話から始めたとき。`js/bgm.js` の SCENE_TRACK（combat・canyon）。鏡の中の瞳は日本語の歌が入っているので使わない（本人の指示）。
+- 効果音：ui_warning_01＝敵に狙われ始めた合図（1.5秒に1回まで、`js/acefx.js`）、ui_lock_01＝ミサイルの最初のロック完了（`js/weapons.js` の _lockFx）、metal_clank_01＝着艦（audio.clunk）と変形の噛み合い（xformEnd）。出典は sfx/CREDITS.md。
+- 3D モデル（KayKit）は見本の画像を見せただけで、組み込みは本人の返事待ち。母艦の甲板・船体のテクスチャはまだ。

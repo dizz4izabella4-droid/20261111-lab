@@ -222,7 +222,7 @@ export class MissionM1 {
   // ---------------------------------------------------------------- 段階の切り替え
   _enterP2() {
     const d = this.d;
-    this.phase = 'P2'; d.weapons.lzLock = true;   // 給電が始まったら、強化の一撃までレーザーは撃てない（決定3の読み取り）
+    this.phase = 'P2'; d.weapons.lzLock = true; if (d.bgm && d.bgm.set) d.bgm.set('combat');   // [2026-12-15] 砲台戦の曲（Tear Down the Grid）   // 給電が始まったら、強化の一撃までレーザーは撃てない（決定3の読み取り）
     const haru = d.wing[0], rin = d.wing[1];
     if (haru.state !== 'docked' && haru.state !== 'launching') { haru.state = 'decoy'; _v.copy(haru.pos).sub(this.cannonC); this.decoyA = Math.atan2(_v.z, _v.x); }
     if (rin.state !== 'docked' && rin.state !== 'launching') rin.state = 'supply';

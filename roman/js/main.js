@@ -1660,7 +1660,7 @@ async function boot() {
       if (e === 'boostStart') { ace.kick('boost'); mlog('BOOST ON'); audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
       if (e === 'overheat') { mlog('BOOST OVERHEAT', 'w'); } // AIの節約助言・枯渇の発話は出さない（ゲージ切れは大事ではない）
       if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to === 'ms' ? 'AF' : 'OF'}`, 'k'); spaceShots.onXformStart(fillSpaceShotsCtx()); } // [CINE G23]
-      if (e === 'xformEnd') { ace.kick('xform'); mlog('XFORM LOCK', 'k'); audio.impact(0.45); shake.add(0.35); input.rumble(0.8, 0.3, 160); }
+      if (e === 'xformEnd') { ace.kick('xform'); mlog('XFORM LOCK', 'k'); audio.impact(0.45); audio.sfx('metal_clank_01', 0.45, 0, 1.1);   /* [2026-12-15] 変形の噛み合う金属音 */ shake.add(0.35); input.rumble(0.8, 0.3, 160); }
       if (e === 'flip') {   // [2026-12-12] クイックターン：左右の姿勢制御スラスターが逆向きに噴く
         ace.kick('flip'); mlog('QUICK TURN'); const rt = _thrR.set(1, 0, 0).applyQuaternion(player.quat);
         for (const sgn of [1, -1]) particles.emit(_thrP.copy(player.pos).addScaledVector(rt, sgn * 6), _thrV.copy(rt).multiplyScalar(sgn * 55).add(player.vel), 14, 22, THR_COL, 0.7, 0.45);
@@ -2099,10 +2099,14 @@ async function boot() {
       spaceShots.update(dt, fillSpaceShotsCtx()); // [CINE G23]
       if (fleetOn()) {   // [2026-12-12] 敵艦隊・敵機・敵の弾（当たると揺れと画面の乱れだけ）・僚機のライフル
         fleet.update(dt, player, PLAYER_R, (p) => hitPlayer(8, p, 'enemy_fire'), () => {
-          mlog('ENEMY LAUNCH', 'w');
+          mlog('ENEMY LAUNCH', 'w'); bgm.set('combat'); S.combatQuiet = 0;   // [2026-12-15] 戦闘開始の曲（Tear Down the Grid）
           radio.external({ s: 'AI', ja: '敵艦より発進、3機。', en: 'Launch detected from the enemy fleet. Three bandits.' }, null, true, true);
           wingSay('enemy_launch', 2, 0.7);   // [2026-12-13] 機体AIのあとに僚機が返す
         });
+        if (bgm.scene === 'combat' && !(mission && mission.active)) {   // 初回任務の砲台戦の曲は任務が終わるまで続ける   // [2026-12-15] 6km 以内に敵機がいなくなって8秒たったら、飛行用の曲へ戻す
+          S.combatQuiet = fleet.list.some(f => f.alive && f.pos.distanceToSquared(player.pos) < 36e6) ? 0 : (S.combatQuiet || 0) + dt;   // 6km より遠い敵は数えない（振り切った）
+          if (S.combatQuiet > 8) bgm.set('flight');
+        }
         wingGuns.update(dt, fl ? _haruOnly : [], fleet.list, (f, w) => { // [G8] ハル（L2）のみ従来のライフル
           explosions.spawn(f.pos.clone(), 14); fleet.kill(f); audio.explosion(0.5); mlog(`${w ? w.name : ''} SPLASH`, 'g');
           if (w) wingSay(w.name === 'L2' ? 'wing_kill_haru' : 'wing_kill_rin', 1);   // [2026-12-13] 前の1本ずつは radio.js の内蔵の台詞に移し、案の1つとして残した
@@ -2344,7 +2348,7 @@ async function boot() {
     if (!enterOnce()) return;
     audio.init(); bgm.set('launch'); input.requestLock(); fade(true);
     setTimeout(() => { epOpen(false); $('title').classList.add('hidden'); S.title = false;
-      if (!startDest(id)) { setupLaunch(); fade(false); } else bgm.set('flight');   // [2026-12-14] 同上
+      if (!startDest(id)) { setupLaunch(); fade(false); } else bgm.set(id === 'canyon' ? 'canyon' : 'flight');   // [2026-12-14] 同上。[2026-12-15] 氷の峡谷は Hjärta av stål
       hud.show(true); }, 650);
   };
   function startFree() {

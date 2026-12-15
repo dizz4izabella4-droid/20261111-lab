@@ -8,11 +8,13 @@ export const TRACKS = {
   // [2026-12-13] 場面の曲（利用者提供、Gemini 生成。192kbps を 128kbps に）。届いた順に足す
   grace: { src: 'audio/bgm_gravity_and_grace.mp3', gain: 0.7, title: 'Gravity And Grace', credit: '利用者提供', scene: true },
   steel: { src: 'audio/bgm_steel_before_the_launch.mp3', gain: 0.7, title: 'Steel Before The Launch', credit: '利用者提供', scene: true },
-  // まだ届いていない：鏡の中の瞳（敵施設に入る直前・不穏なブリーフィング）／Tear Down the Grid（戦闘開始・ボス戦）／Hjärta av stål（強敵戦・雪原ステージ）
+  // [2026-12-15] 残りの場面の曲（利用者提供。Googleドライブの ORBITAL BGM から 128kbps に）。鏡の中の瞳は日本語の歌が入っているので使わない（本人の指示）
+  grid: { src: 'audio/bgm_tear_down_the_grid.mp3', gain: 0.7, title: 'Tear Down the Grid', credit: '利用者提供', scene: true },
+  hjarta: { src: 'audio/bgm_hjarta_av_stal.mp3', gain: 0.7, title: 'Hjärta av stål', credit: '利用者提供', scene: true },
 };
 // [2026-12-13] 場面の曲：ここに書いた場面では必ずその曲。書いていない場面（発艦後の飛行・練習場など）は、これまでどおり飛行用の曲を順番に流す
 //   title：タイトル画面／launch：出撃準備（甲板・格納庫、初回任務のブリーフィング）。曲が届いたら facility・combat・boss・strong などを足す
-export const SCENE_TRACK = { title: 'grace', launch: 'steel' };
+export const SCENE_TRACK = { title: 'grace', launch: 'steel', combat: 'grid', canyon: 'hjarta' };   // [2026-12-15] combat：敵の編隊の発艦・初回任務の砲台戦／canyon：WHITE VEIN（氷の峡谷）
 // [2026-12-10] 曲順：true なら、最初の曲だけ全曲からランダムに選び、あとは登録順に次の曲へ（最後の次は最初）。場面が変わっても曲は切り替えない。false なら従来どおり場面ごとの曲。
 export const PLAYLIST = true;   // [2026-12-13] 飛行用の曲（scene の付いていない曲）だけに効く
 const XF = 4;          // ループ／切替のクロスフェード秒

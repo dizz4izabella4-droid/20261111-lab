@@ -4,7 +4,8 @@
 export const SFX_FILES = ['laser_charge_01', 'laser_fire_01', 'laser_fire_02', 'laser_beam_loop_03', 'laser_cancel_02', 'lockon_02',
   'missile_launch_03', 'missile_fly_03', 'needle_shot_01', 'homing_shot_01', 'homing_hit_01', 'blade_swing_01', 'blade_hit_03',
   'enemy_flyby_01', 'player_hit_01', 'explosion_near_04', 'explosion_near_01', 'explosion_far_03',
-  'boost_loop_03', 'quick_boost_02', 'transform_01', 'alarm_warning_04', 'proximity_alert_01'];
+  'boost_loop_03', 'quick_boost_02', 'transform_01', 'alarm_warning_04', 'proximity_alert_01',
+  'ui_warning_01', 'ui_lock_01', 'metal_clank_01'];   // [2026-12-15] 利用者がGoogleドライブに集めた素材から（狙われ始め・ロック完了・着艦と変形の金属音）
 // [2026-12-13] 機体AIミオの声のファイル（AIディレクター ai_voice/・会話の中のAI audio/AI/・ミッションの *_mio.mp3）
 const MIO_URL = /(^|\/)ai_voice\/|\/audio\/AI\/|_mio\.mp3$/;
 // ロボット声の効き具合。ringMix を上げるほど機械っぽく、dry を下げるほど元の声が薄くなる
@@ -306,7 +307,7 @@ export class AudioSys {
     this.impact(0.6);
   }
 
-  clunk() { this.impact(0.5); }
+  clunk() { this.impact(0.5); this.sfx('metal_clank_01', 0.6, 0, 0.8); }   // [2026-12-15] 着艦の金属音を重ねる（低めに鳴らす）
 
   /** 変形: サーボの唸り＋ロック音（ガシャン） */
   transform(toMS) {

@@ -621,7 +621,8 @@ export class Weapons {
       if (st === 4) {
         f.flash = 1;
         if (canBeep) {
-          if (!this._lockedAny) { this.audio.beep(F.done[0], 0.06, 0.05); this.audio.beep(F.done[1], 0.11, 0.045); this.input && this.input.rumble && this.input.rumble(0.15, 0.25, 90); }
+          if (!this._lockedAny) { if (!(this.audio.sfx && this.audio.sfx('ui_lock_01', 0.35))) { this.audio.beep(F.done[0], 0.06, 0.05); this.audio.beep(F.done[1], 0.11, 0.045); }   // [2026-12-15] 最初のロック完了は素材の音（読めなければ今までのピピ）
+            this.input && this.input.rumble && this.input.rumble(0.15, 0.25, 90); }
           else this.audio.beep(F.tick, 0.03, 0.03);
           this._lockBeepT = F.gap; stepped = true;
         }

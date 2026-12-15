@@ -27,6 +27,9 @@
 | transform_01 | 変形 | CC BY 4.0 | JC Sounds「JC Sounds - Mechanical Pack Vol 1」 |
 | alarm_warning_04 | 損傷警告 | CC0 | EZduzziteh |
 | proximity_alert_01 | 敵に気づかれた瞬間 | CC0 | yd |
+| ui_warning_01 | 敵に狙われ始めた合図 | CC0 | Yuki Capital「uisfx」（利用者がGoogleドライブに集めた素材） |
+| ui_lock_01 | ミサイルの最初のロック完了 | CC0 | Yuki Capital「uisfx」（同上） |
+| metal_clank_01 | 着艦・変形の金属音 | パブリックドメイン | code4fukui「metal-rack」（同上、音量を下げた） |
 
 ## 作者表記（タイトル画面に掲載）
 - "JC Sounds - Sci-Fi Pack Vol 1" by JC Sounds (https://opengameart.org/content/jc-sounds-sci-fi-pack-vol-1), licensed under CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
