@@ -827,9 +827,16 @@ async function boot() {
       if (!S.hoverSaid) { S.hoverSaid = true; mlog('ATTITUDE HOLD ― 姿勢・高度を自動保持', 'i'); }
     } else if (!S.stick) {
       S.hoverSaid = false;
+      // [2026-12-15] 本人「重力下は、自然落下を入れるが、方向キー前後左右で移動している間は、垂直の位置を維持する」「スティック離すと落下」：
+      //   アサルトで左スティックを倒している間は高さを保つ（切り返しで真ん中を通るときのため 0.3秒は保つ）。離すと落ちる
+      const io = input.out, mv = player.form === 'ms' && Math.max(Math.abs(io.slideX || 0), io.fwd || 0, io.rev || 0) > 0.15;
+      S.altHoldT = mv ? 0.3 : Math.max(0, (S.altHoldT || 0) - dt);
+      if (player.form === 'ms' && S.altHoldT > 0) { S.gv = 0; }
+      else {
       S.gv = Math.max(-45, (S.gv || 0) - D.gravity * dt);
       if (player.vel.y > 8) S.gv *= Math.exp(-2.5 * dt);
       player.pos.y += S.gv * dt;
+      }
     } else S.gv = 0;
     if (D.ground && !S.stick) {
       const lx = player.pos.x - D.base.x, lz = player.pos.z - D.base.z, ly = player.pos.y - D.base.y;

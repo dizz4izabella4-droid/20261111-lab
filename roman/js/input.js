@@ -151,11 +151,15 @@ export class Input {
           //   前に倒して A：その向きへの強いメインスラスター（押した瞬間＝クイックブースト、押し続け＝ブースト）
           //   後ろに倒して A：後ろを向く（クイックターン）
           //   それ以外（離している・横）：上へのメインスラスター（地上ではジャンプのように飛び上がる＝main.js）
+          // [2026-12-15] 本人「アサルト 基本的にスティックは前後左右、前にマックス倒すと、クイックブースト並みに早く加速。Aボタンは垂直とクイックターン用」：
+          //   左スティックを前にいっぱい倒した瞬間＝クイックブースト、倒し続け＝ブースト（元は 前＋A）。A は 後ろ＋A＝後ろを向く、それ以外＝上へ
+          const fyR = -P.ly, full = this.fullFwd ? fyR > 0.8 && fyR >= Math.abs(P.lx) : fyR > 0.92 && fyR >= Math.abs(P.lx);
+          if (full) { boost = true; if (!this.fullFwd) qb = true; }
+          this.fullFwd = full;
           const aOn = P.bt(BTN.a);
-          if (g.a) { const fy = -P.ly, sx = Math.abs(P.lx); this.aMode = fy > 0.5 && fy >= sx ? 'fwd' : -fy > 0.5 && -fy >= sx ? 'back' : 'up'; }
+          if (g.a) { const fy = -P.ly, sx = Math.abs(P.lx); this.aMode = -fy > 0.5 && -fy >= sx ? 'back' : 'up'; }
           if (!aOn) this.aMode = null;
-          if (this.aMode === 'fwd') { boost = true; if (g.a) qb = true; }
-          else if (this.aMode === 'back') { if (g.a) flip = true; }
+          if (this.aMode === 'back') { if (g.a) flip = true; }
           else if (this.aMode === 'up') { slideY = 1; mainThr = 1; if (g.a) jump = true; }
         }
       } else {
