@@ -38,6 +38,7 @@ export const LASER = {
   narrowScale: 0.12, // [EMBER G3]
   narrowPower: 0.6, // [EMBER G3]
 };
+const _mv = new THREE.Vector3();   // [2026-12-15] ミサイルの飛び出しの計算用
 export const MISSILE = {
   // [2026-12-09] 8→24発の一斉射。ロックは最大8つ（1つの的に3発ずつ）。
   salvos: 3,       // [2026-12-12 試遊] 20→3回。[2026-12-10] 一斉射の回数。母艦に戻ると補給（reset）。テスト場は無制限（unlimited）
@@ -516,6 +517,7 @@ export class Weapons {
       const room = this.obstacle(m.pos, p.side, 90);
       const k = clamp((room - 8) / 70, 0.12, 1) * (p.wide ?? 1);
       m.wide = p.wide ?? 1;
+      m.v0 = (m.v0 || new THREE.Vector3()).copy(player.vel);   // [2026-12-15] 本人「ミサイルは機体のスピードに合わせて初速を調整。早く移動してると追い抜いてしまう」：撃った時の機体の速さを足して飛ぶ
       m.vel.copy(player.vel).addScaledVector(p.side, MISSILE.ejectSpeed * (0.75 + 0.5 * Math.random()) * k).addScaledVector(fwd, 30);
       // 曲がり方：最初に飛び出した向きへ弧をふくらませる＋1発ずつ違う回転のねじれ
       m.curveV = (m.curveV || new THREE.Vector3()).copy(p.side).multiplyScalar(k);
@@ -551,9 +553,10 @@ export class Weapons {
         want.addScaledVector(_u, Math.cos(m.ph) * sp).addScaledVector(_w, Math.sin(m.ph) * sp).normalize();
         const ang = Math.acos(clamp(dir.dot(want), -1, 1)), mx = MISSILE.turn * (0.45 + 0.55 * (1 - c)) * dt;
         if (ang > 1e-4) { _v3.crossVectors(dir, want); if (_v3.lengthSq() > 1e-10) dir.applyAxisAngle(_v3.normalize(), Math.min(ang, mx)); else dir.copy(want); }
-        spd = Math.min(MISSILE.speed, spd + MISSILE.accel * (0.55 + 0.45 * (1 - c)) * dt);
+        spd = Math.min(MISSILE.speed + (m.v0 ? m.v0.length() : 0), spd + MISSILE.accel * (0.55 + 0.45 * (1 - c)) * dt);
         m.vel.copy(dir).multiplyScalar(spd);
-      } else m.vel.multiplyScalar(Math.exp(-dt * 1.2));
+      } else if (m.v0) { _mv.copy(m.vel).sub(m.v0).multiplyScalar(Math.exp(-dt * 1.2)); m.vel.copy(m.v0).add(_mv); }   // 飛び出す勢いだけ弱める（機体の速さは保つ）
+      else m.vel.multiplyScalar(Math.exp(-dt * 1.2));
       const step = spd * dt, dir = _v.copy(m.vel).divideScalar(spd || 1);
       // 的に当たったか（今回の移動の線分と的の球）
       let hit = null;
