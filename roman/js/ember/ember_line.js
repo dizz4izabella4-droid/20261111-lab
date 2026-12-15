@@ -28,6 +28,8 @@ export const EMBER = {
   returnSpeed: 112,                    // [EMBER G9] 帰還飛行の巡航速度（リング維持）
   returnSpeedDestroyed: 104,           // [EMBER G9] 帰還飛行の巡航速度（リング破壊）
   calmWatchMax: 20,
+  cityGapMin: 8, cityGapMax: 12,       // [2026-12-15] 街の台詞と台詞の間（秒）：街 → 雲 → 緑の光 → 降下の台詞。順番は同じ
+  freeMax: 60, freeNear: 800,          // [2026-12-15] 降下の台詞のあとは自由に飛べる。群れの中心に 800m まで近づくか 60 秒で襲撃
 };
 const loadOr = async (p, fb) => { try { return await import(p); } catch (_) { return fb; } };
 
@@ -88,7 +90,7 @@ export class EmberLine {
   /** 突入の炎の中で街へ移った。info：イカロスの行き先（base・stage） */
   arrived(info) {
     if (!this.active) return;
-    this.info = info; this.phase = 'city'; this.t = 0;
+    this.info = info; this.phase = 'city'; this.t = 0; this.gapT = 0; this.gapNeed = null; this.freeT = 0;
     const st = info.stage;
     this.ringMesh = null;
     if (st && st.W) st.W.scene.traverse(o => { const p = o.geometry && o.geometry.parameters; if (!this.ringMesh && o.isMesh && p && p.radius && Math.abs(p.radius - EMBER.ringR) < 1) this.ringMesh = o; });
@@ -160,14 +162,26 @@ export class EmberLine {
   _city(dt, pl, prompt) {
     const c = this.c;
     if (!this.said.has('fire_exit')) { this.say('fire_exit'); c.audio.muteWorld?.(false, 2); c.bgm.hold?.(false); c.bgm.fadeTo?.(1, 3); c.audio.signal?.(0.3); }
-    if (this.idle() && this.t > 3) { if (this.say('city_seen')) return prompt; }
-    if (this.idle() && this.said.has('city_seen') && this.say('cloud_seen')) return prompt;
-    if (this.idle() && this.said.has('cloud_seen') && !this.said.has('green_light')) {
-      this.drones.spawn([{ id: 'glimpse', pos: EMBER.glimpseAt, job: 'mend', at: EMBER.glimpseAt }]); this.drones.setGuide?.('glimpse', true); this.glimpseT = 3; this.say('green_light');
+    // [2026-12-15] 本人「一つ一つのイベントの間隔が短過ぎる。街を見て回る時間もほしい」：台詞が終わってから 8〜12 秒あけて次へ（順番は同じ）
+    const idle = this.idle();
+    this.gapT = idle ? (this.gapT || 0) + dt : 0;
+    const gapOk = () => {
+      if (this.gapNeed == null) this.gapNeed = EMBER.cityGapMin + Math.random() * (EMBER.cityGapMax - EMBER.cityGapMin);
+      if (this.gapT < this.gapNeed) return false;
+      this.gapNeed = null; this.gapT = 0; return true;
+    };
+    if (!this.said.has('city_seen')) { if (idle && this.t > 3) this.say('city_seen'); }
+    else if (!this.said.has('cloud_seen')) { if (gapOk()) this.say('cloud_seen'); }
+    else if (!this.said.has('green_light')) {
+      if (gapOk()) { this.drones.spawn([{ id: 'glimpse', pos: EMBER.glimpseAt, job: 'mend', at: EMBER.glimpseAt }]); this.drones.setGuide?.('glimpse', true); this.glimpseT = 3; this.say('green_light'); }
+    }
+    else if (!this.said.has('descent_end')) { if (gapOk()) this.say('descent_end'); }
+    else if (idle) {   // 降下の台詞のあと：自由に飛べる時間。群れに近づくか 60 秒で襲撃
+      this.freeT = (this.freeT || 0) + dt;
+      const a = EMBER.assaultAt, dx = pl.x - a[0], dy = pl.y - a[1], dz = pl.z - a[2];
+      if (this.freeT >= EMBER.freeMax || dx * dx + dy * dy + dz * dz < EMBER.freeNear * EMBER.freeNear) this._startAssault();
     }
     if (this.glimpseT > 0) { this.glimpseT -= dt; if (this.glimpseT <= 0) this.drones.moveTo('glimpse', EMBER.glimpseTo, 120); }
-    if (this.idle() && this.said.has('green_light') && this.say('descent_end')) return prompt;
-    if (this.idle() && this.said.has('descent_end')) this._startAssault();
     return prompt;
   }
   // ---------------------------------------------------------------- 襲撃（既存の自爆ドローン・浮遊物を街へ置き直す）
@@ -214,8 +228,9 @@ export class EmberLine {
     if (this._aimAt('tank')) this.say('tank_aim');
     if (this._aimAt('crate')) this.say('crate_aim');
     if (alive.length <= this.used.length / 2) this.say('assault_half');
-    if (!alive.length || this.t > 150) { this.say('assault_clear'); this.phase = 'calm'; this.t = 0; this._spawnRepair(); }
-    return prompt;
+    if (!alive.length || this.t > 150) { this.say('assault_clear'); this.phase = 'calm'; this.t = 0; this._spawnRepair(); return prompt; }
+    const cnt = `敵ドローン 残り ${alive.length}機`;   // [2026-12-15] 残りの数を画面に
+    return prompt ? `${prompt}　${cnt}` : cnt;
   }
   // ---------------------------------------------------------------- 静けさ・修復ドローン
   _spawnRepair() {

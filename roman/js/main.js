@@ -492,6 +492,7 @@ async function boot() {
   ace.markRoot = $('hud');
   fleet.threats = arms.nd;   // [2026-12-12] 敵の回避：追尾しない拡散ニードルだけを見る（ミサイル・光弾は当たりやすいまま）
   const edgeArrows = new EdgeArrows();
+  const cityArrows = new EdgeArrows({ marks: 24 });   // [2026-12-15] EMBER の街の敵ドローン：画面外は矢印、画面内は赤い四角
   const _emberGT = new THREE.Vector3();   // [緑の光 2026-12-15]
   // UI表示: 最小(既定)／フル。F2か一時停止中のボタンで切替
   let uiMin = true, hintT = 0;
@@ -597,7 +598,7 @@ async function boot() {
     drones.setActive(!S.range); drones.reset();
     if (!S.range && !hostiles.placed) hostiles.place(gapAt);   // [2026-12-13] 置き場所は世界ができてから1回だけ決める
     hostiles.setActive(!S.range); hostiles.reset();
-    fleet.setActive(!S.range); fleet.reset(); wingGuns.clear(); rinSniper.clear(); edgeArrows.hide();   // [G8] 敵艦隊・僚機武器を初期化
+    fleet.setActive(!S.range); fleet.reset(); wingGuns.clear(); rinSniper.clear(); edgeArrows.hide(); cityArrows.hide();   // [G8] 敵艦隊・僚機武器を初期化
     cine.stop(); // [CINE G21]
     feel.reset(); // [CINE G22]
     spaceShots.resetSortie(); // [CINE G23]
@@ -2185,12 +2186,13 @@ async function boot() {
       feel.update(dt, S.rawDt || dt, _feelCtx); // [CINE G22]
       if (fl) updateWingShots(dt); // [CINE G25]
       if (fleetOn()) edgeArrows.update(camera, fleet.list, player.pos); else edgeArrows.hide();
+      if (ember && ember.active && ember.phase === 'assault' && ember.used && S.mode === 'flight') cityArrows.update(camera, ember.used, player.pos); else cityArrows.hide();
       if (fleetOn() && fl) {   // [2026-12-13] 撃つ予告をしている敵のうち一番進んでいる1機の向きを、画面の縁の赤と警告音で知らせる（acefx.js）
         _thrQ.copy(camera.quaternion).invert();
         for (const u of fleet.list) if (u.alive && u.warnT > 0) ace.threat(_thrD.copy(u.pos).sub(camera.position).applyQuaternion(_thrQ), clamp(u.warnT / CB.warn, 0, 1));
       }
     }
-    else if (S.title) { edgeArrows.hide(); carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }
+    else if (S.title) { edgeArrows.hide(); cityArrows.hide(); carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }
     field.update(dt);
     updateCamera(dt);
     if (cine.camera(camera, dt)) { cockPass.enabled = false; playerModel.visible = true; } // [CINE G21]

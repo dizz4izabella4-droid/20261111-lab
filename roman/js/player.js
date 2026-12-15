@@ -25,6 +25,7 @@ export const FLIGHT = {
   msRollThrust: 1.8, msRollSpool: 0.35,
   msFwdMax: 260, msRevMax: 110, msSlideMax: 340, msAccel: 240, msSideAccel: 2600,   // [2026-12-14] 左スティック・A/D の横滑りも強く：速さ 170→340、横向きだけ加速 2600（前後は 240 のまま）
   msBoostSpeed: 650, msBoostAccel: 650,
+  msBoostSide: 300,   // [2026-12-15] ブースト中の LT/RT：前への勢いはそのまま、横へ最大 約300m/s を足す
   qbSpeed: 260, qbTime: 0.12, qbCost: 0.08, qbCooldown: 0.15,
   kickSpeed: 400, kickRange: 40,   // [2026-12-09] 壁蹴りを易しく：届く距離 15→40m
   // 特注機（僚機より一世代新しい推進系）: ゲージは長持ち・すぐ戻る
@@ -172,13 +173,13 @@ export class Player {
       //   ブースト中は最後に入れた向き（機体から見た向き）を覚えておき、手を離してもその向きへ。新しく倒したらその向きに替える
       if (this.boosting) {
         const bl = this.boostLocal || (this.boostLocal = new THREE.Vector3(0, 0, -1));
-        _t.set(inp.slideX + (inp.dash || 0), inp.slideY, -inp.fwd + inp.rev);
+        _t.set(inp.slideX, inp.slideY, -inp.fwd + inp.rev);   // [2026-12-15] LT/RT はブーストの向きを変えず、下で横に足す
         if (_t.lengthSq() >= 0.04) bl.copy(_t).normalize();
         this.boostDir.copy(bl).applyQuaternion(this.quat);
       }
       if (!this.xf) {
         let acc;
-        if (this.boosting) { _u.copy(this.boostDir).multiplyScalar(F.msBoostSpeed); acc = F.msBoostAccel; }
+        if (this.boosting) { _u.copy(this.boostDir).multiplyScalar(F.msBoostSpeed); acc = F.msBoostAccel; if (inp.dash) _u.addScaledVector(_sd.set(1, 0, 0).applyQuaternion(this.quat), Math.max(-1, Math.min(1, inp.dash)) * F.msBoostSide); }
         else {
           const dash = inp.dash || 0;   // [2026-12-11] 左右スラスター（LT/RT・1/3）。右が＋、パッドは押し込み量で強さが変わる
           const dk = dashFull(dash);   // 0..1：最大まで引いたぶん
@@ -190,12 +191,12 @@ export class Player {
           if (!this.qb) {
             _r.copy(_u).sub(this.vel);
             // [2026-12-14] 横（機体の左右）だけは強いスラスターで一気に寄せる。前後・上下はこれまでどおり
-            if (!this.boosting) { _sd.set(1, 0, 0).applyQuaternion(this.quat); const lat = _r.dot(_sd), ls = Math.max(acc, F.msSideAccel) * dt, dv = Math.max(-ls, Math.min(ls, lat)); this.vel.addScaledVector(_sd, dv); _r.addScaledVector(_sd, -lat); }
+            if (!this.boosting || inp.dash) { _sd.set(1, 0, 0).applyQuaternion(this.quat); const lat = _r.dot(_sd), ls = Math.max(acc, F.msSideAccel) * dt, dv = Math.max(-ls, Math.min(ls, lat)); this.vel.addScaledVector(_sd, dv); _r.addScaledVector(_sd, -lat); }
             const l = _r.length(), st = acc * dt; if (l > 1e-6) this.vel.addScaledVector(_r, Math.min(1, st / l));
           }
         } else {
           // FA OFF: 入力はそのまま推力。止める力は働かない
-          if (this.boosting) this.vel.addScaledVector(this.boostDir, F.msBoostAccel * dt);
+          if (this.boosting) { this.vel.addScaledVector(this.boostDir, F.msBoostAccel * dt); if (inp.dash) { _sd.set(1, 0, 0).applyQuaternion(this.quat); const k = Math.max(-1, Math.min(1, inp.dash)); if (this.vel.dot(_sd) * Math.sign(k) < Math.abs(k) * F.msBoostSide) this.vel.addScaledVector(_sd, k * F.msDashAccel * dt); } }
           else { _r.set(inp.slideX + (inp.dash || 0) * 3, inp.slideY, -inp.fwd + inp.rev); if (_r.lengthSq() > 1) _r.normalize(); this.vel.addScaledVector(_r.applyQuaternion(this.quat), (inp.dash ? F.msDashAccel + dashFull(inp.dash) * (F.msDashFullAccel - F.msDashAccel) : F.msAccel) * dt); }
           const s = this.vel.length(); if (s > F.driftMax) this.vel.multiplyScalar(F.driftMax / s);
         }
