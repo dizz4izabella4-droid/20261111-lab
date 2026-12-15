@@ -20,6 +20,7 @@ const BTN = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, view: 8, menu:
 export class Input {
   constructor(canvas) {
     this.canvas = canvas;
+    this.rumbleScale = 1;   // [2026-12-15] 演出の強さ：振動の倍率（main.js が設定。0 なら振動しない）
     this.keys = new Set(); this.pressed = new Set();
     this.stick = { x: 0, y: 0 }; this.locked = false;
     this.wheel = 0;
@@ -70,6 +71,7 @@ export class Input {
 
   /** 振動（対応ブラウザのみ）。strong=低周波モーター, weak=高周波モーター, 0..1 */
   rumble(strong, weak, ms) {
+    const rk = this.rumbleScale; if (!(rk > 0)) return; strong *= rk; weak *= rk;   // [2026-12-15] 演出の強さ
     const gp = this.pad; const va = gp && gp.vibrationActuator;
     if (gp && gp.virtual) { try { navigator.vibrate && navigator.vibrate(Math.min(120, ms * Math.max(strong, weak) + 10)); } catch (e) {} return; }
     if (!va || !va.playEffect) return;

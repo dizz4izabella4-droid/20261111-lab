@@ -112,7 +112,7 @@ function faceName(line) {
 export class Radio {
   constructor(audio) {
     this.audio = audio; this.queue = []; this.cur = null; this.cool = {}; this.gap = 0;
-    this.voices = {}; this.voiceOn = true;
+    this.voices = {}; this.voiceOn = true; this.onLine = null;   // onLine：[2026-12-15] 字幕に出した台詞を無線ログへ渡す（main.js が設定）
     // [2026-12-14] 本人「僚機のセリフカット機能も、字幕選択のところにつけて。…音声も字幕も出ない。ただ、それだけ。」
     this.wingCut = false; try { this.wingCut = localStorage.getItem(WING_CUT_KEY) === '1'; } catch (_) { /* */ }
     this.el = document.getElementById('subs');
@@ -217,6 +217,7 @@ export class Radio {
     this.ja.textContent = line.ja; this.en.textContent = line.en || '';
     this.showFace(line);
     this.el.classList.add('on'); this.audio.squelch(false);
+    this._log(line, sp, line.file || null);   // [2026-12-15] 無線ログ（声は届いた mp3 があるときだけ）
     const cur = this.cur = { t: 0, dur: line.dur ? line.dur + 0.4 : Math.max(1.6, line.ja.length * 0.15), speaking: true, ended: false, ext: true };
     if (done && this.voiceOn) { cur.dur = 30; done.then(() => { cur.ended = true; }); } else cur.speaking = false;
     return true;
@@ -250,7 +251,10 @@ export class Radio {
     }
     if (this._dropOn) { this._dropOn = false; if (this.audio && this.audio.static) this.audio.static(false); }
   }
+  /** [2026-12-15] 字幕に出した台詞を無線ログへ（失敗しても無線は止めない） */
+  _log(line, sp, voiceUrl) { if (!this.onLine) return; try { this.onLine({ speaker: line.s, who: `${sp.tag}  ·  ${sp.ja}`, color: sp.color, ja: line.ja || '', en: line.en || '', voiceUrl }); } catch (e) { /* */ } }
   dropout(sec = 1.6) { // [CINE G22]
+    if (this.calmBlink) return;   // [2026-12-15] 演出の強さ「点滅を止める」：字幕・顔の明滅を出さない
     const els = [this.faceImg, this.ja, this.en];
     if (!this._dropSaved) {
       this._dropSaved = els.map((el) => ({ el, opacity: el && el.style ? el.style.opacity : '', filter: el && el.style ? el.style.filter : '' }));
@@ -326,6 +330,7 @@ export class Radio {
     this.ja.textContent = line.ja; this.en.textContent = line.en;
     this.showFace(line);
     this.el.classList.add('on');
+    this._log(line, sp, line.ep ? line.epVoice || null : (this.data && line.id && line.voiced) ? (line.file || `${this.base}audio/${line.s}/${line.id}.mp3`) : null);   // [2026-12-15] 無線ログ
     }
     this.audio.squelch(false); this.audio.static(true);
     const cur = this.cur = { t: 0, dur: line.dur ? line.dur + 0.3 : Math.max(1.6, line.en.length * 0.068), speaking: false, ended: false, spk: line.s, ep: line.ep, mid: line.mid, wing: isWingLine(line) };
