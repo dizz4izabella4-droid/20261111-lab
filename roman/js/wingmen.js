@@ -85,7 +85,8 @@ export class Wingman {
       _sl.x *= 1 + 1.8 * this.brk; _sl.y += 25 * this.brk * Math.sign(this.slot.x || 1); _sl.z += 60 * this.brk;
       // [2026-12-13] ハルの曲芸：位置のずれを隊形の位置に足す（姿勢は下で重ねる）
       const haru = this.role === 'haru';
-      if (haru) { if (!this.acro && !A && (this.acroT -= dt) <= 0) this.startAcro(['roll', 'loop', 'swim', 'roll'][Math.floor(Math.random() * 4)]); this._acroStep(dt); _sl.add(_off); }
+      // [2026-12-15] 本人「ハルのアクロバットは、雲を貫いた後のイベント。しっとりのシーンなのに動くのはちょい微妙」：calm（main.js が雲を抜けた後の発見・帰還で立てる）の間は自分から曲芸を始めない
+      if (haru) { if (!this.acro && !A && !this.calm && (this.acroT -= dt) <= 0) this.startAcro(['roll', 'loop', 'swim', 'roll'][Math.floor(Math.random() * 4)]); this._acroStep(dt); _sl.add(_off); }
       const tgt = _v.copy(_sl).applyQuaternion(player.quat).add(player.pos).addScaledVector(player.vel, 0.2 * (1 - Math.max(this.travelK, this.snipeK)));   // [G8] 移動中・狙撃待機中は先回りを消す
       const d = tgt.distanceTo(this.pos);
       const k = 2.2 + clamp(d / 150, 0, 6), c = 2 * Math.sqrt(k) * 0.95;
@@ -123,7 +124,7 @@ export class Wingman {
       const right = _v2.set(1, 0, 0).applyQuaternion(this.quat);
       const lat = _a.dot(right);
       this.bank = damp(this.bank, clamp(-lat / 220, -1.1, 1.1), 3, dt);
-      const sway = haru ? WING.swayRoll * Math.sin(this.t * 0.9) : 0;   // [2026-12-13] ハルは普段からゆらゆら
+      const sway = haru ? WING.swayRoll * (this.calm ? 0.35 : 1) * Math.sin(this.t * 0.9) : 0;   // [2026-12-15] calm の間はゆれも小さく   // [2026-12-13] ハルは普段からゆらゆら
       _up.set(0, 1, 0).applyQuaternion(player.quat).applyAxisAngle(fwd, this.bank + sway);
       _m.lookAt(new THREE.Vector3(), fwd, _up); _q.setFromRotationMatrix(_m);
       this.baseQ.slerp(_q, 1 - Math.exp(-5 * dt));

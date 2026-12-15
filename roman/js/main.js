@@ -1875,6 +1875,7 @@ async function boot() {
         if (descent.updateFx) descent.updateFx(dt, player, wing, camera, S.dest); // [EMBER G7]
       }
       if (ember && ember.active) prompt = ember.update(dt, prompt);   // [EMBER 骨組み]
+      wing[0].calm = !!(ember && ember.active && (ember.phase === 'discover' || ember.phase === 'return'));   // [2026-12-15] 雲を抜けた後のしっとりした場面では、ハルの曲芸を止める
       // boundary
       const dist = player.pos.length();
       if (S.dest) { if (destWarn) warn = destWarn; }   // [2026-12-11] 行き先の中は、行き先の空域（DEST_R）で見る

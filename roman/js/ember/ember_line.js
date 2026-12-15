@@ -8,6 +8,8 @@ import * as SI from './standins.js';
 import { ReturnCam } from './return_cam.js'; // [EMBER G9]
 import { ReturnFx } from './return_fx.js'; // [EMBER G9]
 
+// [2026-12-15] 帰還の見送りドローン（本人の指示でカット）。true で元に戻る
+const SEE_OFF_DRONE = false;
 export const EMBER = {
   ring: [100, 732, -3790], ringR: 230,
   ringAttack: true, ringHp: 600,
@@ -404,7 +406,8 @@ export class EmberLine {
     if (this.root) this._retFx = new ReturnFx(this.root, { pc: c.pc, seeOff: this.seeOff, audio: c.audio }); // [EMBER G9]
     if (this.info && this.info.stage && this.info.stage.setReturnMood) this.info.stage.setReturnMood({ active: true, seeOff: this.seeOff, alt: EMBER.ring[1], progress: 0 }); // [EMBER G9]
     if (this.seeOff) { // [EMBER G9]
-      if (this.drones) this.drones.spawn([{ id: 'seeoff', pos: [EMBER.ring[0] + 40, EMBER.ring[1] - 40, EMBER.ring[2] + 300], job: 'mend', at: [EMBER.ring[0], EMBER.ring[1], EMBER.ring[2] + 300] }]); // [EMBER G9]
+      // [2026-12-15] 本人「最後のドローンの表現、わかりにくかったので見送りドローンもカット」：見送りドローン（seeoff）を出さない。SEE_OFF_DRONE を true で元に戻る
+      if (SEE_OFF_DRONE && this.drones) this.drones.spawn([{ id: 'seeoff', pos: [EMBER.ring[0] + 40, EMBER.ring[1] - 40, EMBER.ring[2] + 300], job: 'mend', at: [EMBER.ring[0], EMBER.ring[1], EMBER.ring[2] + 300] }]); // [EMBER G9]
       c.audio.signal?.(0.18); // [EMBER G9] 救難信号がかすかに残る
     } else {
       c.audio.signalStop?.(); // [EMBER G9] リング破壊時は無音
@@ -413,9 +416,10 @@ export class EmberLine {
   _return(dt, pl, prompt) {
     const c = this.c;
     if (this.auto) this.auto.update(dt);
-    if (this.seeOff && this.drones) { // [EMBER G9]
+    if (this.seeOff) { // [EMBER G9]
       const t = this.t;
-      if (t < 13) this.drones.moveTo('seeoff', [pl.x + 26, pl.y - 12, pl.z + 42], 180); // [EMBER G9] 約13秒併走
+      if (!SEE_OFF_DRONE || !this.drones) { /* [2026-12-15] 見送りドローンなし（信号の音の弱まりだけ残す） */ }
+      else if (t < 13) this.drones.moveTo('seeoff', [pl.x + 26, pl.y - 12, pl.z + 42], 180); // [EMBER G9] 約13秒併走
       else if (t < 17.5) { this.drones.moveTo('seeoff', [pl.x + 26, pl.y - 12, pl.z + 400], 0.01); this.drones.lookAt('seeoff', pl); } // [EMBER G9] 止まって見送る
       else this.drones.moveTo('seeoff', EMBER.ring, 120);
       const altK = Math.max(0, Math.min(1, (pl.y - 900) / 1100)); // [EMBER G9]
