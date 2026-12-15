@@ -1795,7 +1795,7 @@ async function boot() {
       player.prevVel.copy(player.vel); player.postStep(dt);
       if (ready && (inp.boost)) {
         S.mode = 'launch'; S.t = 0; S.launchDist = 0; audio.catapult(); input.rumble(0.7, 0.4, 2200); radio.say('launch_go', 3, true); shake.add(0.35);
-        fillSpaceShotsCtx(); spaceShots.onLaunchStart(); // [CINE G23]
+        // [2026-12-15] 本人「最初のまま、すーっと出るのでいい」：甲板の横から撮る発艦の場面（space_shots の A-01）は呼ばない。発艦は最初の形のまま
         S.said1 = S.said2 = S.bootSnd = false; cockpit.setBoot(1.1);
       }
     } else if (S.mode === 'launch') {
