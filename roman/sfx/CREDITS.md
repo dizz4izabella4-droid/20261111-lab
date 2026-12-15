@@ -31,6 +31,7 @@
 | ui_lock_01 | ミサイルの最初のロック完了 | CC0 | Yuki Capital「uisfx」（同上） |
 | metal_clank_01 | 着艦・変形の金属音 | パブリックドメイン | code4fukui「metal-rack」（同上、音量を下げた） |
 | rcs_hiss_01 | 姿勢制御の噴射（プシュッ） | CC BY 4.0 | JC Sounds「JC Sounds - Sci-Fi Pack Vol 1」（ライブラリの rcs_thrust_01 の頭0.6秒） |
+| rcs_loop_01 | スラスターを噴き続ける音（輪にして鳴らし続ける） | CC BY 4.0 | JC Sounds「JC Sounds - Sci-Fi Pack Vol 1」（ライブラリの rcs_thrust_02 の続く部分） |
 
 ## 作者表記（タイトル画面に掲載）
 - "JC Sounds - Sci-Fi Pack Vol 1" by JC Sounds (https://opengameart.org/content/jc-sounds-sci-fi-pack-vol-1), licensed under CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/)

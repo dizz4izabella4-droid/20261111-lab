@@ -5,7 +5,7 @@ export const SFX_FILES = ['laser_charge_01', 'laser_fire_01', 'laser_fire_02', '
   'missile_launch_03', 'missile_fly_03', 'needle_shot_01', 'homing_shot_01', 'homing_hit_01', 'blade_swing_01', 'blade_hit_03',
   'enemy_flyby_01', 'player_hit_01', 'explosion_near_04', 'explosion_near_01', 'explosion_far_03',
   'boost_loop_03', 'quick_boost_02', 'transform_01', 'alarm_warning_04', 'proximity_alert_01',
-  'ui_warning_01', 'ui_lock_01', 'metal_clank_01', 'rcs_hiss_01'];   // [2026-12-15] 利用者がGoogleドライブに集めた素材から（狙われ始め・ロック完了・着艦と変形の金属音）
+  'ui_warning_01', 'ui_lock_01', 'metal_clank_01', 'rcs_hiss_01', 'rcs_loop_01'];   // [2026-12-15] 利用者がGoogleドライブに集めた素材から（狙われ始め・ロック完了・着艦と変形の金属音）
 // [2026-12-13] 機体AIミオの声のファイル（AIディレクター ai_voice/・会話の中のAI audio/AI/・ミッションの *_mio.mp3）
 const MIO_URL = /(^|\/)ai_voice\/|\/audio\/AI\/|_mio\.mp3$/;
 // ロボット声の効き具合。ringMix を上げるほど機械っぽく、dry を下げるほど元の声が薄くなる
@@ -222,7 +222,14 @@ export class AudioSys {
     const pan = pk > ad && pk > roll ? this.thrP.pan : ad > roll ? -Math.sign(dash) * 0.45 : 0;
     if (lv > 0.15 && T.last <= 0.15) this.rcs(1, pk > ad ? pan : ad > roll ? -Math.sign(dash) * 0.6 : 0);
     T.last = lv;
-    this.set(T.g.gain, lv * 0.2, lv > 0 ? 0.04 : 0.12);
+    // [2026-12-15] 噴き続ける音は素材のガス噴射音（JC Sounds、ドライブの効果音ライブラリ rcs_thrust_02 の続く部分をつなぎ目なく輪にした）。読めるまでは合成のシュー
+    if (!T.ls && this.sb && this.sb.rcs_loop_01) {
+      const b = this.sb.rcs_loop_01, ls = c.createBufferSource(), lg = c.createGain(); ls.buffer = b; ls.loop = true;
+      ls.loopStart = 0.05; ls.loopEnd = b.duration - 0.05;   // mp3 の前後のすき間を飛ばす
+      lg.gain.value = 0; ls.connect(lg); lg.connect(T.p); ls.start(); T.ls = ls; T.lg = lg; this.set(T.g.gain, 0, 0.05);
+    }
+    if (T.ls) { this.set(T.lg.gain, lv * 0.6, lv > 0 ? 0.04 : 0.12); this.set(T.ls.playbackRate, 0.85 + 0.3 * lv, 0.08); }
+    else this.set(T.g.gain, lv * 0.2, lv > 0 ? 0.04 : 0.12);
     this.set(T.g2.gain, lo * lo * 0.35, lo > 0 ? 0.05 : 0.15);
     this.set(T.bp.frequency, 700 + lv * 1300, 0.08);
     this.set(T.p.pan, pan, 0.1);
