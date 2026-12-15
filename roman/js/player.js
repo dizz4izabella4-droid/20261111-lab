@@ -9,6 +9,7 @@ const _sr = new THREE.Vector3(), _su = new THREE.Vector3(), _sw = new THREE.Vect
 export const FLIGHT = {
   pitchRate: 1.75, yawRate: 1.15, rollRate: 3.3, steerYaw: 1.25, steerBank: 0.87,   // steer*：スマホの巡航（左スティックの方向へ曲がる）の旋回の速さ・傾き [2026-12-14]
   minSpeed: 50, cruiseSpeed: 300, boostSpeed: 800, brakeSpeed: 25,
+  nitroSpeed: 1250, nitroAccel: 1100, nitroTime: 3, nitroRecharge: 12,   // [2026-12-15] オービットの A＝ニトロ：3秒だけブーストより一段速く。使うとゲージが空になり、12秒で溜まる
   rollTime: 0.55, rollKick: 75, rollShift: 100,   // [2026-12-15] ロールオーバーで横へずれる距離（m）。本人「目の前の隕石一つ分ズレてほしい」（大きい岩は差し渡し約40〜140m）
   sideSpeed: 170, sideAccel: 900,   // [2026-12-15] 巡航の LB/RB 押し続け：前進したまま横へ滑る速さ(m/s)・寄せる強さ
   // translation (FA ON = nose-following; FA OFF = inertial drift)
@@ -112,12 +113,18 @@ export class Player {
     this.qbCd -= dt; this.flipCd -= dt;
     // ---- boost gauge（MS形態は「押し続け」0.18秒以上でブースト）
     this.holdT = inp.boost ? this.holdT + dt : 0;
-    const wantBoost = (ms ? this.holdT > 0.18 : inp.boost) && !this.boostLock && this.boost > 0 && !this.xf;
+    // [2026-12-15] ニトロ（オービットの A）：ゲージが満タンなら3秒の急加速。その間はブースト扱い（噴射・音・視野）で、ブーストのゲージは減らさない
+    if (this.nitroGauge == null) { this.nitroGauge = 1; this.nitroT = 0; }
+    if (this.nitroT > 0) { this.nitroT = Math.max(0, this.nitroT - dt); if (ms || this.xf) this.nitroT = 0; }
+    else this.nitroGauge = Math.min(1, this.nitroGauge + dt / F.nitroRecharge);
+    if (inp.nitro && !ms && !this.xf && this.nitroT <= 0 && this.nitroGauge >= 1) { this.nitroT = F.nitroTime; this.nitroGauge = 0; this.events.push('nitroStart'); }
+    const nitro = this.nitroT > 0;
+    const wantBoost = nitro || ((ms ? this.holdT > 0.18 : inp.boost) && !this.boostLock && this.boost > 0 && !this.xf);
     if (!wantBoost && this.boosting && !ms) this.slideT = F.slideTime;   // [2026-12-12] ブーストを離した直後はしばらく慣性で滑る
     this.slideT = Math.max(0, (this.slideT || 0) - dt); const sk = this.slideT > 0 ? this.slideT / F.slideTime : 0;
     if (wantBoost && !this.boosting) { (this.boostLocal || (this.boostLocal = new THREE.Vector3())).set(0, 0, -1); this.events.push('boostStart'); if (!ms) this.vel.addScaledVector(this.fwd, F.boostKick); }
     this.boosting = wantBoost;
-    if (this.boosting) { if (!F.unlimited) this.boost -= dt * F.boostDrain; this.boostDelay = 0.5; if (this.boost <= 0) { this.boost = 0; this.boostLock = true; this.events.push('overheat'); } }
+    if (this.boosting && !nitro) { if (!F.unlimited) this.boost -= dt * F.boostDrain; this.boostDelay = 0.5; if (this.boost <= 0) { this.boost = 0; this.boostLock = true; this.events.push('overheat'); } }
     else { this.boostDelay -= dt; if (this.boostDelay <= 0) this.boost = Math.min(1, this.boost + dt * (this.boostLock ? F.boostLockRecharge : F.boostRecharge)); if (this.boostLock && this.boost > F.boostResume) this.boostLock = false; }
     this.brake = !ms && inp.brake;
 
@@ -203,10 +210,10 @@ export class Player {
         }
       }
     } else if (!this.drift) {
-      const target = this.brake ? F.brakeSpeed : this.boosting ? F.boostSpeed : F.minSpeed + this.throttle * (F.cruiseSpeed - F.minSpeed);
+      const target = this.nitroT > 0 ? F.nitroSpeed : this.brake ? F.brakeSpeed : this.boosting ? F.boostSpeed : F.minSpeed + this.throttle * (F.cruiseSpeed - F.minSpeed);
       const vF = this.vel.dot(fwd);
       _t.copy(this.vel).addScaledVector(fwd, -vF); // lateral
-      const acc = this.xf ? 0 : this.boosting ? F.boostAccel : this.brake ? F.brakeAccel : vF < target ? F.accelUp : F.accelDown * (1 - sk * (1 - F.slideDecel));
+      const acc = this.xf ? 0 : this.nitroT > 0 ? F.nitroAccel : this.boosting ? F.boostAccel : this.brake ? F.brakeAccel : vF < target ? F.accelUp : F.accelDown * (1 - sk * (1 - F.slideDecel));
       const nvF = moveTowards(vF, target, acc * dt);
       _t.multiplyScalar(Math.exp(-(this.brake ? F.latDamp * 1.4 : this.roll.on ? F.latDamp * 0.35 : F.latDamp * (1 - sk * (1 - F.slideLat))) * dt));
       if (inp.side && !this.roll.on && !this.xf) {   // [2026-12-15] LB/RB 押し続け：前進の速さはそのまま、機体の右（＋）・左（−）へ横滑り

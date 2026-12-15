@@ -114,7 +114,7 @@ export class Input {
     const shift = ka('boost');
     let steer = false, steerX = 0, thrStick = null;   // [2026-12-14 試遊] スマホの巡航：左スティックの方向へ曲がる・右スティック上下で速さ
     let side = 0, thrSet = null, lookX = 0, lookY = 0;   // [2026-12-15] 巡航（Xbox）：LB/RB の横滑り・RT の推力・右スティックの視点
-    let roll, thr = 0, boost = shift, brake = false, slideX = 0, slideY = 0, fwd = 0, rev = 0, dash = 0, qb = false, flip = false, barrel = 0, mainThr = 0, jump = false, aDodge = false;   // flip・barrel は廃止（常に0）[2026-12-12]
+    let roll, thr = 0, boost = shift, brake = false, slideX = 0, slideY = 0, fwd = 0, rev = 0, dash = 0, qb = false, flip = false, barrel = 0, mainThr = 0, jump = false, aDodge = false, nitro = false;   // flip・barrel は廃止（常に0）[2026-12-12]
     if (ms) {
       roll = (ka('q') ? 1 : 0) - (ka('e') ? 1 : 0);   // [2026-12-11] MS も Q/E＝ロール（パッドの LB/RB と同じ）
       dash = (ka('thr') ? 1 : 0) - (ka('thl') ? 1 : 0);   // 左右スラスター（パッドの LT/RT と同じ）。右が＋
@@ -181,7 +181,7 @@ export class Input {
           lookX = curve(P.rx); lookY = curve(P.ry);
         }
         if (P.bt(BTN.lt)) brake = true;
-        if (!P.virtual && g.a) aDodge = true;   // [2026-12-13] Xbox の巡航：A＋左スティック＝その向きへ回避
+        if (!P.virtual && g.a) nitro = true;   // [2026-12-15] 本人「オービットのAボタンは、スーパーブースト（ニトロ）」：A＋左スティックの回避は外し、A＝ニトロ（一時的な急加速）
       }
       if (P.bt(BTN.x)) atk = true; if (P.bt(BTN.down)) mod = true;
       // [2026-12-12] A＝攻撃②。[2026-12-13] Xbox の MS 形態は A がメインスラスターになったので、攻撃②は B（巡航は A・B どちらでも）
@@ -224,7 +224,7 @@ export class Input {
     } else this.bOn = 0;
     flip = flip || ha('turn') || !!(P && this.gpHit.r3 && !this.rangeMode);   // [2026-12-12] クイックターン：右スティック押し込み／Y キー（テスト場の R3 はやり直しのまま）
     o.mainThr = mainThr; o.jump = jump;
-    o.qb = qb; o.flip = flip; o.barrel = barrel; o.xform = xform; o.drift = drift; o.view = view; o.land = land;
+    o.nitro = !ms && nitro; o.qb = qb; o.flip = flip; o.barrel = barrel; o.xform = xform; o.drift = drift; o.view = view; o.land = land;
     return o;
   }
   endFrame() { this.pressed.clear(); }

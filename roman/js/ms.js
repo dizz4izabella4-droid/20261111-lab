@@ -221,7 +221,7 @@ export function poseMS(ms, dt, st) {
   }
   J.binderL.rotation.x = p.binder; J.binderR.rotation.x = p.binder;
   // thrusters
-  const f = st.mode === 'fly' || st.mode === 'launch' ? (st.boost ? 1.6 : 0.35 + (st.throttle || 0) * 0.7) : st.mode === 'limp' ? 0 : 0.12;   // limp：噴射を止める
+  const f = st.mode === 'fly' || st.mode === 'launch' ? (st.nitro ? 2.5 : st.boost ? 1.6 : 0.35 + (st.throttle || 0) * 0.7) : st.mode === 'limp' ? 0 : 0.12;   // limp：噴射を止める
   for (const n of nozzles.main) setPlume(n, f, 1);
   for (const n of nozzles.binder) setPlume(n, st.boost ? 1.2 : f * 0.5, 1);
   for (const n of nozzles.calf) setPlume(n, st.boost ? 1.3 : f * 0.6, 1);

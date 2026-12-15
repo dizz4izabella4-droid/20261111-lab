@@ -1702,6 +1702,7 @@ async function boot() {
       S.brkPrev = player.brake;
     }
     for (const e of player.events) {
+      if (e === 'nitroStart') { ace.kick('boost'); audio.sfx('missile_launch_03', 1, 0, 0.7); shake.add(0.4); input.rumble(0.8, 0.5, 500); }   // [2026-12-15] ニトロ：低く太い噴射音（既存の素材をゆっくり鳴らす）
       if (e === 'boostStart') { ace.kick('boost'); mlog('BOOST ON'); audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
       if (e === 'overheat') { mlog('BOOST OVERHEAT', 'w'); } // AIの節約助言・枯渇の発話は出さない（ゲージ切れは大事ではない）
       if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to === 'ms' ? 'AF' : 'OF'}`, 'k'); spaceShots.onXformStart(fillSpaceShotsCtx()); } // [CINE G23]
@@ -1838,7 +1839,7 @@ async function boot() {
       if (S.t > 1.2 && carrier.shuttle.position.z < CARRIER.catStartZ) carrier.shuttle.position.z = Math.min(CARRIER.catStartZ, carrier.shuttle.position.z + 200 * dt);
       carrier.updateLights(dt, 'idle', 0);
       // actions
-      if (inM1() && mission.noBoost) { inp.boost = false; inp.qb = false; }   // [2026-12-11] 曳航中はブーストなし
+      if (inM1() && mission.noBoost) { inp.boost = false; inp.qb = false; inp.nitro = false; }   // [2026-12-15] ニトロもブーストと同じく曳航中は使えない   // [2026-12-11] 曳航中はブーストなし
       pilot(dt, inp, true);
       if (inM1() && mission.speedCap > 0 && player.vel.length() > mission.speedCap) player.vel.setLength(mission.speedCap);   // 曳航の速さの上限（自動）
       if (inM1()) mission.collide(PLAYER_R, (dmg, pt) => hitPlayer(dmg, pt));   // [試遊の手直し] 道中の岩
@@ -1957,7 +1958,7 @@ async function boot() {
       return;
     }
     const msK = player.xf ? (player.xf.to === 'ms' ? player.xf.t / FLIGHT.transformTime : 1 - player.xf.t / FLIGHT.transformTime) : player.form === 'ms' ? 1 : 0;
-    const targetFov = (S.view === 'cockpit' ? 72 : 65) - msK * 6 + (boostK * 7 + (player.qb ? 5 : 0) + (S.mode === 'launch' ? 6 : 0)) * cmfK('zoom');   // [2026-12-15] 演出の強さ：押し出しの分だけ弱める
+    const targetFov = (S.view === 'cockpit' ? 72 : 65) - msK * 6 + (boostK * 7 + (player.nitroT > 0 ? 6 : 0) + (player.qb ? 5 : 0) + (S.mode === 'launch' ? 6 : 0)) * cmfK('zoom');   // [2026-12-15] 演出の強さ：押し出しの分だけ弱める
     S.fov = damp(S.fov, targetFov, 4, dt);
     camera.fov = S.fov + ace.fovKick * cmfK('zoom'); camera.updateProjectionMatrix();   // [2026-12-13] 押し出し（acefx.js）
     cockpit.camera.fov = S.fov + ace.fovKick * cmfK('zoom'); cockpit.camera.updateProjectionMatrix();
@@ -2219,7 +2220,7 @@ async function boot() {
     // models & fx
     playerModel.position.copy(player.pos); playerModel.quaternion.copy(player.quat); playerModel.updateMatrixWorld();
     const pmode = S.title || S.mode === 'prep' ? 'crouch' : S.mode === 'launch' ? 'launch' : (S.mode === 'landing' && S.land && (S.land.phase === 'roll' || S.land.phase === 'stop')) ? 'stand' : 'fly';
-    const pSt = { mode: pmode, angVel: player.angVel, boost: player.boosting || S.mode === 'launch', brake: player.brake && pmode === 'fly', throttle: player.throttle, speed: player.speed };
+    const pSt = { mode: pmode, angVel: player.angVel, boost: player.boosting || S.mode === 'launch', nitro: player.nitroT > 0, brake: player.brake && pmode === 'fly', throttle: player.throttle, speed: player.speed };
     poseMS(playerModel, dt || 0.016, pSt);
     // [G40] 巡航形態は戦闘機を見せる。変形の最初のフレームで切り替える（途中の動きはない）。発艦・着艦の停止・甲板・タイトルは人型
     const pForm = pmode === 'fly' ? (player.xf ? player.xf.to : player.form) : 'ms';
@@ -2308,7 +2309,7 @@ async function boot() {
       arms.hud(input.sel || 'msl');
       hud.update({
         pos: player.pos, vel: player.vel, speed: player.speed, stick: input.stick, g: player.g, throttle: player.throttle,
-        boost: player.boost, boostLock: player.boostLock, drift: player.drift, boosting: player.boosting, brake: player.brake,
+        boost: player.boost, boostLock: player.boostLock, nitro: { g: player.nitroGauge ?? 1, on: player.nitroT > 0, t: (player.nitroT || 0) / FLIGHT.nitroTime }, drift: player.drift, boosting: player.boosting, brake: player.brake,
         form: player.form, xf: player.xf ? { to: player.xf.to, k: player.xf.t / FLIGHT.transformTime } : null,
         shield: player.shield, hull: player.hull, closeCalls: S.score.cc, chain: S.time - S.score.lastT < 4 ? S.score.chain : 0, pts: S.score.pts,
         homePos: !S.range && (S.mode === 'flight' || S.mode === 'landing') ? V(0, 40, 0) : null, homeDist: player.pos.length(),

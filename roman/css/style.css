@@ -31,6 +31,10 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font-f
 #thr i{position:absolute;left:0;right:0;bottom:0;height:50%;background:var(--hud)}
 #boost i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--hud)}
 #boost.lock i{background:var(--alert)}
+#nitro{width:80px;height:6px;border:1px solid var(--hud-dim);position:relative;margin-top:4px}   /* [2026-12-15] ニトロ（オービットの A）のゲージ。満タンで光る */
+#nitro i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--hud-dim)}
+#nitro.full i{background:#ffb347}
+#nitro.on i{background:#ff6a2e}
 #modes{position:absolute;left:50%;top:calc(50% + 120px);transform:translateX(-50%);display:flex;gap:18px;font-size:13px;letter-spacing:.12em}
 #modes span{opacity:.25}
 #modes span.on{opacity:1}

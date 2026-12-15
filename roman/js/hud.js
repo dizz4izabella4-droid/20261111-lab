@@ -8,7 +8,7 @@ export class HUD {
     this.root = $('hud');
     this.el = {
       fpm: $('fpm'), stick: $('stick'), spd: $('spd'), gval: $('gval'), gbar: $('gbar').firstElementChild,
-      thr: $('thr').firstElementChild, boost: $('boost'), boostI: $('boost').firstElementChild,
+      thr: $('thr').firstElementChild, boost: $('boost'), boostI: $('boost').firstElementChild, nitro: $('nitro'), nitroI: $('nitro') && $('nitro').firstElementChild,
       fa: $('mFA'), form: $('mFORM'), xform: $('xform'), bst: $('mBST'), brk: $('mBRK'), shield: $('shield'), hull: $('hull'),
       cc: $('ccCount'), chain: $('ccChain'), pts: $('acePts'), nm: $('nearmiss'), home: $('home'), w2: $('w2'), w3: $('w3'),
       warn: $('warn'), prompt: $('prompt'),
@@ -69,6 +69,7 @@ export class HUD {
     e.thr.style.height = `${d.throttle * 100}%`;
     e.boostI.style.width = `${d.boost * 100}%`;
     e.boost.classList.toggle('lock', d.boostLock);
+    if (e.nitro && d.nitro) { e.nitroI.style.width = `${(d.nitro.on ? d.nitro.t : d.nitro.g) * 100}%`; e.nitro.classList.toggle('full', !d.nitro.on && d.nitro.g >= 1); e.nitro.classList.toggle('on', d.nitro.on); e.nitro.style.visibility = d.form === 'ms' ? 'hidden' : ''; }   // [2026-12-15] ニトロ
     const fl = d.xf ? 'TRANSFORM' : d.form === 'ms' ? 'AF' : 'OF';
     if (e.form.textContent !== fl) e.form.textContent = fl;
     e.form.className = d.xf ? 'xf' : d.form === 'ms' ? 'ms' : 'cr';
