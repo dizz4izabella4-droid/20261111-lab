@@ -62,6 +62,9 @@ import { createFlightLog } from './flightlog/flight_log.js';   // [2026-12-15] �
 import { createFlightLogPanel } from './flightlog/flight_log_panel.js';   // [2026-12-15]
 import { createRadioLog } from './radiolog/radio_log.js';   // [2026-12-15] 無線の聞き返し
 import { createRadioLogPanel } from './radiolog/radio_log_panel.js';   // [2026-12-15]
+import { createComfortSettings } from './comfort/comfort_settings.js';   // [2026-12-15] 演出の強さ（目にやさしい設定）
+import { applyComfortCss } from './comfort/comfort_css.js';   // [2026-12-15]
+import { createComfortPanel } from './comfort/comfort_panel.js';   // [2026-12-15]
 import { Wingman } from './wingmen.js';
 import { HUD } from './hud.js';
 import { PadMap } from './padmap.js';
@@ -331,6 +334,10 @@ async function boot() {
   // [2026-12-15] 無線ログ：字幕に出た台詞を直近50件まで覚え、一時停止画面から読み返す・聞き返す（保存はしない）
   const rlog = createRadioLog(), rlogPanel = createRadioLogPanel({ createVoice: (url) => audio.voice(url), isVoiceEnabled: () => radio.voiceOn });
   radio.onLine = (l) => rlog.add(l, S.time);
+  // [2026-12-15] 演出の強さ：ゆれ・視野の広がり・閃光・速さの線・画面の乱れ・にじみ・振動・点滅を弱める（端末に保存 'roman.comfort'）。敵の攻撃の予告や被弾の向きは弱めない
+  const cmf = createComfortSettings(), cmfK = (k) => cmf.scale(k), cmfPanel = createComfortPanel({ settings: cmf });
+  applyComfortCss(cmf);
+  const cmfSync = (st) => { input.rumbleScale = cmf.scale('vibration'); radio.calmBlink = !!(st && st.values && st.values.calmBlink); };
   const flogKind = (t) => !t ? 'target' : t.swarm ? 'swarm' : t.warden ? 'warden' : t.enemy ? 'enemy' : t.drone ? 'drone' : 'target';
   const radioEp = new RadioEpisodes(radio); radioEp.load();   // [2026-12-11] 追加無線56話（字幕のみ）
   // [2026-12-14 試遊] 特別な場面（EMBER LINE の各話・降下・ランダムイベントなど S.evtQuiet）の最中は、普段の会話（僚機の雑談・定型無線・機体AIの実況・追加無線）を流さない。場面の台本（radio.external）だけ
@@ -338,6 +345,7 @@ async function boot() {
   { const _say = radio.say.bind(radio), _ep = radio.episode.bind(radio); radio.say = (k, p, f) => (evtQuiet() ? false : _say(k, p, f)); radio.episode = (e) => (evtQuiet() ? false : _ep(e)); }
   const bgm = new Bgm(audio);
   const input = new Input(canvas);
+  cmfSync(cmf.get()); cmf.subscribe(cmfSync);   // [2026-12-15] 演出の強さ：振動と点滅を本体へ伝える
   const cine = new Cine({ camera, cockpit, playerModel, player, wing, audio, bgm, pc: !PHONE_TUNE, input }); // [CINE G21]
   const feel = new Feel({ cine, audio, radio, player, camera, pc: !PHONE_TUNE }); // [CINE G22]
   const _feelFoes = [], _feelCtx = { foes: _feelFoes, charging: false }; // [CINE G22]
@@ -1910,7 +1918,7 @@ async function boot() {
 
   // ---------------------------------------------------------------- camera
   function updateCamera(dt) {
-    const sh = shake.update(dt);
+    const sh = shake.update(dt).multiplyScalar(cmfK('shake'));   // [2026-12-15] 演出の強さ
     const boostK = player.boosting ? 1 : 0;
     if (window.__camOverride) { window.__camOverride(camera); cockPass.enabled = false; playerModel.visible = true; return; }
     if (descent && descent.applyCamera && descent.applyCamera(dt, camera, player, wing, sh, cockpit, { cockPass, playerModel, S })) { camera.updateMatrixWorld(); return; } // [EMBER G7]
@@ -1929,10 +1937,10 @@ async function boot() {
       return;
     }
     const msK = player.xf ? (player.xf.to === 'ms' ? player.xf.t / FLIGHT.transformTime : 1 - player.xf.t / FLIGHT.transformTime) : player.form === 'ms' ? 1 : 0;
-    const targetFov = (S.view === 'cockpit' ? 72 : 65) - msK * 6 + boostK * 7 + (player.qb ? 5 : 0) + (S.mode === 'launch' ? 6 : 0);
+    const targetFov = (S.view === 'cockpit' ? 72 : 65) - msK * 6 + (boostK * 7 + (player.qb ? 5 : 0) + (S.mode === 'launch' ? 6 : 0)) * cmfK('zoom');   // [2026-12-15] 演出の強さ：押し出しの分だけ弱める
     S.fov = damp(S.fov, targetFov, 4, dt);
-    camera.fov = S.fov + ace.fovKick; camera.updateProjectionMatrix();   // [2026-12-13] 押し出し（acefx.js）
-    cockpit.camera.fov = S.fov + ace.fovKick; cockpit.camera.updateProjectionMatrix();
+    camera.fov = S.fov + ace.fovKick * cmfK('zoom'); camera.updateProjectionMatrix();   // [2026-12-13] 押し出し（acefx.js）
+    cockpit.camera.fov = S.fov + ace.fovKick * cmfK('zoom'); cockpit.camera.updateProjectionMatrix();
     if (S.view === 'cockpit') {
       {   // [2026-12-13] 首の動き：飛行中は旋回・横滑りの先、着艦中は航路点・甲板の方を見る
         const L = S.land, landing = S.mode === 'landing' && L;
@@ -1941,7 +1949,7 @@ async function boot() {
         headLook.update(dt, player, { active: !S.title && (S.mode === 'flight' || landing), target: lt, rolling: landing && (L.phase === 'roll' || L.phase === 'stop'), track: trk });
         cockpit.lookYaw = headLook.outYaw; cockpit.lookPitch = headLook.outPitch;
       }
-      cockpit.updateHead(dt, player, sh);
+      { const v0 = player.vibration; player.vibration = (v0 || 0) * cmfK('shake'); cockpit.updateHead(dt, player, sh); player.vibration = v0; }   // [2026-12-15] 演出の強さ：操縦席の細かい振動も「画面のゆれ」に合わせる
       camera.position.copy(EYE).add(cockpit.headPos).applyQuaternion(player.quat).add(player.pos);
       camera.quaternion.copy(player.quat).multiply(cockpit.headQuat);
       cockPass.enabled = true; playerModel.visible = false;
@@ -2042,7 +2050,7 @@ async function boot() {
     if (S.title) hintT = 12; else if (hintT > 0) hintT -= raw;
     $('hud').classList.toggle('hint', hintT > 0);
     padMenus();
-    if (!S.paused && rlogPanel.isOpen) rlogPanel.hide();   // [2026-12-15] 一時停止が解けたら、一時停止画面から開いた部品の画面も閉じる
+    if (!S.paused) { if (rlogPanel.isOpen) rlogPanel.hide(); if (cmfPanel.isOpen) cmfPanel.hide(); }   // [2026-12-15] 一時停止が解けたら、一時停止画面から開いた部品の画面も閉じる
     if (S.paused || window.__hold) dt = 0;
     cine.update(Math.min(0.1, raw), S.paused || !!window.__hold); dt *= cine.timeScale; // [CINE G21]
     epFrame.update(S.paused ? 0 : Math.min(0.1, raw)); if (epFrame.holding) dt = 0; // [CINE G24]
@@ -2060,7 +2068,7 @@ async function boot() {
   }
   // パッドでのタイトル・一時停止・調整パネル操作
   const padNav = new PadNav();
-  const MOD_ROOTS = '.flog-overlay, .rlog-backdrop';   // [2026-12-15] 追加部品の画面（Ⓑ・Ⓐで「閉じる」を押せる）
+  const MOD_ROOTS = '.flog-overlay, .cmf-overlay, .rlog-backdrop';   // [2026-12-15] 追加部品の画面（Ⓑ・Ⓐで「閉じる」を押せる）
   function padMenus() {
     const g = input.gpHit;
     // [2026-12-14] 本人「メニューも全部コントローラーで選べるように」：手前に開いている画面から順に、十字キーで選んでⒶで押す・Ⓑで戻る（js/padnav.js）
@@ -2219,15 +2227,15 @@ async function boot() {
     if (S.dest) { camera.position.sub(S.dest.base); space.update(dt, camera); camera.position.add(S.dest.base); } else space.update(dt, camera);   // [2026-12-11] 行き先でも宇宙の背景は本編と同じ見え方
     if (S.stageHost && S.stageHost.spaceLook) S.stageHost.spaceLook.applyCamera(); // [STAGE G18]
     S.glitch = Math.max(0, (S.glitch || 0) - dt * 1.5);
-    cockpit.updateLighting(player.quat, SUN_DIR, S.mode === 'flight' && player.hull < 35, S.glitch);
+    cockpit.updateLighting(player.quat, SUN_DIR, S.mode === 'flight' && player.hull < 35, S.glitch * cmfK('noise'));   // [2026-12-15] 演出の強さ
     S.scrHit = Math.max(0, (S.scrHit || 0) - dt * 2.2); S.scrDmg = Math.max(0, (S.scrDmg || 0) - dt * 0.016);
-    cockpit.screenFx(S.scrHit, _scrDir, S.scrDmg);
+    cockpit.screenFx(S.scrHit * Math.max(cmfK('noise'), 0.25), _scrDir, S.scrDmg);   // [2026-12-15] 演出の強さ：当たった向きの知らせは残す（最低25%）
     cockpit.updateControls(lastInp, player.throttle);
 
     if (!S.title && S.view === 'cockpit') cockpit.updateMFD(dt, mfdData());
     // post uniforms
     const u = finalPass.uniforms;
-    u.time.value = S.time; u.glitch.value = S.glitch;
+    u.time.value = S.time; u.glitch.value = S.glitch * cmfK('noise');   // [2026-12-15] 演出の強さ
     ace.update(dt, player.speed, player.boosting, !S.title && S.mode === 'flight', S.prox);   // [2026-12-13]
     {   // [2026-12-13] 首を振っているときは、速さの線を進む向きの画面位置から出す
       let cx = 0, cy = 0;
@@ -2237,10 +2245,10 @@ async function boot() {
       }
       u.spdC.value.set(cx, cy);
     }
-    u.speedK.value = ace.speedK; u.flashC.value.copy(ace.flashC); u.thrK.value = ace.outK; u.thrDir.value.copy(ace.outDir);
+    u.speedK.value = ace.speedK * cmfK('speedLines'); u.flashC.value.copy(ace.flashC).multiplyScalar(cmfK('flash'));   /* [2026-12-15] 演出の強さ */ u.thrK.value = ace.outK; u.thrDir.value.copy(ace.outDir);
     S.dmg = Math.max(0, S.dmg - dt * 1.6); u.dmg.value = S.dmg;
     u.gBlack.value = damp(u.gBlack.value, player.gSustain * 0.9, 5, dt || 0.016);
-    u.blur.value = damp(u.blur.value, player.boosting && !S.title ? 1 : S.mode === 'launch' ? 0.8 : 0, 6, dt || 0.016);
+    u.blur.value = damp(u.blur.value, (player.boosting && !S.title ? 1 : S.mode === 'launch' ? 0.8 : 0) * cmfK('blur'), 6, dt || 0.016);   // [2026-12-15] 演出の強さ
     u.ca.value = 0.0012 + u.blur.value * 0.004 + S.dmg * 0.01;
     if (descent && descent.applyPost) descent.applyPost(u, bloom, space); // [EMBER G7]
     updateSunFlare();
@@ -2425,6 +2433,7 @@ async function boot() {
   const modBtn = (label, fn) => { if (!modsRow) return null; const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); modsRow.appendChild(b); return b; };
   if (modsRow) { modsRow.addEventListener('click', (e) => e.stopPropagation()); const lb = document.createElement('span'); lb.textContent = '記録・設定：'; modsRow.appendChild(lb); }
   modBtn('無線ログ', () => rlogPanel.show(rlog.entries(), { nowSec: S.time }));
+  modBtn('演出の強さ', () => cmfPanel.show());
   modBtn('出撃記録', () => { const r = flog.state === 'recording' ? flog.snapshot() : flogLast; if (r) flogPanel.show(r); else mlog('出撃記録：まだありません', 'w'); });
   qualityButtons($('qPause'), quality); qualityButtons($('qTitle'), quality, true);
   // キー設定 [2026-12-09]

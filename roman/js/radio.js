@@ -254,6 +254,7 @@ export class Radio {
   /** [2026-12-15] 字幕に出した台詞を無線ログへ（失敗しても無線は止めない） */
   _log(line, sp, voiceUrl) { if (!this.onLine) return; try { this.onLine({ speaker: line.s, who: `${sp.tag}  ·  ${sp.ja}`, color: sp.color, ja: line.ja || '', en: line.en || '', voiceUrl }); } catch (e) { /* */ } }
   dropout(sec = 1.6) { // [CINE G22]
+    if (this.calmBlink) return;   // [2026-12-15] 演出の強さ「点滅を止める」：字幕・顔の明滅を出さない
     const els = [this.faceImg, this.ja, this.en];
     if (!this._dropSaved) {
       this._dropSaved = els.map((el) => ({ el, opacity: el && el.style ? el.style.opacity : '', filter: el && el.style ? el.style.filter : '' }));
