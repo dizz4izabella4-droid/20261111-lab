@@ -216,7 +216,7 @@ export class Radio {
     this.who.textContent = `${sp.tag}  ·  ${sp.ja}`; this.who.style.color = sp.color;
     this.ja.textContent = line.ja; this.en.textContent = line.en || '';
     this.showFace(line);
-    this.el.classList.add('on'); this.audio.squelch(false);
+    this.el.classList.add('on');
     this._log(line, sp, line.file || null);   // [2026-12-15] 無線ログ（声は届いた mp3 があるときだけ）
     const cur = this.cur = { t: 0, dur: line.dur ? line.dur + 0.4 : Math.max(1.6, line.ja.length * 0.15), speaking: true, ended: false, ext: true };
     if (done && this.voiceOn) { cur.dur = 30; done.then(() => { cur.ended = true; }); } else cur.speaking = false;
@@ -307,7 +307,7 @@ export class Radio {
     if (this.cur) {
       this.cur.t += dt;
       const done = this.cur.ended || (!this.cur.speaking && this.cur.t > this.cur.dur) || this.cur.t > this.cur.dur + 6;
-      if (done) { if (this.cur.mid && this.onEnd) this.onEnd(this.cur.mid); if (this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } this.audio.squelch(true); this.audio.static(false); if (this.cur.ep && !this.queue.some(l => l.ep)) this.epId = null; this.cur = null; this.gap = 0.35; this.hideT = 1.4; }
+      if (done) { if (this.cur.mid && this.onEnd) this.onEnd(this.cur.mid); if (this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } this.audio.static(false); if (this.cur.ep && !this.queue.some(l => l.ep)) this.epId = null; this.cur = null; this.gap = 0.35; this.hideT = 1.4; }
       return;
     }
     if (this.hideT > 0) { this.hideT -= dt; if (this.hideT <= 0 && !this.queue.length) this.el.classList.remove('on'); }
@@ -332,7 +332,7 @@ export class Radio {
     this.el.classList.add('on');
     this._log(line, sp, line.ep ? line.epVoice || null : (this.data && line.id && line.voiced) ? (line.file || `${this.base}audio/${line.s}/${line.id}.mp3`) : null);   // [2026-12-15] 無線ログ
     }
-    this.audio.squelch(false); this.audio.static(true);
+    this.audio.static(true);
     const cur = this.cur = { t: 0, dur: line.dur ? line.dur + 0.3 : Math.max(1.6, line.en.length * 0.068), speaking: false, ended: false, spk: line.s, ep: line.ep, mid: line.mid, wing: isWingLine(line) };
     if (line.mid && this.onStart) this.onStart(line.mid);   // [2026-12-11] 初回任務（mission_m1.js）が台詞の始まり・終わりで進む
     if (line.ep && line.epVoice && this.voiceOn) {   // [2026-12-12] 追加無線の声（届いた mp3）。失敗したら字幕だけで続ける（合成音声は使わない）

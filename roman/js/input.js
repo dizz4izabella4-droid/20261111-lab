@@ -129,6 +129,7 @@ export class Input {
     }
     if (this.wheel) { thr += -this.wheel * 3; this.wheel = 0; }
     // [2026-12-09] 攻撃ボタン1つ。[2026-12-11] 切替は押すたびに兵装を切り替える（下の sel）
+    let msLT = false, msRT = false;   // [2026-12-15] アサルトのトリガー：LT＝ミサイル、RT＝レーザー
     let atk = this.mouseL || ka('attack'), atk2 = this.mouseM || ka('attack2'), mod = this.mouseR || ka('mod');
     let xform = ha('xform'), drift = ha('drift'), view = false, land = ha('land');
 
@@ -141,7 +142,8 @@ export class Input {
         if (P.lx) slideX = curve(P.lx);
         if (P.ly < 0) fwd = Math.max(fwd, curve(-P.ly)); else if (P.ly > 0) rev = Math.max(rev, curve(P.ly));
         const tr = P.val(BTN.rt), tl = P.val(BTN.lt);
-        if (tr > 0.05 || tl > 0.05) dash = tr - tl;
+        // [2026-12-15] 本人「Lトリガーはミサイル。Rトリガーはレーザー」：横移動は左スティックで足りるので、アサルトのトリガーは武器（スマホの画面ボタンは元のまま）
+        if (P.virtual) { if (tr > 0.05 || tl > 0.05) dash = tr - tl; } else { msLT = tl > 0.5; msRT = tr > 0.5; }
         if (P.bt(BTN.lb)) roll = 1; if (P.bt(BTN.rb)) roll = -1;
         if (P.virtual) {   // スマホの画面ボタンはこれまでどおり（B＝タップでQB・長押しでブースト、A＝攻撃②）
           if (P.bt(BTN.b)) boost = true;
@@ -207,7 +209,9 @@ export class Input {
     this.wset = this.lockSet || (ms ? 'A' : 'B');
     const B = this.wset === 'B';
     if (B && atk2Hit && this.allowLaser === false) o.selDenied = true;
-    o.laser = B && atk2 && this.allowLaser !== false; o.msl = B && atkHit;
+    const ltHit = msLT && !this.ltPrev; this.ltPrev = msLT; const rtHit = msRT && !this.rtPrev; this.rtPrev = msRT;
+    if (!B && rtHit && this.allowLaser === false) o.selDenied = true;
+    o.laser = (B ? atk2 : msRT) && this.allowLaser !== false; o.msl = B ? atkHit : ltHit;   // [2026-12-15] アサルトは LT＝ミサイル、RT＝レーザーも持つ（攻撃は4つ）
     o.ndl = !B && atk; o.orb = !B && atk2Hit;
     this.sel = B ? (atk2 ? 'lz' : 'msl') : (atk2 ? 'orb' : 'ndl');   // 互換（最後に触った側の目安）
     o.mod = mod; o.selHit = modHit; o.sel = this.sel; o.wset = this.wset;

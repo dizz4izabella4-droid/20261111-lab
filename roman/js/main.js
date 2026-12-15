@@ -2242,7 +2242,7 @@ async function boot() {
       // [2026-12-09] スラスターの音：向きを変える入力の変化・回転・横や上下の加速に合わせて、小さく「プシュッ」と鳴る（主観でも聞こえる）
       if (S.mode === 'flight' || S.mode === 'landing') {
         _v.copy(player.vel).sub(S.rcsV || player.vel).divideScalar(dt).applyQuaternion(_q.copy(player.quat).invert());
-        const lat = Math.min(600, Math.hypot(_v.x, _v.y)), rot = player.angVel.length();
+        const lat = player.form === 'ms' ? 0 : Math.min(600, Math.hypot(_v.x, _v.y)), rot = player.angVel.length();   // [2026-12-15] 本人「アサルトで斜めと前を切り替えるたびにカチャカチョうるさい」：アサルトでは移動の加速では鳴らさない
         S.rcsAcc = (S.rcsAcc || 0) + rcsK * 4 + dt * (rot * 1.2 + lat / 60);
         S.rcsCd = (S.rcsCd || 0) - dt;
         if (S.rcsAcc >= 1 && S.rcsCd <= 0) {
