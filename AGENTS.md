@@ -9,6 +9,27 @@
 - 4つのサイトは同じドメインなので、ブラウザの保存データ（localStorage・IndexedDB）は全作品で共有です。保存名を作品ごとに分けるルールはそのまま守ってください。
 - 作品の外を指すリンク（`../` や `../lab-3d/` など）は、このリポジトリの根に置いた転送ページがハブへ送ります。
 
+## オービタル（`roman/`）の制作補助ツール（作業のたびに使う）
+
+`roman/tools/` に置いてあります。Node.js 18 以上、読むだけ・通信なしです。使い方と結果の見方は、各フォルダーの `README.md`。**下の表のときは、自分で全部読む前に、まずツールにかけてください**（AIの使用量と手間を減らすための道具です）。使ったら、改修報告の「確認」に「ツール名：結果」を1行書く。使わなかったときは理由を書く。
+
+| こういうとき | 使うもの（リポジトリ直下で実行） |
+|---|---|
+| `main.js` など大きいファイルを直す前（どこに何があるか知りたい） | `node roman/tools/code_outline/code_outline.mjs roman/js/main.js` |
+| 保存名（localStorage）を新しく決める・足した後 | `node roman/tools/storage_keys/storage_keys.mjs roman/js --prefix roman.` |
+| 素材（音・画像・3D）を足した後、重さが気になるとき | `node roman/tools/asset_weight/asset_weight.mjs roman --top 10 --ignore tools` |
+| 台詞や音声を足した後（抜け・余りの確認） | `node roman/tools/voice_check/voice_check.mjs <設定.json>`（設定の書き方は README） |
+| 発注書を複数出す前（同じファイルを2人が触らないか） | `node roman/tools/file_owners/file_owners.mjs <発注書のフォルダー> --repo .` |
+| 長い HANDOFF.md や引き継ぎ書を読む前 | `node roman/tools/handoff_index/handoff_index.mjs <引き継ぎ書.md> [--since YYYY-MM-DD]` |
+| 発注の進み具合をまとめるとき | `node roman/tools/order_board/order_board.mjs <記録.txt>` |
+| 新しい部品を本体につなぐ前 | リポジトリ直下で `python3 -m http.server` を起動し、`/roman/tools/bench/` を開いて「全部確かめる」。新しい部品の発注書には、確認ファイル1つ（`checks/`）と `parts.js` の1行を入れる |
+| 無料素材を集めたとき（出どころ・ライセンスの記録） | Googleスプレッドシート用の素材台帳（`orbital-dev/asset_ledger/`。ブラウザで開くページに使い方あり） |
+
+注意：
+- 保存名の一覧は、`localStorage` の呼び出しに名前が直接書かれたものだけを拾います。定数や `globalThis.localStorage` 経由の部品（`roman.comfort`・`roman.troublelog`）は出ません。新しい保存名を足すときは、`grep -rn "roman\." roman/js` も併用する。
+- 素材の重さ帳の「見つからない」は、コードや設定から名前が見つからなかった素材です（名前をプログラムで組み立てて読む素材は、実際には使われていることがあります。ツール自身も同じ注意を出します）。消す前に確認する。
+- 各ツールは ZIP の配布ページ（`orbital-dev/`）にも残してあります。中身は同じです。
+
 ---
 
 以下はハブと共通の作業ルールです（ハブの AGENTS.md の写し。2026-12-05 時点）。

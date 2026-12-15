@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORBITAL 部品の試し台</title>
+<style>
+  :root {
+    --bg: #0c1116;
+    --panel: #141c24;
+    --border: #2a3947;
+    --text: #dce7e1;
+    --muted: #93a69e;
+    --ok: #5ee38c;
+    --ng: #ff7b7b;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  h1 {
+    margin: 0 0 8px;
+    font-size: 18px;
+  }
+  .usage {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+  }
+  .usage p {
+    margin: 0;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  button {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 6px 12px;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--text);
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  #status {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+  }
+  .part-name {
+    font-weight: 700;
+    min-width: 11em;
+  }
+  .part-result {
+    flex: 1 1 200px;
+    word-break: break-word;
+  }
+  .is-ok { color: var(--ok); }
+  .is-ng { color: var(--ng); }
+  .is-unplaced { color: var(--muted); }
+  #summary {
+    width: 100%;
+    min-height: 120px;
+    padding: 10px 12px;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.5;
+    resize: vertical;
+  }
+</style>
+</head>
+<body>
+  <h1>ORBITAL 部品の試し台</h1>
+  <div class="usage">
+    <p>1. リポジトリ最上位で <code>python3 -m http.server</code> を起動し、<code>/roman/tools/bench/</code> を開く。</p>
+    <p>2. 部品を置いたら試し台を開き、「結果をコピー」を押して担当に貼る。</p>
+    <p>3. 新しい部品の発注書には「確認ファイル1つ（checks/）と parts.js の1行」を納品物に入れる。</p>
+  </div>
+
+  <div class="actions">
+    <button id="run-all" type="button">全部確かめる</button>
+    <button id="copy-result" type="button">結果をコピー</button>
+    <span id="status" aria-live="polite"></span>
+  </div>
+
+  <div id="part-list" class="list"></div>
+
+  <textarea id="summary" readonly aria-label="確認結果の文章"></textarea>
+
+  <script type="module" src="./bench.js"></script>
+</body>
+</html>
