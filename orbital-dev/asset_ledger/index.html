@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>素材台帳（Apps Script） | オービタル開発 | izのおもちゃ箱</title><meta name="description" content="Googleドライブの素材フォルダーを読み、Googleスプレッドシートに素材の台帳と出典一覧を作る Apps Script のソース。">
+<style>body{margin:0;padding:20px;background:#0c1116;color:#dce7e1;font:15px/1.7 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:720px;margin:0 auto}a{color:#7cc4ff}h1{font-size:22px;margin:.2em 0}h2{font-size:16px;margin:1.4em 0 .4em;color:#93a69e}
+code{font:13px ui-monospace,Menlo,Consolas,monospace;background:#141c24;border:1px solid #2a3947;padding:1px 4px;border-radius:3px}
+.dl{display:inline-block;margin:12px 0;padding:10px 16px;background:#1d3b2a;border:1px solid #5ee38c;color:#e9fff1;border-radius:6px;text-decoration:none;font-weight:700}
+.note{color:#93a69e;font-size:13px}ol{padding-left:1.4em}li{margin:.2em 0}</style></head><body><main>
+<p class="note"><a href="https://dizz4izabella4-droid.github.io/20261111/lab-orbital-dev/">オービタル開発</a>（実験）の制作補助ツール</p>
+<h1>素材台帳（Apps Script）</h1>
+<p>Googleドライブの素材フォルダーを読み、Googleスプレッドシートに素材の台帳と出典一覧を作る Apps Script のソース。</p>
+<a class="dl" href="./orbital_asset_ledger.zip" download>orbital_asset_ledger.zip をダウンロード（13.2 KB）</a>
+<h2>用途</h2><p>音・画像などの素材の一覧を自動で作り、出典・作者・利用条件を手で書き足して管理します。クレジット文（CREDITS.md 用）もまとめて作れます。</p>
+<h2>必要な環境</h2><p>Googleアカウントと、空のGoogleスプレッドシート。スプレッドシートの「拡張機能」→「Apps Script」に貼り付けて使います。ここではソースの配布だけで、設定済みのものはありません。</p>
+<h2>使い方</h2><ol><li>空のGoogleスプレッドシートを開き、「拡張機能」→「Apps Script」を開きます。</li><li>プロジェクトの設定で「appsscript.json マニフェスト ファイルをエディタで表示する」をオンにします。</li><li>ZIPの <code>Code.gs</code> と <code>appsscript.json</code> の中身で上書き保存します。</li><li>スプレッドシートを再読み込みし、メニュー「素材台帳」→「シートを準備」を押します（初回は権限の許可が出ます）。</li><li>「設定」シートに素材フォルダーのIDを入れ、「素材台帳」→「更新」で台帳を作ります。詳しくはZIPの <code>使い方.md</code> を見てください。</li></ol>
+<h2>確認</h2><p class="note">Apps Script は実際のスプレッドシートでは動かしていません（JavaScript として文法が正しいことだけ確かめました）。</p>
+</main></body></html>

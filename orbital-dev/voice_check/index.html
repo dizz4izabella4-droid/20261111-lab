@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台詞・音声照合 | オービタル開発 | izのおもちゃ箱</title><meta name="description" content="台詞のデータ（JSON）と音声ファイルを突き合わせ、声が足りない台詞や使われていない音声を見つけるツール。">
+<style>body{margin:0;padding:20px;background:#0c1116;color:#dce7e1;font:15px/1.7 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:720px;margin:0 auto}a{color:#7cc4ff}h1{font-size:22px;margin:.2em 0}h2{font-size:16px;margin:1.4em 0 .4em;color:#93a69e}
+code{font:13px ui-monospace,Menlo,Consolas,monospace;background:#141c24;border:1px solid #2a3947;padding:1px 4px;border-radius:3px}
+.dl{display:inline-block;margin:12px 0;padding:10px 16px;background:#1d3b2a;border:1px solid #5ee38c;color:#e9fff1;border-radius:6px;text-decoration:none;font-weight:700}
+.note{color:#93a69e;font-size:13px}ol{padding-left:1.4em}li{margin:.2em 0}</style></head><body><main>
+<p class="note"><a href="https://dizz4izabella4-droid.github.io/20261111/lab-orbital-dev/">オービタル開発</a>（実験）の制作補助ツール</p>
+<h1>台詞・音声照合</h1>
+<p>台詞のデータ（JSON）と音声ファイルを突き合わせ、声が足りない台詞や使われていない音声を見つけるツール。</p>
+<a class="dl" href="./orbital_voice_check.zip" download>orbital_voice_check.zip をダウンロード（4.9 KB）</a>
+<h2>用途</h2><p>声つきの台詞を足したあと、音声ファイルの抜けや余りを確かめます。読むだけで、ファイルは変更しません。</p>
+<h2>必要な環境</h2><p>Node.js 18 以上（追加の部品は不要・通信なし）。Mac・Windows・Linux のターミナルで動きます。</p>
+<h2>使い方</h2><ol><li>ZIPを展開し、<code>roman/tools/voice_check/</code> に移動します。</li><li>台詞と音声の場所を書いた設定ファイル（JSON）を用意します（書き方はZIPの <code>README.md</code>）。</li><li><code>node voice_check.mjs 設定.json</code> で照合します。<code>--out 照合.md</code> で書き出せます。</li></ol>
+<h2>確認</h2><p class="note">架空のサンプルで動作を確かめ済みです。ZIPに同じ確かめ方が入っています（何も表示されなければ合格）：<br><code>node make_sample.mjs &amp;&amp; node voice_check.mjs sample/voice_check.json | diff - sample_report.md</code></p>
+</main></body></html>
