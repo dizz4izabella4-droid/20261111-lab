@@ -16,7 +16,7 @@ export const EMBER = {
   propsAt: [-120, 170, 500],           // 燃料タンク・コンテナ
   repairAt: [[-160, 120, -300], [40, 160, -600], [-60, 140, -900]],   // ツタ・運搬・修理
   guidePath: [[-60, 200, -1000], [0, 230, -1500], [40, 420, -1900], [90, 680, -2250], [100, 732, -2560], [100, 732, -2900]],
-  glimpseAt: [60, 270, -2300], glimpseTo: [100, 460, -3000],   // 最初に見える緑の光：元の位置（60,700,-2300→100,732,-3000）の高さだけ雲の天井の下へ。雲の中へ上がって消える
+  glimpseAt: [60, 700, -2300], glimpseTo: [100, 732, -3000],   // 最初に見える緑の光（12-13 の位置のまま）
   wallFadeIn: 3, wallFadeOut: 2.4,     // 雲の壁が出る秒数・消える秒数（レーザーが当たったら全部消える）
   guardAt: [180, 820, -2450],          // 雲の入口の番機
   wreckAt: [100, 330, -3790], wreckR: 320, wreckN: 300,
@@ -273,20 +273,22 @@ export class EmberLine {
     if (dist > SI.REPAIR.waitDist * 0.85) this.say('chase_far');
     if (waiting) { this.waitT = (this.waitT || 0) + dt; if (this.waitT > 2) this.say('chase_wait'); }
     else if (this.waitT > 2) { this.say('chase_resume'); this.waitT = 0; }
-    if (pr > 0.55) { this.phase = 'wall'; this.t = 0; this.say('wall_approach'); if (this.wallState === 'hidden') this.wallState = 'in'; this.thickOk = true; }   // 壁の場面から極太レーザーを撃てる
+    if (pr > 0.55) { this.phase = 'wall'; this.t = 0; this.say('wall_approach'); if (this.wallState === 'hidden') this.wallState = 'in'; }
     return prompt || '緑の光を追う';
   }
   // ---------------------------------------------------------------- 雲の壁
   beam(P, D, L, thin) {   // main.js の laserDestroy から（世界の座標）
     if (!this.active || !this.wall || this.phase === 'return') return;
-    // [雲の壁 一斉消去 2026-12-15] 穴は開けない。見えている雲の壁に極太レーザーが当たったら、雲全体が消える（細いレーザーでは何も起きない）
-    if (thin || (this.wallState !== 'in' && this.wallState !== 'shown')) return;
-    const o = this.L(P, this._o);
-    if (this._rayMeetsWall(o, D)) this._wallClear();
+    if (this.wallState !== 'in' && this.wallState !== 'shown') return;   // [2026-12-15] 雲の壁は追跡の終わりまで無い・消えたあとは何もしない
+    const o = this.L(P, this._o), pw = thin ? 0.3 : (this.c.weapons.narrow ? 0.6 : 1);
+    const hit = this.wall.hitByBeam(o, D, pw);
+    if (hit) this._wallClear();   // [雲の壁 一斉消去 2026-12-15] 極太が通ったら雲全体が消える（穴の場面・台詞は元どおり続く）
+    if (!hit && thin && this.phase === 'wall' && this._rayMeetsWall(o, D)) { this.thinHit = true; }
   }
+
   _wallClear() {
     if (this.wallState === 'out' || this.wallState === 'gone') return;
-    this.wallState = 'out'; this.say('wall_open'); this.c.audio.signal?.(0.5); this.c.shake?.add(0.25);
+    this.wallState = 'out';
   }
   _rayMeetsWall(o, D) { for (let s = 0; s < 4000; s += 100) { this._f.copy(o).addScaledVector(D, s); if (this.wall.whiteness(this._f) > 0 || this.wall.inside(this._f)) return true; } return false; }
   _wall(dt, pl) {
@@ -297,8 +299,8 @@ export class EmberLine {
     if (this.wall.setFade) this.wall.setFade(this.wallF); else this.wall.setVisible?.(this.wallF > 0);
     if (st === 'hidden' || st === 'gone' || st === 'out') {
       const w = st === 'out' ? this.wall.whiteness(pl) * this.wallF : 0; this.white.style.opacity = (w * 0.92).toFixed(3);
-      if (st === 'out') this.wall.update(dt, pl);
-      this.c.audio.urgentBeep?.(null);
+      if (st !== 'hidden') this.wall.update(dt, pl);
+      const hh = st !== 'hidden' ? this.wall.hole : null; this.c.audio.urgentBeep?.(hh && hh.state === 'open' && this.phase === 'wall' ? hh.urgency : null);
       return;
     }
     this.wall.update(dt, pl);
@@ -313,7 +315,7 @@ export class EmberLine {
     this.c.audio.urgentBeep?.(h && (h.state === 'open') ? h.urgency : null);
   }
   _wallPhase(dt, pl, prompt) {
-    const c = this.c;
+    const c = this.c, h = this.wall.hole;
     const g = this.drones.list.find(x => x.id === 'mend');
     if (g && this.wall.whiteness(g.pos) > 0) { this.say('wall_drones_in'); this.drones.setVisible(true); }
     if (g && this.drones.progress('mend') >= 1) { if (this.drones.remove) this.drones.remove('mend'); else if (g.obj) g.obj.visible = false; }
@@ -321,13 +323,22 @@ export class EmberLine {
       this.guard = c.hostiles.wardens[2]; this._place([this.guard], EMBER.guardAt, 0);
       Object.assign(this.guard, { alive: true, hp: this.guard.hpMax, t: 0, aware: false }); this.guard.obj.visible = true; this.say('wall_guard');
     }
-    // [雲の壁 一斉消去 2026-12-15] 細いレーザー→相談→絞った極太で穴、の手順はやめた。どのレーザーでも当たれば雲全体が消える
-    if (this.wallState === 'gone') {
-      this.phase = 'discover'; this.t = 0; c.weapons.setNarrow?.(false); this.thickOk = true; this._ringScene();
-      return prompt;
+    if (this.thinHit) this.say('wall_thin_fail');
+    if ((this.said.has('wall_thin_fail') && this.idle()) || this.t > 25) this.say('wall_consult');
+    if (this.said.has('wall_consult') && this.idle() && !this.said.has('wall_ready')) { this.say('wall_ready'); this.thickOk = true; c.weapons.setNarrow?.(true); }
+    if (h && h.state !== 'closed') {
+      this.say('wall_open');
+      if (h.urgency > 0.08) { if (this.say('wall_hurry')) this._holeMenders(h); }
+      if (h.age > 4) this.say('wall_shrink');
+      if (h.pos.distanceTo(pl) < 600) this.say('wall_near_hole');
     }
-    if (this.wallState === 'out') return prompt;
-    return prompt || '極太レーザーで雲の壁を撃つ';
+    if (this.wallState === 'shown' && this.wall.whiteness(pl) > 0.3) this.say('wall_inside');   // [2026-12-15] 雲が消えたあとは白くならないので言わない
+    if (this.wall.inside(pl)) {
+      this.say('wall_passed'); this.phase = 'discover'; this.t = 0; c.weapons.setNarrow?.(false); this.thickOk = true; this._ringScene();
+    }
+    if (!this.said.has('wall_ready')) return prompt || '雲の壁：細いレーザーで試す';
+    if (this.wallState === 'out' || this.wallState === 'gone') return prompt;   // [2026-12-15] 雲が消えたら案内文は出さない
+    return prompt || (h && h.state !== 'closed' ? '穴へ飛び込む' : '絞った極太で雲に穴を開ける（長押し）');
   }
   _holeMenders(h) {
     const a = h.pos, n = h.normal, ids = [];
