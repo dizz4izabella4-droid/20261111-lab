@@ -530,9 +530,10 @@ body.descent-cine #subs .who{background:rgba(8,6,12,.84);text-shadow:0 2px 10px 
 body.touchmode #subs{left:var(--subX,0vw);right:calc(-1 * var(--subX,0vw));margin:0 auto;width:max-content;max-width:46vw;transform:none;padding:.3em 1.2em}
 body.touchmode #subs .ja{font-size:calc(13px * var(--subS,1));line-height:1.4;padding:2px 8px}
 body.touchmode #subs .en{font-size:calc(9px * var(--subS,1));margin-top:2px}
-body.touchmode #subs .face{position:fixed;left:calc(env(safe-area-inset-left,0px) + 10px);top:132px;width:44px;height:44px;margin:0}
-body.touchmode #subs .who{position:fixed;left:calc(env(safe-area-inset-left,0px) + 10px);top:132px;margin:0;font-size:9px;letter-spacing:.1em;padding:1px 5px;max-width:100px;white-space:nowrap;overflow:hidden}
-body.touchmode #subs .face.on ~ .who{top:180px}
+/* [2026-12-15] 本人「脇だと見えないので、初期の位置は最初の位置に戻して　字幕のとこ。字幕の位置を変えたら小窓も移動するように」
+   窓（顔＋名前）は脇に固定せず、元どおり字幕の中（名前の左）に出す。字幕と一緒に動く。大きさは小さいまま */
+body.touchmode #subs .face{width:44px;height:44px;margin:0 8px 4px 0}
+body.touchmode #subs .who{font-size:9px;letter-spacing:.1em;padding:1px 5px;max-width:100px;white-space:nowrap;overflow:hidden;vertical-align:bottom}
 
 /* [2026-12-14] コントローラーで選んでいるボタン（js/padnav.js） */
 .padsel{outline:2px solid var(--hud,#7fd)!important;outline-offset:2px;box-shadow:0 0 14px rgba(120,255,210,.45)!important}
