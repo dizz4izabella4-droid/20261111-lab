@@ -16,7 +16,7 @@ export const EMBER = {
   propsAt: [-120, 170, 500],           // 燃料タンク・コンテナ
   repairAt: [[-160, 120, -300], [40, 160, -600], [-60, 140, -900]],   // ツタ・運搬・修理
   guidePath: [[-60, 200, -1000], [0, 230, -1500], [40, 420, -1900], [90, 680, -2250], [100, 732, -2560], [100, 732, -2900]],
-  glimpseAt: [60, 270, -1500], glimpseTo: [70, 460, -1900],   // 最初に見える緑の光：雲の天井のすぐ下に出て、雲の中へ上がって消える
+  glimpseAt: [60, 270, -2300], glimpseTo: [100, 460, -3000],   // 最初に見える緑の光：元の位置（60,700,-2300→100,732,-3000）の高さだけ雲の天井の下へ。雲の中へ上がって消える
   wallFadeIn: 3, wallFadeOut: 2.4,     // 雲の壁が出る秒数・消える秒数（レーザーが当たったら全部消える）
   guardAt: [180, 820, -2450],          // 雲の入口の番機
   wreckAt: [100, 330, -3790], wreckR: 320, wreckN: 300,
@@ -159,10 +159,11 @@ export class EmberLine {
     const c = this.c;
     if (!this.said.has('fire_exit')) { this.say('fire_exit'); c.audio.muteWorld?.(false, 2); c.bgm.hold?.(false); c.bgm.fadeTo?.(1, 3); c.audio.signal?.(0.3); }
     if (this.idle() && this.t > 3) { if (this.say('city_seen')) return prompt; }
-    if (this.idle() && this.said.has('city_seen') && !this.said.has('green_light')) {   // [雲の下へ 2026-12-15] 「遠方に高密度の雲」は言わない（雲の壁は追跡の終わりに出る）
+    if (this.idle() && this.said.has('city_seen') && this.say('cloud_seen')) return prompt;
+    if (this.idle() && this.said.has('cloud_seen') && !this.said.has('green_light')) {
       this.drones.spawn([{ id: 'glimpse', pos: EMBER.glimpseAt, job: 'mend', at: EMBER.glimpseAt }]); this.drones.setGuide?.('glimpse', true); this.glimpseT = 3; this.say('green_light');
     }
-    if (this.glimpseT > 0) { this.glimpseT -= dt; if (this.glimpseT <= 0) this.drones.moveTo('glimpse', EMBER.glimpseTo, 90); }
+    if (this.glimpseT > 0) { this.glimpseT -= dt; if (this.glimpseT <= 0) this.drones.moveTo('glimpse', EMBER.glimpseTo, 120); }
     if (this.idle() && this.said.has('green_light') && this.say('descent_end')) return prompt;
     if (this.idle() && this.said.has('descent_end')) this._startAssault();
     return prompt;
@@ -383,6 +384,7 @@ export class EmberLine {
     this.auto.start(c.player, EMBER.returnPath.map(p => this.W(p, new THREE.Vector3()).toArray()), { speed: spd, onDone: () => { this.autoDone = true; } }); // [EMBER G9]
     this.autoDone = false;
     c.weapons.setNarrow?.(false);
+    if (this.wall && (this.wallState === 'gone' || this.wallState === 'out')) this.wallState = 'in';   // [雲の壁 2026-12-15] 帰るときは雲が戻って閉じる（12-13 の結末どおり）
     if (this._retFx) { this._retFx.dispose(); this._retFx = null; } // [EMBER G9]
     this._retCam = new ReturnCam(); this._retCam.reset(this.seeOff); // [EMBER G9]
     this._retCamCtx = { t: 0, playerPos: c.player.pos, playerQuat: c.player.quat, dronePos: null, ringPos: this.W(EMBER.ring, new THREE.Vector3()) }; // [EMBER G9]
