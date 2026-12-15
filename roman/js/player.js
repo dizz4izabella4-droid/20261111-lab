@@ -9,7 +9,7 @@ const _sr = new THREE.Vector3(), _su = new THREE.Vector3(), _sw = new THREE.Vect
 export const FLIGHT = {
   pitchRate: 1.75, yawRate: 1.15, rollRate: 3.3, steerYaw: 1.25, steerBank: 0.87,   // steer*：スマホの巡航（左スティックの方向へ曲がる）の旋回の速さ・傾き [2026-12-14]
   minSpeed: 50, cruiseSpeed: 300, boostSpeed: 800, brakeSpeed: 25,
-  rollTime: 0.55, rollKick: 75,
+  rollTime: 0.55, rollKick: 75, rollShift: 100,   // [2026-12-15] ロールオーバーで横へずれる距離（m）。本人「目の前の隕石一つ分ズレてほしい」（大きい岩は差し渡し約40〜140m）
   sideSpeed: 170, sideAccel: 900,   // [2026-12-15] 巡航の LB/RB 押し続け：前進したまま横へ滑る速さ(m/s)・寄せる強さ
   // translation (FA ON = nose-following; FA OFF = inertial drift)
   latDamp: 2.3,        // FA ON: sideways velocity decay /s (smaller = slides more)
@@ -91,8 +91,9 @@ export class Player {
     if (this.form !== 'cruise' || this.xf) return false;
     if (this.roll.on || this.roll.cd > 0) return false;
     this.roll.on = true; this.roll.t = 0; this.roll.dir = dir; this.roll.cd = 0.25;
-    _r.set(1, 0, 0).applyQuaternion(this.quat);
-    this.vel.addScaledVector(_r, -dir * FLIGHT.rollKick);
+    // [2026-12-15] 横への蹴り（速さ）は弱まって約50mしかずれず、回るだけに見えた。始めた時の機体の横向きへ、回る間に rollShift ぶん位置を直接ずらす（前進の速さはそのまま）
+    this.roll.side = (this.roll.side || new THREE.Vector3()).set(1, 0, 0).applyQuaternion(this.quat).multiplyScalar(-dir);
+    this.roll.moved = 0;
     return true;
   }
 
@@ -220,6 +221,11 @@ export class Player {
       const s = this.vel.length(); if (s > F.driftMax) this.vel.multiplyScalar(F.driftMax / s);
     }
     this.pos.addScaledVector(this.vel, dt);
+    if (this.roll.side && this.roll.moved != null) {   // ロールオーバーの横ずれ：はじめ速く、終わりはゆっくり
+      const u = clamp(this.roll.t / F.rollTime, 0, 1), m = F.rollShift * (1 - (1 - u) * (1 - u));
+      this.pos.addScaledVector(this.roll.side, m - this.roll.moved); this.roll.moved = m;
+      if (u >= 1 || !this.roll.on) this.roll.moved = null;
+    }
     this.dodgeCd = Math.max(0, (this.dodgeCd || 0) - dt);
     if (this.cdodge) {   // 横滑り：はじめ速く、終わりはゆっくり
       const d = this.cdodge, T = F.dodgeTime, u0 = 1 - d.left / T, st = Math.min(dt, d.left); d.left -= st; const u1 = 1 - d.left / T;
