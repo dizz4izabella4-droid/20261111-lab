@@ -56,6 +56,14 @@ export class EmberLine {
   }
   cut(keys) { this.q = this.q.filter(l => !keys.includes(l.trigger)); }
   idle() { return this.q.length === 0 && !this.c.radio.busy(); }
+  /** [2026-12-15] 本人「発艦前に説明（イカロスの関係・救難信号まで）、全部終わったら発艦」：甲板で launch と space の台詞を流す。終わったら true（main.js が発艦を許す） */
+  preLaunch(dt) {
+    if (!this.active) return true;
+    this.preT += dt; this._talk();
+    if (this.preT > 0.8) this.say('launch');
+    if (this.said.has('launch') && this.idle()) this.say('space');
+    return this.said.has('space') && this.idle();
+  }
   _talk() {
     const r = this.c.radio;
     if (!this.q.length || r.busy()) return;
@@ -65,7 +73,7 @@ export class EmberLine {
   // ---------------------------------------------------------------- 入口（main.js から）
   begin() {
     this.stop(true);
-    this.active = true; this.phase = 'space'; this.t = 0; this.said.clear(); this.q = []; this.launched = false;
+    this.active = true; this.phase = 'space'; this.t = 0; this.said.clear(); this.q = []; this.launched = false; this.preT = 0;
     this.thickOk = false; this.ringDown = false; this.burnT = 0;
     this.c.audio.signal?.(0.25);
   }

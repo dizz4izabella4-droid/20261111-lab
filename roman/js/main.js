@@ -1791,9 +1791,11 @@ async function boot() {
       if (S.t > 0.6 && !S.said1) { S.said1 = true; radio.say('boot', 2, true); }
       if (S.t > 2.4 && !S.said2) { S.said2 = true; if (!inM1()) radio.say('launch_ready', 2, true); }
       if (inM1()) { mission.prepUpdate(dt); if (!mission.briefDone() && (input.hit('Enter') || input.hit('NumpadEnter'))) mission.skipBrief(); }   // [2026-12-11] 初回任務：甲板で艦長の語り（Enter で飛ばす）
-      const ready = S.t > 3.0 && (!inM1() || mission.briefDone());
+      const emBrief = !(ember && ember.active) || ember.preLaunch(dt);   // [2026-12-15] EMBER LINE：発艦前の説明（救難信号まで）が終わってから発艦
+      const ready = S.t > 3.0 && (!inM1() || mission.briefDone()) && emBrief;
       carrier.updateLights(dt, ready ? 'ready' : 'idle', 0);
       if (ready) prompt = 'SHIFT／RT（ブースト）でカタパルト発進';
+      else if (!emBrief) prompt = '任務説明中…';
       if (inM1()) prompt = mission.prompt();
       player.throttle = clamp(player.throttle + inp.throttleDelta * dt * 0.6, 0, 1);
       player.prevVel.copy(player.vel); player.postStep(dt);
