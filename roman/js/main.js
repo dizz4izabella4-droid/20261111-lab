@@ -58,6 +58,8 @@ import { placePractice } from './practice.js';   // [2026-12-11] 自由飛行の
 import { Warp, DESTS, DEST_R } from './warp.js';   // [2026-12-11] ワープの輪と三つの行き先
 import { AIDirector } from './director.js';
 import { TunePanel } from './tune.js';
+import { createFlightLog } from './flightlog/flight_log.js';   // [2026-12-15] 出撃記録（反省会ボード）
+import { createFlightLogPanel } from './flightlog/flight_log_panel.js';   // [2026-12-15]
 import { Wingman } from './wingmen.js';
 import { HUD } from './hud.js';
 import { PadMap } from './padmap.js';
@@ -321,6 +323,10 @@ async function boot() {
   const shake = new Shake();
   const audio = new AudioSys(); audio.voiceMB = MEM0.voiceMB;   // [2026-12-13] 声の作り置きの上限（軽い段階・スマホ）
   const radio = new Radio(audio);   // 会話データの読み込みは下（発射シークエンスの台詞と一緒に）
+  // [2026-12-15] 出撃記録：発艦・ワープ・行き先から始め、帰艦・撃墜・誤射で締める（テスト場は数えない）。帰艦後は甲板で表示、一時停止画面からも見られる
+  const flog = createFlightLog(), flogPanel = createFlightLogPanel({}); let flogLast = null;
+  const flogEnd = (why) => { const r = flog.finish(why); if (r) flogLast = r; return r; };
+  const flogKind = (t) => !t ? 'target' : t.swarm ? 'swarm' : t.warden ? 'warden' : t.enemy ? 'enemy' : t.drone ? 'drone' : 'target';
   const radioEp = new RadioEpisodes(radio); radioEp.load();   // [2026-12-11] 追加無線56話（字幕のみ）
   // [2026-12-14 試遊] 特別な場面（EMBER LINE の各話・降下・ランダムイベントなど S.evtQuiet）の最中は、普段の会話（僚機の雑談・定型無線・機体AIの実況・追加無線）を流さない。場面の台本（radio.external）だけ
   const evtQuiet = () => !!(S.evtQuiet || (ember && ember.active));
@@ -445,7 +451,7 @@ async function boot() {
   const tgtAll = { get list() { return targets.list.concat(tutTargets.list, drones.list, fleet.list, hostiles.list, rescue ? rescue.foes : [], S.stageHost ? S.stageHost.foes : STAGE_EMPTY); }, kill: (t) => (t.tut ? tutTargets.kill(t) : t.stage ? (S.stageHost && S.stageHost.kill(t)) : t.rescue && rescue ? rescue.kill(t) : t.enemy ? fleet.kill(t) : t.drone ? drones.kill(t) : (t.swarm || t.warden) ? hostiles.kill(t) : targets.kill(t)) }; // [STAGE G14] // [G41]
   const weapons = new Weapons({ scene, particles, explosions, shake, input, targets: tgtAll, obstacle: (o, d, L) => rayObstacle(o, d, L),
     log: (t, k) => mlog(t, k),
-    onKill: (t) => { ace.kill(t, camera, camera.position); S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.swarm ? 'SWARM DOWN' : t && t.warden ? 'WARDEN DOWN' : t && t.enemy ? 'ENEMY DOWN' : t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); wingSay('player_kill', 1, 0.6); feel.kill(t); }, // [CINE G22]
+    onKill: (t) => { flog.event({ type: 'kill', kind: flogKind(t) }); ace.kill(t, camera, camera.position); S.score.pts += 50; $('tgtCount').textContent = weapons.kills; audio.explosion(0.5); mlog(t && t.swarm ? 'SWARM DOWN' : t && t.warden ? 'WARDEN DOWN' : t && t.enemy ? 'ENEMY DOWN' : t && t.drone ? 'DRONE DOWN' : 'TARGET DOWN', 'g'); director.notify('kill', { type: 'drone' }); wingSay('player_kill', 1, 0.6); feel.kill(t); }, // [CINE G22]
     onLaser: (k) => { S.glitch = Math.max(S.glitch || 0, 0.35 + 0.3 * k); },
     // MS形態のレーザーは右手の銃の先から出す（[Claude追記] 2026-12-09）
     msMuzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; },
@@ -550,6 +556,7 @@ async function boot() {
   const fade = (on) => { fadeEl.style.opacity = on ? 1 : 0; };
 
   function setupLaunch() {
+    if (flog.state === 'recording') flogEnd('abort');   // [2026-12-15] 出撃記録：飛行中にやり直し・各話選択へ
     bgm.set('launch');   // [2026-12-13] 甲板に戻るたび（帰艦・やり直しも）出撃準備の曲へ。音がまだ許可されていなければ何もしない
     if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
     S.surfN = null; // [STAGE G18]
@@ -593,6 +600,7 @@ async function boot() {
     const part = world.parts.find(p => p.name === name); if (!part) return;
     setupLaunch();
     S.mode = 'flight'; S.t = 0; S.flightT = 0; cockpit.setBoot(1.1);
+    flog.start({ episodeId: S.episode });   // [2026-12-15] 出撃記録
     player.pos.copy(part.spawn); player.quat.setFromAxisAngle(V(0, 1, 0), part.yaw); player.throttle = 0.65;
     player.vel.set(0, 0, -250).applyQuaternion(player.quat); player.prevVel.copy(player.vel); S.pPrev.copy(player.pos);
     for (const w of wing) { w.state = 'formation'; w.pos.copy(w.slot).applyQuaternion(player.quat).add(player.pos); w.vel.copy(player.vel); w.quat.copy(player.quat); w.trails.forEach(t => t.reset()); }
@@ -817,6 +825,7 @@ async function boot() {
     const gate = warp.gates.find(g => g.d.id === id); if (!gate) return false;
     setupLaunch();
     S.mode = 'flight'; S.t = 0; S.flightT = 0; cockpit.setBoot(1.1);
+    flog.start({ episodeId: S.episode });   // [2026-12-15] 出撃記録
     placePlayer(_v.copy(gate.c).add(V(0, 0, 400)), 0, 160);
     for (const w of wing) { w.state = 'formation'; w.pos.copy(w.slot).applyQuaternion(player.quat).add(player.pos); w.vel.copy(player.vel); w.quat.copy(player.quat); w.trails.forEach(t => t.reset()); }
     world.update(player.pos, true);
@@ -826,6 +835,7 @@ async function boot() {
   }
 
   function nearMiss(minGap, pan, thresh) {
+    flog.event({ type: 'near', gap: minGap });   // [2026-12-15] 出撃記録
     const now = S.time;
     S.score.cc++;
     S.score.chain = now - S.score.lastT < 4 ? S.score.chain + 1 : 1;
@@ -841,6 +851,7 @@ async function boot() {
 
   function hitPlayer(dmg, point, src = 'collision') {
     if (wingShots.shielding) return; // [CINE G25]
+    flog.event({ type: 'hit', source: src });   // [2026-12-15] 出撃記録
     // [2026-12-09] 接触しても損傷しない（すれすれを攻める遊びのため）。手応え（音・揺れ・画面）だけ
     mlog('CONTACT', 'w'); dmg = Math.min(dmg, 30); S.hitT = S.time;
     // [2026-12-14 試遊] 建物・岩への接触（collision）は画面を乱さない程度にする（街で何度も当たると前が見えなくなっていた）。敵の攻撃は従来どおり
@@ -1246,6 +1257,7 @@ async function boot() {
   /** 誤射でゲームオーバー（kind: 'mother' 母艦／'wing' 僚機） */
   function gameOver(kind, at, w) {
     if (S.mode === 'over') return;
+    flogEnd(kind === 'late' ? 'abort' : 'friendly_fire');   // [2026-12-15] 出撃記録
     if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
     if (rescue) rescue.reset();   // [RESCUE G10]
     S.mode = 'over'; S.t = 0; S.overClick = false;
@@ -1602,12 +1614,13 @@ async function boot() {
   const _lockV = V(0, 0, 0), _lockInp = {};
   const _thrR = V(0, 0, 0), _thrP = V(0, 0, 0), _thrV = V(0, 0, 0), THR_COL = new THREE.Color(1.6, 2.4, 3.2);   // [2026-12-12] 姿勢制御の噴射（回避・ターン）
   function pilot(dt, inp, chatty) {
+    if (S.mode === 'flight') flog.update(dt, { speed: player.speed, form: player.form, boosting: player.boosting });   // [2026-12-15] 出撃記録（記録中だけ数える）
     if (cine.locked) { inp = Object.assign(_lockInp, inp, { pitch: 0, yaw: 0, roll: 0, steer: false, steerX: 0, throttleDelta: 0, thrStick: null, boost: false, brake: false, xform: false, flip: false, slideX: 0, slideY: 0, fwd: 0, rev: 0, dash: 0, thrust: false, drift: false, barrel: 0, qb: false, jump: false, dodge: null, land: false, mainThr: 0, ndl: false, orb: false, atkHit: false, laser: false, msl: false }); } // [CINE G21]
     if (weapons.locked() || (descent && descent.autoOn)) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, qb: false, jump: false, dodge: null }); } // [EMBER G7]
     input.rangeMode = !!S.range; input.dodgeTap = FLIGHT.dodgeTap; input.dodgeTilt = FLIGHT.dodgeTilt;
     if (inp.dodge && player.form === 'cruise') {   // [2026-12-12] 巡航のクイック回避（機体から見た左右・上下へ横滑り）
       _qd.set(inp.dodge.x, inp.dodge.y, 0).applyQuaternion(player.quat);
-      if (player.dodge(_qd)) { ace.kick('dodge'); particles.emit(_thrP.copy(player.pos).addScaledVector(_qd, -6), _thrV.copy(_qd).multiplyScalar(-70).add(player.vel), 12, 26, THR_COL, 0.8, 0.4); audio.whoosh(clamp(inp.dodge.x, -1, 1), 0.8); wingSay('player_dodge', 1, 0.35); input.rumble(0.25, 0.5, 160); shake.add(0.15); }
+      if (player.dodge(_qd)) { flog.event({ type: 'move', name: 'dodge' }); ace.kick('dodge'); particles.emit(_thrP.copy(player.pos).addScaledVector(_qd, -6), _thrV.copy(_qd).multiplyScalar(-70).add(player.vel), 12, 26, THR_COL, 0.8, 0.4); audio.whoosh(clamp(inp.dodge.x, -1, 1), 0.8); wingSay('player_dodge', 1, 0.35); input.rumble(0.25, 0.5, 160); shake.add(0.15); }
     }
     if (inp.drift) { player.drift = !player.drift; audio.beep(player.drift ? 700 : 1100, 0.09); }
     if (inp.barrel && player.startRoll(inp.barrel)) { audio.whoosh(-0.6 * inp.barrel, 0.5); input.rumble(0.1, 0.4, 200); if (chatty && Math.random() < 0.25) radio.say('roll', 1); }
@@ -1660,8 +1673,9 @@ async function boot() {
       if (e === 'boostStart') { ace.kick('boost'); mlog('BOOST ON'); audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
       if (e === 'overheat') { mlog('BOOST OVERHEAT', 'w'); } // AIの節約助言・枯渇の発話は出さない（ゲージ切れは大事ではない）
       if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to === 'ms' ? 'AF' : 'OF'}`, 'k'); spaceShots.onXformStart(fillSpaceShotsCtx()); } // [CINE G23]
-      if (e === 'xformEnd') { ace.kick('xform'); mlog('XFORM LOCK', 'k'); audio.impact(0.45); audio.sfx('metal_clank_01', 0.45, 0, 1.1);   /* [2026-12-15] 変形の噛み合う金属音 */ shake.add(0.35); input.rumble(0.8, 0.3, 160); }
+      if (e === 'xformEnd') { flog.event({ type: 'move', name: 'xform' }); ace.kick('xform'); mlog('XFORM LOCK', 'k'); audio.impact(0.45); audio.sfx('metal_clank_01', 0.45, 0, 1.1);   /* [2026-12-15] 変形の噛み合う金属音 */ shake.add(0.35); input.rumble(0.8, 0.3, 160); }
       if (e === 'flip') {   // [2026-12-12] クイックターン：左右の姿勢制御スラスターが逆向きに噴く
+        flog.event({ type: 'move', name: 'quickTurn' });   // [2026-12-15] 出撃記録
         ace.kick('flip'); mlog('QUICK TURN'); const rt = _thrR.set(1, 0, 0).applyQuaternion(player.quat);
         for (const sgn of [1, -1]) particles.emit(_thrP.copy(player.pos).addScaledVector(rt, sgn * 6), _thrV.copy(rt).multiplyScalar(sgn * 55).add(player.vel), 14, 22, THR_COL, 0.7, 0.45);
         audio.whoosh(0, 0.7); audio.impact(0.25); shake.add(0.25); input.rumble(0.35, 0.6, 300); }
@@ -1709,13 +1723,13 @@ async function boot() {
       player.pos.x = damp(player.pos.x, 0, 3, dt); player.pos.y = damp(player.pos.y, CARRIER.deckY + MS_STAND_H, 6, dt);
       player.quat.slerp(_q.identity(), 1 - Math.exp(-4 * dt));
       player.vel.set(0, 0, -L.v); player.pos.addScaledVector(player.vel, dt);
-      if (L.v <= 0) { L.phase = 'stop'; L.t = 0; S.returned = true; if (!inM1()) radio.say('landed', 3, true); mlog(`REARM ― MISSILE ×${AMMO.limit ? MISSILE.salvos : '∞'}`, 'g'); audio.beep(1200, 0.12); }   // [2026-12-10] 補給（実際の補充は次の setupLaunch の weapons.reset）
+      if (L.v <= 0) { L.phase = 'stop'; L.t = 0; S.returned = true; flogEnd('landed'); if (!inM1()) radio.say('landed', 3, true); mlog(`REARM ― MISSILE ×${AMMO.limit ? MISSILE.salvos : '∞'}`, 'g'); audio.beep(1200, 0.12); }   // [2026-12-10] 補給（実際の補充は次の setupLaunch の weapons.reset）
     } else if (L.phase === 'stop') {
       L.t += dt; player.vel.set(0, 0, 0);
       if (L.t > 2.5) fade(true);
       if (L.t > 3.6) {
         if (inM1()) { if (!mission.resultShown && !L.res) { L.res = true; fade(false); mission.showResult(() => { mission.leave(); setupLaunch(); fade(false); }); } if (input.gpHit.a) mission.closeResult(); }   // [2026-12-11] 初回任務：結果を出す
-        else { setupLaunch(); fade(false); }
+        else { setupLaunch(); fade(false); if (flogLast && flogLast.reason === 'landed' && !S.flogShown) { S.flogShown = flogLast; flogPanel.show(flogLast); } }   // [2026-12-15] 出撃記録：甲板に戻ったら表示（初回任務は任務の結果を出すので出さない）
       }
     }
     player.angVel.set(0, 0, 0);
@@ -1764,6 +1778,7 @@ async function boot() {
       player.vibration = 1.4;
       if (player.pos.z < CARRIER.bowZ) {
         S.mode = 'flight'; S.t = 0; player.throttle = 0.8; shake.add(0.25);
+        if (!S.range) flog.start({ episodeId: S.episode });   // [2026-12-15] 出撃記録
         bgm.set('flight');   // [2026-12-11 試遊] 曲は発艦したところから（流れていれば続ける）。[2026-12-13] 出撃準備の曲から飛行用の曲へ替わる
         S.wingSched = [[1.4, () => wing[0].launch()], [2.9, () => wing[1].launch()], [3.6, () => radio.say('wing_launch', 2, true)], [10, () => radio.say('formation', 2, true)], [16, () => radio.say('brief', 2, true)]];
         if (inM1()) { S.wingSched = [[1.4, () => wing[0].launch()], [2.9, () => wing[1].launch()]]; mission.onLaunched(); }   // [2026-12-11] 初回任務：僚機の無線は台本29行だけ
@@ -1845,7 +1860,7 @@ async function boot() {
       if (player.hull < 35) { if (!S.hullLowSaid) { S.hullLowSaid = true; wingSay('hull_low', 2); } } else if (player.hull > 50) S.hullLowSaid = false;
       if (!radio.busy() && !inM1() && !(ember && ember.active)) { S.chatT -= dt; if (S.chatT <= 0) { S.chatT = 45 + Math.random() * 40; radio.say('chatter', 1); } }
       if (player.hull <= 0) {
-        S.mode = 'down'; S.t = 0; explosions.spawn(player.pos.clone(), 14, 'blue'); feel.blast(player.pos, 1.3); audio.explosion(1.3); shake.add(1); // [CINE G22]
+        S.mode = 'down'; S.t = 0; flogEnd('down'); explosions.spawn(player.pos.clone(), 14, 'blue'); feel.blast(player.pos, 1.3); audio.explosion(1.3); shake.add(1); // [CINE G22]
         radio.clear(); radio.say('down', 3, true); S.downPos = player.pos.clone();
         if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
         if (rescue) rescue.reset();   // [RESCUE G10]
@@ -2039,11 +2054,12 @@ async function boot() {
   }
   // パッドでのタイトル・一時停止・調整パネル操作
   const padNav = new PadNav();
+  const MOD_ROOTS = '.flog-overlay';   // [2026-12-15] 追加部品の画面（Ⓑ・Ⓐで「閉じる」を押せる）
   function padMenus() {
     const g = input.gpHit;
     // [2026-12-14] 本人「メニューも全部コントローラーで選べるように」：手前に開いている画面から順に、十字キーで選んでⒶで押す・Ⓑで戻る（js/padnav.js）
     const lr = input.pad ? (input.pad.buttons[15]?.pressed || input.pad.axes[0] > 0.6 ? 1 : input.pad.buttons[14]?.pressed || input.pad.axes[0] < -0.6 ? -1 : 0) : 0;
-    const over = padNav.pick([$('kcfg'), $('qsel'), $('courses'), $('warps')]);
+    const over = padNav.pick([...document.querySelectorAll(MOD_ROOTS), $('kcfg'), $('qsel'), $('courses'), $('warps')]);   // [2026-12-15] 追加部品の画面がいちばん手前
     if (over) { padNav.update(over, g, lr); return; }
     if (S.title) {
       if (!S.epOpen) { if (startBtn.disabled) padNav.clear(); else padNav.update($('title'), g, lr, startBtn); return; }
@@ -2398,6 +2414,11 @@ async function boot() {
   bo.addEventListener('click', () => { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; });
   $('uiBtn').addEventListener('click', toggleUi); applyUi();
   headLookButtons($('lookPause'), headLook); headLookButtons($('lookTitle'), headLook, true); subsButtons($('subsPause'), $('pause'), radio);   // [2026-12-13] 首の動き：オン・オフ
+  // [2026-12-15] 一時停止画面の「記録・設定」の行（今日の追加部品を開く）。触っても再開しない
+  const modsRow = $('modsPause');
+  const modBtn = (label, fn) => { if (!modsRow) return null; const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); modsRow.appendChild(b); return b; };
+  if (modsRow) { modsRow.addEventListener('click', (e) => e.stopPropagation()); const lb = document.createElement('span'); lb.textContent = '記録・設定：'; modsRow.appendChild(lb); }
+  modBtn('出撃記録', () => { const r = flog.state === 'recording' ? flog.snapshot() : flogLast; if (r) flogPanel.show(r); else mlog('出撃記録：まだありません', 'w'); });
   qualityButtons($('qPause'), quality); qualityButtons($('qTitle'), quality, true);
   // キー設定 [2026-12-09]
   const keycfg = new KeyConfig(input);
