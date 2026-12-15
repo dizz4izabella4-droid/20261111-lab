@@ -1705,7 +1705,7 @@ async function boot() {
       if (e === 'nitroStart') { ace.kick('boost'); audio.sfx('missile_launch_03', 1, 0, 0.7); shake.add(0.4); input.rumble(0.8, 0.5, 500); }   // [2026-12-15] ニトロ：低く太い噴射音（既存の素材をゆっくり鳴らす）
       if (e === 'boostStart') { ace.kick('boost'); mlog('BOOST ON'); audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
       if (e === 'overheat') { mlog('BOOST OVERHEAT', 'w'); } // AIの節約助言・枯渇の発話は出さない（ゲージ切れは大事ではない）
-      if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to === 'ms' ? 'AF' : 'OF'}`, 'k'); spaceShots.onXformStart(fillSpaceShotsCtx()); } // [CINE G23]
+      if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to === 'ms' ? 'AF' : 'OF'}`, 'k'); } // [CINE G23] [2026-12-15] 本人「トランスフォームの演出もクソダサいから不要」：初めての変形でカメラを回すスロー場面（space_shots の D-01）は呼ばない。変形そのものはそのまま
       if (e === 'xformEnd') { flog.event({ type: 'move', name: 'xform' }); ace.kick('xform'); mlog('XFORM LOCK', 'k'); audio.impact(0.45); audio.sfx('metal_clank_01', 0.45, 0, 1.1);   /* [2026-12-15] 変形の噛み合う金属音 */ shake.add(0.35); input.rumble(0.8, 0.3, 160); }
       if (e === 'flip') {   // [2026-12-12] クイックターン：左右の姿勢制御スラスターが逆向きに噴く
         flog.event({ type: 'move', name: 'quickTurn' });   // [2026-12-15] 出撃記録
