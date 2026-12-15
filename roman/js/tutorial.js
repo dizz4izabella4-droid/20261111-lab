@@ -18,15 +18,15 @@ const COURSE_ITEMS = [
 // Device labels updated from input.js and touch.js.
 const PAD = {
   cruise: {
-    up: '右スティック上',
-    down: '右スティック下',
+    up: 'RTを引く',   // [2026-12-15] 巡航の速さは RT の引く量（右スティックは視点だけ）
+    down: 'RTをゆるめる',
     left: '左スティック左',
     right: '左スティック右',
-    mouse: '左スティック（機首）／LB・RB（ヨー）',
+    mouse: '左スティック（機首）',   // [2026-12-15] LB・RB はヨーをやめ、横移動・ロールオーバー
     boost: 'RT',
     space: 'LT',
     dodge: 'A＋左スティック（またはRT短押し）',
-    barrel: 'バレルロール（回避）',
+    barrel: 'LB・RB（ロールオーバーで一つ横へ）',
     attack: 'X（ミサイル）',
     attack2: 'B（短押し＝細いレーザー）',
     attack2Hold: 'B（1秒長押し→離す＝極太）',

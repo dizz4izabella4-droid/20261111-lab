@@ -316,8 +316,8 @@ async function boot() {
   const playerFlier = playerModel.userData.flier;
   const pTrails = playerModel.userData.nozzles.main.map(() => new Trail(scene, 26, 0.35));
   const wing = [
-    new Wingman(scene, msWithFlier('two'), V(-42, -6, 34), 'L2', new THREE.Color(1.4, 0.9, 0.4)),
-    new Wingman(scene, msWithFlier('three'), V(42, -6, 34), 'L3', new THREE.Color(1.4, 0.6, 1.5)),
+    new Wingman(scene, msWithFlier('two'), V(-45, 4, -120),   /* [2026-12-15] 前の左（元 -42,-6,34） */ 'L2', new THREE.Color(1.4, 0.9, 0.4)),
+    new Wingman(scene, msWithFlier('three'), V(45, 4, -120), 'L3', new THREE.Color(1.4, 0.6, 1.5)),
   ];
   wing[0].role = 'haru'; wing[1].role = 'rin';   // [2026-12-13] 僚機の性格（wingmen.js の WING）
   wing[0].onAcro = (kind, why) => { wingShots.onHaruAcro(kind, why); (why === 'dodge' ? wingSay('haru_dodge', 1, 0.5) : wingSay('haru_acro', 1, 0.3)); }; // [CINE G25] ハルの曲芸・回避ロールの無線（間引いて鳴らす）
@@ -572,6 +572,7 @@ async function boot() {
     surfN: null, // [STAGE G18]
   };
   const chase = { q: new THREE.Quaternion(), pos: V(0, 0, 0) };
+  const _lkQ = new THREE.Quaternion(), _lkE = new THREE.Euler();   // [2026-12-15] 右スティックの見回し
   const fadeEl = $('fade');
   const fade = (on) => { fadeEl.style.opacity = on ? 1 : 0; };
 
@@ -1638,8 +1639,8 @@ async function boot() {
   const _thrR = V(0, 0, 0), _thrP = V(0, 0, 0), _thrV = V(0, 0, 0), THR_COL = new THREE.Color(1.6, 2.4, 3.2);   // [2026-12-12] 姿勢制御の噴射（回避・ターン）
   function pilot(dt, inp, chatty) {
     if (S.mode === 'flight') flog.update(dt, { speed: player.speed, form: player.form, boosting: player.boosting });   // [2026-12-15] 出撃記録（記録中だけ数える）
-    if (cine.locked) { inp = Object.assign(_lockInp, inp, { pitch: 0, yaw: 0, roll: 0, steer: false, steerX: 0, throttleDelta: 0, thrStick: null, boost: false, brake: false, xform: false, flip: false, slideX: 0, slideY: 0, fwd: 0, rev: 0, dash: 0, thrust: false, drift: false, barrel: 0, qb: false, jump: false, dodge: null, land: false, mainThr: 0, ndl: false, orb: false, atkHit: false, laser: false, msl: false }); } // [CINE G21]
-    if (weapons.locked() || (descent && descent.autoOn)) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, qb: false, jump: false, dodge: null }); } // [EMBER G7]
+    if (cine.locked) { inp = Object.assign(_lockInp, inp, { pitch: 0, yaw: 0, roll: 0, steer: false, steerX: 0, throttleDelta: 0, thrStick: null, thrSet: null, side: 0, lookX: 0, lookY: 0, boost: false, brake: false, xform: false, flip: false, slideX: 0, slideY: 0, fwd: 0, rev: 0, dash: 0, thrust: false, drift: false, barrel: 0, qb: false, jump: false, dodge: null, land: false, mainThr: 0, ndl: false, orb: false, atkHit: false, laser: false, msl: false }); } // [CINE G21]
+    if (weapons.locked() || (descent && descent.autoOn)) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, side: 0, qb: false, jump: false, dodge: null }); } // [EMBER G7]
     input.rangeMode = !!S.range; input.dodgeTap = FLIGHT.dodgeTap; input.dodgeTilt = FLIGHT.dodgeTilt;
     if (inp.dodge && player.form === 'cruise') {   // [2026-12-12] 巡航のクイック回避（機体から見た左右・上下へ横滑り）
       _qd.set(inp.dodge.x, inp.dodge.y, 0).applyQuaternion(player.quat);
@@ -1677,7 +1678,7 @@ async function boot() {
     const lzLock = weapons.locked();
     if (lzLock) {
       const v0 = _lockV.copy(player.vel);
-      player.update(dt, Object.assign(_lockInp, inp, { boost: false, xform: false, drift: false, barrel: 0, qb: false, throttleDelta: 0, land: false }));
+      player.update(dt, Object.assign(_lockInp, inp, { boost: false, xform: false, drift: false, barrel: 0, side: 0, thrSet: null, qb: false, throttleDelta: 0, land: false }));
       player.vel.copy(v0).multiplyScalar(Math.exp(-dt * 5)); player.pos.copy(S.pPrev).addScaledVector(player.vel, dt);
     } else
     player.update(dt, inp);
@@ -1951,13 +1952,17 @@ async function boot() {
     S.fov = damp(S.fov, targetFov, 4, dt);
     camera.fov = S.fov + ace.fovKick * cmfK('zoom'); camera.updateProjectionMatrix();   // [2026-12-13] 押し出し（acefx.js）
     cockpit.camera.fov = S.fov + ace.fovKick * cmfK('zoom'); cockpit.camera.updateProjectionMatrix();
+    {   // [2026-12-15] 本人「右スティックは視点移動、アサルトと違って移動はしない、視点だけ移動」：巡航（Xbox）の右スティックで見回す（離すと正面へ戻る）
+      const io = input.out, on = S.mode === 'flight' && !S.title && player.form === 'cruise' && !cine.locked;
+      S.lkY = damp(S.lkY || 0, on ? -(io.lookX || 0) * 1.6 : 0, 6, dt); S.lkP = damp(S.lkP || 0, on ? -(io.lookY || 0) * 0.8 : 0, 6, dt);
+    }
     if (S.view === 'cockpit') {
       {   // [2026-12-13] 首の動き：飛行中は旋回・横滑りの先、着艦中は航路点・甲板の方を見る
         const L = S.land, landing = S.mode === 'landing' && L;
         const lt = landing && L.phase === 'nav' && L.wps[0] ? L.wps[0] : landing && L.phase === 'glide' ? _v.set(0, CARRIER.deckY, 285) : null;
         const trk = inM1() && mission.cannonC && !mission.cannonDown && (mission.phase === 'P2' || mission.phase === 'P3') && S.mode === 'flight' ? mission.cannonC : null;   // [2026-12-14] 初回任務：砲の戦いの間は砲の方を見続ける
         headLook.update(dt, player, { active: !S.title && (S.mode === 'flight' || landing), target: lt, rolling: landing && (L.phase === 'roll' || L.phase === 'stop'), track: trk });
-        cockpit.lookYaw = headLook.outYaw; cockpit.lookPitch = headLook.outPitch;
+        cockpit.lookYaw = headLook.outYaw + S.lkY; cockpit.lookPitch = headLook.outPitch + S.lkP;   // [2026-12-15] 右スティックの見回しを足す
       }
       { const v0 = player.vibration; player.vibration = (v0 || 0) * cmfK('shake'); cockpit.updateHead(dt, player, sh); player.vibration = v0; }   // [2026-12-15] 演出の強さ：操縦席の細かい振動も「画面のゆれ」に合わせる
       camera.position.copy(EYE).add(cockpit.headPos).applyQuaternion(player.quat).add(player.pos);
@@ -1966,8 +1971,9 @@ async function boot() {
     } else {
       chase.q.slerp(player.quat, 1 - Math.exp(-6 * dt));
       const back = 34 + boostK * 8 - (player.brake ? 5 : 0);
-      camera.position.copy(_v.set(0, 8, back).applyQuaternion(chase.q)).add(player.pos);
-      const look = _v2.set(0, 4, -70).applyQuaternion(chase.q).add(player.pos);
+      const cq = (Math.abs(S.lkY) + Math.abs(S.lkP) > 1e-4) ? _q.copy(chase.q).multiply(_lkQ.setFromEuler(_lkE.set(S.lkP, S.lkY, 0, 'YXZ'))) : chase.q;   // [2026-12-15] 右スティックの見回し：機体のまわりをカメラが回る
+      camera.position.copy(_v.set(0, 8, back).applyQuaternion(cq)).add(player.pos);
+      const look = _v2.set(0, 4, -70).applyQuaternion(cq).add(player.pos);
       _m.lookAt(camera.position, look, _v.set(0, 1, 0).applyQuaternion(chase.q));
       camera.quaternion.setFromRotationMatrix(_m);
       camera.quaternion.multiply(_q.setFromEuler(new THREE.Euler(sh.x, sh.y, sh.z)));
@@ -2225,7 +2231,7 @@ async function boot() {
         S.rcsAcc = (S.rcsAcc || 0) + rcsK * 4 + dt * (rot * 1.2 + lat / 60);
         S.rcsCd = (S.rcsCd || 0) - dt;
         if (S.rcsAcc >= 1 && S.rcsCd <= 0) {
-          audio.rcs(clamp(0.15 + rcsK * 3 + rot * 0.25 + lat / 500, 0.1, 1), clamp(_v.x / 300 + (Math.random() - 0.5) * 0.6, -0.8, 0.8));
+          audio.rcs(clamp(0.15 + rcsK * 3 + rot * 0.25 + lat / 500, 0.1, 1), clamp(_v.x / 300 + (Math.random() - 0.5) * 0.6, -0.8, 0.8), true);   // [2026-12-15] 細かい方は合成の小さな音（クリクリ対策）
           S.rcsAcc = Math.random() * 0.3; S.rcsCd = 0.05 + Math.random() * 0.06;
         }
       }

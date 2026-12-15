@@ -113,6 +113,7 @@ export class Input {
     if (k('ArrowLeft')) yaw = 1; if (k('ArrowRight')) yaw = -1;
     const shift = ka('boost');
     let steer = false, steerX = 0, thrStick = null;   // [2026-12-14 試遊] スマホの巡航：左スティックの方向へ曲がる・右スティック上下で速さ
+    let side = 0, thrSet = null, lookX = 0, lookY = 0;   // [2026-12-15] 巡航（Xbox）：LB/RB の横滑り・RT の推力・右スティックの視点
     let roll, thr = 0, boost = shift, brake = false, slideX = 0, slideY = 0, fwd = 0, rev = 0, dash = 0, qb = false, flip = false, barrel = 0, mainThr = 0, jump = false, aDodge = false;   // flip・barrel は廃止（常に0）[2026-12-12]
     if (ms) {
       roll = (ka('q') ? 1 : 0) - (ka('e') ? 1 : 0);   // [2026-12-11] MS も Q/E＝ロール（パッドの LB/RB と同じ）
@@ -163,9 +164,19 @@ export class Input {
           steer = true; steerX = curve(P.lx); pitch = -curve(P.ly); roll = 0;   // 上へ倒す＝機首上げ（倒した方向へ行く）
           if (P.ry) thrStick = -P.ry;
         } else if (P.lx || P.ly) { pitch = curve(P.ly); roll = -curve(P.lx); } // 巡航は飛行機式: 手前に引くと機首上げ
-        if (P.bt(BTN.lb)) yaw = 1; if (P.bt(BTN.rb)) yaw = -1;
-        if (P.ry && !P.virtual) thr = -P.ry * 1.5;
-        if (P.bt(BTN.rt)) boost = true; if (P.bt(BTN.lt)) brake = true;
+        if (P.virtual) {
+          if (P.bt(BTN.lb)) yaw = 1; if (P.bt(BTN.rb)) yaw = -1;
+          if (P.bt(BTN.rt)) boost = true;
+        } else {
+          // [2026-12-15] 本人「オービットフォームも左右に避けられない。ヨーの代わりに、前進しつつ左右に移動できるように変更、ロールオーバーを採用」：
+          //   LB／RB を押した瞬間＝くるっと回りつつ一つ横へ（ロールオーバー）、押し続け＝前進したまま横へ滑る（ヨーはなし）
+          if (g.lb) barrel = 1; else if (g.rb) barrel = -1;
+          side = (P.bt(BTN.rb) ? 1 : 0) - (P.bt(BTN.lb) ? 1 : 0);
+          // [2026-12-15] 本人「推力は現在のブースト Rトリガーで速さを変える、マックス引くとブースト。右スティックは視点移動、アサルトと違って移動はしない、視点だけ移動」
+          const rt = P.val(BTN.rt); if (this.padActive) thrSet = clamp(rt / 0.9, 0, 1); if (rt >= 0.9) boost = true;   // 引いた量＝速さ、いっぱいまで引く＝ブースト
+          lookX = curve(P.rx); lookY = curve(P.ry);
+        }
+        if (P.bt(BTN.lt)) brake = true;
         if (!P.virtual && g.a) aDodge = true;   // [2026-12-13] Xbox の巡航：A＋左スティック＝その向きへ回避
       }
       if (P.bt(BTN.x)) atk = true; if (P.bt(BTN.down)) mod = true;
@@ -177,6 +188,7 @@ export class Input {
     }
     o.pitch = clamp(pitch, -1, 1); o.yaw = clamp(yaw, -1, 1); o.roll = clamp(roll, -1, 1);
     o.steer = steer && !ms; o.steerX = steerX; o.thrStick = ms ? null : thrStick;   // [2026-12-14 試遊]
+    o.side = ms ? 0 : side; o.thrSet = ms ? null : thrSet; o.lookX = ms ? 0 : lookX; o.lookY = ms ? 0 : lookY;   // [2026-12-15]
     o.throttleDelta = thr; o.boost = boost; o.brake = brake; o.thrust = !ms && (ka('up') || (P && P.val(BTN.rt) > 0.3));
     o.slideX = clamp(slideX, -1, 1); o.slideY = clamp(slideY, -1, 1); o.fwd = clamp(fwd, 0, 1); o.rev = clamp(rev, 0, 1); o.dash = clamp(dash, -1, 1);
     const atkHit = atk && !this.atkPrev; this.atkPrev = atk;

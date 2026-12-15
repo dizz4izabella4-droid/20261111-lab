@@ -21,8 +21,11 @@ export const M1 = {
   decoySpeed: 480,   // 囮の速さ（m/s）。上下にも大きく振る（縦横無尽）
   supplySec: 20,     // 【未決・仮】リンの給電：20秒で自動に満ちる（かつ P2 の最後の台詞が鳴り終わったら）
   rinBack: 40,       // 給電中、リンは自機の後ろ 40m
-  towBack: 30, towGap: 24, pullSec: 4,   // 曳航：自機の後ろ 30m に左右並び（間隔 24m）。遠くても線を伸ばして4秒で引き寄せる（案2）
+  towBack: 4, towGap: 44, towDown: 8, pullSec: 4,   // 曳航：自機の左右・少し下に並ぶ（間隔 44m）。遠くても線を伸ばして4秒で引き寄せる（案2）
+  // [2026-12-15] 本人「牽引するときは牽引ロープも見せて、リンとハルのロボットは変な格好のまま固めて牽引」：元は自機の後ろ 30m（追いかけるカメラ＝後ろ 34m の真横で見えなかった）。
+  //   カメラより前の、自機の左右・少し下に置いて見えるように。姿勢は捕まえた瞬間の変な格好のまま、自機に対して固める
   capMin: 120, capMax: 300,              // 曳航の速さの上限（m/s）
+  towCap: false,     // [2026-12-15] 本人「帰りの速さの上限つけなくていい」：曳航の帰り道の速さの上限をなくした（true で元に戻る。ブースト禁止はそのまま）
   homeLine: 3000,    // 母艦まで 3,000m で「母艦が見えてきました」
   dockDist: 1500,    // 母艦まで 1,500m で自動着艦（P5）
   boltEvery: 0.4, boltSpeed: 1600,       // 砲の防衛射撃（見た目だけ。当たり判定なし。ハルには当たらない）
@@ -210,11 +213,11 @@ export class MissionM1 {
     if (this.skipT >= 0 && !this.skipped) return '帰投中…';
     switch (this.phase) {
       case 'P0': return this.briefDone() ? 'SHIFT／RT（ブースト）でカタパルト発進' : '任務説明中…（Enter で飛ばす）';
-      case 'P1': return '目標：軌道照射砲（艦首の先 約100km）へ急行 ― ブースト推奨。岩の帯をよけて進む';
+      case 'P1': return '目標：軌道照射砲（艦首の先 約110km）へ急行 ― ブースト推奨。岩の帯をよけて進む';
       case 'P2': return `給電中… ${Math.round(this.supply * 100)}%`;
       case 'P3': return this.strikeReady ? `リンと接続した強化レーザー：${this.atk2Key()}を長押し →「撃てます」で離す　狙い：軌道照射砲` : '';   // [2026-12-14] 本人「Aボタンを長押しで極太レーザーになっていた」：機器ごとの本当のボタン名に
       case 'HIT': return '';
-      case 'P4': return `曳航中 ― 速さの上限 ${Math.round(this.speedCap || M1.capMax)} m/s`;
+      case 'P4': return M1.towCap ? `曳航中 ― 速さの上限 ${Math.round(this.speedCap || M1.capMax)} m/s` : '曳航中 ― 母艦へ帰投';
       default: return '';
     }
   }
@@ -269,14 +272,14 @@ export class MissionM1 {
     pl.pos.set(0, 400, -M1.skipHome + 500); pl.vel.set(0, 0, Math.min(this.speedCap || M1.capMax, 250));
     pl.quat.setFromAxisAngle(_up, Math.PI);   // ＋Z（母艦）向き
     if (pl.prevVel) pl.prevVel.copy(pl.vel);
-    for (const tw of this.tows) { tw.t = M1.pullSec; this._towSlot(tw.side, tw.w.pos); tw.w.quat.copy(pl.quat); }
+    for (const tw of this.tows) { tw.t = M1.pullSec; this._towSlot(tw.side, tw.w.pos); tw.w.quat.copy(pl.quat).multiply(tw.qRel); }
     for (const b of this.bolts) { b.on = false; b.s.visible = false; }
     if (d.fade) setTimeout(() => d.fade(false), 200);
     d.mlog('RTB ― ALBATROSS 8km', 'i');
   }
   _enterP4() {
     const d = this.d;
-    this.phase = 'P4'; this.p4T = 0; this.quietT = 0; this.noBoost = true; this.speedCap = M1.capMax;
+    this.phase = 'P4'; this.p4T = 0; this.quietT = 0; this.noBoost = true; this.speedCap = M1.towCap ? M1.capMax : 0;
     d.bgm.silent = true;   // 帰り道はBGMなし（決定7）
     this.say(19, 20, 21, 22, 23, 24, 25);
   }
@@ -290,6 +293,7 @@ export class MissionM1 {
       if (r.cur && r.cur.mid === n) s = Math.max(0.2, s - r.cur.t);
       rem += s;
     }
+    if (!M1.towCap) { this.speedCap = 0; return; }
     this.speedCap = rem > 0 ? Math.min(M1.capMax, Math.max(M1.capMin, (dHome - M1.homeLine) / rem)) : M1.capMax;
   }
   _late() {
@@ -310,11 +314,12 @@ export class MissionM1 {
   _tow(w, side) {
     if (w.state === 'docked' || w.state === 'lost') return;
     w.state = 'towed';
-    this.tows.push({ w, side, t: 0, p0: w.pos.clone(), q0: w.quat.clone() });
+    const qRel = this.d.player.quat.clone().invert().multiply(w.quat);   // [2026-12-15] 捕まえた瞬間の姿勢（自機から見た向き）で固める
+    this.tows.push({ w, side, t: 0, p0: w.pos.clone(), q0: w.quat.clone(), qRel });
   }
   _towSlot(side, out) {
     const pl = this.d.player;
-    return out.set(side * M1.towGap / 2, -3, M1.towBack).applyQuaternion(pl.quat).add(pl.pos);
+    return out.set(side * M1.towGap / 2, -M1.towDown, M1.towBack).applyQuaternion(pl.quat).add(pl.pos);
   }
   _wingmen(dt) {
     const d = this.d, pl = d.player, haru = d.wing[0], rin = d.wing[1];
@@ -330,13 +335,14 @@ export class MissionM1 {
     for (const w of d.wing) {
       if (w.state === 'weave') {
         // 自機のまわりを大きく、上下左右に回り込む（機動力を見せる）。たまに横転
-        const off = _v.set(Math.sin(t * 0.55) * 220 - 60 + Math.sin(t * 1.7) * 40, Math.sin(t * 0.83 + 1) * 140 + 30, Math.cos(t * 0.47) * 160 + 20).applyQuaternion(pl.quat).add(pl.pos);
+        // [2026-12-15] 本人「ハルもリンも主人公機の視界に」：回り込む中心を自機の前の左（-45,4,-120）に移し、揺れ幅を視界に収まる大きさにした（元：左右220・上下140・前後160で後ろにも回った）
+        const off = _v.set(-45 + Math.sin(t * 0.55) * 30 + Math.sin(t * 1.7) * 8, 4 + Math.sin(t * 0.83 + 1) * 22, -120 + Math.cos(t * 0.47) * 30).applyQuaternion(pl.quat).add(pl.pos);
         const prev = _v2.copy(w.pos);
         w.pos.lerp(off, 1 - Math.exp(-2.2 * dt)); w.pos.addScaledVector(pl.vel, dt);
         w.vel.copy(w.pos).sub(prev).divideScalar(Math.max(dt, 1e-3));
         this._face(w, w.vel, dt, Math.sin(t * 0.9) * 1.4 + (Math.sin(t * 0.31) > 0.93 ? t * 6 : 0));
       } else if (w.state === 'escort') {
-        const tgt = _v.set(26, -3, 34).applyQuaternion(pl.quat).add(pl.pos);
+        const tgt = _v.set(45, 4, -120).applyQuaternion(pl.quat).add(pl.pos);   // [2026-12-15] 前の右（元：後ろ 26,-3,34）
         w.pos.lerp(tgt, 1 - Math.exp(-5 * dt)); w.pos.addScaledVector(pl.vel, dt * (1 - Math.exp(-5 * dt)));
         w.vel.copy(pl.vel); w.quat.slerp(pl.quat, 1 - Math.exp(-4 * dt));
       } else if (w.state === 'decoy' && this.cannonDown && d.weapons.lz.state !== 'fire') {
@@ -351,7 +357,7 @@ export class MissionM1 {
         else { const prev = _v2.copy(w.pos); w.pos.lerp(tgt, 1 - Math.exp(-4 * dt)); w.vel.copy(w.pos).sub(prev).divideScalar(Math.max(dt, 1e-3)); }
         this._face(w, w.vel, dt, Math.sin(a * 3) * 1.3);
       } else if (w.state === 'regroup') {
-        const tgt = _v.set(-45, 12, 60).applyQuaternion(pl.quat).add(pl.pos);
+        const tgt = _v.set(-45, 4, -120).applyQuaternion(pl.quat).add(pl.pos);   // [2026-12-15] 前の左（元：後ろ -45,12,60）
         const to = _v2.copy(tgt).sub(w.pos); let dist = to.length();
         if (dist > 400) { to.y += Math.min(300, dist * 0.3); }   // 遠いうちは少し上を回って戻る
         w.vel.copy(to).normalize().multiplyScalar(Math.min(1000, 60 + dist * 1.5)).add(pl.vel);
@@ -374,10 +380,10 @@ export class MissionM1 {
         if (tw.t < M1.pullSec) {
           const k = tw.t / M1.pullSec, s = k * k * (3 - 2 * k);
           w.pos.copy(tw.p0).lerp(slot, s);
-          w.quat.copy(tw.q0).slerp(pl.quat, s);
+          w.quat.copy(pl.quat).multiply(tw.qRel);   // [2026-12-15] 向きを自機にそろえない（変な格好のまま）
         } else {
           w.pos.lerp(slot, 1 - Math.exp(-3 * dt));   // 少し遅れてついてくる
-          w.quat.slerp(pl.quat, 1 - Math.exp(-1.5 * dt));
+          w.quat.copy(pl.quat).multiply(tw.qRel);
         }
         w.vel.copy(pl.vel);
       }
@@ -403,9 +409,9 @@ export class MissionM1 {
     sheet('fx_enemy_bolt', (t) => { boltMat.map = t; boltMat.opacity = 1; boltMat.needsUpdate = true; });
     for (let i = 0; i < 24; i++) { const s = new THREE.Sprite(boltMat.clone()); s.visible = false; s.scale.setScalar(90); d.scene.add(s); this.bolts.push({ s, on: false, p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0 }); }
     sheet('fx_enemy_bolt', (t) => { for (const b of this.bolts) { b.s.material.map = t; b.s.material.opacity = 1; b.s.material.needsUpdate = true; } });
-    // 曳航の線（太さ 0.3m の暗い灰色）
-    const cg = new THREE.CylinderGeometry(0.3, 0.3, 1, 6, 1, true); cg.translate(0, 0.5, 0); cg.rotateX(Math.PI / 2);
-    this.ropes = [0, 1].map(() => { const m = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0x3a3d42 })); m.visible = false; m.frustumCulled = false; d.scene.add(m); return m; });
+    // 曳航の線。[2026-12-15] 本人「牽引ロープも見せて」：太さ 0.3m の暗い灰色（宇宙で見えなかった）→ 太さ 0.9m の明るい橙（光の影響を受けない色）
+    const cg = new THREE.CylinderGeometry(0.9, 0.9, 1, 8, 1, true); cg.translate(0, 0.5, 0); cg.rotateX(Math.PI / 2);
+    this.ropes = [0, 1].map(() => { const m = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0xffb347 })); m.visible = false; m.frustumCulled = false; d.scene.add(m); return m; });
     // 時間切れ：砲口からコロニーへの太い光
     const bg = new THREE.CylinderGeometry(1, 1, 1, 16, 1, true); bg.translate(0, 0.5, 0); bg.rotateX(Math.PI / 2);
     this.beam = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 2.2, 1.0), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));

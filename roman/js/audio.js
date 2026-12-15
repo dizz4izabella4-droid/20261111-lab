@@ -220,7 +220,8 @@ export class AudioSys {
     let pk = 0; if (this.thrP) { const u = (this.t - this.thrP.t0) / 0.45; if (u >= 1) this.thrP = null; else pk = this.thrP.k * (1 - u); }
     const T = this.thr, ad = Math.abs(dash), lo = Math.max(ad, main * 0.8, pk), lv = Math.max(ad, roll * 0.75, main * 0.85, pk);
     const pan = pk > ad && pk > roll ? this.thrP.pan : ad > roll ? -Math.sign(dash) * 0.45 : 0;
-    if (lv > 0.15 && T.last <= 0.15) this.rcs(1, pk > ad ? pan : ad > roll ? -Math.sign(dash) * 0.6 : 0);
+    // [2026-12-15] 噴き始めの録音は 0.3秒に1回まで（スティックのゆらぎで連発しない）
+    if (lv > 0.15 && T.last <= 0.15 && this.t - (T.rcsT || -9) > 0.3 && ((T.rcsT = this.t), true)) this.rcs(1, pk > ad ? pan : ad > roll ? -Math.sign(dash) * 0.6 : 0);
     T.last = lv;
     // [2026-12-15] 噴き続ける音は素材のガス噴射音（JC Sounds、ドライブの効果音ライブラリ rcs_thrust_02 の続く部分をつなぎ目なく輪にした）。読めるまでは合成のシュー
     if (!T.ls && this.sb && this.sb.rcs_loop_01) {
@@ -239,14 +240,16 @@ export class AudioSys {
   thrPulse(pan = 0, k = 1) { if (this.ready) this.thrP = { t0: this.t, k: Math.min(1, k), pan: Math.max(-1, Math.min(1, pan)) }; }
 
   /** 姿勢制御スラスター（RCS）の「プシュッ」。k=0〜1 の強さ、pan=左右 [Claude追記 2026-12-09] */
-  rcs(k = 0.5, pan = 0) {
+  // [2026-12-15] 本人「スラスターの音がクリクリ連続で聞こえて気持ち悪い」：向きを変えるたびの細かい「プシュッ」（main.js、0.05〜0.11秒おき）まで
+  //   録音素材を頭から鳴らし直していたのが原因。細かい方（soft=true）は以前の合成の小さな音に戻し、録音は噴き始めの1回（thruster）だけにする。録音の頭も 12ms で立ち上げてプツッを消す
+  rcs(k = 0.5, pan = 0, soft = false) {
     if (!this.ready) return;
-    const b = this.sb && this.sb.rcs_hiss_01;
+    const b = !soft && this.sb && this.sb.rcs_hiss_01;
     if (b) {   // [2026-12-15] 素材のガス噴射音（JC Sounds、ドライブの効果音ライブラリ rcs_thrust_01 の頭 0.6秒）。弱いほど小さく短く切り、毎回少し高さを変える
       const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner();
       s.buffer = b; s.playbackRate.value = 0.92 + Math.random() * 0.22;
       const len = 0.12 + 0.4 * k, v = 0.1 + 0.3 * k;
-      g.gain.setValueAtTime(v, this.t); g.gain.setTargetAtTime(0, this.t + len * 0.5, len * 0.25);
+      g.gain.setValueAtTime(0, this.t); g.gain.linearRampToValueAtTime(v, this.t + 0.012); g.gain.setTargetAtTime(0, this.t + len * 0.5, len * 0.25);
       p.pan.value = Math.max(-1, Math.min(1, pan));
       s.connect(g); g.connect(p); p.connect(this.world); s.start(); s.stop(this.t + len + 0.3);
       return;

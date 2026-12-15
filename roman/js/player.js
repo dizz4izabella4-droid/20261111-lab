@@ -10,6 +10,7 @@ export const FLIGHT = {
   pitchRate: 1.75, yawRate: 1.15, rollRate: 3.3, steerYaw: 1.25, steerBank: 0.87,   // steer*：スマホの巡航（左スティックの方向へ曲がる）の旋回の速さ・傾き [2026-12-14]
   minSpeed: 50, cruiseSpeed: 300, boostSpeed: 800, brakeSpeed: 25,
   rollTime: 0.55, rollKick: 75,
+  sideSpeed: 170, sideAccel: 900,   // [2026-12-15] 巡航の LB/RB 押し続け：前進したまま横へ滑る速さ(m/s)・寄せる強さ
   // translation (FA ON = nose-following; FA OFF = inertial drift)
   latDamp: 2.3,        // FA ON: sideways velocity decay /s (smaller = slides more)
   accelUp: 150, accelDown: 100, boostAccel: 520, brakeAccel: 300, boostKick: 70,
@@ -104,6 +105,7 @@ export class Player {
     const ms = this.form === 'ms', xfK = this.xf ? 0.5 : 1;
     this.throttle = clamp(this.throttle + inp.throttleDelta * dt * 0.6, 0, 1);
     // [2026-12-14 試遊] スマホの巡航：右スティック上下で速さ。触った時の速さを基準に、上へ倒すほど速く・下へ倒すほど遅く（離すとその速さのまま）
+    if (inp.thrSet != null && !ms) this.throttle = clamp(inp.thrSet, 0, 1);   // [2026-12-15] 巡航（Xbox）：RT を引いた量がそのまま速さ
     if (inp.thrStick != null) { if (this._thrBase == null) this._thrBase = this.throttle; this.throttle = clamp(this._thrBase + inp.thrStick * 0.75, 0, 1); } else this._thrBase = null;
     this.qbCd -= dt; this.flipCd -= dt;
     // ---- boost gauge（MS形態は「押し続け」0.18秒以上でブースト）
@@ -205,6 +207,10 @@ export class Player {
       const acc = this.xf ? 0 : this.boosting ? F.boostAccel : this.brake ? F.brakeAccel : vF < target ? F.accelUp : F.accelDown * (1 - sk * (1 - F.slideDecel));
       const nvF = moveTowards(vF, target, acc * dt);
       _t.multiplyScalar(Math.exp(-(this.brake ? F.latDamp * 1.4 : this.roll.on ? F.latDamp * 0.35 : F.latDamp * (1 - sk * (1 - F.slideLat))) * dt));
+      if (inp.side && !this.roll.on && !this.xf) {   // [2026-12-15] LB/RB 押し続け：前進の速さはそのまま、機体の右（＋）・左（−）へ横滑り
+        _sr.set(1, 0, 0).applyQuaternion(this.quat); const vL = _t.dot(_sr);
+        _t.addScaledVector(_sr, moveTowards(vL, inp.side * F.sideSpeed, F.sideAccel * dt) - vL);
+      }
       this.vel.copy(fwd).multiplyScalar(nvF).add(_t);
     } else if (!this.xf) {
       if (this.boosting) this.vel.addScaledVector(fwd, F.driftBoostAccel * dt);
