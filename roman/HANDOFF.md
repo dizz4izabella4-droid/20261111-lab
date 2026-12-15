@@ -545,3 +545,4 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 効果音：ui_warning_01＝敵に狙われ始めた合図（1.5秒に1回まで、`js/acefx.js`）、ui_lock_01＝ミサイルの最初のロック完了（`js/weapons.js` の _lockFx）、metal_clank_01＝着艦（audio.clunk）と変形の噛み合い（xformEnd）。出典は sfx/CREDITS.md。
 - 3D モデル（KayKit）は見本の画像を見せただけで、組み込みは本人の返事待ち。母艦の甲板・船体のテクスチャはまだ。
 - 母艦（2026-12-15）：甲板・船体の模様はそのままに、細かい凹み（法線）と艶のムラ（粗さ）を重ねた（models.js の detail()、画質の carrierHullArmor が off のときは重ねない）。発艦位置の床2か所に滑り止めの鉄板。ドライブの Metal032 は凹凸も艶もほぼ平らで効果がないので使わず、錆びた格子（MetalWalkway007）は貼る通路がないので使わない。見た目は未確認。
+- 姿勢制御の「プシュッ」（2026-12-15）：`audio.rcs` を素材 `sfx/rcs_hiss_01.mp3`（ドライブの効果音ライブラリ rcs_thrust_01 の頭0.6秒、JC Sounds・CC BY 4.0、表記はタイトル画面の既存の行）に。強さ k で音量と長さが変わり、毎回少し高さを変える。読めなければ合成音。噴き続ける音（`audio.thruster`）とクイックブーストは合成のまま（QB は12-12の試遊で合成に決めた）。耳では未確認。

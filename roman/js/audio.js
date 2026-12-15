@@ -5,7 +5,7 @@ export const SFX_FILES = ['laser_charge_01', 'laser_fire_01', 'laser_fire_02', '
   'missile_launch_03', 'missile_fly_03', 'needle_shot_01', 'homing_shot_01', 'homing_hit_01', 'blade_swing_01', 'blade_hit_03',
   'enemy_flyby_01', 'player_hit_01', 'explosion_near_04', 'explosion_near_01', 'explosion_far_03',
   'boost_loop_03', 'quick_boost_02', 'transform_01', 'alarm_warning_04', 'proximity_alert_01',
-  'ui_warning_01', 'ui_lock_01', 'metal_clank_01'];   // [2026-12-15] 利用者がGoogleドライブに集めた素材から（狙われ始め・ロック完了・着艦と変形の金属音）
+  'ui_warning_01', 'ui_lock_01', 'metal_clank_01', 'rcs_hiss_01'];   // [2026-12-15] 利用者がGoogleドライブに集めた素材から（狙われ始め・ロック完了・着艦と変形の金属音）
 // [2026-12-13] 機体AIミオの声のファイル（AIディレクター ai_voice/・会話の中のAI audio/AI/・ミッションの *_mio.mp3）
 const MIO_URL = /(^|\/)ai_voice\/|\/audio\/AI\/|_mio\.mp3$/;
 // ロボット声の効き具合。ringMix を上げるほど機械っぽく、dry を下げるほど元の声が薄くなる
@@ -234,6 +234,16 @@ export class AudioSys {
   /** 姿勢制御スラスター（RCS）の「プシュッ」。k=0〜1 の強さ、pan=左右 [Claude追記 2026-12-09] */
   rcs(k = 0.5, pan = 0) {
     if (!this.ready) return;
+    const b = this.sb && this.sb.rcs_hiss_01;
+    if (b) {   // [2026-12-15] 素材のガス噴射音（JC Sounds、ドライブの効果音ライブラリ rcs_thrust_01 の頭 0.6秒）。弱いほど小さく短く切り、毎回少し高さを変える
+      const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner();
+      s.buffer = b; s.playbackRate.value = 0.92 + Math.random() * 0.22;
+      const len = 0.12 + 0.4 * k, v = 0.1 + 0.3 * k;
+      g.gain.setValueAtTime(v, this.t); g.gain.setTargetAtTime(0, this.t + len * 0.5, len * 0.25);
+      p.pan.value = Math.max(-1, Math.min(1, pan));
+      s.connect(g); g.connect(p); p.connect(this.world); s.start(); s.stop(this.t + len + 0.3);
+      return;
+    }
     const s = this._src(); const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
     const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.9; bp.frequency.setValueAtTime(2600 + 1800 * Math.random(), this.t);
     bp.frequency.exponentialRampToValueAtTime(1400, this.t + 0.12);
