@@ -501,6 +501,12 @@ export class RepairDrones {
     d.hasLookTarget = true;
   }
 
+  /** [緑の光 2026-12-15] 追いかける光として目立たせる */
+  setGuide(id, on) {
+    const d = this._byId.get(id);
+    if (d) d.guide = !!on;
+  }
+
   setLight(id, level, blinkHz = 0) {
     const d = this._byId.get(id);
     if (!d) return;
@@ -932,7 +938,9 @@ export class RepairDrones {
       if (d.lightLevel > 0.002) {
         _v1.set(0, 1.05, -0.75).applyQuaternion(_q1).add(_v0);
         gSpr.position.copy(_v1);
-        gSpr.scale.setScalar(0.032 * (0.45 + 0.55 * d.lightLevel));
+        // [緑の光 2026-12-15] 追う光（setGuide）は大きく、ゆっくり脈打つ
+        const gk = d.guide ? 2.4 * (1 + 0.18 * Math.sin(performance.now() * 0.006)) : 1;
+        gSpr.scale.setScalar(0.032 * gk * (0.45 + 0.55 * d.lightLevel));
         gSpr.material.opacity = d.lightLevel;
         gSpr.visible = true;
       } else {

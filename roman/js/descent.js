@@ -26,8 +26,8 @@ export const DSC = {
   peakWhite: 0.97,   // 一番明るいときの白さ（1 にはしない：暗転・白転の「切れ目」にしない）
   reveal: 8.6,       // [EMBER G7] 雲海→雲層ダイブ→街のお披露目→操縦復帰の秒数
   revealStart: [-50, 960, 3550],  // [EMBER G7] 雲海の上空（W.CLOUD_Y=300 より十分高くダイブ可能）
-  arrive: [-50, 700, 2200],       // 街での出る位置（互換維持）
-  arriveEnd: [-50, 650, 2000],    // [EMBER G7] 操縦返却時の目標位置（(-50, 650±100, 2000±300) の中央）
+  arrive: [-50, 200, 2200],       // 街での出る位置（互換維持）［2026-12-15 雲の下へ：700→200］
+  arriveEnd: [-50, 200, 2000],    // [EMBER G7] 操縦返却時の目標位置。［2026-12-15 雲の下へ：650→200。雲の層 300..348 の下、街の上］
   arriveSpeed: 230,               // 街へ出たときの速さの上限（m/s）
   arriveEndSpeed: 195,            // [EMBER G7] 操縦返却時の水平飛行速度（<= 230 m/s）
   cloudY: 300,                    // [EMBER G7] イカロス雲層の基準高度（W.CLOUD_Y）
@@ -219,27 +219,18 @@ export class Descent {
     player.form = 'cruise'; player.xf = null; player.drift = false;
   }
 
-  /** [EMBER G7] reveal 自動操縦：雲海→雲層(y≈322)ダイブ→街のお披露目→(-50,650,2000) 水平 -Z 195m/s へ着地 */
+  /** [EMBER G7] reveal 自動操縦：雲海→雲層を突き抜けて雲の下へ→(-50,200,2000) 水平 -Z 195m/s で操縦を返す［2026-12-15］ */
   _autoReveal(dt, player, u) {
     if (!player || !player.pos) return;
     const s = DSC.revealStart, e = DSC.arriveEnd;
-    const yCloudDive = DSC.cloudY + 22; // 322m：イカロスの雲層(300..348, uMist peak 326)を貫通
-    const split = 0.46;
 
     const evalPos = (uu, out) => {
       const k = clamp(uu, 0, 1);
       const x = s[0] + (e[0] - s[0]) * k;
       const z = s[2] + (e[2] - s[2]) * k;
-      let y;
-      if (k <= split) {
-        const p = k / split;
-        const sm = p * p * (3 - 2 * p);
-        y = s[1] + (yCloudDive - s[1]) * sm;
-      } else {
-        const p = (k - split) / (1 - split);
-        const sm = p * p * (3 - 2 * p);
-        y = yCloudDive + (e[1] - yCloudDive) * sm;
-      }
+      // [雲の下へ 2026-12-15] 雲の上から雲の層（300..348）を突き抜けて、雲の下で水平に戻る（もう雲の上へ上がり直さない）
+      const sm = 1 - (1 - k) * (1 - k);
+      const y = s[1] + (e[1] - s[1]) * sm;
       return out.set(x, y, z).add(this.arriveBase);
     };
 

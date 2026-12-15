@@ -492,6 +492,7 @@ async function boot() {
   ace.markRoot = $('hud');
   fleet.threats = arms.nd;   // [2026-12-12] 敵の回避：追尾しない拡散ニードルだけを見る（ミサイル・光弾は当たりやすいまま）
   const edgeArrows = new EdgeArrows();
+  const _emberGT = new THREE.Vector3();   // [緑の光 2026-12-15]
   // UI表示: 最小(既定)／フル。F2か一時停止中のボタンで切替
   let uiMin = true, hintT = 0;
   try { uiMin = localStorage.getItem('roman.uiMin') !== '0'; } catch (e) { /* */ }
@@ -2299,6 +2300,7 @@ async function boot() {
       }, camera);
       if (mission) mission.hudMarker(camera);
       if (descent) { if (S.mode === 'flight') descent.marker(player, camera); else descent.nav.hide(); }   // [2026-12-13] EMBER LINE の航路（発艦してから出す）
+      { const gt = ember && ember.active && S.mode === 'flight' && ember.guideTarget ? ember.guideTarget(_emberGT) : null; hud.lightMark(gt, camera, gt ? gt.pos.distanceTo(player.pos) : 0); }   // [緑の光 2026-12-15] 追う光の目印・画面外は端の矢印
     }
   }
 

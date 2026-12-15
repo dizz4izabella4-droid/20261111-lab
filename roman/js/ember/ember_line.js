@@ -11,10 +11,13 @@ import { ReturnFx } from './return_fx.js'; // [EMBER G9]
 export const EMBER = {
   ring: [100, 732, -3790], ringR: 230,
   ringAttack: true, ringHp: 600,
-  assaultAt: [-50, 640, 900],          // 襲撃の群れの中心（街に出た位置の前方）
-  propsAt: [-120, 600, 500],           // 燃料タンク・コンテナ
-  repairAt: [[-160, 380, -300], [40, 420, -600], [-60, 360, -900]],   // ツタ・運搬・修理
-  guidePath: [[-60, 450, -1000], [20, 600, -1700], [90, 720, -2300], [100, 732, -2560], [100, 732, -2900]],
+  // [雲の下へ 2026-12-15] 降下は雲の層（300..348）の下で終わる。街の場面（襲撃・修復）も雲の下へ。緑の光は雲の天井を抜けて雲の壁へ上がる
+  assaultAt: [-50, 190, 900],          // 襲撃の群れの中心（街に出た位置の前方）
+  propsAt: [-120, 170, 500],           // 燃料タンク・コンテナ
+  repairAt: [[-160, 120, -300], [40, 160, -600], [-60, 140, -900]],   // ツタ・運搬・修理
+  guidePath: [[-60, 200, -1000], [0, 230, -1500], [40, 420, -1900], [90, 680, -2250], [100, 732, -2560], [100, 732, -2900]],
+  glimpseAt: [60, 270, -1500], glimpseTo: [70, 460, -1900],   // 最初に見える緑の光：雲の天井のすぐ下に出て、雲の中へ上がって消える
+  wallFadeIn: 3, wallFadeOut: 2.4,     // 雲の壁が出る秒数・消える秒数（レーザーが当たったら全部消える）
   guardAt: [180, 820, -2450],          // 雲の入口の番機
   wreckAt: [100, 330, -3790], wreckR: 320, wreckN: 300,
   returnPath: [[100, 780, -3420], [140, 920, -2450], [160, 1180, -1450], [110, 1520, -450], [80, 1860, 650], [90, 2140, 1900], [100, 2380, 3300]], // [EMBER G9]
@@ -95,7 +98,22 @@ export class EmberLine {
     this.drones = new M.RepairDrones(this.root, { pc: c.pc, onShot: (id) => this._shot(id) });
     this.droneProps = { list: [], hit: (p, d, at) => this.drones.hit(p, d, at) };
     this.wall = new M.CloudWall(this.root, { pc: c.pc, center: EMBER.ring });
+    this.wallState = 'hidden'; this.wallF = 0; this.wall.setFade?.(0); if (!this.wall.setFade) this.wall.setVisible?.(false);   // [雲の下へ 2026-12-15] 追跡の終わりまで出さない
     c.propMux.add(this.droneProps);
+  }
+  /** [緑の光 2026-12-15] 画面の目印を付ける先（世界の座標）。無ければ null。追う光 → 光が雲へ入ったら雲の壁 */
+  guideTarget(out) {
+    if (!this.active || !this.info || !this.drones) return null;
+    const ph = this.phase;
+    const find = (id) => this.drones.list.find(x => x.id === id && x.alive !== false);
+    if (ph === 'city') { const g = find('glimpse'); return g ? { pos: this.W([g.pos.x, g.pos.y, g.pos.z], out), label: '緑の光' } : null; }
+    if (ph === 'chase' || ph === 'wall') {
+      if (ph === 'wall' && this.wallState === 'out') return null;
+      const g = find('mend');
+      if (g && !(ph === 'wall' && this.wallState !== 'hidden' && this.wall.whiteness(g.pos) > 0)) return { pos: this.W([g.pos.x, g.pos.y, g.pos.z], out), label: '緑の光' };
+      if (ph === 'wall') return { pos: this.W(EMBER.ring, out), label: '雲の壁' };
+    }
+    return null;
   }
   // 局所座標 ⇄ 世界座標
   L(v, out) { return (out || this._l).copy(v).sub(this.info.base); }
@@ -122,7 +140,7 @@ export class EmberLine {
     const pl = this.L(P.pos, this._e);
     if (this.drones) { this.drones.update(dt, { pos: pl }); this._syncDroneProps(); }
     if (this.wall) this._wall(dt, pl);
-    if (this.ringMesh && this.wall && this.phase !== 'return' && !this.ringDown) this.ringMesh.visible = !this.wall.hides(c.cameraLocal ? c.cameraLocal(this._o) : pl, this._f.set(...EMBER.ring));
+    if (this.ringMesh && this.wall && this.phase !== 'return' && !this.ringDown) this.ringMesh.visible = this.wallState === 'gone' || this.wallState === 'out' || (this.wallState !== 'hidden' && !this.wall.hides(c.cameraLocal ? c.cameraLocal(this._o) : pl, this._f.set(...EMBER.ring)));
     this._hostilesHold();
     switch (this.phase) {
       case 'city': return this._city(dt, pl, prompt);
@@ -141,11 +159,10 @@ export class EmberLine {
     const c = this.c;
     if (!this.said.has('fire_exit')) { this.say('fire_exit'); c.audio.muteWorld?.(false, 2); c.bgm.hold?.(false); c.bgm.fadeTo?.(1, 3); c.audio.signal?.(0.3); }
     if (this.idle() && this.t > 3) { if (this.say('city_seen')) return prompt; }
-    if (this.idle() && this.said.has('city_seen') && this.say('cloud_seen')) return prompt;
-    if (this.idle() && this.said.has('cloud_seen') && !this.said.has('green_light')) {
-      this.drones.spawn([{ id: 'glimpse', pos: [60, 700, -2300], job: 'mend', at: [60, 700, -2300] }]); this.glimpseT = 3; this.say('green_light');
+    if (this.idle() && this.said.has('city_seen') && !this.said.has('green_light')) {   // [雲の下へ 2026-12-15] 「遠方に高密度の雲」は言わない（雲の壁は追跡の終わりに出る）
+      this.drones.spawn([{ id: 'glimpse', pos: EMBER.glimpseAt, job: 'mend', at: EMBER.glimpseAt }]); this.drones.setGuide?.('glimpse', true); this.glimpseT = 3; this.say('green_light');
     }
-    if (this.glimpseT > 0) { this.glimpseT -= dt; if (this.glimpseT <= 0) this.drones.moveTo('glimpse', [100, 732, -3000], 120); }
+    if (this.glimpseT > 0) { this.glimpseT -= dt; if (this.glimpseT <= 0) this.drones.moveTo('glimpse', EMBER.glimpseTo, 90); }
     if (this.idle() && this.said.has('green_light') && this.say('descent_end')) return prompt;
     if (this.idle() && this.said.has('descent_end')) this._startAssault();
     return prompt;
@@ -240,7 +257,7 @@ export class EmberLine {
     if (['repair_vines', 'repair_carry', 'repair_mend'].every(k => this.said.has(k)) || this.t > EMBER.calmWatchMax) this.say('repair_watch');
     if (this.said.has('repair_watch') && this.idle()) {
       this.phase = 'chase'; this.t = 0; this.say('chase_start');
-      this.drones.setPath('mend', [EMBER.repairAt[2]].concat(EMBER.guidePath)); this.drones.follow('mend');
+      this.drones.setPath('mend', [EMBER.repairAt[2]].concat(EMBER.guidePath)); this.drones.follow('mend'); this.drones.setGuide?.('mend', true);
     }
     return prompt;
   }
@@ -255,18 +272,34 @@ export class EmberLine {
     if (dist > SI.REPAIR.waitDist * 0.85) this.say('chase_far');
     if (waiting) { this.waitT = (this.waitT || 0) + dt; if (this.waitT > 2) this.say('chase_wait'); }
     else if (this.waitT > 2) { this.say('chase_resume'); this.waitT = 0; }
-    if (pr > 0.55) { this.phase = 'wall'; this.t = 0; this.say('wall_approach'); }
+    if (pr > 0.55) { this.phase = 'wall'; this.t = 0; this.say('wall_approach'); if (this.wallState === 'hidden') this.wallState = 'in'; }
     return prompt || '緑の光を追う';
   }
   // ---------------------------------------------------------------- 雲の壁
   beam(P, D, L, thin) {   // main.js の laserDestroy から（世界の座標）
     if (!this.active || !this.wall || this.phase === 'return') return;
-    const o = this.L(P, this._o), pw = thin ? 0.3 : (this.c.weapons.narrow ? 0.6 : 1);
-    const hit = this.wall.hitByBeam(o, D, pw);
-    if (!hit && thin && this.phase === 'wall' && this._rayMeetsWall(o, D)) { this.thinHit = true; }
+    // [雲の壁 一斉消去 2026-12-15] 穴は開けない。見えている雲の壁にレーザーが当たったら、雲全体が消える
+    if (this.wallState !== 'in' && this.wallState !== 'shown') return;
+    const o = this.L(P, this._o);
+    if (this._rayMeetsWall(o, D)) this._wallClear();
+  }
+  _wallClear() {
+    if (this.wallState === 'out' || this.wallState === 'gone') return;
+    this.wallState = 'out'; this.say('wall_open'); this.c.audio.signal?.(0.5); this.c.shake?.add(0.25);
   }
   _rayMeetsWall(o, D) { for (let s = 0; s < 4000; s += 100) { this._f.copy(o).addScaledVector(D, s); if (this.wall.whiteness(this._f) > 0 || this.wall.inside(this._f)) return true; } return false; }
   _wall(dt, pl) {
+    // [雲の壁 一斉消去 2026-12-15] hidden（まだ無い）→ in（出てくる）→ shown → out（レーザーで消えていく）→ gone
+    const st = this.wallState;
+    if (st === 'in') { this.wallF = Math.min(1, this.wallF + dt / EMBER.wallFadeIn); if (this.wallF >= 1) this.wallState = 'shown'; }
+    else if (st === 'out') { this.wallF = Math.max(0, this.wallF - dt / EMBER.wallFadeOut); if (this.wallF <= 0) this.wallState = 'gone'; }
+    if (this.wall.setFade) this.wall.setFade(this.wallF); else this.wall.setVisible?.(this.wallF > 0);
+    if (st === 'hidden' || st === 'gone' || st === 'out') {
+      const w = st === 'out' ? this.wall.whiteness(pl) * this.wallF : 0; this.white.style.opacity = (w * 0.92).toFixed(3);
+      if (st === 'out') this.wall.update(dt, pl);
+      this.c.audio.urgentBeep?.(null);
+      return;
+    }
     this.wall.update(dt, pl);
     if (this.phase !== 'return') {
       const out = this._f;
@@ -279,7 +312,7 @@ export class EmberLine {
     this.c.audio.urgentBeep?.(h && (h.state === 'open') ? h.urgency : null);
   }
   _wallPhase(dt, pl, prompt) {
-    const c = this.c, h = this.wall.hole;
+    const c = this.c;
     const g = this.drones.list.find(x => x.id === 'mend');
     if (g && this.wall.whiteness(g.pos) > 0) { this.say('wall_drones_in'); this.drones.setVisible(true); }
     if (g && this.drones.progress('mend') >= 1) { if (this.drones.remove) this.drones.remove('mend'); else if (g.obj) g.obj.visible = false; }
@@ -287,21 +320,13 @@ export class EmberLine {
       this.guard = c.hostiles.wardens[2]; this._place([this.guard], EMBER.guardAt, 0);
       Object.assign(this.guard, { alive: true, hp: this.guard.hpMax, t: 0, aware: false }); this.guard.obj.visible = true; this.say('wall_guard');
     }
-    if (this.thinHit) this.say('wall_thin_fail');
-    if ((this.said.has('wall_thin_fail') && this.idle()) || this.t > 25) this.say('wall_consult');
-    if (this.said.has('wall_consult') && this.idle() && !this.said.has('wall_ready')) { this.say('wall_ready'); this.thickOk = true; c.weapons.setNarrow?.(true); }
-    if (h && h.state !== 'closed') {
-      this.say('wall_open');
-      if (h.urgency > 0.08) { if (this.say('wall_hurry')) this._holeMenders(h); }
-      if (h.age > 4) this.say('wall_shrink');
-      if (h.pos.distanceTo(pl) < 600) this.say('wall_near_hole');
+    // [雲の壁 一斉消去 2026-12-15] 細いレーザー→相談→絞った極太で穴、の手順はやめた。どのレーザーでも当たれば雲全体が消える
+    if (this.wallState === 'gone') {
+      this.phase = 'discover'; this.t = 0; c.weapons.setNarrow?.(false); this.thickOk = true; this._ringScene();
+      return prompt;
     }
-    if (this.wall.whiteness(pl) > 0.3) this.say('wall_inside');
-    if (this.wall.inside(pl)) {
-      this.say('wall_passed'); this.phase = 'discover'; this.t = 0; c.weapons.setNarrow?.(false); this.thickOk = true; this._ringScene();
-    }
-    if (!this.said.has('wall_ready')) return prompt || '雲の壁：細いレーザーで試す';
-    return prompt || (h && h.state !== 'closed' ? '穴へ飛び込む' : '絞った極太で雲に穴を開ける（長押し）');
+    if (this.wallState === 'out') return prompt;
+    return prompt || 'レーザーで雲の壁を撃つ';
   }
   _holeMenders(h) {
     const a = h.pos, n = h.normal, ids = [];
@@ -336,7 +361,7 @@ export class EmberLine {
   }
   _discover(dt, pl, prompt) {
     const c = this.c, ringL = this._o.set(...EMBER.ring), dist = pl.distanceTo(ringL);
-    if (this.wall.whiteness(pl) < 0.05) this.say('discover_exit');
+    if (this.wallState === 'gone' || this.wall.whiteness(pl) < 0.05) this.say('discover_exit');   // [雲の壁 一斉消去 2026-12-15]
     if (this.said.has('discover_exit') && this.idle()) this.say('discover');
     c.audio.signal?.(Math.min(0.85, 0.4 + 0.45 * (1 - Math.min(1, dist / 1500))));
     if (this.said.has('discover') && (dist < 900 || this.t > 25) && this.idle()) this.say('discover_source');

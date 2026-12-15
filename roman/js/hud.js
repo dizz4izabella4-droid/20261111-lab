@@ -16,6 +16,14 @@ export class HUD {
     this.warnText = ''; this.promptText = '';
     this.thrEl = [];   // [2026-12-11] 向かってくる敵ドローンの印（画面外は端の赤い矢印）
   }
+  /** [緑の光 2026-12-15] EMBER LINE の追う光の目印（画面外は端の緑の矢印）。t：{ pos, label } か null */
+  lightMark(t, cam, dist) {
+    if (!this.lightEl) { const el = document.createElement('div'); el.className = 'mk light'; el.innerHTML = '<div class="d"></div><span></span><em></em>'; this.root.appendChild(el); this.lightEl = el; }
+    const el = this.lightEl;
+    if (!t) { el.style.display = 'none'; return; }
+    this.marker(el, t.pos, cam, `${Math.round(dist)}m`);
+    const sp = el.querySelector('span'); if (sp.textContent !== t.label) sp.textContent = t.label;
+  }
   threatMarks(list, cam) {
     while (this.thrEl.length < list.length) {
       const el = document.createElement('div'); el.className = 'mk threat'; el.innerHTML = '<div class="d"></div><span>DRONE</span><em></em>';

@@ -60,6 +60,11 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font-f
 .mk.threat{color:#ff4a3a;font-size:13px;font-weight:bold}
 .mk.threat .d{width:30px;height:30px;margin:-15px 0 0 -15px;border:2.5px solid #ff4a3a;transform:none;box-shadow:0 0 8px #ff2a1a}
 .mk.threat.edge .d{width:0;height:0;margin:-14px 0 0 -14px;border:none;box-shadow:none;border-left:14px solid transparent;border-right:14px solid transparent;border-bottom:26px solid #ff4a3a;transform:rotate(var(--a))}
+/* [緑の光 2026-12-15] EMBER LINE の追う光（画面外は端の緑の矢印） */
+.mk.light{color:#4dff9a;font-size:13px;font-weight:bold;text-shadow:0 0 6px #0a5}
+.mk.light .d{width:26px;height:26px;margin:-13px 0 0 -13px;border:2.5px solid #4dff9a;border-radius:50%;transform:none;box-shadow:0 0 10px #2dff8a}
+.mk.light.edge .d{width:0;height:0;margin:-14px 0 0 -14px;border:none;border-radius:0;box-shadow:none;border-left:14px solid transparent;border-right:14px solid transparent;border-bottom:26px solid #4dff9a;transform:rotate(var(--a));filter:drop-shadow(0 0 6px #2dff8a)}
+.mk.light span{left:18px;top:-22px}.mk.light em{left:18px;top:-6px;color:#a8ffd0}
 .mk.threat span{left:20px;top:-22px}.mk.threat em{left:20px;top:-6px;color:#ff8a7a}
 .mk.threat.close{animation:thrblink .35s steps(2) infinite}
 @keyframes thrblink{50%{opacity:.25}}

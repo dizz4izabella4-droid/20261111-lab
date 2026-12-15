@@ -140,6 +140,7 @@ const SHELL_FRAG = /* glsl */ `
     return v;
   }
 
+  uniform float uFade;
   void main() {
     vec3 p = vWorldPos;
     float n1 = fbm(p * 0.0022 + vec3(uTime * 0.015, uTime * 0.006, -uTime * 0.011));
@@ -193,7 +194,7 @@ const SHELL_FRAG = /* glsl */ `
     if (uLayer > 0.5) {
       a *= (0.45 + 0.45 * cloud);
     }
-    gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
+    gl_FragColor = vec4(col, clamp(a, 0.0, 1.0) * uFade);
   }
 `;
 
@@ -227,13 +228,14 @@ const TUNNEL_FRAG = /* glsl */ `
     );
   }
 
+  uniform float uFade;
   void main() {
     vec2 uv = vec2(vUv.x * 6.0 + uTime * 0.22 + vUv.y * 1.4, vUv.y * 3.5 - uTime * 0.15);
     float n = 0.6 * noise2(uv * 2.0) + 0.4 * noise2(uv * 4.5 + vec2(3.2, 1.7));
     float endFade = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.86, vUv.y);
     vec3 col = mix(vec3(0.68, 0.74, 0.83), vec3(0.95, 0.97, 1.0), n);
     float a = (0.35 + 0.50 * n) * endFade;
-    gl_FragColor = vec4(col, a);
+    gl_FragColor = vec4(col, (a) * uFade);
   }
 `;
 
@@ -276,6 +278,7 @@ const PUFF_FRAG = /* glsl */ `
   varying vec2 vUv;
   varying float vShade;
   varying float vAlpha;
+  uniform float uFade;
   void main() {
     vec4 tex = texture2D(uMap, vUv);
     float a = tex.a * vAlpha * 0.62;
@@ -283,7 +286,7 @@ const PUFF_FRAG = /* glsl */ `
     vec3 lowCol = vec3(0.50, 0.57, 0.67);
     vec3 highCol = vec3(0.96, 0.97, 0.99);
     vec3 col = mix(lowCol, highCol, vShade) * tex.rgb;
-    gl_FragColor = vec4(col, a);
+    gl_FragColor = vec4(col, (a) * uFade);
   }
 `;
 
@@ -323,11 +326,12 @@ const WISP_FRAG = /* glsl */ `
   uniform sampler2D uMap;
   varying vec2 vUv;
   varying float vAlpha;
+  uniform float uFade;
   void main() {
     vec4 tex = texture2D(uMap, vUv);
     float a = tex.a * vAlpha;
     if (a < 0.02) discard;
-    gl_FragColor = vec4(vec3(0.92, 0.95, 0.99) * tex.rgb, a);
+    gl_FragColor = vec4(vec3(0.92, 0.95, 0.99) * tex.rgb, (a) * uFade);
   }
 `;
 
@@ -350,6 +354,7 @@ export class CloudWall {
       Math.max(1, WALL.radii[2] - WALL.thick)
     );
 
+    this._fade = { value: 1 }; // [雲の壁 一斉消去 2026-12-15] 全部の材質で共有する濃さ（1＝ふつう、0＝消えた）
     this.group = new THREE.Group();
     this.group.position.copy(this.center);
     if (parent && parent.add) parent.add(this.group);
@@ -409,12 +414,14 @@ export class CloudWall {
           uHoleR: { value: 0.0 },
           uPuffPos: { value: new THREE.Vector3() },
           uPuffAmt: { value: 0.0 },
+          uFade: this._fade,
         },
       });
       this._shellMats.push(mat);
       this._disposables.push(mat);
 
       const mesh = new THREE.Mesh(baseSphere, mat);
+      if (isOuter) this._outerMat = mat;
       const rx = this.innerRadii.x + (this.radii.x - this.innerRadii.x) * f;
       const ry = this.innerRadii.y + (this.radii.y - this.innerRadii.y) * f;
       const rz = this.innerRadii.z + (this.radii.z - this.innerRadii.z) * f;
@@ -432,7 +439,7 @@ export class CloudWall {
       side: THREE.DoubleSide,
       transparent: true,
       depthWrite: false,
-      uniforms: { uTime: { value: 0 } },
+      uniforms: { uTime: { value: 0 }, uFade: this._fade },
     });
     this._tunnelMat = tunMat;
     this._disposables.push(tunMat);
@@ -485,6 +492,7 @@ export class CloudWall {
       uniforms: {
         uTime: { value: 0 },
         uMap: { value: puffTex },
+        uFade: this._fade,
         uHoleOn: { value: 0.0 },
         uHolePos: { value: new THREE.Vector3() },
         uHoleNormal: { value: new THREE.Vector3(0, 0, 1) },
@@ -529,6 +537,7 @@ export class CloudWall {
       uniforms: {
         uTime: { value: 0 },
         uMap: { value: puffTex },
+        uFade: this._fade,
         uHoleOn: { value: 0.0 },
         uHolePos: { value: new THREE.Vector3() },
         uHoleNormal: { value: new THREE.Vector3(0, 0, 1) },
@@ -926,6 +935,13 @@ export class CloudWall {
     this._closeTimer = 0;
     this._puffAmt = 0;
     this._syncVisualHole();
+  }
+
+  /** [雲の壁 一斉消去 2026-12-15] 雲全体の濃さ。0 で見えなくなる。 */
+  setFade(f) {
+    this._fade.value = Math.max(0, Math.min(1, f));
+    this.group.visible = this._fade.value > 0.002;
+    if (this._outerMat) this._outerMat.depthWrite = this._fade.value >= 0.999;
   }
 
   setVisible(on) {

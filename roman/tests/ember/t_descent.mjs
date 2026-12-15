@@ -106,7 +106,7 @@ function check(name, ok, detail = '') {
   check('ready_false_stays_in_hold', ok, `minHoldBurn=${minHoldBurn.toFixed(3)} releasedGo=${releasedGo}`);
 }
 
-// 4. Control returned at end of reveal inside target box (-50, 650±100, 2000±300), level, heading -Z, <= 230 m/s
+// 4. Control returned at end of reveal inside target box (-50, 200±60, 2000±300) — under the cloud layer [2026-12-15], level, heading -Z, <= 230 m/s
 {
   const d = new Descent({});
   const p = makePlayer();
@@ -132,7 +132,7 @@ function check(name, ok, detail = '') {
 
   const controlReturned = !d.active && !d.autoOn && d.phase === 'off';
   const inBox = Math.abs(local.x - (-50)) <= 1 &&
-                Math.abs(local.y - 650) <= 100 &&
+                Math.abs(local.y - 200) <= 60 && local.y < DSC.cloudY &&
                 Math.abs(local.z - 2000) <= 300;
   const headingNegZ = fwd.z <= -0.99 && Math.abs(fwd.x) <= 0.05 && Math.abs(fwd.y) <= 0.05;
   const level = up.y >= 0.99;
