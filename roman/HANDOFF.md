@@ -15,6 +15,7 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - BGM `audio/bgm_distant_sun.mp3`「Beneath A Distant Sun」：Gemini生成（利用者提供）。
 - `js/structures.js`：Gemini製の構造物（グレーボックス）。コロニー・リングの当たり判定は Claude が修正。
 - 効果音・無線の声：ブラウザ生成／Web Speech（声の素材は未導入）。
+- `textures/tex_hull_dent_n|r.webp`（ambientCG Concrete034）・`textures/tex_tread_plate*.webp`（ambientCG MetalPlates006）：CC0、利用者がGoogleドライブに集めた素材（2026-12-15）。
 
 ## 確認の状況
 ヘッドレスブラウザ（SwiftShader）での数値・画面確認のみ。実機の操作感・音・スマホ操作は未確認。
@@ -543,3 +544,4 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 曲：Tear Down the Grid＝敵の編隊が発艦したとき（6km 以内に敵がいなくなって8秒で飛行用の曲へ戻る）と初回任務の砲台戦（任務の終わりまで）。Hjärta av stål＝WHITE VEIN（氷の峡谷）を話から始めたとき。`js/bgm.js` の SCENE_TRACK（combat・canyon）。鏡の中の瞳は日本語の歌が入っているので使わない（本人の指示）。
 - 効果音：ui_warning_01＝敵に狙われ始めた合図（1.5秒に1回まで、`js/acefx.js`）、ui_lock_01＝ミサイルの最初のロック完了（`js/weapons.js` の _lockFx）、metal_clank_01＝着艦（audio.clunk）と変形の噛み合い（xformEnd）。出典は sfx/CREDITS.md。
 - 3D モデル（KayKit）は見本の画像を見せただけで、組み込みは本人の返事待ち。母艦の甲板・船体のテクスチャはまだ。
+- 母艦（2026-12-15）：甲板・船体の模様はそのままに、細かい凹み（法線）と艶のムラ（粗さ）を重ねた（models.js の detail()、画質の carrierHullArmor が off のときは重ねない）。発艦位置の床2か所に滑り止めの鉄板。ドライブの Metal032 は凹凸も艶もほぼ平らで効果がないので使わず、錆びた格子（MetalWalkway007）は貼る通路がないので使わない。見た目は未確認。

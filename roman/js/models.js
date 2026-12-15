@@ -163,12 +163,24 @@ export const SCHEMES = {
 // [2026-12-10] 実写テクスチャ（Gemini 指示書20）。1回だけ読み込み、読めたら対象の材質の map を差し替える（読めなければ従来の模様のまま）
 const _skinCache = {};
 function skin(file, mats, fn) {
-  const apply = (tx) => { for (const m of mats) { m.map = tx; m.bumpMap = null; m.roughnessMap = null; if (fn) fn(m); m.needsUpdate = true; } };
+  const apply = (tx) => { for (const m of mats) { m.map = tx; m.bumpMap = null; if (!m.userData.detail) m.roughnessMap = null; if (fn) fn(m); m.needsUpdate = true; } };   // [2026-12-15] 細部（detail）を重ねた材質は艶のムラを残す
   const c = _skinCache[file];
   if (c) { if (c.tx) apply(c.tx); else c.cb.push(apply); return; }
   const e = _skinCache[file] = { tx: null, cb: [apply] };
   new THREE.TextureLoader().load(`textures/${file}.webp`, (tx) => {
     tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; e.tx = tx; e.cb.forEach(f => f(tx)); e.cb.length = 0; });
+}
+
+// [2026-12-15] 母艦の細かい凹み（法線）と艶のムラ（粗さ）を重ねる。模様（map）はそのまま。
+// 素材は利用者がGoogleドライブに集めた ambientCG Concrete034（CC0）。粗さはムラが見えるよう濃淡を強めた。rx, ry は繰り返しの数
+function detail(mats, rx, ry) {
+  for (const m of mats) m.userData.detail = true;
+  const ld = new THREE.TextureLoader();
+  const set = (f, key, fn) => ld.load(`textures/${f}.webp`, (tx) => {
+    tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(rx, ry); tx.anisotropy = 4;
+    for (const m of mats) { m[key] = tx; if (fn) fn(m); m.needsUpdate = true; } });
+  set('tex_hull_dent_n', 'normalMap', (m) => { m.bumpMap = null; m.normalScale.set(0.35, 0.35); });
+  set('tex_hull_dent_r', 'roughnessMap', (m) => { if (!m.userData.rough0) { m.userData.rough0 = m.roughness; m.roughness = Math.min(1, m.roughness * 1.7); } });   // 粗さの画像は平均0.59なので、全体の艶が変わらないよう戻す
 }
 
 export function buildFighter(t, schemeName = 'lead') {
@@ -370,7 +382,7 @@ export function buildCarrier(t) {
   // [2026-12-09] 甲板に実写テクスチャ（Gemini 指示書17）。UV は面ごとに0〜1なので、甲板（104×730m）の上面は10m四方になるよう繰り返す
   new THREE.TextureLoader().load('textures/tex_carrier_deck.webp', (tx) => {
     tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; tx.repeat.set(10, 73);
-    deckMat.map = tx; deckMat.bumpMap = null; deckMat.roughnessMap = null; deckMat.needsUpdate = true; });
+    deckMat.map = tx; deckMat.bumpMap = null; if (!deckMat.userData.detail) deckMat.roughnessMap = null; deckMat.needsUpdate = true; });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x3b4048, metalness: 0.7, roughness: 0.45, map: t.hull.map, bumpMap: t.hull.bump, bumpScale: 1.5 });
   const redMat = new THREE.MeshStandardMaterial({ color: 0x9c1c22, metalness: 0.3, roughness: 0.5, map: t.hull.map });
   if (hullArmorMode !== 'off') {
@@ -382,6 +394,7 @@ export function buildCarrier(t) {
   skin('tex_carrier_body', [hullMat], (m) => { m.color.set(0xd2d8e0); });
   skin('tex_carrier_hull_dark', [darkMat], (m) => { m.color.set(0xd8d8d8); });
   skin('tex_carrier_trim_red', [redMat], (m) => { m.color.set(0xe6dcdc); });
+  if (hullArmorMode !== 'off') { detail([hullMat, darkMat, redMat], 4, 8); detail([deckMat], 5, 70); }   // [2026-12-15] 船体は約21×10m、甲板は約21×10mごとに繰り返す
   const S = 0.012;
   const add = (g, m, cast = true) => { const me = new THREE.Mesh(g, m); me.castShadow = cast; me.receiveShadow = true; group.add(me); return me; };
   const hullParts = [], darkParts = [], redParts = [];
@@ -542,6 +555,18 @@ export function buildCarrier(t) {
       dm.position.set(0, 40.03, -65);
       dm.receiveShadow = true;
       group.add(dm);
+    }
+    // [2026-12-15] 発艦位置の床：滑り止めの鉄板（ambientCG MetalPlates006・CC0、利用者がGoogleドライブに集めた素材）。甲板の印はこの上に描かれる
+    {
+      const padMat = new THREE.MeshStandardMaterial({ color: 0xc4cad2, metalness: 0.6, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1 });
+      const ld = new THREE.TextureLoader();
+      for (const [f, key] of [['tex_tread_plate', 'map'], ['tex_tread_plate_n', 'normalMap'], ['tex_tread_plate_r', 'roughnessMap']]) ld.load(`textures/${f}.webp`, (tx) => {
+        if (key === 'map') tx.colorSpace = THREE.SRGBColorSpace;
+        tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(8, 12); tx.anisotropy = 8; padMat[key] = tx; padMat.needsUpdate = true; });   // 約2m四方ごと
+      for (const cx of CARRIER.catX) {
+        const pad = new THREE.Mesh(new THREE.PlaneGeometry(17, 26), padMat);   // 両側の壁（中心から±8.8m）の内側、甲板の上 1.5cm
+        pad.rotation.x = -Math.PI / 2; pad.position.set(cx, 40.015, CARRIER.catStartZ - 1); pad.receiveShadow = true; group.add(pad);
+      }
     }
     // Jet blast deflectors: raised behind CAT 01 (player bay), flush-stowed on CAT 02 (clear of tandem wingman launch path)
     const jbdParts = [
