@@ -60,6 +60,8 @@ import { AIDirector } from './director.js';
 import { TunePanel } from './tune.js';
 import { createFlightLog } from './flightlog/flight_log.js';   // [2026-12-15] 出撃記録（反省会ボード）
 import { createFlightLogPanel } from './flightlog/flight_log_panel.js';   // [2026-12-15]
+import { createRadioLog } from './radiolog/radio_log.js';   // [2026-12-15] 無線の聞き返し
+import { createRadioLogPanel } from './radiolog/radio_log_panel.js';   // [2026-12-15]
 import { Wingman } from './wingmen.js';
 import { HUD } from './hud.js';
 import { PadMap } from './padmap.js';
@@ -326,6 +328,9 @@ async function boot() {
   // [2026-12-15] 出撃記録：発艦・ワープ・行き先から始め、帰艦・撃墜・誤射で締める（テスト場は数えない）。帰艦後は甲板で表示、一時停止画面からも見られる
   const flog = createFlightLog(), flogPanel = createFlightLogPanel({}); let flogLast = null;
   const flogEnd = (why) => { const r = flog.finish(why); if (r) flogLast = r; return r; };
+  // [2026-12-15] 無線ログ：字幕に出た台詞を直近50件まで覚え、一時停止画面から読み返す・聞き返す（保存はしない）
+  const rlog = createRadioLog(), rlogPanel = createRadioLogPanel({ createVoice: (url) => audio.voice(url), isVoiceEnabled: () => radio.voiceOn });
+  radio.onLine = (l) => rlog.add(l, S.time);
   const flogKind = (t) => !t ? 'target' : t.swarm ? 'swarm' : t.warden ? 'warden' : t.enemy ? 'enemy' : t.drone ? 'drone' : 'target';
   const radioEp = new RadioEpisodes(radio); radioEp.load();   // [2026-12-11] 追加無線56話（字幕のみ）
   // [2026-12-14 試遊] 特別な場面（EMBER LINE の各話・降下・ランダムイベントなど S.evtQuiet）の最中は、普段の会話（僚機の雑談・定型無線・機体AIの実況・追加無線）を流さない。場面の台本（radio.external）だけ
@@ -959,7 +964,7 @@ async function boot() {
     seqBusyUntil = S.time + (line.dur || 1);
     if (radio.voiceOn) { const a = seqAudio = audio.voice(line.file); a.onended = () => { if (seqAudio === a) seqAudio = null; }; a.play().catch(() => {}); }
     // [2026-12-11] セリフ最優先：声が出る台詞は、必ず字幕欄にも出す（待っている無線の台詞は消さない）。発射画面の表示は従来どおり
-    radio.external({ s: 'AI', ja: line.ja, en: line.en, dur: line.dur }, null, true, true);
+    radio.external({ s: 'AI', ja: line.ja, en: line.en, dur: line.dur, file: line.file }, null, true, true);   // file：[2026-12-15] 無線ログで聞き返すため
     if (!toSubs) weapons.seqSay(`${line.ja}　${line.en}`);
   }
   const withWing = () => !S.range && wing.some(w => w.state === 'formation');
@@ -2037,6 +2042,7 @@ async function boot() {
     if (S.title) hintT = 12; else if (hintT > 0) hintT -= raw;
     $('hud').classList.toggle('hint', hintT > 0);
     padMenus();
+    if (!S.paused && rlogPanel.isOpen) rlogPanel.hide();   // [2026-12-15] 一時停止が解けたら、一時停止画面から開いた部品の画面も閉じる
     if (S.paused || window.__hold) dt = 0;
     cine.update(Math.min(0.1, raw), S.paused || !!window.__hold); dt *= cine.timeScale; // [CINE G21]
     epFrame.update(S.paused ? 0 : Math.min(0.1, raw)); if (epFrame.holding) dt = 0; // [CINE G24]
@@ -2054,7 +2060,7 @@ async function boot() {
   }
   // パッドでのタイトル・一時停止・調整パネル操作
   const padNav = new PadNav();
-  const MOD_ROOTS = '.flog-overlay';   // [2026-12-15] 追加部品の画面（Ⓑ・Ⓐで「閉じる」を押せる）
+  const MOD_ROOTS = '.flog-overlay, .rlog-backdrop';   // [2026-12-15] 追加部品の画面（Ⓑ・Ⓐで「閉じる」を押せる）
   function padMenus() {
     const g = input.gpHit;
     // [2026-12-14] 本人「メニューも全部コントローラーで選べるように」：手前に開いている画面から順に、十字キーで選んでⒶで押す・Ⓑで戻る（js/padnav.js）
@@ -2418,6 +2424,7 @@ async function boot() {
   const modsRow = $('modsPause');
   const modBtn = (label, fn) => { if (!modsRow) return null; const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); modsRow.appendChild(b); return b; };
   if (modsRow) { modsRow.addEventListener('click', (e) => e.stopPropagation()); const lb = document.createElement('span'); lb.textContent = '記録・設定：'; modsRow.appendChild(lb); }
+  modBtn('無線ログ', () => rlogPanel.show(rlog.entries(), { nowSec: S.time }));
   modBtn('出撃記録', () => { const r = flog.state === 'recording' ? flog.snapshot() : flogLast; if (r) flogPanel.show(r); else mlog('出撃記録：まだありません', 'w'); });
   qualityButtons($('qPause'), quality); qualityButtons($('qTitle'), quality, true);
   // キー設定 [2026-12-09]
