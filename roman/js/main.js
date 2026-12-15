@@ -492,7 +492,9 @@ async function boot() {
   ace.markRoot = $('hud');
   fleet.threats = arms.nd;   // [2026-12-12] 敵の回避：追尾しない拡散ニードルだけを見る（ミサイル・光弾は当たりやすいまま）
   const edgeArrows = new EdgeArrows();
-  const cityArrows = new EdgeArrows({ marks: 24 });   // [2026-12-15] EMBER の街の敵ドローン：画面外は矢印、画面内は赤い四角
+  const cityArrows = new EdgeArrows({ marks: 24 });
+  const m1Arrows = new EdgeArrows();   // [2026-12-15] 初回任務の案内：砲台（倒したあとは母艦）が画面の外なら、画面のふちに矢印
+  const _m1G = [{ pos: null, alive: true }];   // [2026-12-15] EMBER の街の敵ドローン：画面外は矢印、画面内は赤い四角
   const _emberGT = new THREE.Vector3();   // [緑の光 2026-12-15]
   // UI表示: 最小(既定)／フル。F2か一時停止中のボタンで切替
   let uiMin = true, hintT = 0;
@@ -598,7 +600,7 @@ async function boot() {
     drones.setActive(!S.range); drones.reset();
     if (!S.range && !hostiles.placed) hostiles.place(gapAt);   // [2026-12-13] 置き場所は世界ができてから1回だけ決める
     hostiles.setActive(!S.range); hostiles.reset();
-    fleet.setActive(!S.range); fleet.reset(); wingGuns.clear(); rinSniper.clear(); edgeArrows.hide(); cityArrows.hide();   // [G8] 敵艦隊・僚機武器を初期化
+    fleet.setActive(!S.range); fleet.reset(); wingGuns.clear(); rinSniper.clear(); edgeArrows.hide(); cityArrows.hide(); m1Arrows.hide();   // [G8] 敵艦隊・僚機武器を初期化
     cine.stop(); // [CINE G21]
     feel.reset(); // [CINE G22]
     spaceShots.resetSortie(); // [CINE G23]
@@ -1690,6 +1692,7 @@ async function boot() {
       player.vel.copy(v0).multiplyScalar(Math.exp(-dt * 5)); player.pos.copy(S.pPrev).addScaledVector(player.vel, dt);
     } else
     player.update(dt, inp);
+    if (inM1()) mission.applyPin(player);   // [2026-12-15] 砲台戦：給電から発射まで、砲の真横で機首を核に向けたまま
     if ((ember && ember.autoOn) || (descent && descent.autoOn)) { player.pos.copy(S.pPrev); player.vel.copy(_emV); player.quat.copy(_emQ); S.gv = 0; }   // [EMBER G5] [EMBER G7] 自動帰還・自動降下の間は、操作で動かさない
     {   // [2026-12-12] 止まる時の逆噴射：ブレーキを踏んだ瞬間に機首の前へ噴き、速いうちは細く噴き続ける
       const spd = player.vel.length(), fw = _thrR.set(0, 0, -1).applyQuaternion(player.quat);
@@ -2188,12 +2191,13 @@ async function boot() {
       if (fl) updateWingShots(dt); // [CINE G25]
       if (fleetOn()) edgeArrows.update(camera, fleet.list, player.pos); else edgeArrows.hide();
       if (ember && ember.active && ember.phase === 'assault' && ember.used && S.mode === 'flight') cityArrows.update(camera, ember.used, player.pos); else cityArrows.hide();
+      { const gp = inM1() && S.mode === 'flight' ? mission.guidePos() : null; if (gp) { _m1G[0].pos = gp; m1Arrows.update(camera, _m1G, player.pos); } else m1Arrows.hide(); }
       if (fleetOn() && fl) {   // [2026-12-13] 撃つ予告をしている敵のうち一番進んでいる1機の向きを、画面の縁の赤と警告音で知らせる（acefx.js）
         _thrQ.copy(camera.quaternion).invert();
         for (const u of fleet.list) if (u.alive && u.warnT > 0) ace.threat(_thrD.copy(u.pos).sub(camera.position).applyQuaternion(_thrQ), clamp(u.warnT / CB.warn, 0, 1));
       }
     }
-    else if (S.title) { edgeArrows.hide(); cityArrows.hide(); carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }
+    else if (S.title) { edgeArrows.hide(); cityArrows.hide(); m1Arrows.hide(); carrier.updateLights(dt, 'idle', 0); for (const w of wing) w.update(dt, player, field, camera.position); }
     field.update(dt);
     updateCamera(dt);
     if (cine.camera(camera, dt)) { cockPass.enabled = false; playerModel.visible = true; } // [CINE G21]

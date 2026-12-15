@@ -324,7 +324,7 @@ export class Weapons {
       }
       // 出力の数字：台詞の長さをかけて目標へ
       L.eT += dt; L.energy = L.eDur > 0 ? L.eFrom + (L.eTo - L.eFrom) * Math.min(1, L.eT / L.eDur) : L.eTo;
-      if (!held) {
+      if (!held || (this.autoFire && L.full)) {   // [2026-12-15] autoFire：初回任務の強化の一撃は、溜まりきったら離さなくても撃つ
         if (L.full) {
           L.state = 'fire'; L.power = 1; L.link = !!this.linkShot; if (!this.unlimited && !this.linkShot) this.lzAmmo = Math.max(0, this.lzAmmo - 1);
           this.beamOuter.material.uniforms.color.value.copy(L.link ? LINK_COLOR : SOLO_COLOR);   // リンと接続した一撃は色を変えて、単独発射と見分ける

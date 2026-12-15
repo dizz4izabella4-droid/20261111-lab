@@ -16,6 +16,7 @@ import { M1Nav, NAV } from './m1_nav.js';   // [2026-12-12] 往路の道案内
 export const M1 = {
   limit: 360,        // 制限時間（発艦から。秒）。[試遊の手直し] 往路がブーストで約2分20秒になったので 240→360（往路で不当に迫らないように）
   contact: 4000,     // 砲の中心からこの距離に入ったら P2（m）
+  pinDist: 1500,     // [2026-12-15] 砲台に着いたら、砲の真横のこの距離へ移す（m）
   decoyR: 1100,      // ハルの囮の軌道の半径（m）
   decoyUp: 600,      // 囮の軌道の高さ（砲の中心より上。強化の一撃の射線に入りにくくする。仮）
   decoySpeed: 480,   // 囮の速さ（m/s）。上下にも大きく振る（縦横無尽）
@@ -72,7 +73,7 @@ export class MissionM1 {
     const d = this.d;
     this.phase = 'P0'; this.clock = 0; this.running = false; this.t = 0; this.supply = 0; this.supplyOn = false;
     this.started.clear(); this.ended.clear(); this.queued.clear();
-    this.cannonDown = false; this.strikeReady = false; this.lateT = -1; this.warned = {}; this.resultShown = false;
+    this.cannonDown = false; this.strikeReady = false; this.pinT = -1; this.pin = null; if (d.weapons) d.weapons.autoFire = false; this.lateT = -1; this.warned = {}; this.resultShown = false;
     this.speedCap = 0; this.noBoost = false; this.boltT = 0; this.fxT = 0; this.briefSkipped = false;
     this.tows = []; this.decoyA = 0; this.p4T = 0; this.clockAtHit = null; this.hitEv = null; this.rockHits = 0; this.skipT = -1; this.skipped = false;
     d.weapons.linkShot = false; d.weapons.lzLock = true; d.weapons.lzThickOnly = false; d.weapons.lzState = 'NEED LINK';   // 初回任務の極太は、リンと接続した一撃だけ
@@ -124,6 +125,7 @@ export class MissionM1 {
     const d = this.d;
     if (n === 16) {   // リンと接続した一撃が撃てる（兵装はレーザーに自動で切り替える）
       const w = d.weapons; w.lzLock = false; w.lzThickOnly = true; w.linkShot = true; w.lzState = ''; if (d.input) { d.input.allowLaser = true; d.input.lockSet = 'B'; }   // [2026-12-13] 武装は形態で決まるので、強化の一撃の間はセットBに固定
+      w.autoFire = true;   // [2026-12-15] 本人「ボタン長押しだけで撃てるように」：溜まりきったら離さなくても撃つ
       this.strikeReady = true; d.mlog('BOOSTED LASER READY ― LINK', 'w'); d.audio.beep(1400, 0.2);
     }
     if (n === 18) this._startHitEvent();               // 砲を止めたあと：ハルが寄ってきたところで、残った防衛射撃に撃たれる（結果の前の出来事）
@@ -157,6 +159,8 @@ export class MissionM1 {
       if (this.clock > 3) this.say(5, 6, 7);
       if (dCannon < M1.contact) this._enterP2();
     } else if (this.phase === 'P2') {
+      // [2026-12-15] 砲台に着いたら暗転して、砲台の真横へ移す（_enterP2 で暗転を始める）
+      if (this.pinT >= 0 && !this.pin) { this.pinT += dt; if (this.pinT > 0.6) { this._makePin(); if (d.fade) d.fade(false); } }
       // 砲に着いたとき、まだ発艦の途中だった僚機は、隊形に入りしだい囮・給電に付く
       if (d.wing[0].state === 'formation') { d.wing[0].state = 'decoy'; _v.copy(d.wing[0].pos).sub(this.cannonC); this.decoyA = Math.atan2(_v.z, _v.x); }
       if (d.wing[1].state === 'formation') d.wing[1].state = 'supply';
@@ -193,12 +197,21 @@ export class MissionM1 {
   /** 毎フレームの最後（カメラが決まったあと）：目標の印 */
   hudMarker(cam) {
     if (!this.active || this.phase === 'off' || this.phase === 'P0') { this.tgt.style.display = 'none'; this.nav.hide(); return; }
-    if (this.cannonDown) { this.tgt.style.display = 'none'; this.nav.hide(); return; }
+    // [2026-12-15] 本人「砲台に向かう案内が分かりにくい。倒した後の帰還する母艦の位置もわからない」：
+    // 往路も航路の案内に加えて砲の印と距離をずっと出す。倒したあとは、印と距離を母艦に切り替える
+    if (this.cannonDown) {
+      this.nav.hide();
+      const hp = this.guidePos(); if (!hp) { this.tgt.style.display = 'none'; return; }
+      this._tgtLabel('MOTHERSHIP'); const dh = this.d.player.pos.distanceTo(hp);
+      this.d.hud.marker(this.tgt, hp, cam, dh < 1000 ? `${Math.round(dh)}m` : `${(dh / 1000).toFixed(1)}km`);
+      return;
+    }
     const dd = this.d.player.pos.distanceTo(this.cannonC);
-    // [2026-12-12] 往路は航路の案内。砲の印は、航路を終えて砲が近づいてから
-    if (this.phase === 'P1') { this.nav.update(this.d.player, cam); if (!this.nav.done || dd > NAV.showTarget) { this.tgt.style.display = 'none'; return; } }
-    else this.nav.hide();
+    if (this.phase === 'P1') this.nav.update(this.d.player, cam); else this.nav.hide();
+    this._tgtLabel('CANNON');
     this.d.hud.marker(this.tgt, this.cannonC, cam, dd < 1000 ? `${Math.round(dd)}m` : `${(dd / 1000).toFixed(1)}km`);
+  }
+  _tgtLabel(t) { const sp = this.tgt.querySelector('span'); if (sp && sp.textContent !== t) sp.textContent = t;
   }
 
   /** [2026-12-14] 攻撃②（極太）のボタン名。PC＝キー設定のキー／マウス中、コントローラー＝B、スマホ＝「極太」ボタン */
@@ -215,7 +228,7 @@ export class MissionM1 {
       case 'P0': return this.briefDone() ? 'SHIFT／RT（ブースト）でカタパルト発進' : '任務説明中…（Enter で飛ばす）';
       case 'P1': return '目標：軌道照射砲（艦首の先 約110km）へ急行 ― ブースト推奨。岩の帯をよけて進む';
       case 'P2': return `給電中… ${Math.round(this.supply * 100)}%`;
-      case 'P3': return this.strikeReady ? `リンと接続した強化レーザー：${this.atk2Key()}を長押し →「撃てます」で離す　狙い：軌道照射砲` : '';   // [2026-12-14] 本人「Aボタンを長押しで極太レーザーになっていた」：機器ごとの本当のボタン名に
+      case 'P3': return this.strikeReady ? `リンと接続した強化レーザー：${this.atk2Key()}を長押し（溜まると自動で撃つ）　狙い：軌道照射砲` : '';   // [2026-12-14] 本人「Aボタンを長押しで極太レーザーになっていた」：機器ごとの本当のボタン名に
       case 'HIT': return '';
       case 'P4': return M1.towCap ? `曳航中 ― 速さの上限 ${Math.round(this.speedCap || M1.capMax)} m/s` : '曳航中 ― 母艦へ帰投';
       default: return '';
@@ -230,13 +243,35 @@ export class MissionM1 {
     if (haru.state !== 'docked' && haru.state !== 'launching') { haru.state = 'decoy'; _v.copy(haru.pos).sub(this.cannonC); this.decoyA = Math.atan2(_v.z, _v.x); }
     if (rin.state !== 'docked' && rin.state !== 'launching') rin.state = 'supply';
     this.say(8, 9, 10);
+    this.pinT = 0; this.pin = null; if (d.fade) d.fade(true);   // [2026-12-15] 本人「砲台に到着したとき、砲台の真横に出るように」：少し暗転して移す
+  }
+  /** [2026-12-15] 砲台の真横（約1.5km）の位置と、機首を砲の核へ向けた向き */
+  _makePin() {
+    const p = this.d.player.pos, a = _v.copy(this.cannonC).sub(p).normalize();
+    const side = _v2.crossVectors(a, _up).normalize(); if (side.lengthSq() < 0.5) side.set(1, 0, 0);
+    if (_v3.copy(p).sub(this.cannonC).dot(side) < 0) side.negate();   // 自機に近い側の真横
+    const pos = this.cannonC.clone().addScaledVector(side, M1.pinDist);
+    const quat = new THREE.Quaternion().setFromRotationMatrix(_m.lookAt(pos, this.cannonC, _up));
+    this.pin = { pos, quat };
+  }
+  /** [2026-12-15] 給電から発射まで、自機をその場に留めて機首を砲の核へ向けたままにする（main.js が player.update の直後に呼ぶ） */
+  applyPin(player) {
+    if (!this.active || !this.pin || this.cannonDown || (this.phase !== 'P2' && this.phase !== 'P3')) return;
+    player.pos.copy(this.pin.pos); player.vel.set(0, 0, 0); player.quat.copy(this.pin.quat);
+  }
+  /** [2026-12-15] 案内の行き先：砲台へ向かう間は砲台、倒したあとは母艦 */
+  guidePos() {
+    if (!this.active) return null;
+    if (this.phase === 'P1') return this.cannonC;
+    if (this.cannonDown && (this.phase === 'HIT' || this.phase === 'P4') && !(this.skipT >= 0 && !this.skipped)) return this.d.carrierPos;
+    return null;
   }
   /** 強化の一撃が核に当たった（main.js の laserDestroy から） */
   coreHit(at) {
     if (!this.active || this.cannonDown || this.phase !== 'P3') return false;
     const d = this.d;
     this.cannonDown = true; this.running = false; this.clockAtHit = this.clock; this.charge.visible = false;
-    d.weapons.lzLock = true; d.weapons.lzThickOnly = false; d.weapons.lzState = 'LINK OFF'; this.strikeReady = false;
+    d.weapons.lzLock = true; d.weapons.lzThickOnly = false; d.weapons.lzState = 'LINK OFF'; this.strikeReady = false; d.weapons.autoFire = false; this.pin = null;
     setTimeout(() => { d.weapons.linkShot = false; if (d.input) d.input.lockSet = null; }, 3000);   // 照射が終わってから接続を切る
     d.cascade(this.cannon, at);
     for (let i = 0; i < 4; i++) setTimeout(() => d.explosions.sprite('breakup', at.clone().add(_v.set(Math.sin(i * 2.3), Math.cos(i * 1.9), Math.sin(i * 3.1)).multiplyScalar(60 + i * 40)), 520 + i * 120, 3.2), i * 450);
