@@ -6,6 +6,7 @@ import { CONFIG } from './canyon_config.js';
 import { CanyonActors, computeSeracDropX } from './canyon_actors.js';
 import { CanyonCine } from './canyon_cine.js';
 import { CanyonFlow } from './canyon_flow.js';
+import { CanyonDevGuide } from './canyon_devguide.js';   // [2026-12-15] 開発者モードだけ：想定ルートと見どころ
 
 export { computeSeracDropX };
 
@@ -53,6 +54,8 @@ export class CanyonGame {
       ctx,
       pc: this.pc,
     });
+
+    this.devGuide = new CanyonDevGuide({ THREE: this.THREE, ctx, stageScene });   // [2026-12-15] 普段は何も作らない
 
     this.flow = new CanyonFlow({
       ctx,
@@ -133,6 +136,7 @@ export class CanyonGame {
     }
 
     const status = this.flow.update(dt, this._pLocal, this._pVel, pl);
+    this.devGuide.update(this._pLocal);   // [2026-12-15] 開発者モードだけ
     if (status === 'done') return 'done';
 
     this.actors.updateChunks(dt);
@@ -149,6 +153,7 @@ export class CanyonGame {
   }
 
   dispose() {
+    this.devGuide.dispose();
     this.cine.dispose();
     this.actors.dispose();
     this.canyon.dispose();

@@ -234,6 +234,11 @@ export class StageHost {
         return self._say(trigger);
       },
 
+      // [2026-12-15] 開発者モードの見どころの説明で、ゲームを一時停止する（main.js の deps.pause）
+      pause(on) {
+        if (typeof d.pause === 'function') d.pause(!!on);
+      },
+
       talking() {
         return self._talking();
       },

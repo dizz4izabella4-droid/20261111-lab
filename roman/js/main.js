@@ -675,7 +675,7 @@ async function boot() {
     world.update(player.pos, true);
     if (PHONE_TUNE) { drones.setActive(false); hostiles.setActive(false); }   // [2026-12-13] スマホ：行き先（120km先）では本編の敵を動かさない・描かない（もともと見えない距離）
     if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
-    if (info.game) { S.stageHost = new StageHost({ THREE, scene, camera, renderer, space, player, wing, world, weapons, radio, audio, explosions, shake, hitPlayer, mlog, devMode, rinSnipe, pc: !IS_PHONE && quality.level === 'high', phone: PHONE_TUNE, S }, info); S.stageHost.start(); } // [STAGE G18]
+    if (info.game) { S.stageHost = new StageHost({ THREE, scene, camera, renderer, space, player, wing, world, weapons, radio, audio, explosions, shake, hitPlayer, mlog, devMode, pause: (on) => { S.paused = !!on; }, rinSnipe, pc: !IS_PHONE && quality.level === 'high', phone: PHONE_TUNE, S }, info); S.stageHost.start(); } // [STAGE G18]
     showDestUi();
   }
   // ---------------------------------------------------------------- [2026-12-13] EMBER LINE（descent.js）：宇宙から街の空へ
