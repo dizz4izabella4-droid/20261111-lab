@@ -2084,6 +2084,7 @@ async function boot() {
     $('hud').classList.toggle('hint', hintT > 0);
     padMenus();
     if (!S.paused) { if (rlogPanel.isOpen) rlogPanel.hide(); if (cmfPanel.isOpen) cmfPanel.hide(); if (tlogPanel.isOpen) tlogPanel.hide(); }   // [2026-12-15] 一時停止が解けたら、一時停止画面から開いた部品の画面も閉じる
+    if (S.paused && S.syncCloudRow) S.syncCloudRow();   // [2026-12-15] 開発者モードの雲の切り替えは一時停止中だけ出す
     if (S.paused || window.__hold) dt = 0;
     cine.update(Math.min(0.1, raw), S.paused || !!window.__hold); dt *= cine.timeScale; // [CINE G21]
     epFrame.update(S.paused ? 0 : Math.min(0.1, raw)); if (epFrame.holding) dt = 0; // [CINE G24]
@@ -2463,6 +2464,14 @@ async function boot() {
   bv.addEventListener('input', () => bgm.setVolume(bv.value / 100));
   bo.addEventListener('click', () => { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; });
   $('uiBtn').addEventListener('click', toggleUi); applyUi();
+  // [2026-12-15] 開発者モードだけ：一時停止画面で EMBER LINE（イカロス）の街の上の雲の天井を切り替える（いまのまま／薄い／高く薄く／なし）
+  { const row = $('cloudPause'); S.devCloud = 'now';
+    row.innerHTML = '<span>雲（開発者）：</span>' + [['now', 'いまのまま'], ['thin', '薄い'], ['high', '高く薄く'], ['none', 'なし']].map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('') + '<em>EMBER LINE の街の上の雲の天井だけ</em>';
+    row.addEventListener('click', (e) => e.stopPropagation());
+    S.setDevCloud = (v) => { S.devCloud = v; for (const d of warp.dests.values()) if (d && d.stage && d.stage.setCloudMode) d.stage.setCloudMode(v); row.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === v)); };
+    row.querySelectorAll('button').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); S.setDevCloud(b.dataset.v); }));
+    S.setDevCloud('now');
+    S.syncCloudRow = () => { const dv = devMode(); row.style.display = dv ? '' : 'none'; if (!dv && S.devCloud !== 'now') S.setDevCloud('now'); }; }
   headLookButtons($('lookPause'), headLook); headLookButtons($('lookTitle'), headLook, true); subsButtons($('subsPause'), $('pause'), radio);   // [2026-12-13] 首の動き：オン・オフ
   // [2026-12-15] 一時停止画面の「記録・設定」の行（今日の追加部品を開く）。触っても再開しない
   const modsRow = $('modsPause');

@@ -108,6 +108,18 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
   const { U, KS, G } = W;
   swapTextures(THREE, renderer, U, !!opts.pc);
   const cam = new THREE.PerspectiveCamera(); cam.matrixAutoUpdate = false;
+  // [2026-12-15] 本人「空が見えないのは地球降下後のステージ」「雲薄いバージョンと、雲なしバージョンも見たい」「天井を高く薄く、切れ間から空が見える」：
+  // 開発者モードの一時停止メニューから、街の上の雲の天井だけを切り替える（now＝いまのまま／thin＝今の高さで薄く／high＝高く薄く切れ間から空／none＝なし）
+  const cloud = { mode: 'now', yOff: 0 };
+  for (const m of W.cloudLayers) { m.userData.y0 = m.position.y; m.userData.c0 = m.material.uniforms.uCover.value; }
+  const CLOUD_MODES = { now: { y: 0, c: 0 }, thin: { y: 0, c: 0.12 }, high: { y: 500, c: 0.16 }, none: { y: 0, c: 0, off: true } };
+  function setCloudMode(mode) {
+    const md = CLOUD_MODES[mode] || CLOUD_MODES.now; cloud.mode = CLOUD_MODES[mode] ? mode : 'now'; cloud.yOff = md.y;
+    for (const m of W.cloudLayers) {
+      m.visible = !md.off; m.position.y = m.userData.y0 + md.y;
+      m.material.uniforms.uLY.value = m.userData.y0 + md.y; m.material.uniforms.uCover.value = m.userData.c0 + md.c;
+    }
+  }
   const reflectCam = new THREE.PerspectiveCamera();
   const reflDiv = opts.pc ? 1 : opts.phone ? 4 : 3;   // 水面の映り込み：PC は画面と同じ解像度（原本 1/3）。[2026-12-13] スマホは 1/4（水面の揺らぎでぼけるので違いはほぼ見えない）
   let reflectRT = null, t = 0, mt = 0, mist = 0;
@@ -165,7 +177,7 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
     cam.updateMatrix(); cam.updateMatrixWorld(true);
     const x = cam.position.x, y = cam.position.y, z = cam.position.z;
     // 雲を抜けるとき白いもやに包まれる（原本 updateView）
-    const cm = Math.exp(-Math.pow((y - (W.CLOUD_Y + 26)) / 24, 2));
+    const cm = cloud.mode === 'none' ? 0 : Math.exp(-Math.pow((y - (W.CLOUD_Y + cloud.yOff + 26)) / 24, 2));   // [2026-12-15] 開発者モードの雲の切り替えに合わせる
     mist += (cm - mist) * Math.min(1, dt * 3); U.uMist.value = mist * 0.9;
     // 街・雲・水面を自機のまわりへ（原本 update）
     const ci = Math.round(x / W.BP), cj = Math.round(z / W.BP), [pi, pj] = W.cityAt();
@@ -207,7 +219,7 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
     r.setRenderTarget(target); r.clearDepth(); r.render(W.scene, cam);
     r.autoClear = auto;
   }
-  return { W, update, render, cam, targets: brk.targets, breakBeam: brk.breakBeam, restore: brk.restore, setReturnMood, getSunState }; // [EMBER G9]
+  return { W, update, render, cam, targets: brk.targets, breakBeam: brk.breakBeam, restore: brk.restore, setReturnMood, getSunState, setCloudMode }; // [EMBER G9] [2026-12-15 setCloudMode]
 }
 
 /**
