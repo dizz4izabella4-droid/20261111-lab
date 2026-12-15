@@ -272,14 +272,14 @@ export class EmberLine {
     if (dist > SI.REPAIR.waitDist * 0.85) this.say('chase_far');
     if (waiting) { this.waitT = (this.waitT || 0) + dt; if (this.waitT > 2) this.say('chase_wait'); }
     else if (this.waitT > 2) { this.say('chase_resume'); this.waitT = 0; }
-    if (pr > 0.55) { this.phase = 'wall'; this.t = 0; this.say('wall_approach'); if (this.wallState === 'hidden') this.wallState = 'in'; }
+    if (pr > 0.55) { this.phase = 'wall'; this.t = 0; this.say('wall_approach'); if (this.wallState === 'hidden') this.wallState = 'in'; this.thickOk = true; }   // 壁の場面から極太レーザーを撃てる
     return prompt || '緑の光を追う';
   }
   // ---------------------------------------------------------------- 雲の壁
   beam(P, D, L, thin) {   // main.js の laserDestroy から（世界の座標）
     if (!this.active || !this.wall || this.phase === 'return') return;
-    // [雲の壁 一斉消去 2026-12-15] 穴は開けない。見えている雲の壁にレーザーが当たったら、雲全体が消える
-    if (this.wallState !== 'in' && this.wallState !== 'shown') return;
+    // [雲の壁 一斉消去 2026-12-15] 穴は開けない。見えている雲の壁に極太レーザーが当たったら、雲全体が消える（細いレーザーでは何も起きない）
+    if (thin || (this.wallState !== 'in' && this.wallState !== 'shown')) return;
     const o = this.L(P, this._o);
     if (this._rayMeetsWall(o, D)) this._wallClear();
   }
@@ -326,7 +326,7 @@ export class EmberLine {
       return prompt;
     }
     if (this.wallState === 'out') return prompt;
-    return prompt || 'レーザーで雲の壁を撃つ';
+    return prompt || '極太レーザーで雲の壁を撃つ';
   }
   _holeMenders(h) {
     const a = h.pos, n = h.normal, ids = [];
