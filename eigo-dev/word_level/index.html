@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英文の語の検査 | 放課後えいご開発 | izのおもちゃ箱</title><meta name="description" content="「授業のあとに」の問題の英文を学年つきの単語表と突き合わせ、学年より上の語・単語表にない語・活用から推定した語を一覧にするツール。制作・検査専用で、学習画面には組み込んでいません。">
+<style>body{margin:0;padding:20px;background:#0c1116;color:#dce7e1;font:15px/1.7 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:720px;margin:0 auto}a{color:#7cc4ff}h1{font-size:22px;margin:.2em 0}h2{font-size:16px;margin:1.4em 0 .4em;color:#93a69e}
+code{font:13px ui-monospace,Menlo,Consolas,monospace;background:#141c24;border:1px solid #2a3947;padding:1px 4px;border-radius:3px}
+.dl{display:inline-block;margin:12px 0;padding:10px 16px;background:#1d3b2a;border:1px solid #5ee38c;color:#e9fff1;border-radius:6px;text-decoration:none;font-weight:700}
+.note{color:#93a69e;font-size:13px}ol,ul{padding-left:1.4em}li{margin:.2em 0}</style></head><body><main>
+<p class="note"><a href="https://dizz4izabella4-droid.github.io/20261111/lab-eigo-dev/">放課後えいご開発</a>（実験）の制作補助ツール</p>
+<h1>英文の語の検査</h1>
+<p>「授業のあとに」の問題の英文を学年つきの単語表と突き合わせ、学年より上の語・単語表にない語・活用から推定した語を一覧にするツール。制作・検査専用で、学習画面には組み込んでいません。</p>
+<a class="dl" href="./eigo_word_level.zip" download>eigo_word_level.zip をダウンロード（12.4 KB）</a>
+<h2>用途</h2><p>問題データ（<code>after-class.json</code>）の英文（問題文・選択肢・お手本・並べ替えの語・読解の設問文・本文）を、学年つきの単語表と照らし、単元の学年より上の語や、単語表にない語を見つけます。データは読むだけで書き換えません。</p>
+<h2>利用条件</h2><ul><li>Python 3.10 以上（追加の部品・通信は不要）。Mac・Windows・Linux のターミナルで動きます。ブラウザ上では動きません。</li><li><b>学年別の実単語表は同梱していません（未制作）。</b>同梱の単語表は動作確認用の架空の25語で、実際の学年判定には使えません。使うには、ご自分で単語表（<code>見出し語|学年|変化形</code>）を用意してください。</li><li>入れるのは問題データと単語表だけです。学習記録・個人情報・塾の非公開データ・認証情報は入れないでください。</li></ul>
+<h2>使い方</h2><ol><li>ZIPを展開し、<code>word_level/</code> に移動します。</li><li><code>python3 word_level.py after-class.json --words 単語表.txt</code> を実行します。<code>--out 結果.md</code> で書き出せます（入力ファイルと同じ場所は指定できません）。</li><li>結果の冒頭に警告が出たときは、下の「なし」を問題なしと読まないでください。</li></ol>
+<h2>検査できる範囲・できない範囲</h2><p>見るのは英文の語の学年と登録の有無だけです。英文の自然さ・文法・正誤・解説・音声は見ません。文の途中で大文字で始まる語は固有名詞とみなして飛ばします。活用の推定は別枠（要確認）で、もとの語が3文字未満になる当て方はしません。</p>
+<h2>確認</h2><p class="note">架空のデータでの自己テスト16件と、同梱サンプルとの照合で確かめ済みです（ヘッドレスの端末での確認。実際の学年別単語表では未実行）。ZIPに同じ確かめ方が入っています：<br><code>python3 -I tests/test_word_level.py</code><br><code>python3 word_level.py sample/after-class.json --words sample/words.txt | diff - sample_report.md</code>（何も表示されなければ合格）</p>
+<p class="note">放課後えいご本体のリポジトリ（<code>20261111-tool</code>）の <code>hokago-eigo/tools/word_level/</code> にも同じものがあります。放課後えいごを改修するときは、そちらの <code>hokago-eigo/HANDOFF.md</code> の手順で使います。</p>
+</main></body></html>

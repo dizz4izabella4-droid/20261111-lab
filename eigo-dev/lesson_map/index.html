@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>授業と復習の対応表の検査（えいご） | 放課後えいご開発 | izのおもちゃ箱</title><meta name="description" content="「授業のあとに」の対応表（回と単元）を調べ、学年ごとの回数・問題あり・準備中・参照切れ・形の誤り・重複・回数の食い違いを表にするツール（えいご側のみ）。制作・検査専用で、学習画面には組み込んでいません。">
+<style>body{margin:0;padding:20px;background:#0c1116;color:#dce7e1;font:15px/1.7 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:720px;margin:0 auto}a{color:#7cc4ff}h1{font-size:22px;margin:.2em 0}h2{font-size:16px;margin:1.4em 0 .4em;color:#93a69e}
+code{font:13px ui-monospace,Menlo,Consolas,monospace;background:#141c24;border:1px solid #2a3947;padding:1px 4px;border-radius:3px}
+.dl{display:inline-block;margin:12px 0;padding:10px 16px;background:#1d3b2a;border:1px solid #5ee38c;color:#e9fff1;border-radius:6px;text-decoration:none;font-weight:700}
+.note{color:#93a69e;font-size:13px}ol,ul{padding-left:1.4em}li{margin:.2em 0}</style></head><body><main>
+<p class="note"><a href="https://dizz4izabella4-droid.github.io/20261111/lab-eigo-dev/">放課後えいご開発</a>（実験）の制作補助ツール</p>
+<h1>授業と復習の対応表の検査（えいご）</h1>
+<p>「授業のあとに」の対応表（回と単元）を調べ、学年ごとの回数・問題あり・準備中・参照切れ・形の誤り・重複・回数の食い違いを表にするツール（えいご側のみ）。制作・検査専用で、学習画面には組み込んでいません。</p>
+<a class="dl" href="./eigo_lesson_map.zip" download>eigo_lesson_map.zip をダウンロード（10.5 KB）</a>
+<h2>用途</h2><p>対応表（<code>content/after-class.json</code>）を直したあとに、参照切れ・学年不明・壊れた問題・同じ回の重複・回数の食い違いがないかを確かめます。データは読むだけで書き換えません。</p>
+<h2>利用条件</h2><ul><li>Node.js 18 以上（追加の部品・通信は不要）。Mac・Windows・Linux のターミナルで動きます。ブラウザ上では動きません。</li><li>放課後えいごのフォルダー（<code>content/after-class.json</code> がある所）を指定します。さんすう側は対象外です。</li><li>入れるのは対応表のデータだけです。学習記録・個人情報・塾の非公開データ・認証情報は入れないでください。JSのコードは実行しません。</li></ul>
+<h2>使い方</h2><ol><li>ZIPを展開し、<code>lesson_map/</code> に移動します。</li><li><code>node eigo_lesson_map.mjs --eigo 放課後えいごのフォルダー</code> を実行します。<code>--out 結果.md</code> で書き出せます（放課後えいごのフォルダーの中は指定できません）。</li><li>誤りか警告があると終了コードが 3 になります。結果の「判定」の行を先に見てください。</li></ol>
+<h2>検査できる範囲・できない範囲</h2><p>回と単元のつながり・数・id・形を見ます。問題の中身（英文・解説・答え）の正しさや、公式の授業表との一致は見ません。</p>
+<h2>確認</h2><p class="note">架空のデータでの自己テスト16件と、同梱サンプルとの照合で確かめ済みです（ヘッドレスの端末での確認）。ZIPに同じ確かめ方が入っています：<br><code>node --test tests/eigo_lesson_map.test.mjs</code><br><code>node eigo_lesson_map.mjs --eigo sample/eigo | diff - sample_report.md</code>（何も表示されなければ合格。サンプルには誤りが入れてあります）</p>
+<p class="note">放課後えいご本体のリポジトリ（<code>20261111-tool</code>）の <code>hokago-eigo/tools/lesson_map/</code> にも同じものがあります。放課後えいごを改修するときは、そちらの <code>hokago-eigo/HANDOFF.md</code> の手順で使います。</p>
+</main></body></html>
