@@ -65,6 +65,8 @@ import { createRadioLogPanel } from './radiolog/radio_log_panel.js';   // [2026-
 import { createComfortSettings } from './comfort/comfort_settings.js';   // [2026-12-15] 演出の強さ（目にやさしい設定）
 import { applyComfortCss } from './comfort/comfort_css.js';   // [2026-12-15]
 import { createComfortPanel } from './comfort/comfort_panel.js';   // [2026-12-15]
+import { createTroubleLog } from './troublelog/trouble_log.js';   // [2026-12-15] 不具合の控え
+import { createTroublePanel } from './troublelog/trouble_panel.js';   // [2026-12-15]
 import { Wingman } from './wingmen.js';
 import { HUD } from './hud.js';
 import { PadMap } from './padmap.js';
@@ -108,6 +110,8 @@ const $ = (id) => document.getElementById(id);
   watch('over', (el) => el.classList.contains('on'));
   watch('pause', (el) => !el.classList.contains('hidden'));
 })();
+// [2026-12-15] 不具合の控え：エラー・長い描画の停止・前回の異常な終わり方を、この端末の中だけに控える（送信しない。保存名 'roman.troublelog'）
+const tlog = createTroubleLog(); tlog.install();
 const loadMsg = $('loadmsg'), startBtn = $('start');
 const tick = (msg) => { loadMsg.textContent = msg; return new Promise(r => setTimeout(r, 16)); };
 
@@ -226,6 +230,7 @@ async function boot() {
   const MEM0 = memFor(qLevel); installTextureCap(MEM0);
   await tick('Starting renderer…');
   const canvas = $('c');
+  tlog.watchCanvas(canvas);   // [2026-12-15] 不具合の控え：WebGL が落ちた・戻った
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   // [2026-12-09] 画質（高・中・低）は js/quality.js。解像度・影・ブルーム・MSAA は下の quality.apply() で決める
   renderer.setPixelRatio(Math.min(devicePixelRatio, Q0.pr));
@@ -335,6 +340,7 @@ async function boot() {
   const rlog = createRadioLog(), rlogPanel = createRadioLogPanel({ createVoice: (url) => audio.voice(url), isVoiceEnabled: () => radio.voiceOn });
   radio.onLine = (l) => rlog.add(l, S.time);
   // [2026-12-15] 演出の強さ：ゆれ・視野の広がり・閃光・速さの線・画面の乱れ・にじみ・振動・点滅を弱める（端末に保存 'roman.comfort'）。敵の攻撃の予告や被弾の向きは弱めない
+  const tlogPanel = createTroublePanel({ log: tlog });   // [2026-12-15] 不具合の控え（一時停止画面から開く）
   const cmf = createComfortSettings(), cmfK = (k) => cmf.scale(k), cmfPanel = createComfortPanel({ settings: cmf });
   applyComfortCss(cmf);
   const cmfSync = (st) => { input.rumbleScale = cmf.scale('vibration'); radio.calmBlink = !!(st && st.values && st.values.calmBlink); };
@@ -570,6 +576,7 @@ async function boot() {
 
   function setupLaunch() {
     if (flog.state === 'recording') flogEnd('abort');   // [2026-12-15] 出撃記録：飛行中にやり直し・各話選択へ
+    tlog.note('launch', '出撃準備');   // [2026-12-15] 不具合の控え
     bgm.set('launch');   // [2026-12-13] 甲板に戻るたび（帰艦・やり直しも）出撃準備の曲へ。音がまだ許可されていなければ何もしない
     if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
     S.surfN = null; // [STAGE G18]
@@ -836,6 +843,7 @@ async function boot() {
   /** ?dest=<id>：スタートからその行き先へ直接入る（戻ると、自由飛行のその行き先の輪の向こう側） */
   function startDest(id) {
     const gate = warp.gates.find(g => g.d.id === id); if (!gate) return false;
+    tlog.note('dest', id);   // [2026-12-15] 不具合の控え
     setupLaunch();
     S.mode = 'flight'; S.t = 0; S.flightT = 0; cockpit.setBoot(1.1);
     flog.start({ episodeId: S.episode });   // [2026-12-15] 出撃記録
@@ -1271,6 +1279,7 @@ async function boot() {
   function gameOver(kind, at, w) {
     if (S.mode === 'over') return;
     flogEnd(kind === 'late' ? 'abort' : 'friendly_fire');   // [2026-12-15] 出撃記録
+    tlog.note('over', String(kind));   // [2026-12-15] 不具合の控え
     if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
     if (rescue) rescue.reset();   // [RESCUE G10]
     S.mode = 'over'; S.t = 0; S.overClick = false;
@@ -2033,8 +2042,10 @@ async function boot() {
   const TEST = new URLSearchParams(location.search).has('test');
   if (TEST) { renderer.setPixelRatio(0.5); resize(); }
   const _dbs = new THREE.Vector2();
+  let tlogCtxT = -1e9;   // [2026-12-15]
   function frame(now) {
     requestAnimationFrame(frame);
+    tlog.frame(now); if (now - tlogCtxT > 5000) { tlogCtxT = now; tlog.setContext({ quality: quality.level, mode: S.mode, episode: S.episode || null, dest: S.dest && S.dest.gate ? S.dest.gate.d.id : null, fps: Math.round(S.perf.fps) }); }   // [2026-12-15] 不具合の控え
     const raw = (now - last) / 1000; let dt = Math.min(0.05, raw); S.rawDt = Math.min(0.1, raw > 0 ? raw : 0); last = now; // [CINE G22]
     bgm.update(Math.min(0.1, raw), radio.speaking() && !S.title && !S.paused);   // [2026-12-11 試遊] 声が鳴っているときだけ下げる
     if (touch) { touch.show(!S.title && !S.paused); touch.setForm(player.form, S.mode); touch.setSet(input.wset || "A"); }
@@ -2050,7 +2061,7 @@ async function boot() {
     if (S.title) hintT = 12; else if (hintT > 0) hintT -= raw;
     $('hud').classList.toggle('hint', hintT > 0);
     padMenus();
-    if (!S.paused) { if (rlogPanel.isOpen) rlogPanel.hide(); if (cmfPanel.isOpen) cmfPanel.hide(); }   // [2026-12-15] 一時停止が解けたら、一時停止画面から開いた部品の画面も閉じる
+    if (!S.paused) { if (rlogPanel.isOpen) rlogPanel.hide(); if (cmfPanel.isOpen) cmfPanel.hide(); if (tlogPanel.isOpen) tlogPanel.hide(); }   // [2026-12-15] 一時停止が解けたら、一時停止画面から開いた部品の画面も閉じる
     if (S.paused || window.__hold) dt = 0;
     cine.update(Math.min(0.1, raw), S.paused || !!window.__hold); dt *= cine.timeScale; // [CINE G21]
     epFrame.update(S.paused ? 0 : Math.min(0.1, raw)); if (epFrame.holding) dt = 0; // [CINE G24]
@@ -2068,7 +2079,7 @@ async function boot() {
   }
   // パッドでのタイトル・一時停止・調整パネル操作
   const padNav = new PadNav();
-  const MOD_ROOTS = '.flog-overlay, .cmf-overlay, .rlog-backdrop';   // [2026-12-15] 追加部品の画面（Ⓑ・Ⓐで「閉じる」を押せる）
+  const MOD_ROOTS = '.flog-overlay, .tlog-root, .cmf-overlay, .rlog-backdrop';   // [2026-12-15] 追加部品の画面（Ⓑ・Ⓐで「閉じる」を押せる）
   function padMenus() {
     const g = input.gpHit;
     // [2026-12-14] 本人「メニューも全部コントローラーで選べるように」：手前に開いている画面から順に、十字キーで選んでⒶで押す・Ⓑで戻る（js/padnav.js）
@@ -2434,6 +2445,7 @@ async function boot() {
   if (modsRow) { modsRow.addEventListener('click', (e) => e.stopPropagation()); const lb = document.createElement('span'); lb.textContent = '記録・設定：'; modsRow.appendChild(lb); }
   modBtn('無線ログ', () => rlogPanel.show(rlog.entries(), { nowSec: S.time }));
   modBtn('演出の強さ', () => cmfPanel.show());
+  modBtn('不具合の控え', () => tlogPanel.show());
   modBtn('出撃記録', () => { const r = flog.state === 'recording' ? flog.snapshot() : flogLast; if (r) flogPanel.show(r); else mlog('出撃記録：まだありません', 'w'); });
   qualityButtons($('qPause'), quality); qualityButtons($('qTitle'), quality, true);
   // キー設定 [2026-12-09]
@@ -2499,4 +2511,4 @@ async function boot() {
   window.__game = { get mission() { return mission; }, arms, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
-boot().catch((e) => { console.error(e); loadMsg.textContent = 'ERROR: ' + e.message; });
+boot().catch((e) => { console.error(e); tlog.note('boot', e && e.message); loadMsg.textContent = 'ERROR: ' + e.message; });
