@@ -11,6 +11,7 @@ import * as millstone from './millstone.js';
 import * as whiteVein from './white_vein.js';
 import * as coldWake from './cold_wake.js';
 import * as ironTide from './iron_tide.js';
+import * as azureSpan from './azure_span.js';
 
 export const EP_ENTRY = {
   tut: firstFeather,
@@ -20,4 +21,5 @@ export const EP_ENTRY = {
   canyon: whiteVein,
   comet: coldWake,
   landship: ironTide,
+  ocean: azureSpan,
 };

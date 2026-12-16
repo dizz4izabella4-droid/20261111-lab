@@ -2379,7 +2379,7 @@ async function boot() {
     const run = () => { epGoing = false; S.episode = id; wingShots.resetEpisode(); // [CINE G24][CINE G25]
       const st = curStart();
       if (EP_ENTRY[st]) return EP_ENTRY[st].enter(EPG);   // [2026-12-16] 話ごとのファイルへ移した入口（js/episodes/）
-      if (st === 'ocean' || st === 'tether' || st === 'drydock') return startStageEp(st); // [STAGE G14][STAGE G19][STAGE G20]
+      if (st === 'tether' || st === 'drydock') return startStageEp(st); // [STAGE G14][STAGE G19][STAGE G20]
       if (st === 'descent') dscPreload();   // 暗転の間から街を読み込み始める（甲板でも続ける）
       return startFree();   // descent・free：母艦から発進
     }; // [CINE G24]
