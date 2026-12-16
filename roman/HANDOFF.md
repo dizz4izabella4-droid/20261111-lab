@@ -763,3 +763,10 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
   - 書き出す映像は画面の描画（WebGL）だけ。文字の HUD（DOM）と音は入らない。
 - 試験：`tests/shoot/t_shoot.mjs`（記録の往復・前を捨てる・種つき乱数・おもちゃの世界での自動操縦：宇宙の岩場と碁盤の街8つ）・`tests/shoot/t_mp4_mux.mjs`。街のオービットは曲がる半径が大きいので、作りによって壁を擦ることがある（8つのうち1つ）。使う所は撮影ツールで選ぶ。
 - 開発者メニュー「場面へ飛ぶ」に `?shoot=demo&scene=ace_of` と `?shoot=play`。保存名 `roman.shootEdl`（撮影ツールの並び）。
+
+## [2026-12-16] EMBER LINE 地平の帯（Gemini G43）
+- 新しい仕組み：`js/ember/horizon_band.js`（`makeHorizonBands`）。イカロスの舞台（`js/dest/icarus_stage.js`）が夕景の飾り（sky_dressing）と並べて作り、`updateDress` の中で同じ強さ（`_ds.amt`）で `bands.update(dt, cam.position, _ds, U.uHor.value)` を呼ぶ。EMBER が時刻を決めている間だけ見える（第二話のイカロスはそのまま）。返り値に `bands`。
+- 層（`BAND_LAYERS`）：雲の壁 L4（R 8800）→ 遠い街並み L1（R 8400、太陽が沈むと L5 へ差し替え）→ 浮島 L3（R 8000）→ 手前寄りの街並み L2（R 7600、PC のみ・太陽から 60〜150 度の横だけ）。renderOrder −39〜−36（遠い雲 −40 の後）。深度で舞台に隠れる。
+- 置き方：カメラ中心の円筒。画像を一周に k 回くり返し、画像の真ん中を太陽の方位へ。元の絵の高さ 70% が地平線。地平線の下は skirt 度だけ見せて溶かす。色は絵のまま＋今の地平の色（uHor）との比で少し寄せ、層ごとに夕もやへ沈める。雲の中（mist）では消える。
+- 画像：`textures/ember/{pc,sp}/band_*.webp`（sp は半分）。L1・L4・L5 は暫定（端を重ねてぼかしてつなぎ、空の色との差で形を抜いた）。Gemini の修正版・マスクが届いたら画像を差し替えるだけ（大きさが変わるなら `BAND_LAYERS` の w・h）。クレジットは `textures/ember/CREDITS.md`。
+- 試験：`tests/ember/t_horizon_band.mjs`。

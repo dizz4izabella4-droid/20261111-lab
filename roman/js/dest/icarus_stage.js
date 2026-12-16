@@ -1,4 +1,5 @@
 import { makeSkyDressing } from '../ember/sky_dressing.js';   // [2026-12-16] EMBER LINE 夕景の飾り（無料素材）
+import { makeHorizonBands } from '../ember/horizon_band.js';   // [2026-12-16] EMBER LINE 地平の帯（Gemini G43）
 // [2026-12-13] イカロスの舞台を「そのまま」動かす。本人の言葉「なんで省いたの？そのまま使ってよかったのに」
 // 公開中の icarus/index.html を読み、中の原本コード（00-core の共有部分・00a 素材・01 街と空と水と雲・04 光の粒と鳥・04b 浮島）を
 // 書き換えずに実行する。描くのは ORBITAL 側（main.js の IcarusPass）。原本の画面効果（ブルーム・光芒・ACES）は ORBITAL の画面効果が受け持つ。
@@ -173,6 +174,9 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
   // [2026-12-16] EMBER LINE 夕景の飾り（無料素材 CC0：夕方の薄雲・地平の遠い雲・低い太陽のまぶしさ）。夕景の寄せ（applyEmberGrade）が効く間だけ見える
   const dress = makeSkyDressing(THREE, { pc: !!opts.pc });
   for (const o of dress.objects) W.scene.add(o);
+  // [2026-12-16] 地平の帯（Gemini G43：遠い街並み・雲の壁・浮島など）。飾りと同じ強さで見える
+  const bands = makeHorizonBands(THREE, { pc: !!opts.pc });
+  for (const o of bands.objects) W.scene.add(o);
   const _ds = { amt: 0, sunDir: null, lit: new THREE.Color(), shade: new THREE.Color(), rim: new THREE.Color(), sun: new THREE.Color(), haze: new THREE.Color(), mist: 0 };
   let rbT = 0;
   // [2026-12-16] 本人「時間設定を調整、エンディングに向けて夕陽となるように時間合わせて」：EMBER LINE が時刻（原本の映像時刻 ft、215＝リングの夕陽）を決める。
@@ -223,6 +227,7 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
       _ds.rim.copy(U.uSunCol.value); _ds.sun.copy(U.uSunCol.value); _ds.haze.copy(U.uHazeCol.value);
     }
     dress.update(dt, cam.position, _ds);
+    bands.update(dt, cam.position, _ds, U.uHor ? U.uHor.value : null);
   }
   /** dt：秒。camera：ORBITAL のカメラ。base：行き先の原点（ワールド座標）。H：描画の高さ（画素） */
   function update(dt, camera, base, H) {
@@ -305,7 +310,7 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
   }
   /** [2026-12-16] 円 [cx,cz,r]（舞台の中の座標）の中の街の棟を消す（見た目・当たり判定とも）。null で元に戻す */
   function setVoid(v) { W.setVoid(v); brk.dirty = true; }
-  return { W, update, render, cam, targets: brk.targets, breakBeam: brk.breakBeam, restore: brk.restore, setReturnMood, getSunState, setCloudMode, setVoid, setTod, getTod: () => G.ft, dress }; // [EMBER G9] [2026-12-15 setCloudMode] [2026-12-16 setVoid・setTod]
+  return { W, update, render, cam, targets: brk.targets, breakBeam: brk.breakBeam, restore: brk.restore, setReturnMood, getSunState, setCloudMode, setVoid, setTod, getTod: () => G.ft, dress, bands }; // [EMBER G9] [2026-12-15 setCloudMode] [2026-12-16 setVoid・setTod]
 }
 
 /**
