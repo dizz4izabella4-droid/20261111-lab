@@ -1,7 +1,7 @@
 // [2026-12-16] 撮影ツールの書き出し。ゲームの画面（canvas）を動画にする。
 //   PV 書き出し：1コマずつ描いて H.264 にし、MP4 にまとめる（WebCodecs の VideoEncoder ＋ mp4_mux.js）。実際より遅くても、出来上がりはカクつかない。音なし。
 //   その場で録画：canvas.captureStream ＋ MediaRecorder。速いが、重い所では出来上がりもカクつく。ゲームの音も入れられる。
-// どちらも DOM の表示（画面の文字の HUD）は入らない。入るのは WebGL で描いた景色と操縦席。
+// [2026-12-16] HUD（画面の文字・計器）と音は、撮影ツールの書き出しで入る（shoot_game.js の hud_raster・audio_tap）。この部品だけでは入らない。
 import { Mp4Mux } from './mp4_mux.js';
 
 /** 使える H.264 の設定を探す（高い方から） */
@@ -54,12 +54,13 @@ export class FrameExporter {
 
 /** その場で録画（音つき） */
 export class LiveRecorder {
-  constructor({ canvas, fps = 60, audio = null, bitrate = 16e6 }) {
+  constructor({ canvas, fps = 60, audio = null, source = null, bitrate = 16e6 }) {   // source：音の元（撮影ツールのまとめ＝BGM も入る。無ければ audio.master）
     const vs = canvas.captureStream(fps);
     const tracks = [...vs.getVideoTracks()];
     this._dest = null;
-    if (audio && audio.ctx && audio.master && audio.ctx.createMediaStreamDestination) {
-      try { this._dest = audio.ctx.createMediaStreamDestination(); audio.master.connect(this._dest); tracks.push(...this._dest.stream.getAudioTracks()); this._audio = audio; } catch (_) { this._dest = null; }
+    const src = source || (audio && audio.master);
+    if (audio && audio.ctx && src && audio.ctx.createMediaStreamDestination) {
+      try { this._dest = audio.ctx.createMediaStreamDestination(); src.connect(this._dest); tracks.push(...this._dest.stream.getAudioTracks()); this._src = src; } catch (_) { this._dest = null; }
     }
     const stream = new MediaStream(tracks);
     const types = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp9', 'video/webm'];
@@ -73,7 +74,7 @@ export class LiveRecorder {
   stop() {
     return new Promise((res) => {
       this.mr.onstop = () => {
-        if (this._dest && this._audio) { try { this._audio.master.disconnect(this._dest); } catch (_) { /* */ } }
+        if (this._dest && this._src) { try { this._src.disconnect(this._dest); } catch (_) { /* */ } }
         res(new Blob(this.parts, { type: this.type || 'video/webm' }));
       };
       this.mr.stop();

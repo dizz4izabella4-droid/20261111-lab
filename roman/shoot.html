@@ -15,7 +15,7 @@ header h1{font-size:16px;margin:0;color:#ffd27a;letter-spacing:.08em}
 main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(360px,1.1fr);gap:14px;padding:12px 16px}
 @media (max-width:900px){main{grid-template-columns:1fr}}
 .view{position:relative;background:#000;aspect-ratio:16/9;border:1px solid #22344a;border-radius:6px;overflow:hidden}
-.view iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.view iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0}   /* [2026-12-16] 中のゲームはいつも 1920×1080（スマホは 1280×720）の画面として動かし、縮めて見せる。HUD の並びを書き出しと同じにするため */
 .view .cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#7d93a8;font-size:13px;text-align:center;padding:20px;pointer-events:none}
 section{background:#0c1420;border:1px solid #22344a;border-radius:6px;padding:10px 12px;margin-bottom:12px}
 section h2{font-size:14px;margin:0 0 8px;color:#9cf}
@@ -54,6 +54,7 @@ td{border-top:1px solid #1a2a3a;padding:3px 4px}
         <label>画質 <select id="quality"><option value="hi">綺麗（1920×1080・60コマ・大きいファイル）</option><option value="lo">軽い（1280×720・30コマ・小さいファイル）</option></select></label>
         <label>タイトルコール <input type="text" id="titleText" value="ORBITAL LANCER" style="width:12em"></label>
         <label>秒 <input type="number" id="titleSec" value="4" min="0" max="15" step="0.5"></label>
+        <label title="効果音・BGM・無線の声。区間ごとに、絵のあともう一度実時間で流して録ります"><input type="checkbox" id="withAudio" checked>音を入れる</label>
       </div>
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
         <button class="main" id="exportAll">並びのとおり1本に書き出す</button>
@@ -61,7 +62,7 @@ td{border-top:1px solid #1a2a3a;padding:3px 4px}
       </div>
       <div class="bar"><i id="prog"></i></div>
       <div id="status" class="muted">準備中…</div>
-      <div class="muted">書き出しは1コマずつ描くので、実際の長さより時間がかかります（そのぶん出来上がりはカクつきません）。書き出し中はこのタブを前に出したままにしてください。音は入りません。</div>
+      <div class="muted">書き出しは1コマずつ描くので、実際の長さより時間がかかります（そのぶん出来上がりはカクつきません）。書き出し中はこのタブを前に出したままにしてください。「音を入れる」がオンなら、区間ごとに絵のあと同じ所をもう一度実時間で流して音を録ります（そのぶん時間が延びます。音はスピーカーからも出ます）。HUD は区間ごとに入れる・入れないを選べます。</div>
     </section>
     <section>
       <h2>操作記録</h2>
@@ -85,6 +86,16 @@ td{border-top:1px solid #1a2a3a;padding:3px 4px}
     </section>
   </div>
 </main>
+<script>
+// [2026-12-16] 枠の中の画面の大きさを決めて、見える所に合わせて縮める
+(function () {
+  var f = document.getElementById('game'), v = f.parentNode, phone = /iPhone|iPad|Android/i.test(navigator.userAgent);
+  var W = phone ? 1280 : 1920, H = phone ? 720 : 1080;
+  f.style.width = W + 'px'; f.style.height = H + 'px';
+  function fit() { var k = v.clientWidth / W; f.style.transform = 'scale(' + k + ')'; }
+  addEventListener('resize', fit); if (window.ResizeObserver) new ResizeObserver(fit).observe(v); fit();
+})();
+</script>
 <script type="module" src="js/shoot/editor.js"></script>
 </body>
 </html>

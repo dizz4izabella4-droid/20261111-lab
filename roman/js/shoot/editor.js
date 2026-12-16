@@ -3,10 +3,13 @@
 //   「順番は１、３、２、４、５。最後にタイトルコール」「（砂漠・雪原は）５の前」「夕陽は少し長めに」「綺麗な動画か軽い動画か選べるようにしてね」
 // ゲーム（index.html?shoot=play）を枠の中で再生役として動かす。区間ごとに枠を開き直し（場面が違うため）、
 // 描いたコマをここの VideoEncoder へ渡して、全部の区間とタイトルコールを1本の MP4 にする（mp4_mux.js）。
+// [2026-12-16] 本人「どちらもお願いします」：HUD（画面の文字・計器）を区間ごとに入れる・入れないを選べる。
+//   音（効果音・BGM・無線の声）は、区間ごとに絵を書き出したあと、もう一度その区間を実時間で流して録り、コマの位置に合わせて並べる（audio_mix.js）。
 import { listRecords, getRecord, saveRecord, deleteRecord, FlightTrack } from './flightrec.js';
 import { AP_SCENES } from './autopilot.js';
 import { Mp4Mux } from './mp4_mux.js';
 import { pickAvc } from './exporter.js';
+import { placeAudio, encodeInto, toWav, peak, MIX_SR } from './audio_mix.js';
 
 const $ = (id) => document.getElementById(id);
 const QUALITY = { hi: { w: 1920, h: 1080, fps: 60, bps: 18e6 }, lo: { w: 1280, h: 720, fps: 30, bps: 5e6 } };
@@ -29,7 +32,7 @@ let busy = false, stopReq = false, curClip = -1;
 const tracks = new Map();   // id → FlightTrack（帯の絵）
 
 function load() { try { const v = JSON.parse(localStorage.getItem('roman.shootEdl')); if (Array.isArray(v) && v.length) return v; } catch (_) { /* */ } return fresh(); }
-function fresh() { return DEFAULT_LIST.map((c) => ({ ...c, rec: null, in: null, gaze: 'rec', cockpit: true, slow: 1, on: true })); }
+function fresh() { return DEFAULT_LIST.map((c) => ({ ...c, rec: null, in: null, gaze: 'rec', cockpit: true, hud: true, slow: 1, on: true })); }
 function save() { try { localStorage.setItem('roman.shootEdl', JSON.stringify(list)); } catch (_) { /* */ } }
 const log = (t) => { const el = $('log'); el.textContent = `${new Date().toLocaleTimeString('ja-JP')} ${t}\n` + el.textContent; };
 const status = (t, k) => { $('status').textContent = t; if (k != null) $('prog').style.width = `${Math.round(k * 100)}%`; };
@@ -101,6 +104,7 @@ async function draw() {
       長さ <input type="number" data-a="len" step="0.5" min="0.5" value="${c.len}">秒
       目線 <select data-a="gaze"><option value="rec">記録どおり</option><option value="auto">見どころを自動で見る</option><option value="front">正面</option></select>
       <label><input type="checkbox" data-a="ck"${c.cockpit ? ' checked' : ''}>操縦席</label>
+      <label title="書き出しに画面の文字・枠・計器を重ねる"><input type="checkbox" data-a="hud"${c.hud !== false ? ' checked' : ''}>HUD（画面の文字・計器）</label>
       スロー <select data-a="slow"><option value="1">なし</option><option value="0.5">1/2</option><option value="0.25">1/4</option></select></div>
       <canvas width="600" height="46"></canvas>`;
     el.querySelector('[data-a=gaze]').value = c.gaze; el.querySelector('[data-a=slow]').value = String(c.slow);
@@ -111,6 +115,7 @@ async function draw() {
     el.querySelector('[data-a=len]').onchange = (e) => { set('len', Math.max(0.5, +e.target.value || 1)); draw(); };
     el.querySelector('[data-a=gaze]').onchange = (e) => set('gaze', e.target.value);
     el.querySelector('[data-a=ck]').onchange = (e) => set('cockpit', e.target.checked);
+    el.querySelector('[data-a=hud]').onchange = (e) => set('hud', e.target.checked);
     el.querySelector('[data-a=slow]').onchange = (e) => set('slow', +e.target.value);
     el.querySelector('[data-a=up]').onclick = () => { if (i > 0) { [list[i - 1], list[i]] = [list[i], list[i - 1]]; save(); draw(); } };
     el.querySelector('[data-a=down]').onclick = () => { if (i < list.length - 1) { [list[i + 1], list[i]] = [list[i], list[i + 1]]; save(); draw(); } };
@@ -122,7 +127,7 @@ async function draw() {
     box.appendChild(el);
   }
   const add = document.createElement('div'); add.innerHTML = '<button>区間を足す（自分の記録）</button>';
-  add.querySelector('button').onclick = () => { list.push({ key: 'own', no: '', len: 5, rec: null, in: null, gaze: 'rec', cockpit: true, slow: 1, on: true }); save(); draw(); };
+  add.querySelector('button').onclick = () => { list.push({ key: 'own', no: '', len: 5, rec: null, in: null, gaze: 'rec', cockpit: true, hud: true, slow: 1, on: true }); save(); draw(); };
   box.appendChild(add);
   const total = list.filter((c) => c.on && c.rec).reduce((a, c) => a + c.len / (c.slow || 1), 0) + (+$('titleSec').value || 0);
   if (!busy) status(`並びの長さ：約 ${total.toFixed(1)} 秒（タイトルコール込み）。記録の無い区間は飛ばします。`, 0);
@@ -159,7 +164,7 @@ async function playerFor(c, q) {
   await openGame(`shoot=play${dq}`);
   const api = frame.contentWindow.__shoot; if (!api) throw new Error('再生役が見つかりません');
   status('場面に入っています…');
-  await Promise.race([api.load(rec, { gaze: c.gaze, cockpit: c.cockpit, slow: c.slow || 1, width: q.w, height: q.h, fps: q.fps }), new Promise((_, rej) => setTimeout(() => rej(new Error('場面に入れません（時間切れ）')), 90000))]);
+  await Promise.race([api.load(rec, { gaze: c.gaze, cockpit: c.cockpit, hud: c.hud !== false, slow: c.slow || 1, width: q.w, height: q.h, fps: q.fps }), new Promise((_, rej) => setTimeout(() => rej(new Error('場面に入れません（時間切れ）')), 90000))]);
   return api;
 }
 async function preview(i) {
@@ -183,6 +188,7 @@ async function exportAll() {
   enc.configure(cfg);
   const push = (src, VF) => { if (err) throw err; const C = VF || VideoFrame; const f = new C(src, { timestamp: Math.round(n * 1e6 / q.fps), duration: Math.round(1e6 / q.fps) }); enc.encode(f, { keyFrame: n % (q.fps * 2) === 0 }); f.close(); n++; };
   const total = clips.reduce((a, c) => a + c.len / (c.slow || 1), 0) + (+$('titleSec').value || 0);
+  const withAudio = $('withAudio').checked, audioParts = [];
   for (let k = 0; k < clips.length && !stopReq; k++) {
     const c = clips[k]; curClip = list.indexOf(c); draw();
     const api = await playerFor(c, q);
@@ -192,6 +198,16 @@ async function exportAll() {
     try { await api.render(c.in || 0, (c.in || 0) + c.len, { busy: () => enc.encodeQueueSize > 2, frame: (cv) => push(cv, frame.contentWindow.VideoFrame) }); }
     finally { clearInterval(stopper); }
     log(`${c.no || ''} ${LABEL(c.key)}：${n - base} コマ`);
+    if (withAudio && !stopReq && n > base) {   // 同じ区間をもう一度、実時間で流して音を録る
+      status(`${k + 1}/${clips.length} 音を録っています（実時間）…`, (n / q.fps) / total);
+      try {
+        const api2 = await playerFor(c, q);
+        api2.onProgress((p) => status(p.state === 'ff' ? `${k + 1}/${clips.length} 音：始まりまで早送り中… ${fmt(p.t)}` : `${k + 1}/${clips.length} 音を録っています ${fmt(p.t)}`, (n / q.fps) / total));
+        const stopper2 = setInterval(() => { if (stopReq) api2.stop(); }, 100);
+        let r; try { r = await api2.recordAudio(c.in || 0, (c.in || 0) + c.len); } finally { clearInterval(stopper2); }
+        if (r && r.pcm) { audioParts.push({ start: base, frames: n - base, pcm: r.pcm }); log(`　音：${(r.pcm.L.length / r.pcm.sr).toFixed(2)} 秒（大きさ ${peak(r.pcm).toFixed(2)}）`); }
+      } catch (e) { log(`　音を録れませんでした（この区間は無音）：${e.message}`); }
+    }
   }
   // タイトルコール（黒地に文字が1字ずつ出て、下線が伸び、消える）
   const ts = +$('titleSec').value || 0, text = $('titleText').value.trim();
@@ -206,8 +222,15 @@ async function exportAll() {
   }
   status('仕上げています…');
   await enc.flush(); enc.close(); if (err) throw err;
-  const blob = new Blob([mux.finish()], { type: 'video/mp4' });
   const name = `orbital_pv_${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}_${$('quality').value === 'lo' ? 'light' : 'hq'}.mp4`;
+  if (withAudio && audioParts.length) {   // 音をコマの位置に並べて、動画に入れる（できなければ WAV を別に）
+    status('音を仕上げています…');
+    const mix = placeAudio(audioParts, q.fps, n, MIX_SR);
+    let kind = null; try { kind = await encodeInto(mux, mix); } catch (e) { log(`音を動画に入れられませんでした：${e.message}`); }
+    if (kind) log(`音：${kind === 'aac' ? 'AAC' : 'Opus'} で動画に入れました（${(mix.L.length / mix.sr).toFixed(2)} 秒）`);
+    else { download(new Blob([toWav(mix)], { type: 'audio/wav' }), name.replace(/\.mp4$/, '.wav')); log('このブラウザーでは音を動画に入れられないので、同じ長さの WAV を別に保存しました（動画の頭にそろえて重ねてください）'); }
+  }
+  const blob = new Blob([mux.finish()], { type: 'video/mp4' });
   download(blob, name);
   status(`${stopReq ? '途中で止めたところまでを' : ''}書き出しました：${name}（${(blob.size / 1048576).toFixed(1)}MB・${(n / q.fps).toFixed(1)}秒）`, 1);
   log(`書き出し：${name}`);

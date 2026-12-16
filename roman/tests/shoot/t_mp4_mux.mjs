@@ -66,6 +66,46 @@ else {
   ok(pr.status === 0 && pr.stdout.trim() === 'h264,320,180,60/1,90', `ffprobe で読める（${pr.stdout.trim()}${pr.stderr.trim()}）`);
   const dec = spawnSync('ffmpeg', ['-v', 'error', '-i', out, '-f', 'null', '-'], { encoding: 'utf8' });
   ok(dec.status === 0 && !dec.stderr.trim(), `最後まで書き崩れなく再生できる${dec.stderr.trim() ? '（' + dec.stderr.trim().slice(0, 200) + '）' : ''}`);
+  // 3. [2026-12-16] 音つき（AAC と Opus）。ffmpeg で作った本物の音の塊を入れる
+  const fr = frames.map((f) => { const len = f.nals.reduce((a, n) => a + 4 + n.length, 0); const u = new Uint8Array(len); let o = 0; for (const n of f.nals) { u.set([n.length >>> 24, (n.length >> 16) & 255, (n.length >> 8) & 255, n.length & 255], o); u.set(n, o + 4); o += 4 + n.length; } return { u, key: f.key }; });
+  // AAC：ADTS の頭を外す
+  const adts = path.join(dir, 'a.aac');
+  ok(spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000:duration=1.5', '-ac', '2', '-c:a', 'aac', '-b:a', '128k', '-f', 'adts', adts]).status === 0, 'ffmpeg で AAC を作れる');
+  const ab = fs.readFileSync(adts); const aacFrames = []; let srIdx = 3, chCfg = 2;
+  for (let o = 0; o + 7 <= ab.length;) { const len = ((ab[o + 3] & 3) << 11) | (ab[o + 4] << 3) | (ab[o + 5] >> 5); const hl = (ab[o + 1] & 1) ? 7 : 9; srIdx = (ab[o + 2] >> 2) & 15; chCfg = ((ab[o + 2] & 1) << 2) | (ab[o + 3] >> 6); aacFrames.push(ab.subarray(o + hl, o + len)); o += len; }
+  const asc = new Uint8Array([(2 << 3) | (srIdx >> 1), ((srIdx & 1) << 7) | (chCfg << 3)]);
+  {
+    const m = new Mp4Mux({ width: 320, height: 180, timescale: 60000 }); m.setConfig(avcC);
+    for (const f of fr) m.add(f.u, f.key, 1000);
+    m.setAudio({ codec: 'aac', sampleRate: 48000, channels: 2, description: asc });
+    for (const a of aacFrames) m.addAudio(a, 1024);
+    const out = path.join(dir, 'aac.mp4'); const u8 = m.finish(); fs.writeFileSync(out, u8);
+    ok(!walk(u8, 0, u8.length).some((b) => b.type.startsWith('BAD')), '音つき（AAC）：箱の大きさがつじつまが合う');
+    const pr = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,sample_rate,channels', '-of', 'csv=p=0', out], { encoding: 'utf8' });
+    ok(pr.status === 0 && /h264/.test(pr.stdout) && /aac,audio,48000,2/.test(pr.stdout), `音つき（AAC）：ffprobe で映像と音が見える（${pr.stdout.trim().replace(/\n/g, ' / ')}${pr.stderr.trim()}）`);
+    const dec = spawnSync('ffmpeg', ['-v', 'error', '-i', out, '-f', 'null', '-'], { encoding: 'utf8' });
+    ok(dec.status === 0 && !dec.stderr.trim(), `音つき（AAC）：映像も音も最後まで崩れなく読める${dec.stderr.trim() ? '（' + dec.stderr.trim().slice(0, 200) + '）' : ''}`);
+    const d = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', out], { encoding: 'utf8' });
+    ok(Math.abs(parseFloat(d.stdout) - aacFrames.length * 1024 / 48000) < 0.03, `音つき（AAC）：音の長さ（${d.stdout.trim()} 秒）`);
+  }
+  // Opus：Ogg のページから塊を取り出す
+  const ogg = path.join(dir, 'a.opus');
+  ok(spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000:duration=1.5', '-ac', '2', '-c:a', 'libopus', '-b:a', '128k', '-frame_duration', '20', ogg]).status === 0, 'ffmpeg で Opus を作れる');
+  const ob = fs.readFileSync(ogg); const pk = []; let curP = [];
+  for (let o = 0; o + 27 <= ob.length;) { const ns = ob[o + 26], seg = ob.subarray(o + 27, o + 27 + ns); let q = o + 27 + ns; for (const l of seg) { curP.push(ob.subarray(q, q + l)); q += l; if (l < 255) { pk.push(Buffer.concat(curP)); curP = []; } } o = q; }
+  const head = pk[0], opusPk = pk.slice(2);
+  {
+    const m = new Mp4Mux({ width: 320, height: 180, timescale: 60000 }); m.setConfig(avcC);
+    for (const f of fr) m.add(f.u, f.key, 1000);
+    m.setAudio({ codec: 'opus', sampleRate: 48000, channels: 2, description: head });
+    for (const a of opusPk) m.addAudio(a, 960);
+    const out = path.join(dir, 'opus.mp4'); const u8 = m.finish(); fs.writeFileSync(out, u8);
+    ok(String.fromCharCode(...head.subarray(0, 8)) === 'OpusHead' && !walk(u8, 0, u8.length).some((b) => b.type.startsWith('BAD')), '音つき（Opus）：箱の大きさがつじつまが合う');
+    const pr = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,sample_rate,channels', '-of', 'csv=p=0', out], { encoding: 'utf8' });
+    ok(pr.status === 0 && /opus/.test(pr.stdout) && /h264/.test(pr.stdout), `音つき（Opus）：ffprobe で映像と音が見える（${pr.stdout.trim().replace(/\n/g, ' / ')}${pr.stderr.trim()}）`);
+    const dec = spawnSync('ffmpeg', ['-v', 'error', '-i', out, '-f', 'null', '-'], { encoding: 'utf8' });
+    ok(dec.status === 0 && !dec.stderr.trim(), `音つき（Opus）：映像も音も最後まで崩れなく読める${dec.stderr.trim() ? '（' + dec.stderr.trim().slice(0, 200) + '）' : ''}`);
+  }
   fs.rmSync(dir, { recursive: true, force: true });
 }
 console.log(fail ? `FAILED ${fail}` : 'ALL_PASSED');

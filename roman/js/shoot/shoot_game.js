@@ -6,9 +6,14 @@
 //     F6＝お手本の自動操縦（今の形でエース飛行）オン・オフ、F7＝いまの飛行を保存（撮影ツールで開ける）、一時停止の「開発者：」の行にも同じボタン＋「撮影ツール」。
 //   ?shoot=demo&scene=<名前>：その場面へ自動で入り、自動操縦で飛んで、終わったら記録を保存（撮影ツールから開く）。
 //   ?shoot=play：撮影ツール（shoot.html）の中で動く再生役。window.__shoot から記録を読み込み、範囲を再生・録画・書き出しする。
+//     [2026-12-16] 本人「どちらもお願いします」（HUD と音）：書き出しのコマに HUD（画面の文字・枠・計器）を重ねる（opts.hud、区間ごと）。
+//     音は別の回で録る（recordAudio）：音の時計に合わせて実時間で同じ範囲を流し、スピーカー行きの音（効果音・BGM・無線の声）を標本単位で切り出す。
+//     1コマずつの書き出しの間と早送りの間は、スピーカーの音を消す（録音には関係ない）。
 import { FlightRecorder, FlightTrack, seededRandom, saveRecord } from './flightrec.js';
 import { createAutopilot, AP_SCENES } from './autopilot.js';
 import { LiveRecorder } from './exporter.js';
+import { installAudioTap } from './audio_tap.js';   // [2026-12-16] 撮影ツール：音を録る（再生役のときだけ）
+import { createHudRaster } from './hud_raster.js';   // [2026-12-16] 撮影ツール：HUD を書き出しのコマへ描き写す
 
 const ONE_SHOT = ['msl', 'xform', 'flip', 'barrel', 'qb', 'jump', 'dodge', 'land', 'view', 'drift', 'selHit', 'selDenied', 'atkHit', 'ndl', 'orb'];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -29,6 +34,11 @@ export function createShoot(G) {
   const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 
   const msg = (t, k) => G.mlog && G.mlog(t, k || 'i');
+  // ---- 音を録る係（再生役のときだけ。AudioContext ができる前に、スピーカー行きの音を1本にまとめる仕掛けを入れる）
+  const AT = MODE === 'play' ? installAudioTap() : null;
+  let TP = null;
+  const tapOf = () => { if (!AT || !G.audio || !G.audio.ctx) return null; return TP || (TP = AT.tap(G.audio.ctx)); };
+  const mute = (on) => { const t = tapOf(); if (t) t.mute(on); };
 
   // ---- 自動操縦の周り（env）
   const env = {
@@ -120,6 +130,8 @@ export function createShoot(G) {
     R.i = j;
   }
 
+  /** 音を録る回：音の時計 ct のときに、記録の何秒にいるべきか */
+  function audTarget(ct) { return Math.min(R.outS, R.inS + Math.max(0, ct - R.t0a) * (R.opts.slow || 1)); }
   function setExportSize(on) {
     if (on) { S.shootSize = { w: R.opts.width, h: R.opts.height }; R._pr = G.renderer.getPixelRatio(); G.renderer.setPixelRatio(1); }
     else { S.shootSize = null; if (R._pr) G.renderer.setPixelRatio(R._pr); }
@@ -130,7 +142,7 @@ export function createShoot(G) {
   const api = {
     /** 記録を読み込み、その場面へ入る（ページを開いた直後に1回） */
     load(record, opts = {}) {
-      R.rec = record; R.track = new FlightTrack(record); R.opts = Object.assign({ gaze: 'rec', cockpit: true, slow: 1, width: 1920, height: 1080, fps: 60 }, opts);
+      R.rec = record; R.track = new FlightTrack(record); R.opts = Object.assign({ gaze: 'rec', cockpit: true, slow: 1, width: 1920, height: 1080, fps: 60, hud: true }, opts);
       R.state = 'entering'; R.gate = false; R.t = 0; R.i = -1; inSt = null;
       if (record.unlimited) G.weapons.unlimited = true;
       const start = record.ctx && record.ctx.start;
@@ -143,7 +155,10 @@ export function createShoot(G) {
     play(inS, outS, { live = false } = {}) { return run('play', inS, outS, { live }); },
     /** 1コマずつ描いて sink へ渡す（sink＝{ busy(): bool, frame(canvas) }。動画にまとめるのは撮影ツールの側。いくつもの区間を1本につなぐため） */
     render(inS, outS, sink) { R.sink = sink; return run('pv', inS, outS, {}); },
-    stop() { if (R.state === 'play' || R.state === 'pv' || R.state === 'ff') { R.stopReq = true; } },
+    /** 同じ範囲を実時間で流して音だけ録る。終わると { pcm: { L, R, sr } }（長さ＝範囲÷スロー） */
+    recordAudio(inS, outS) { if (!AT) return Promise.reject(new Error('このブラウザーでは音を録れません')); return run('aud', inS, outS, {}); },
+    get canRecordAudio() { return !!AT; },
+    stop() { if (['play', 'pv', 'ff', 'aud', 'arming'].includes(R.state)) { R.stopReq = true; } },
     onProgress(fn) { R.onProg = fn; },
   };
   function run(kind, inS, outS, { live }) {
@@ -151,25 +166,48 @@ export function createShoot(G) {
     inS = clamp(inS, 0, R.track.sec); outS = clamp(outS, inS + 0.1, R.track.sec);
     if (inS < R.t - 1e-3) return Promise.reject(new Error('もう過ぎた所です。読み込み直してから選んでください'));
     R.kind = kind; R.inS = inS; R.outS = outS; R.live = live; R.stopReq = false; R.state = 'ff'; R.outT = 0;
+    mute(true);   // 早送りの間の音はスピーカーへ出さない
     return new Promise((res, rej) => { R.onDone = res; R.onErr = rej; });
   }
   async function beginRange() {
     R.state = R.kind; R.outT = 0;
     G.cockPassShow(cockpitShow());
+    if (R.kind === 'aud') { R.state = 'arming'; armAudio().catch((e) => { R.state = 'ready'; mute(false); R.onErr && R.onErr(e); }); return; }
+    mute(R.kind === 'pv');
     if (R.kind === 'pv') {
       setExportSize(true); R.nOut = 0;
     } else if (R.live) {
-      try { R.liveRec = new LiveRecorder({ canvas: G.canvas, fps: 60, audio: G.audio }); } catch (e) { R.liveRec = null; msg(e.message, 'w'); }
+      const tp = tapOf();
+      try { R.liveRec = new LiveRecorder({ canvas: G.canvas, fps: 60, audio: G.audio, source: tp ? tp.bus.inp : null }); } catch (e) { R.liveRec = null; msg(e.message, 'w'); }
     }
+  }
+  async function armAudio() {   // 音の部屋を起こし、録音の部品を読み込み、少し先の時刻から録り始める
+    const A = G.audio; if (A.init) A.init();
+    const ctx = A.ctx; if (!ctx) throw new Error('音の部屋（AudioContext）がありません');
+    if (ctx.state !== 'running') { try { await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 1500))]); } catch (_) { /* 下で調べる */ } }
+    if (ctx.state !== 'running') throw new Error('ブラウザーが音を止めています。撮影ツールの画面を一度クリックしてから、もう一度書き出してください');
+    const tp = tapOf(); await tp.prepare();
+    if (R.stopReq) { R.state = 'ready'; R.onDone && R.onDone({ blob: null, stopped: true, frames: 0, pcm: null }); return; }
+    R.t0a = ctx.currentTime + 0.08; await tp.start(R.t0a);
+    mute(false); R.state = 'aud';
+  }
+  function hudFrame() {   // 書き出しのコマ＝ゲームの絵＋HUD（画面の文字・枠・計器）
+    const w = R.opts.width, h = R.opts.height;
+    if (!R.hudCv) { R.hudCv = document.createElement('canvas'); R.hudR = createHudRaster(window, document); }
+    const cv = R.hudCv; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const g = cv.getContext('2d'); g.drawImage(G.canvas, 0, 0, w, h); R.hudR.draw(g, w, h);
+    return cv;
   }
   async function endRange(stopped) {
     const kind = R.state; R.state = 'ready';
-    let blob = null, ext = 'mp4';
+    let blob = null, ext = 'mp4', pcm = null;
     try {
       if (kind === 'pv') { setExportSize(false); R.sink = null; }
+      else if (kind === 'aud') { const tp = tapOf(); if (stopped) tp.abort(); else pcm = await tp.end(R.t0a + (R.outS - R.inS) / (R.opts.slow || 1)); }
       else if (R.liveRec) { blob = await R.liveRec.stop(); ext = R.liveRec.ext; R.liveRec = null; }
-    } catch (e) { R.onErr && R.onErr(e); return; }
-    R.onDone && R.onDone({ blob, ext, stopped: !!stopped, frames: R.nOut || 0 });
+    } catch (e) { mute(false); R.onErr && R.onErr(e); return; }
+    mute(false);
+    R.onDone && R.onDone({ blob, ext, stopped: !!stopped, frames: R.nOut || 0, pcm });
   }
 
   // =========================================================== main.js から呼ぶ所
@@ -197,7 +235,12 @@ export function createShoot(G) {
         return { dt: (R.opts.slow || 1) / R.opts.fps, fixed: true };
       }
       if (R.state === 'play') return { dt: clamp(raw, 0, 0.05) * (R.opts.slow || 1) };
-      if (R.state === 'ready' || R.state === 'entering') return { dt: 0 };
+      if (R.state === 'aud') {   // 音を録る回：ゲームの時間を音の時計に合わせる（重くて遅れたら、描かずに追いつく）
+        const tgt = audTarget(G.audio.ctx.currentTime);
+        let n = 0; while (tgt - R.t > 0.05 && n < 6) { G.step(0.05); n++; }
+        return { dt: clamp(tgt - R.t, 0, 0.05) };
+      }
+      if (R.state === 'ready' || R.state === 'entering' || R.state === 'arming') return { dt: 0 };
       return null;
     },
     /** 再生で使う：このフレームの時間を進める（main.js が simulate の前に呼ぶ） */
@@ -254,16 +297,17 @@ export function createShoot(G) {
     afterRender(dt) {
       if (MODE !== 'play' || !R.gate) return;
       if (R.state === 'pv' && R.sink) {
-        try { R.sink.frame(G.canvas); R.nOut++; } catch (e) { setExportSize(false); R.state = 'ready'; R.sink = null; R.onErr && R.onErr(e); return; }
+        try { R.sink.frame(R.opts.hud !== false ? hudFrame() : G.canvas); R.nOut++; } catch (e) { setExportSize(false); R.state = 'ready'; R.sink = null; R.onErr && R.onErr(e); return; }
         R.outT = R.t - R.inS;
-      } else if (R.state === 'play') R.outT = R.t - R.inS;
-      if (R.state === 'pv' || R.state === 'play') {
+      } else if (R.state === 'play' || R.state === 'aud') R.outT = R.t - R.inS;
+      if (R.state === 'pv' || R.state === 'play' || R.state === 'aud') {
         if (R.onProg) R.onProg({ t: R.t, k: clamp(R.outT / (R.outS - R.inS), 0, 1), state: R.state, frames: R.nOut || 0 });
         if (R.t >= R.outS - 1e-4 || R.stopReq) endRange(R.stopReq);
       }
     },
     /** 書き出し中は画質の自動調整を止める */
-    get fixedQuality() { return MODE === 'play' && (R.state === 'pv' || R.state === 'ff'); },
+    get fixedQuality() { return MODE === 'play' && (R.state === 'pv' || R.state === 'ff' || R.state === 'aud'); },
+    _audTarget: (ct, r) => { Object.assign(R, r); return audTarget(ct); },   // テスト用
     devButtons,
   };
 }

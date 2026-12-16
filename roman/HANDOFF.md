@@ -763,6 +763,11 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
   - 書き出す映像は画面の描画（WebGL）だけ。文字の HUD（DOM）と音は入らない。
 - 試験：`tests/shoot/t_shoot.mjs`（記録の往復・前を捨てる・種つき乱数・おもちゃの世界での自動操縦：宇宙の岩場と碁盤の街8つ）・`tests/shoot/t_mp4_mux.mjs`。街のオービットは曲がる半径が大きいので、作りによって壁を擦ることがある（8つのうち1つ）。使う所は撮影ツールで選ぶ。
 - 開発者メニュー「場面へ飛ぶ」に `?shoot=demo&scene=ace_of` と `?shoot=play`。保存名 `roman.shootEdl`（撮影ツールの並び）。
+- [2026-12-16] HUD と音（本人「どちらもお願いします」）：
+  - HUD：書き出しのコマごとに、いま見えている HTML の部品（箱・枠・文字・SVG の照準・中の canvas・画像）を 2D の canvas へ描き写して、ゲームの絵に重ねる（`js/shoot/hud_raster.js`）。区間ごとに「HUD（画面の文字・計器）」で切れる（並びの `hud`、無い古い並びはオン）。描かないもの：ゲームの canvas・タイトル・一時停止・手引き・タッチ・開発者の画面（EXCLUDE）。省略：::before／::after・回転・CSS のアニメーションは実時間。HUD の並びを書き出しと同じにするため、撮影ツールの枠の中は 1920×1080（スマホは 1280×720）の画面として動かし、縮めて見せる。
+  - 音：再生役（`?shoot=play`）のときだけ `js/shoot/audio_tap.js` が AudioNode の connect を包み、スピーカー行きの音（効果音の master・BGM の要素・降下の音など）を1本のまとめへ寄せる。区間ごとに、絵の書き出しのあと枠を開き直して同じ範囲を実時間で流し（`api.recordAudio`）、ゲームの時間を音の時計に合わせて、まとめの音を AudioWorklet で標本単位で切り出す。撮影ツールは区間の音を「最初のコマ÷コマの速さ」の時刻に、コマ数ぶんの長さで並べ（`js/shoot/audio_mix.js`、48000Hz、つなぎ目 10ms）、AudioEncoder（AAC、無ければ Opus）で MP4 に入れる（`mp4_mux.js` の setAudio／addAudio）。AudioEncoder が無ければ同じ長さの WAV を別に保存。タイトルコールは無音。書き出し・早送りの間はスピーカーの音を消す。「音を入れる」（`withAudio`）で切れる。
+  - わかっている違い：BGM は区間ごとに流し直すので、区間をまたいでは続かない（区間の中では元の遊びと同じ曲・同じ所とは限らない）。スローの区間は音は元の速さ。その場で録画（MediaRecorder）もまとめから録るので BGM が入る。
+  - 試験：`tests/shoot/t_shoot_av.mjs`（音の並べ方・WAV・符号化の受け渡し・音の時計・まとめの仕掛け・HUD の描き写し）。ブラウザーでの確かめは Mac の Chrome で（未確認）。
 
 ## [2026-12-16] EMBER LINE 地平の帯（Gemini G43）
 - 新しい仕組み：`js/ember/horizon_band.js`（`makeHorizonBands`）。イカロスの舞台（`js/dest/icarus_stage.js`）が夕景の飾り（sky_dressing）と並べて作り、`updateDress` の中で同じ強さ（`_ds.amt`）で `bands.update(dt, cam.position, _ds, U.uHor.value)` を呼ぶ。EMBER が時刻を決めている間だけ見える（第二話のイカロスはそのまま）。返り値に `bands`。
