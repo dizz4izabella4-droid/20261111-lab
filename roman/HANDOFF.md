@@ -807,3 +807,5 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 部品の多くが 1m の箱を伸ばした InstancedMesh なので UV を使わず、部品ごとの座標（instanceMatrix の後・modelMatrix の前）で三面投影。ワールド座標は舞台の基点が遠く模様が揺れるので使わない。
 - PC は三方向を混ぜる、スマホは面の向きに一番近い 1 方向（#define SD_ONE）。画像が 2 枚とも読めてから onBeforeCompile をつなぐ（前の onBeforeCompile も呼ぶ、customProgramCacheKey に |sd1 / |sd3）。強さは SURFACE_DETAIL（tile 6m、k 0.35、rk 0.35）。個別に外すときは material.userData.noSurfaceDetail = true。
 - 試験 tests/stage/kit/t_stage_surface.mjs：差し込み先、3 舞台の対象材質、画像が読めたときの差し替え、glslangValidator があれば PC・スマホ・インスタンス有無で GLSL ES 3.0 の文法チェック（コンテナでは apt の glslang-tools で入れた）。実機の見た目は未確認。
+
+- 2026-12-17 追加：AZURE SPAN の空中母艦（ocean_dest.js、carrier.group）と IRON TIDE の陸上艦（landship_dest.js、ship.group）にも同じ細部を足した。地面・海・空は入れない。粗さ 0.2 未満（ガラス）は対象外。差し込み先が欠けているシェーダーと二重の差し込みは何もしない。
