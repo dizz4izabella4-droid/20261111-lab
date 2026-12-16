@@ -8,10 +8,12 @@ import * as firstFeather from './first_feather.js';
 import * as spearpoint from './spearpoint.js';
 import * as steelGarden from './steel_garden.js';
 import * as millstone from './millstone.js';
+import * as whiteVein from './white_vein.js';
 
 export const EP_ENTRY = {
   tut: firstFeather,
   m1: spearpoint,
   icarus: steelGarden,
   millring: millstone,
+  canyon: whiteVein,
 };
