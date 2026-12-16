@@ -697,3 +697,6 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 首の向き先は `mission_m1.js` の `lookTarget()`（{pos, max}）。`headlook.js` の track に `trackMax` を足した。
 - 本人「引っ張る時も、両サイドに僚機が見えるような形で帰れるようにして」：曳航の位置を左右・少し前・少し下に（towBack -26・towGap 40・towDown 7。元は 4・44・8＝真横の少し後ろで見えなかった）。
 - 試験：`tests/m1/t_spear_view.mjs`。
+
+## EMBER LINE：大気圏突入の曲をやめた（2026-12-16、stage/base、未公開）
+本人「大気圏突入時　BGMカット」。`ember_line.js` の shake（突入の始まり）で `bgm.fadeTo(0, 1.2)`＋hold。突入の曲（bgm.js の SCENE_TRACK.entry＝Beneath A Distant Sun）は流さない（定義は残した）。ガタガタ音・低いブースト音（audio.entry）はそのまま。fire_exit（突入を抜けた）で今まで通り曲を戻す。試験：`tests/ember/t_entry_bgm.mjs`。

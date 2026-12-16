@@ -31,7 +31,7 @@ export const EMBER = {
   cityGapMin: 8, cityGapMax: 12,       // [2026-12-15] 街の台詞と台詞の間（秒）：街 → 雲 → 緑の光 → 降下の台詞。順番は同じ
   // [2026-12-16] 本人「このミッションでは、攻撃ドローンなし」：襲撃の群れ・雲の入口の番機・修復機を撃ったときの増援を出さない。true で元に戻る
   attackDrones: false,
-  entryBgm: 0.45,                      // [2026-12-16] 突入中の曲の大きさ（ふだんを1）。ガタガタ音が埋もれないよう小さめ
+  entryBgm: 0.45,                      // （使っていない：2026-12-16 本人「大気圏突入時　BGMカット」で突入の曲をやめた。元は突入中の曲の大きさ）
   // [2026-12-16] 本人「極太を撃ったところから強制イベント」「ゆっくり飛行して視点切り替えで色々見たあと、浮島に降りてドローンのイベントを見る。全部強制で繋げて。ただ、視点移動は自由にさせて」
   //   雲を晴らした極太の照射が終わったら、自動でゆっくり雲の中へ → リングに近い浮島（ISL[landIsle]）の、リング側の縁に降りてリングの方を向く → 発見の場面 → 帰還（元のまま）
   forcedSpeed: 55,                     // 強制移動の速さ（m/s）。ふだんの巡航よりずっと遅い
@@ -151,7 +151,7 @@ export class EmberLine {
       if (d.phase === 'nav' && d.nav.i >= 1) this.say('space_dive');
       if (d.phase === 'burn') {
         this.burnT += dt;
-        if (!this.said.has('shake')) { this.cut(['launch', 'space', 'space_dive']); c.radio.clear(); this.say('shake'); c.audio.muteWorld?.(true, 1.2); c.bgm.hold?.(false); c.bgm.set?.('entry'); c.bgm.hold?.(true); c.bgm.fadeTo?.(EMBER.entryBgm, 1.2); c.audio.entry?.(1, 1.5); c.audio.signal?.(0); }   // [2026-12-16] 本人「大気圏、突入時、別のBGM流すか…ガタガタ音を足したい」→3つとも：突入の曲（bgm.js SCENE_TRACK.entry）を小さめに＋ガタガタ音＋低い噴射音（audio.entry）
+        if (!this.said.has('shake')) { this.cut(['launch', 'space', 'space_dive']); c.radio.clear(); this.say('shake'); c.audio.muteWorld?.(true, 1.2); c.bgm.fadeTo?.(0, 1.2); c.bgm.hold?.(true); /* [2026-12-16] 本人「大気圏突入時　BGMカット」：突入の曲（entry）はやめて曲を消す。ガタガタ音・低いブースト音は残す。抜けたら fire_exit で今の曲が戻る */ c.audio.entry?.(1, 1.5); c.audio.signal?.(0); }   // [2026-12-16] 本人「大気圏、突入時、別のBGM流すか…ガタガタ音を足したい」→3つとも：突入の曲（bgm.js SCENE_TRACK.entry）を小さめに＋ガタガタ音＋低い噴射音（audio.entry）
         else if (this.idle()) this.say('fire');
         if (prompt && prompt.includes('読み込み中') && this.said.has('fire') && !this.idle()) prompt = '大気圏突入';
       }
