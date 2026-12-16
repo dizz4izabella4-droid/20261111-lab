@@ -23,8 +23,8 @@ export const BAND_HORIZON = 0.70;    // 元の画像で地平線がある高さ�
  * pcOnly：PC だけ。sector：太陽からこの角度（度）の範囲だけ見せる（両はしはぼかす）。dusk：太陽が低いとき差し替える絵。
  */
 export const BAND_LAYERS = [
-  { key: 'l4_clouds',  w: 3896, h: 471, v0: 0.30, v1: 0.76, k: 3, R: 8800, a: 0.50, fog: 0.40, skirt: 0.8, order: -39 },
-  { key: 'l1_far',     w: 3936, h: 235, v0: 0.50, v1: 0.73, k: 3, R: 8400, a: 0.85, fog: 0.45, skirt: 0.8, order: -38, dusk: 'l5_dusk' },
+  { key: 'l4_clouds',  w: 4096, h: 389, v0: 0.38, v1: 0.76, k: 3, R: 8800, a: 0.50, fog: 0.40, skirt: 0.8, order: -39 },
+  { key: 'l1_far',     w: 4096, h: 184, v0: 0.55, v1: 0.73, k: 3, R: 8400, a: 0.85, fog: 0.45, skirt: 0.8, order: -38, dusk: 'l5_dusk' },
   { key: 'l3_islands', w: 4096, h: 502, v0: 0.48, v1: 0.97, k: 4, R: 8000, a: 0.90, fog: 0.28, skirt: 1.5, order: -37 },
   { key: 'l2_mid',     w: 4096, h: 348, v0: 0.39, v1: 0.73, k: 4, R: 7600, a: 0.90, fog: 0.22, skirt: 0.8, order: -36, pcOnly: true, sector: [60, 150] },
 ];
