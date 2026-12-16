@@ -23,6 +23,7 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
   3. 新しい声を入れたあとだけ `--write-record tools/voice_ledger/voice_record.json` で記録を更新する。
 - 台詞の置き場所を増やしたら `ledger_config.orbital.json` に 1 行足す（書き方は `tools/voice_ledger/README.md`）。
 - **開発者モード**（2026-12-16）：オン・オフの判定は `js/devmode.js` だけ（保存名 `roman.devMode`）。タイトル右下の ⚙ で切り替え。オンの間は一時停止画面に「開発者：」の行（`js/devtools/dev_menu.js`）：場面へ飛ぶ（隠しURLの一覧）・武器・敵の調整（保存しない）・ここが気になる（場面・位置・最後の台詞番号を不具合の控えと `roman.devNotes` へ）。字幕の名前の横に台詞番号（台詞台帳の id と同じ形）が出る。隠しURLを足したら dev_menu.js の一覧にも足す。
+- **各話の入口**（2026-12-16）：話ごとに `js/episodes/<話の名前>.js`（同じ形：`EPISODE`＝episodes.js の id と `enter(g)`）。表は `js/episodes/index.js`（start → ファイル）、main.js の epGo がこの表を見る。ステージの話は `stage_entry.js`、母艦から発進の話（EMBER LINE・NO ORDERS・?dest=）は `carrier_entry.js` が共通。各ファイルの頭に「この話の中身があるところ」を書いてある。話を足すときは、episodes.js に1行・入口ファイル1つ・index.js の表に1行。話の中の毎フレームの処理（初回任務の inM1()、EMBER LINE の ember／descent など）はまだ main.js の中。
 - **操作を変えるとき**：ボタンの意味を変えたら、案内の文字は `js/controls_table.js` だけ直す（画面端の案内・チュートリアル・タイトルのパッド説明が表から出る）。直したら `node tools/controls_check/controls_check.mjs` で、表と `js/input.js` が合っているか確かめる。
 
 ## 素材・出典
