@@ -252,13 +252,13 @@ export class Weapons {
     if (held) { if (this.lzHold >= 0) this.lzHold += dt; } else this.lzHold = 0;
     // [2026-12-13] lzThinOnly＝極太だけ未解放（初回任務のクリア前）。細いレーザーは撃てて、押し続けても溜めに入らず細いのを撃ち続ける
     if (this.lzThinOnly && held && this.lzHold >= LASER_NORMAL.holdThick && !this._thinOnlySaid) {
-      this._thinOnlySaid = true; this.log && this.log('THICK LOCKED ― 初回任務のクリアで解放', 'w'); if (this.audio) this.audio.beep(300, 0.15);
+      this._thinOnlySaid = true; this.log && this.log('THICK LOCKED ― 初回任務のクリアで解放', 'w'); if (this.audio) { if (this.audio.denied) this.audio.denied(); else this.audio.beep(300, 0.15); }   // [2026-12-16] エラー音
     }
     if (!held) this._thinOnlySaid = false;
     this._thickNow = held && !this.lzThinOnly && this.lzHold >= (this.lzThickOnly || this.noThin ? 0 : LASER_NORMAL.holdThick) && (L.state === 'ready' || (L.state === 'fire' && L.thin)) && (this.unlimited || this.linkShot || this.lzAmmo > 0);
     if (this._thickNow) { L.state = 'ready'; L.cool = 0; this.lzHold = -1; }
     if (L.state === 'ready' && held && L.cool <= 0 && !this.lzThinOnly && !this.unlimited && !this.linkShot && this.lzAmmo <= 0 && (this.noThin || this.lzHold >= LASER_NORMAL.holdThick)) {   // [2026-12-10] 弾切れ（[2026-12-13] 極太の分だけ。細いレーザーは弾数を使わない）
-      if (!this._lzEmptyT || this._lzEmptyT < performance.now()) { this._lzEmptyT = performance.now() + 2500; this.log && this.log('LASER EMPTY ― 母艦で補給', 'w'); if (this.audio) this.audio.beep(300, 0.15); }
+      if (!this._lzEmptyT || this._lzEmptyT < performance.now()) { this._lzEmptyT = performance.now() + 2500; this.log && this.log('LASER EMPTY ― 母艦で補給', 'w'); if (this.audio) { if (this.audio.denied) this.audio.denied(); else this.audio.beep(300, 0.15); }   // [2026-12-16] エラー音 }
     } else if (L.state === 'ready' && held && L.cool <= 0 && !this._thickNow) {
       // 通常：押している間、溜めなしで撃ち続ける（照射0.5秒＋冷却0.5秒）。機体は止めない・反動なし
       L.state = 'fire'; L.thin = true; L.power = 1; L.t = LASER_NORMAL.fire; L.dur = L.t; L.coolMax = LASER_NORMAL.cool;
@@ -442,7 +442,7 @@ export class Weapons {
     this.locks = this.mslCool <= 0 && (this.unlimited || this.mslAmmo > 0) ? this._lockList(player) : [];
     this._lockFx(dt);
     if (ctl && ctl.msl && this.mslCool <= 0 && !this.unlimited && this.mslAmmo <= 0) {   // [2026-12-10] 弾切れ
-      this.log && this.log('MISSILE EMPTY ― 母艦で補給', 'w'); if (this.audio) this.audio.beep(300, 0.15); this.mslCool = 0.6;
+      this.log && this.log('MISSILE EMPTY ― 母艦で補給', 'w'); if (this.audio) { if (this.audio.denied) this.audio.denied(); else this.audio.beep(300, 0.15); }   // [2026-12-16] エラー音 this.mslCool = 0.6;
     } else if (ctl && ctl.msl && this.mslCool <= 0) {
       const tg = this.locks; if (!this.unlimited) this.mslAmmo--;
       const right = _v.set(1, 0, 0).applyQuaternion(player.quat), up = _v2.set(0, 1, 0).applyQuaternion(player.quat), back = _v3.set(0, 0, 1).applyQuaternion(player.quat);

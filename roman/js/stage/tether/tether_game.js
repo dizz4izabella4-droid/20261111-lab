@@ -25,6 +25,7 @@ export class TetherGame {
       explode: ctx.explode ? (pos, size, tint) => ctx.explode(pos, size, tint) : null,
       shake: ctx.shake ? (k) => ctx.shake(k) : null,
       hitPlayer: ctx.hitPlayer ? (dmg, pos, kind) => ctx.hitPlayer(dmg, pos, kind) : null,
+      sfx: ctx.sfx || null,   // [2026-12-16] 扉の音のため
     });
     this._cine = new TetherCine(this.THREE, { space: ctx.space });
     this._flow = new TetherFlow(ctx, this._actors, this._cine);

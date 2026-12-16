@@ -63,6 +63,7 @@ export class TetherActors {
     this._explodeFn = opts.explode || null;
     this._shakeFn = opts.shake || null;
     this._hitPlayerFn = opts.hitPlayer || null;
+    this._sfx = opts.sfx || null;   // [2026-12-16] AudioSys（扉が開く音）。無ければ無音のまま
 
     const cc = CONFIG.car;
     const dr = CONFIG.drill;
@@ -849,6 +850,7 @@ export class TetherActors {
         drill.swingGroup.position.copy(this._swingOff);
       }
       if (this.drillSwingT >= dr.doorStartT && this.doorT < 1) {
+        if (this.doorT === 0 && this._sfx && this._sfx.sfx) this._sfx.sfx('door_slide_01', 0.8, 0, 0.9);   // [2026-12-16] 扉が開き始めたら1回（素材の長さ1.6秒≒開く時間1.5秒）
         this.doorT = Math.min(1, this.doorT + dt / dr.doorDuration);
         const du = smoothstep(0, 1, this.doorT);
         drill.doorLeft.position.x = -dr.doorClosedX - dr.doorSlideDist * du;

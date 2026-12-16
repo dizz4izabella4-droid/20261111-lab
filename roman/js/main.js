@@ -1540,7 +1540,7 @@ async function boot() {
     }
     for (const [k, tr] of S.near) { if (tr.seen) continue; nearMiss(tr.min, tr.pan, thresh); S.near.delete(k); }
     // 3) ゲート通過
-    if (range.checkGates(prev, p)) { audio.beep(1500, 0.12); mlog(`GATE ${range.passed}/${range.gates.length}`, 'g'); }
+    if (range.checkGates(prev, p)) { audio.success(1500);   /* [2026-12-16] 成功音 */ mlog(`GATE ${range.passed}/${range.gates.length}`, 'g'); }
     prev.copy(p);
   }
 
@@ -1763,7 +1763,7 @@ async function boot() {
       player.pos.x = damp(player.pos.x, 0, 3, dt); player.pos.y = damp(player.pos.y, CARRIER.deckY + MS_STAND_H, 6, dt);
       player.quat.slerp(_q.identity(), 1 - Math.exp(-4 * dt));
       player.vel.set(0, 0, -L.v); player.pos.addScaledVector(player.vel, dt);
-      if (L.v <= 0) { L.phase = 'stop'; L.t = 0; S.returned = true; flogEnd('landed'); if (!inM1()) radio.say('landed', 3, true); mlog(`REARM ― MISSILE ×${AMMO.limit ? MISSILE.salvos : '∞'}`, 'g'); audio.beep(1200, 0.12); }   // [2026-12-10] 補給（実際の補充は次の setupLaunch の weapons.reset）
+      if (L.v <= 0) { L.phase = 'stop'; L.t = 0; S.returned = true; flogEnd('landed'); if (!inM1()) radio.say('landed', 3, true); mlog(`REARM ― MISSILE ×${AMMO.limit ? MISSILE.salvos : '∞'}`, 'g'); audio.success(1200); }   // [2026-12-16] 補給完了は成功音   // [2026-12-10] 補給（実際の補充は次の setupLaunch の weapons.reset）
     } else if (L.phase === 'stop') {
       L.t += dt; player.vel.set(0, 0, 0);
       if (L.t > 2.5) fade(true);
@@ -2143,8 +2143,8 @@ async function boot() {
       // [2026-12-13] 細いレーザーは未クリアでも撃てる（極太だけ止める：lzThinOnly）。以前は細いのまで止まっていた
       if (!inM1()) { weapons.lzLock = false; weapons.lzThinOnly = thickLocked(epById(S.episode), { open: THICK_OPEN, range: S.range, m1Cleared: m1Cleared(), emberOk: !!(ember && ember.thickOk) }); /* [2026-12-14] 各話ごと（episodes.js の thick） */ weapons.lzState = ''; } else weapons.lzThinOnly = false;
       input.allowLaser = !weapons.lzLock; weapons.sel = input.sel || 'msl'; weapons.wset = input.wset || 'A';
-      if (io.selDenied && fl) { audio.beep(300, 0.15); mlog(inM1() ? 'LASER LOCKED ― リンの給電を待つ' : 'LASER LOCKED ― 初回任務のクリアで解放', 'w'); }
-      if (io.selHit && fl) { weapons.flashSet(input.wset); audio.beep(input.wset === 'B' ? 620 : 980, 0.07, 0.05); }   // [2026-12-12] 武装セットの切替を大きく知らせる
+      if (io.selDenied && fl) { audio.denied();   /* [2026-12-16] エラー音 */ mlog(inM1() ? 'LASER LOCKED ― リンの給電を待つ' : 'LASER LOCKED ― 初回任務のクリアで解放', 'w'); }
+      if (io.selHit && fl) { weapons.flashSet(input.wset); audio.switchClick(input.wset === 'B', input.wset === 'B' ? 620 : 980); }   // [2026-12-16] スイッチの実録音に（B は低め）   // [2026-12-12] 武装セットの切替を大きく知らせる
       // [2026-12-12 試遊] セットA（拡散・ホーミング）は初回任務でも使える。攻撃①＝X、攻撃②＝A
       const ctrl = fl && !(descent && descent.autoOn) && !cine.locked; // [EMBER G7] // [CINE G21]
       const bladeUsed = arms.update(dt, player, ctrl ? { ndl: io.ndl, orb: io.orb, hit: io.atkHit } : null, camera.position); // [EMBER G7]

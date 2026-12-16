@@ -32,6 +32,11 @@
 | metal_clank_01 | 着艦・変形の金属音 | パブリックドメイン | code4fukui「metal-rack」（同上、音量を下げた） |
 | rcs_hiss_01 | 姿勢制御の噴射（プシュッ） | CC BY 4.0 | JC Sounds「JC Sounds - Sci-Fi Pack Vol 1」（ライブラリの rcs_thrust_01 の頭0.6秒） |
 | rcs_loop_01 | スラスターを噴き続ける音（輪にして鳴らし続ける） | CC BY 4.0 | JC Sounds「JC Sounds - Sci-Fi Pack Vol 1」（ライブラリの rcs_thrust_02 の続く部分） |
+| ui_error_01 | 使えない時・弾切れ（レーザー未解放・LASER/MISSILE EMPTY） | CC0 | Yuki Capital「uisfx」scifi/error（利用者がGoogleドライブに集めた素材） |
+| ui_success_01 | ゲート通過・補給完了 | CC0 | Yuki Capital「uisfx」scifi/success（同上） |
+| switch_click_01 | 武装セットの切替（B は少し低く鳴らす） | パブリックドメイン | code4fukui「sound-cc0」switch1（同上、音量を下げた） |
+| door_slide_01 | LONG LINE の掘削機の扉が開く | CC0 | yd「yd-Sounds」door_open（同上、OpenGameArt） |
+| machine_cogs_01 | 発艦カタパルトの駆動音（合成音に重ねる） | CC0 | yd「yd-Sounds」cogs（同上） |
 
 ## 作者表記（タイトル画面に掲載）
 - "JC Sounds - Sci-Fi Pack Vol 1" by JC Sounds (https://opengameart.org/content/jc-sounds-sci-fi-pack-vol-1), licensed under CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/)

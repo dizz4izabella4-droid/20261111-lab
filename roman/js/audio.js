@@ -5,7 +5,8 @@ export const SFX_FILES = ['laser_charge_01', 'laser_fire_01', 'laser_fire_02', '
   'missile_launch_03', 'missile_fly_03', 'needle_shot_01', 'homing_shot_01', 'homing_hit_01', 'blade_swing_01', 'blade_hit_03',
   'enemy_flyby_01', 'player_hit_01', 'explosion_near_04', 'explosion_near_01', 'explosion_far_03',
   'boost_loop_03', 'quick_boost_02', 'transform_01', 'alarm_warning_04', 'proximity_alert_01',
-  'ui_warning_01', 'ui_lock_01', 'metal_clank_01', 'rcs_hiss_01', 'rcs_loop_01'];   // [2026-12-15] 利用者がGoogleドライブに集めた素材から（狙われ始め・ロック完了・着艦と変形の金属音）
+  'ui_warning_01', 'ui_lock_01', 'metal_clank_01', 'rcs_hiss_01', 'rcs_loop_01',
+  'ui_error_01', 'ui_success_01', 'switch_click_01', 'door_slide_01', 'machine_cogs_01'];   // [2026-12-16] 無料素材ライブラリから（使えない時・成功・武装の切替・LONG LINE の扉・カタパルトの駆動音）   // [2026-12-15] 利用者がGoogleドライブに集めた素材から（狙われ始め・ロック完了・着艦と変形の金属音）
 // [2026-12-13] 機体AIミオの声のファイル（AIディレクター ai_voice/・会話の中のAI audio/AI/・ミッションの *_mio.mp3）
 const MIO_URL = /(^|\/)ai_voice\/|\/audio\/AI\/|_mio\.mp3$/;
 // ロボット声の効き具合。ringMix を上げるほど機械っぽく、dry を下げるほど元の声が薄くなる
@@ -315,6 +316,7 @@ export class AudioSys {
 
   catapult() {
     if (!this.ready) return;
+    this.sfx('machine_cogs_01', 0.55);   // [2026-12-16] 合成音の下に機械の駆動音を重ねる（読めなければ合成音だけ）
     const o = this.ctx.createOscillator(); o.type = 'sawtooth';
     o.frequency.setValueAtTime(70, this.t); o.frequency.exponentialRampToValueAtTime(420, this.t + 2.2);
     const f = this.ctx.createBiquadFilter(); f.frequency.setValueAtTime(300, this.t); f.frequency.exponentialRampToValueAtTime(2400, this.t + 2.2);
@@ -409,6 +411,10 @@ export class AudioSys {
   flyby(pan = 0, k = 1) { if (!this.sfx('enemy_flyby_01', 0.35 + 0.45 * k, pan, 0.9 + Math.random() * 0.2)) this.whoosh(pan, 0.5 * k); }
   /** 敵に気づかれた瞬間の接近警報 */
   proximity() { return this.sfx('proximity_alert_01', 0.5); }
+  // [2026-12-16] 無料素材ライブラリの音。読めなければ今までの合成音（ピッ）で鳴らす
+  denied() { if (!this.sfx('ui_error_01', 0.5)) this.beep(300, 0.15); }                 // 使えない・弾切れ
+  success(fr = 1200) { if (!this.sfx('ui_success_01', 0.45)) this.beep(fr, 0.12); }     // ゲート通過・補給完了
+  switchClick(low = false, fr = 980) { if (!this.sfx('switch_click_01', 0.7, 0, low ? 0.85 : 1)) this.beep(fr, 0.07, 0.05); }   // 武装セットの切替（B は低め）
 
   beep(fr = 1200, dur = 0.06, vol = 0.05) {
     if (!this.ready) return;

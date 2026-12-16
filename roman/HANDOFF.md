@@ -91,6 +91,7 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - `js/structures.js`：Gemini製の構造物（グレーボックス）。コロニー・リングの当たり判定は Claude が修正。
 - 効果音・無線の声：ブラウザ生成／Web Speech（声の素材は未導入）。
 - `textures/tex_hull_dent_n|r.webp`（ambientCG Concrete034）・`textures/tex_tread_plate*.webp`（ambientCG MetalPlates006）：CC0、利用者がGoogleドライブに集めた素材（2026-12-15）。
+- 効果音5つ（2026-12-16）：`sfx/ui_error_01`・`ui_success_01`・`switch_click_01`・`door_slide_01`・`machine_cogs_01`。Googleドライブの無料素材ライブラリ（uisfx・code4fukui・yd、CC0／パブリックドメイン）から。鳴らす所は `js/audio.js` の `denied()`・`success()`・`switchClick()`・`catapult()`、LONG LINE の扉は `js/stage/tether/tether_actors.js`（ステージの音は ctx.sfx＝AudioSys を TetherGame から渡す）。出典は `sfx/CREDITS.md`。耳での確認はまだ。
 
 ## 確認の状況
 ヘッドレスブラウザ（SwiftShader）での数値・画面確認のみ。実機の操作感・音・スマホ操作は未確認。
