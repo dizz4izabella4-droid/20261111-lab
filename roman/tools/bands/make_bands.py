@@ -20,6 +20,8 @@
 #       （夕焼け色の雲 E1 を昼の舞台で白い雲として使う）。明るさは帯の高さの範囲で 2%〜99.5% を 0〜1 に引き伸ばす。
 #     lumalpha：[暗い所の濃さ, 明るい所の濃さ]（例 [0.25, 1.0]）。マスクの濃さに明るさを掛ける
 #       （雲のすき間の空を薄く、雲の明るい所を濃く。灰色の壁にしない）。
+#     whitekey：[彩度の上, 彩度の下]（例 [0.32, 0.14]）。白い雲を青空から抜く：彩度が上より高い所は透明、下より低い所は不透明
+#       （G45 O1 の積雲。マスクは太らせて（dil）外枠だけに使う）。縁の色は空の青を引いて白へ寄せる。
 #     alpha_q：webp の濃さの画質（既定 90）。lumalpha の雲は 60 くらいで十分軽くなる。
 #     erode：マスクを先に細らせる画素（縁に残った空の色のふちを消す。雪のように空と色が近い絵向け）。
 #     contour：マスクの上の縁を列ごとに読み、横 contour 画素の中央値でならしてから作り直す（細いとげ・四角い欠けを消す。
@@ -147,6 +149,15 @@ def make(spec):
             if L.get('auto'): m = np.minimum(m, skymask(img, hz))
             bl = L.get('blur', 0.8)
             al = filt(m, 'blur', bl) if bl else m
+        if L.get('whitekey'):
+            hi, lo = L['whitekey']
+            mx = img.max(2); mn = img.min(2); sat = (mx - mn) / np.maximum(mx, 1)
+            k = np.clip((hi - sat) / max(hi - lo, 1e-4), 0, 1); k = k * k * (3 - 2 * k)
+            k = filt(k, 'blur', 0.8)
+            al = al * k
+            # 縁（半透明）は空の青が混ざっているので、彩度を落として白へ寄せる
+            g = img.mean(2, keepdims=True)
+            img = img + (g - img) * (1 - k[..., None]) * 0.9
         if L.get('recolor') or L.get('lumalpha'):
             t = lum01(img, hz)
             if L.get('lumalpha'):
