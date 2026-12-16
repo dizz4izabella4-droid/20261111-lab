@@ -319,6 +319,7 @@ async function boot() {
   const player = new Player();
   // [G40] 機体は人型（MS）と戦闘機（巡航形態）の2つの見た目を持つ。戦闘機は人型の子で、見せる方を一瞬で切り替える
   const msWithFlier = (s) => { const m = buildMobileSuit(T, s); attachFlier(m, buildFlier(T, s)); return m; };
+  const SHOW_OWN_ROBOT = false;   // [2026-12-16] 自機のロボットを外からの場面で見せるか（本人「デザインがダサいから基本不要」）。戻すなら true
   const playerModel = msWithFlier('lead'); scene.add(playerModel);
   const playerFlier = playerModel.userData.flier;
   const pTrails = playerModel.userData.nozzles.main.map(() => new Trail(scene, 26, 0.35));
@@ -2203,6 +2204,7 @@ async function boot() {
     updateCamera(dt);
     if (cine.camera(camera, dt)) { cockPass.enabled = false; playerModel.visible = true; } // [CINE G21]
     if (ember && ember.camera(camera, dt)) { const ext = !!ember.returnExternal; cockPass.enabled = !ext; playerModel.visible = ext; } // [EMBER G9]
+    if (!SHOW_OWN_ROBOT && !S.title) playerModel.visible = false;   // [2026-12-16] 本人「ロボットが見える演出基本不要。僚機は見えていい」：外から撮る場面（編隊・敵艦隊・降下・帰り道・ステージの場面）でも自機は映さない。タイトルの甲板はそのまま
     camera.updateMatrixWorld();
     if (!S.title) {
       document.body.classList.toggle('ms', player.xf ? player.xf.to === 'ms' : player.form === 'ms');
