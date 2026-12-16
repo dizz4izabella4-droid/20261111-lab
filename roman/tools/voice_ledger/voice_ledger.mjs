@@ -581,6 +581,7 @@ function parseGroupsSource(src, sourceRel, rootDir) {
         const delayField = fields.delay ?? 'delay';
 
         let id = strOrNull(line[idField]);
+        const ownId = id !== null;   // [2026-12-16] 行に名前（id）があれば、並び順では決まらない
         if (id === null && src.idTemplate) {
           id = expandTemplate(src.idTemplate, { ...line, key, v, l });
         }
@@ -622,7 +623,7 @@ function parseGroupsSource(src, sourceRel, rootDir) {
             eventSearch,
             delay,
             dur,
-            byPosition,
+            byPosition: byPosition && !ownId,
             rootDir,
           })
         );
@@ -658,6 +659,7 @@ function parseListSource(src, sourceRel, rootDir) {
 
     const explicitFile = strOrNull(line[fileField]);
     let id = strOrNull(line[idField]);
+    const ownId = id !== null;   // [2026-12-16] 行に名前（id）があれば、並び順では決まらない
     if (id === null && src.idFromFile && explicitFile !== null) {
       const norm = normalizeRelPath(explicitFile);
       id = path.posix.basename(norm, path.posix.extname(norm));
@@ -705,7 +707,7 @@ function parseListSource(src, sourceRel, rootDir) {
         eventSearch,
         delay,
         dur,
-        byPosition,
+        byPosition: byPosition && !ownId,
         rootDir,
       })
     );
@@ -747,7 +749,8 @@ function parseEpisodesSource(src, sourceRel, rootDir) {
       const durField = fields.dur ?? 'dur';
       const delayField = fields.delay ?? 'delay';
 
-      const id = ep !== null ? `${ep}_${i}` : null;
+      const ownId = strOrNull(line[fields.id ?? 'id']);   // [2026-12-16] 行に名前（id）があればそれ。無い行だけ「話の名前_何行目」
+      const id = ownId ?? (ep !== null ? `${ep}_${i}` : null);
       const s = strOrNull(line[sField]);
       const ja = strOrNull(line[jaField]);
       const en = strOrNull(line[enField]);
@@ -777,7 +780,7 @@ function parseEpisodesSource(src, sourceRel, rootDir) {
           eventSearch,
           delay,
           dur,
-          byPosition: true,
+          byPosition: ownId === null,
           rootDir,
         })
       );
@@ -1248,7 +1251,7 @@ function main() {
       }
 
       const byPosition =
-        src.kind === 'episodes' || src.kind === 'code' ? true : Boolean(src.byPosition);
+        entries.some((e) => e.byPosition);   // [2026-12-16] 並び順で番号が決まる行が1つでもある置き場所だけ
       sourceResults.push({ path: sourceRel, byPosition, entries });
       for (const e of entries) eventOpts.set(e, { eventFiles: src.eventFiles, eventIgnore: src.eventIgnore, eventPattern: src.eventPattern });
       for (const e of entries) {

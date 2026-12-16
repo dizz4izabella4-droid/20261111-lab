@@ -8,6 +8,7 @@
    "scene": "prep",
    "lines": [
     {
+     "id": "radio_01_1",
      "s": "L2",
      "ja": "ここ、宇宙より寒くない？ 宇宙はまだ、寒いですよって顔するよ。",
      "en": "Isn't it colder in here than in space? At least space looks like it's cold.",
@@ -15,6 +16,7 @@
      "dur": 4.08
     },
     {
+     "id": "radio_01_2",
      "s": "L3",
      "ja": "毎回、上着を格納庫に置いて帰るからです。",
      "en": "That is because you leave your jacket in the hangar every time.",
@@ -22,6 +24,7 @@
      "dur": 3.06
     },
     {
+     "id": "radio_01_3",
      "s": "L2",
      "ja": "その言い方、今日も私の上着を拾った人のやつだ。",
      "en": "That tone. You're the one who picked up my jacket again today.",
@@ -29,6 +32,7 @@
      "dur": 3.08
     },
     {
+     "id": "radio_01_4",
      "s": "L3",
      "ja": "左の手すりです。今度は着て帰ってください。",
      "en": "It is on the left handrail. Please wear it home this time.",
@@ -44,6 +48,7 @@
    "scene": "prep",
    "lines": [
     {
+     "id": "radio_02_1",
      "s": "L3",
      "ja": "座席、昨日より上がっていますね。",
      "en": "Your seat is higher than yesterday.",
@@ -51,6 +56,7 @@
      "dur": 1.75
     },
     {
+     "id": "radio_02_2",
      "s": "L2",
      "ja": "星がいっぱい見える高さを見つけた！",
      "en": "I found the height where I can see the most stars!",
@@ -58,6 +64,7 @@
      "dur": 2.4
     },
     {
+     "id": "radio_02_3",
      "s": "L3",
      "ja": "計器の下段も見てください。",
      "en": "Please look at the lower gauges as well.",
@@ -65,6 +72,7 @@
      "dur": 2.06
     },
     {
+     "id": "radio_02_4",
      "s": "L2",
      "ja": "リンが一緒だと、見えるものが増えるねえ。",
      "en": "When you're with me, Rin, I get to see more stuff.",
@@ -80,6 +88,7 @@
    "scene": "prep",
    "lines": [
     {
+     "id": "radio_03_1",
      "s": "CTRL",
      "ja": "ハル、リン、順に応答。",
      "en": "Haru, Rin, respond in order.",
@@ -87,6 +96,7 @@
      "dur": 2.56
     },
     {
+     "id": "radio_03_2",
      "s": "L2",
      "ja": "ハル、元気！ 名前のあとに「元気」って付ける欄、ないんですか？",
      "en": "Haru, feeling great! Isn't there a box for \"feeling great\" after the name?",
@@ -94,6 +104,7 @@
      "dur": 4.36
     },
     {
+     "id": "radio_03_3",
      "s": "L3",
      "ja": "リン、準備完了。ハルの元気も受信しました。",
      "en": "Rin, ready. Haru's \"feeling great\" is also received.",
@@ -101,6 +112,7 @@
      "dur": 3.32
     },
     {
+     "id": "radio_03_4",
      "s": "L2",
      "ja": "ほら、口頭なら入るじゃん。",
      "en": "See? It fits if you say it out loud.",
@@ -116,6 +128,7 @@
    "scene": "prep",
    "lines": [
     {
+     "id": "radio_04_1",
      "s": "L2",
      "ja": "リンの上着、借りてもいい？ 一秒だけ。着るんじゃなくて抱く。",
      "en": "Rin, can I borrow your jacket? Just one second. Not to wear. To hug.",
@@ -123,6 +136,7 @@
      "dur": 4.23
     },
     {
+     "id": "radio_04_2",
      "s": "L3",
      "ja": "貸します。でもその一秒は、前に三日ありました。",
      "en": "You may. But the last \"one second\" took three days.",
@@ -130,6 +144,7 @@
      "dur": 3.0
     },
     {
+     "id": "radio_04_3",
      "s": "L2",
      "ja": "ちゃんと返したよ。名札を付けて。",
      "en": "I gave it back! With a name tag on it.",
@@ -137,6 +152,7 @@
      "dur": 2.25
     },
     {
+     "id": "radio_04_4",
      "s": "L3",
      "ja": "私の名前を、私の上着に、です。",
      "en": "My name. On my own jacket.",
@@ -152,6 +168,7 @@
    "scene": "prep",
    "lines": [
     {
+     "id": "radio_05_1",
      "s": "AI",
      "ja": "発艦前の音声確認です。いつもの声でどうぞ。",
      "en": "Pre-launch voice check. Please speak in your usual voice.",
@@ -159,6 +176,7 @@
      "dur": 3.45
     },
     {
+     "id": "radio_05_2",
      "s": "L3",
      "ja": "リン、明瞭です。",
      "en": "Rin. Clear.",
@@ -166,6 +184,7 @@
      "dur": 0.97
     },
     {
+     "id": "radio_05_3",
      "s": "L2",
      "ja": "ハルです。昨日のプリン、食べました。",
      "en": "It's Haru. I ate yesterday's pudding.",
@@ -173,6 +192,7 @@
      "dur": 2.35
     },
     {
+     "id": "radio_05_4",
      "s": "L3",
      "ja": "聞き取れました。あとで話しましょう。",
      "en": "Received clearly. We will talk about that later.",
@@ -188,6 +208,7 @@
    "scene": "prep",
    "lines": [
     {
+     "id": "radio_06_1",
      "s": "L2",
      "ja": "計器の前でペンが直立してる。今日いちばん姿勢がいい。",
      "en": "There's a pen standing up straight by the gauges. Best posture of the day.",
@@ -195,6 +216,7 @@
      "dur": 4.18
     },
     {
+     "id": "radio_06_2",
      "s": "L3",
      "ja": "窓のほうへ流れています。捕まえてください。",
      "en": "It is drifting toward the window. Please catch it.",
@@ -202,6 +224,7 @@
      "dur": 2.69
     },
     {
+     "id": "radio_06_3",
      "s": "L2",
      "ja": "はいはい。……あっ、二本目もいた！",
      "en": "Okay, okay. Oh! There's a second one!",
@@ -209,6 +232,7 @@
      "dur": 2.46
     },
     {
+     "id": "radio_06_4",
      "s": "L3",
      "ja": "その二本目が私のです。最初の一本は返さなくて結構です。",
      "en": "The second one is mine. You may keep the first.",
@@ -224,6 +248,7 @@
    "scene": "post_launch",
    "lines": [
     {
+     "id": "radio_07_1",
      "s": "L2",
      "ja": "整備の人たち、まだ手を振ってる。見える？",
      "en": "The ground crew are still waving. Can you see them?",
@@ -231,6 +256,7 @@
      "dur": 2.64
     },
     {
+     "id": "radio_07_2",
      "s": "L3",
      "ja": "見えます。ハルが振り返すまで降ろさないんです。",
      "en": "I can. They will not stop until you wave back.",
@@ -238,6 +264,7 @@
      "dur": 2.61
     },
     {
+     "id": "radio_07_3",
      "s": "L2",
      "ja": "じゃあ大きく一回。ちゃんと見てくれたかな。",
      "en": "Then one big wave. I hope they saw it.",
@@ -245,6 +272,7 @@
      "dur": 2.27
     },
     {
+     "id": "radio_07_4",
      "s": "L3",
      "ja": "見ていますよ。向こうも大きくなりました。",
      "en": "They did. Their waves got bigger too.",
@@ -260,6 +288,7 @@
    "scene": "prep",
    "lines": [
     {
+     "id": "radio_08_1",
      "s": "L2",
      "ja": "帰ったら食堂、窓側ね。先に言ったもん勝ち。",
      "en": "When we're back, window seat in the mess hall. First to call it wins.",
@@ -267,6 +296,7 @@
      "dur": 3.63
     },
     {
+     "id": "radio_08_2",
      "s": "L3",
      "ja": "ハルが先に帰ったら、です。",
      "en": "Only if you get back first.",
@@ -274,6 +304,7 @@
      "dur": 1.41
     },
     {
+     "id": "radio_08_3",
      "s": "L2",
      "ja": "じゃあ競争はなし。二つ並んで空くまで待とう。",
      "en": "Then no race. Let's wait until two seats open side by side.",
@@ -281,6 +312,7 @@
      "dur": 3.74
     },
     {
+     "id": "radio_08_4",
      "s": "L3",
      "ja": "それなら、負けても困りませんね。",
      "en": "In that case, losing would not bother me.",
@@ -296,6 +328,7 @@
    "scene": "cruise",
    "lines": [
     {
+     "id": "radio_09_1",
      "s": "L2",
      "ja": "右の星、三つつなぐとさ、飛び跳ねてる犬に見えない？",
      "en": "If you connect those three stars on the right, doesn't it look like a jumping dog?",
@@ -303,6 +336,7 @@
      "dur": 4.13
     },
     {
+     "id": "radio_09_2",
      "s": "L3",
      "ja": "あと二つ貸してもらえれば、犬にできます。",
      "en": "Lend me two more and I can make a dog.",
@@ -310,6 +344,7 @@
      "dur": 2.22
     },
     {
+     "id": "radio_09_3",
      "s": "L2",
      "ja": "貸す貸す。あの明るいのまで使っていいよ。",
      "en": "Take them! You can use the bright one too.",
@@ -317,6 +352,7 @@
      "dur": 2.09
     },
     {
+     "id": "radio_09_4",
      "s": "L3",
      "ja": "では、こっちを向いていることにします。",
      "en": "Then I will say it is looking at us.",
@@ -332,6 +368,7 @@
    "scene": "cruise_long",
    "lines": [
     {
+     "id": "radio_10_1",
      "s": "L3",
      "ja": "今の「よし」は何の確認ですか。",
      "en": "What was that \"okay\" checking?",
@@ -339,6 +376,7 @@
      "dur": 1.38
     },
     {
+     "id": "radio_10_2",
      "s": "L2",
      "ja": "自分への「よし」。声を出さないと寝そうで。",
      "en": "An \"okay\" for me. If I don't talk, I'll fall asleep.",
@@ -346,6 +384,7 @@
      "dur": 3.19
     },
     {
+     "id": "radio_10_3",
      "s": "L3",
      "ja": "じゃあ時々お願いします。私も聞いています。",
      "en": "Then please say it now and then. I am listening.",
@@ -353,6 +392,7 @@
      "dur": 2.53
     },
     {
+     "id": "radio_10_4",
      "s": "L2",
      "ja": "よし。……これはちょっと、リン向け。",
      "en": "Okay. That one was for you, Rin.",
@@ -368,6 +408,7 @@
    "scene": "cruise",
    "lines": [
     {
+     "id": "radio_11_1",
      "s": "L2",
      "ja": "私の右にいると、少し近く見える？",
      "en": "When you're on my right, do you look a little closer?",
@@ -375,6 +416,7 @@
      "dur": 2.25
     },
     {
+     "id": "radio_11_2",
      "s": "L3",
      "ja": "距離は同じです。ハルが右を向く頻度が多いんです。",
      "en": "The distance is the same. You just look right more often.",
@@ -382,6 +424,7 @@
      "dur": 2.98
     },
     {
+     "id": "radio_11_3",
      "s": "L2",
      "ja": "そう。じゃ、右にいて。",
      "en": "I see. Then stay on my right.",
@@ -389,6 +432,7 @@
      "dur": 1.85
     },
     {
+     "id": "radio_11_4",
      "s": "L3",
      "ja": "はい。もういます。",
      "en": "Yes. I already am.",
@@ -404,6 +448,7 @@
    "scene": "colony",
    "lines": [
     {
+     "id": "radio_12_1",
      "s": "L2",
      "ja": "あそこの窓、青っぽい。誰かが夜更かししてるのかな。",
      "en": "That window looks a little blue. Maybe someone's staying up late.",
@@ -411,6 +456,7 @@
      "dur": 3.47
     },
     {
+     "id": "radio_12_2",
      "s": "L3",
      "ja": "ここからは、窓一つまでは分かりません。",
      "en": "From here, I cannot make out a single window.",
@@ -418,6 +464,7 @@
      "dur": 2.53
     },
     {
+     "id": "radio_12_3",
      "s": "L2",
      "ja": "分かんないから想像するんじゃん。リンなら何してる？",
      "en": "That's why you imagine it. What would you be doing, Rin?",
@@ -425,6 +472,7 @@
      "dur": 2.72
     },
     {
+     "id": "radio_12_4",
      "s": "L3",
      "ja": "ハルが帰ったか、時計を見ます。",
      "en": "Checking the clock to see if you were back.",
@@ -440,6 +488,7 @@
    "scene": "cruise_long",
    "lines": [
     {
+     "id": "radio_13_1",
      "s": "L2",
      "ja": "ね、しりとりでもする？ 宇宙のものしばり。",
      "en": "Hey, want to play a word chain? Only space words.",
@@ -447,6 +496,7 @@
      "dur": 2.9
     },
     {
+     "id": "radio_13_2",
      "s": "L3",
      "ja": "真空。",
      "en": "Vacuum.",
@@ -454,6 +504,7 @@
      "dur": 0.68
     },
     {
+     "id": "radio_13_3",
      "s": "L2",
      "ja": "う、う……宇宙！ って、また「う」だ。",
      "en": "Um, um... Moon! Wait, that ends with \"n\" again.",
@@ -461,6 +512,7 @@
      "dur": 2.98
     },
     {
+     "id": "radio_13_4",
      "s": "L3",
      "ja": "もう一周どうぞ。私が付き合います。",
      "en": "Go around once more. I will keep playing.",
@@ -476,6 +528,7 @@
    "scene": "cruise_long",
    "lines": [
     {
+     "id": "radio_14_1",
      "s": "CTRL",
      "ja": "そちらの体感で何分たった。",
      "en": "How many minutes does it feel like out there?",
@@ -483,6 +536,7 @@
      "dur": 2.53
     },
     {
+     "id": "radio_14_2",
      "s": "L3",
      "ja": "八分です、艦長。",
      "en": "Eight minutes, Captain.",
@@ -490,6 +544,7 @@
      "dur": 1.1
     },
     {
+     "id": "radio_14_3",
      "s": "L2",
      "ja": "私は四分くらい。しゃべってると時間が半分になる。",
      "en": "About four for me. Talking cuts time in half.",
@@ -497,6 +552,7 @@
      "dur": 2.72
     },
     {
+     "id": "radio_14_4",
      "s": "L3",
      "ja": "じゃあ残りは私がしゃべります。四分お貸しします。",
      "en": "Then I will do the rest of the talking. I will lend you four minutes.",
@@ -512,6 +568,7 @@
    "scene": "cruise",
    "lines": [
     {
+     "id": "radio_15_1",
      "s": "L3",
      "ja": "外壁の影、そろそろ抜けます。",
      "en": "We are almost out of the hull's shadow.",
@@ -519,6 +576,7 @@
      "dur": 1.7
     },
     {
+     "id": "radio_15_2",
      "s": "L2",
      "ja": "よし、窓の外がぱあっと。……まだだね。",
      "en": "Okay, and the window lights up... not yet.",
@@ -526,6 +584,7 @@
      "dur": 2.61
     },
     {
+     "id": "radio_15_3",
      "s": "L3",
      "ja": "ハル、合図を先に出さないで。",
      "en": "Haru, please do not call it early.",
@@ -533,6 +592,7 @@
      "dur": 1.93
     },
     {
+     "id": "radio_15_4",
      "s": "L2",
      "ja": "じゃあ一緒に。……今！ ほら、目、細くなった。",
      "en": "Then together. Now! See, you squinted.",
@@ -548,6 +608,7 @@
    "scene": "cruise",
    "lines": [
     {
+     "id": "radio_16_1",
      "s": "AI",
      "ja": "旋律を識別できませんでした。",
      "en": "Unable to identify the melody.",
@@ -555,6 +616,7 @@
      "dur": 1.93
     },
     {
+     "id": "radio_16_2",
      "s": "L2",
      "ja": "今の、最後まで歌ったら分かるって。",
      "en": "If I sang it to the end, you'd know.",
@@ -562,6 +624,7 @@
      "dur": 1.88
     },
     {
+     "id": "radio_16_3",
      "s": "L3",
      "ja": "最初の三音を、もう一度お願いします。",
      "en": "Please sing the first three notes again.",
@@ -569,6 +632,7 @@
      "dur": 1.85
     },
     {
+     "id": "radio_16_4",
      "s": "L2",
      "ja": "リンが続きを歌うなら。……今の沈黙、絶対知ってるな？",
      "en": "Only if Rin sings the rest. That silence means you know it, right?",
@@ -584,6 +648,7 @@
    "scene": "after_debris",
    "lines": [
     {
+     "id": "radio_17_1",
      "s": "L2",
      "ja": "あの板、裏がピンクだった。誰が塗ったんだろ。",
      "en": "That panel was pink on the back. Who painted it?",
@@ -591,6 +656,7 @@
      "dur": 2.66
     },
     {
+     "id": "radio_17_2",
      "s": "L3",
      "ja": "片面が光を反射しただけかもしれません。",
      "en": "One side may have just reflected the light.",
@@ -598,6 +664,7 @@
      "dur": 2.43
     },
     {
+     "id": "radio_17_3",
      "s": "L2",
      "ja": "それはそれ。塗った人がいたら、話してみたいな。",
      "en": "Even so. If someone painted it, I'd like to talk to them.",
@@ -605,6 +672,7 @@
      "dur": 3.27
     },
     {
+     "id": "radio_17_4",
      "s": "L3",
      "ja": "聞くなら、戻って整備班からですね。",
      "en": "If you ask, start with the ground crew when we are back.",
@@ -620,6 +688,7 @@
    "scene": "after_hit",
    "lines": [
     {
+     "id": "radio_18_1",
      "s": "L2",
      "ja": "今のガタッて音、私の声と同じ高さじゃなかった？",
      "en": "That clunk just now. Wasn't it the same pitch as my voice?",
@@ -627,6 +696,7 @@
      "dur": 3.45
     },
     {
+     "id": "radio_18_2",
      "s": "L3",
      "ja": "ハルのほうが低いです。もう一回、出してください。",
      "en": "Yours is lower. Please do it once more.",
@@ -634,6 +704,7 @@
      "dur": 2.32
     },
     {
+     "id": "radio_18_3",
      "s": "L2",
      "ja": "ガタッ！ ……わざとやらせたね？",
      "en": "Clunk! ...You made me do that on purpose.",
@@ -641,6 +712,7 @@
      "dur": 1.96
     },
     {
+     "id": "radio_18_4",
      "s": "L3",
      "ja": "はい。異音のほうはもう止まりました。",
      "en": "Yes. The strange noise has already stopped.",
@@ -656,6 +728,7 @@
    "scene": "cruise",
    "lines": [
     {
+     "id": "radio_19_1",
      "s": "L3",
      "ja": "左の白い点、追いかけなくて大丈夫です。",
      "en": "You do not need to chase that white dot on the left.",
@@ -663,6 +736,7 @@
      "dur": 2.48
     },
     {
+     "id": "radio_19_2",
      "s": "L2",
      "ja": "機体じゃなくて目だけ。負けそうだから、もうちょっと。",
      "en": "Not the plane, just my eyes. I feel like I'm losing, so a bit longer.",
@@ -670,6 +744,7 @@
      "dur": 4.1
     },
     {
+     "id": "radio_19_3",
      "s": "L3",
      "ja": "点は見えなくなりました。ハルの勝ちです。",
      "en": "The dot is gone. You win.",
@@ -677,6 +752,7 @@
      "dur": 1.65
     },
     {
+     "id": "radio_19_4",
      "s": "L2",
      "ja": "判定が甘いね。そういう日もあっていいか。",
      "en": "Generous judging. I guess that's fine some days.",
@@ -692,6 +768,7 @@
    "scene": "after_hulk",
    "lines": [
     {
+     "id": "radio_20_1",
      "s": "L2",
      "ja": "古い看板あったよ。なんて書いてあったと思う？",
      "en": "There was an old sign back there. What do you think it said?",
@@ -699,6 +776,7 @@
      "dur": 2.8
     },
     {
+     "id": "radio_20_2",
      "s": "L3",
      "ja": "読めたんですか。",
      "en": "You could read it?",
@@ -706,6 +784,7 @@
      "dur": 0.89
     },
     {
+     "id": "radio_20_3",
      "s": "L2",
      "ja": "読めなかったから、リンの答えも正解にできる。",
      "en": "I couldn't. So whatever you say can be the right answer.",
@@ -713,6 +792,7 @@
      "dur": 2.93
     },
     {
+     "id": "radio_20_4",
      "s": "L3",
      "ja": "では、「お帰りなさい」にします。",
      "en": "Then I will say it read \"Welcome home.\"",
@@ -728,6 +808,7 @@
    "scene": "dormant",
    "lines": [
     {
+     "id": "radio_21_1",
      "s": "AI",
      "ja": "通過したビーコンは、現在も点滅しています。",
      "en": "The beacon we passed is still blinking.",
@@ -735,6 +816,7 @@
      "dur": 2.09
     },
     {
+     "id": "radio_21_2",
      "s": "L2",
      "ja": "あれ、最後まで見送ってくれるタイプだ。",
      "en": "It's the type that waves you off till the end.",
@@ -742,6 +824,7 @@
      "dur": 2.06
     },
     {
+     "id": "radio_21_3",
      "s": "L3",
      "ja": "次の機体にも同じことをします。",
      "en": "It will do the same for the next ship.",
@@ -749,6 +832,7 @@
      "dur": 1.59
     },
     {
+     "id": "radio_21_4",
      "s": "L2",
      "ja": "うん。いいやつだよね、誰にでも。",
      "en": "Yeah. It's nice to everyone.",
@@ -764,6 +848,7 @@
    "scene": "after_hulk",
    "lines": [
     {
+     "id": "radio_22_1",
      "s": "L3",
      "ja": "今の影、昔の係留桟橋に見えました。",
      "en": "That shadow looked like an old mooring pier.",
@@ -771,6 +856,7 @@
      "dur": 2.3
     },
     {
+     "id": "radio_22_2",
      "s": "L2",
      "ja": "え、リンのほうからそういうの言うの、珍しい。",
      "en": "Whoa, you saying stuff like that? That's rare.",
@@ -778,6 +864,7 @@
      "dur": 2.46
     },
     {
+     "id": "radio_22_3",
      "s": "L3",
      "ja": "この前、ハルが星を犬にしたので。私も練習です。",
      "en": "You turned stars into a dog the other day. I am practicing.",
@@ -785,6 +872,7 @@
      "dur": 3.29
     },
     {
+     "id": "radio_22_4",
      "s": "L2",
      "ja": "そっか。じゃあ今のは一発合格だ！",
      "en": "I see. Then that one passes on the first try!",
@@ -800,6 +888,7 @@
    "scene": "cruise",
    "lines": [
     {
+     "id": "radio_23_1",
      "s": "L2",
      "ja": "そっち、窓に顔映ってない？ こっち、すごい真面目な顔。",
      "en": "Is your face reflecting in your window? Mine looks super serious.",
@@ -807,6 +896,7 @@
      "dur": 3.63
     },
     {
+     "id": "radio_23_2",
      "s": "L3",
      "ja": "ハルが真面目な顔をしているからでしょう。",
      "en": "That is because you are making a serious face.",
@@ -814,6 +904,7 @@
      "dur": 2.14
     },
     {
+     "id": "radio_23_3",
      "s": "L2",
      "ja": "解除！ ……どう、少し軟らかくなった？",
      "en": "Released! How's that, a little softer?",
@@ -821,6 +912,7 @@
      "dur": 1.99
     },
     {
+     "id": "radio_23_4",
      "s": "L3",
      "ja": "声は。窓のほうは見ていません。",
      "en": "Your voice is. I am not looking at the window.",
@@ -836,6 +928,7 @@
    "scene": "after_danger",
    "lines": [
     {
+     "id": "radio_24_1",
      "s": "L3",
      "ja": "ハル。二秒、応答が途切れました。",
      "en": "Haru. Your signal dropped for two seconds.",
@@ -843,6 +936,7 @@
      "dur": 2.53
     },
     {
+     "id": "radio_24_2",
      "s": "L2",
      "ja": "うん。リンって呼んだとこだけ、聞こえなかったか。",
      "en": "Yeah. Guess you missed the part where I called your name.",
@@ -850,6 +944,7 @@
      "dur": 2.46
     },
     {
+     "id": "radio_24_3",
      "s": "L3",
      "ja": "もう一度なら、聞こえます。",
      "en": "I will hear it if you say it again.",
@@ -857,6 +952,7 @@
      "dur": 1.46
     },
     {
+     "id": "radio_24_4",
      "s": "L2",
      "ja": "……リン。よし、今度は届いたね。",
      "en": "...Rin. There. It got through this time.",
@@ -872,6 +968,7 @@
    "scene": "cruise",
    "lines": [
     {
+     "id": "radio_25_1",
      "s": "AI",
      "ja": "本日の最大音量はハルです。",
      "en": "Today's highest volume belongs to Haru.",
@@ -879,6 +976,7 @@
      "dur": 2.51
     },
     {
+     "id": "radio_25_2",
      "s": "L2",
      "ja": "順位なら、発表は二位からやろうよ。盛り上がらないじゃん。",
      "en": "If it's a ranking, announce from second place! Otherwise there's no buildup.",
@@ -886,6 +984,7 @@
      "dur": 4.28
     },
     {
+     "id": "radio_25_3",
      "s": "L3",
      "ja": "ハル以外は、ほとんど同じです。",
      "en": "Apart from Haru, everyone is about the same.",
@@ -893,6 +992,7 @@
      "dur": 2.56
     },
     {
+     "id": "radio_25_4",
      "s": "L2",
      "ja": "じゃあもう、殿堂入りってことにして！",
      "en": "Then just put me in the hall of fame!",
@@ -908,6 +1008,7 @@
    "scene": "cruise",
    "lines": [
     {
+     "id": "radio_26_1",
      "s": "L2",
      "ja": "ミオ、私の声とリンの声、間違えたことある？",
      "en": "Mio, have you ever mixed up my voice and Rin's?",
@@ -915,6 +1016,7 @@
      "dur": 2.59
     },
     {
+     "id": "radio_26_2",
      "s": "AI",
      "ja": "ありません。ハルは最初の音で判別できます。",
      "en": "Never. Haru can be identified from the first sound.",
@@ -922,6 +1024,7 @@
      "dur": 3.21
     },
     {
+     "id": "radio_26_3",
      "s": "L2",
      "ja": "え、どの音？ 私の「あ」とか？",
      "en": "Huh? Which sound? My \"ah\"?",
@@ -929,6 +1032,7 @@
      "dur": 1.62
     },
     {
+     "id": "radio_26_4",
      "s": "L3",
      "ja": "今の「え」です。その前に息を吸うところから、たぶん。",
      "en": "That \"huh\" just now. Probably from the breath before it.",
@@ -944,6 +1048,7 @@
    "scene": "after_danger",
    "lines": [
     {
+     "id": "radio_27_1",
      "s": "AI",
      "ja": "休憩を推奨します。",
      "en": "A rest is recommended.",
@@ -951,6 +1056,7 @@
      "dur": 1.46
     },
     {
+     "id": "radio_27_2",
      "s": "L3",
      "ja": "了解。ハル、肩が上がっています。",
      "en": "Understood. Haru, your shoulders are up.",
@@ -958,6 +1064,7 @@
      "dur": 2.19
     },
     {
+     "id": "radio_27_3",
      "s": "L2",
      "ja": "あ、ほんと。リンも手、握ったままだよ。",
      "en": "Oh, they are. Your hands are still clenched too, Rin.",
@@ -965,6 +1072,7 @@
      "dur": 2.66
     },
     {
+     "id": "radio_27_4",
      "s": "L3",
      "ja": "では同時に。一、二……今、離しました。",
      "en": "Then at the same time. One, two... I have let go.",
@@ -980,6 +1088,7 @@
    "scene": "cruise",
    "lines": [
     {
+     "id": "radio_28_1",
      "s": "AI",
      "ja": "先ほどの音は笑い声ですか。",
      "en": "Was that sound just now laughter?",
@@ -987,6 +1096,7 @@
      "dur": 1.85
     },
     {
+     "id": "radio_28_2",
      "s": "L3",
      "ja": "はい。私です。",
      "en": "Yes. It was me.",
@@ -994,6 +1104,7 @@
      "dur": 1.1
     },
     {
+     "id": "radio_28_3",
      "s": "L2",
      "ja": "そこはミオ、広げなくていいよ。私がびっくりしたのも内緒。",
      "en": "Mio, you don't need to dig into that. And keep it quiet that I jumped.",
@@ -1001,6 +1112,7 @@
      "dur": 3.76
     },
     {
+     "id": "radio_28_4",
      "s": "L3",
      "ja": "ハルが黙ったのも、私にはおかしくて。",
      "en": "It was funny to me that you went silent, too.",
@@ -1016,6 +1128,7 @@
    "scene": "rtb",
    "lines": [
     {
+     "id": "radio_29_1",
      "s": "L2",
      "ja": "ミオ、反省会に「格好よかった」って欄、足せない？",
      "en": "Mio, can you add a \"that was cool\" box to the debrief?",
@@ -1023,6 +1136,7 @@
      "dur": 3.11
     },
     {
+     "id": "radio_29_2",
      "s": "AI",
      "ja": "追加権限がありません。音声メモには残せます。",
      "en": "I lack permission to add it. I can save it as a voice memo.",
@@ -1030,6 +1144,7 @@
      "dur": 3.71
     },
     {
+     "id": "radio_29_3",
      "s": "L3",
      "ja": "その音声メモは、本人にも聞かせますか。",
      "en": "Will the person in that memo get to hear it?",
@@ -1037,6 +1152,7 @@
      "dur": 2.14
     },
     {
+     "id": "radio_29_4",
      "s": "L2",
      "ja": "今日はリンのぶん。……やっぱ、本人に直接言う。",
      "en": "Today it's for Rin. ...Actually, I'll tell her myself.",
@@ -1052,6 +1168,7 @@
    "scene": "cruise",
    "lines": [
     {
+     "id": "radio_30_1",
      "s": "AI",
      "ja": "音量調整のため、同じ語を繰り返してください。",
      "en": "For volume calibration, please repeat the same word.",
@@ -1059,6 +1176,7 @@
      "dur": 3.47
     },
     {
+     "id": "radio_30_2",
      "s": "L3",
      "ja": "了解。",
      "en": "Copy.",
@@ -1066,6 +1184,7 @@
      "dur": 0.63
     },
     {
+     "id": "radio_30_3",
      "s": "L2",
      "ja": "了解！ ……今、リンに寄せてみた。",
      "en": "Copy! ...I tried to match Rin just now.",
@@ -1073,6 +1192,7 @@
      "dur": 2.27
     },
     {
+     "id": "radio_30_4",
      "s": "L3",
      "ja": "すみませんミオ。私が寄せたほうが早いです。",
      "en": "Sorry, Mio. It would be faster if I matched her.",
@@ -1088,6 +1208,7 @@
    "scene": "cruise",
    "lines": [
     {
+     "id": "radio_31_1",
      "s": "AI",
      "ja": "次の予定まで、余裕があります。",
      "en": "There is spare time before the next task.",
@@ -1095,6 +1216,7 @@
      "dur": 2.17
     },
     {
+     "id": "radio_31_2",
      "s": "L2",
      "ja": "聞いた？ 余裕。今なら無線であくびしても怒られない。",
      "en": "Hear that? Spare time. I could yawn on the radio and not get scolded.",
@@ -1102,6 +1224,7 @@
      "dur": 4.21
     },
     {
+     "id": "radio_31_3",
      "s": "L3",
      "ja": "ハルはあくびをする前に、必ず宣言するんですね。",
      "en": "You always announce it before you yawn.",
@@ -1109,6 +1232,7 @@
      "dur": 1.83
     },
     {
+     "id": "radio_31_4",
      "s": "L2",
      "ja": "しないとね、起きてる？ ってリンが心配するから。",
      "en": "If I don't, Rin worries and asks if I'm awake.",
@@ -1124,6 +1248,7 @@
    "scene": "landed",
    "lines": [
     {
+     "id": "radio_32_1",
      "s": "AI",
      "ja": "ハル、リン。両機の帰着を記録しました。",
      "en": "Haru, Rin. Both units recorded as returned.",
@@ -1131,6 +1256,7 @@
      "dur": 3.24
     },
     {
+     "id": "radio_32_2",
      "s": "L2",
      "ja": "二人ともって、もう一回。",
      "en": "Say \"both\" one more time.",
@@ -1138,6 +1264,7 @@
      "dur": 1.44
     },
     {
+     "id": "radio_32_3",
      "s": "L3",
      "ja": "私にも聞こえました。でも、私ももう一回お願いします。",
      "en": "I heard it too. But please say it once more for me as well.",
@@ -1145,6 +1272,7 @@
      "dur": 3.21
     },
     {
+     "id": "radio_32_4",
      "s": "AI",
      "ja": "二人とも、帰着しました。お帰りなさい。",
      "en": "You are both home. Welcome back.",
@@ -1160,6 +1288,7 @@
    "scene": "prep",
    "lines": [
     {
+     "id": "radio_33_1",
      "s": "CTRL",
      "ja": "近況を一言ずつ聞こう。",
      "en": "A word from each of you on how you are doing.",
@@ -1167,6 +1296,7 @@
      "dur": 3.03
     },
     {
+     "id": "radio_33_2",
      "s": "L3",
      "ja": "異常ありません。",
      "en": "Nothing to report.",
@@ -1174,6 +1304,7 @@
      "dur": 1.12
     },
     {
+     "id": "radio_33_3",
      "s": "L2",
      "ja": "えー、一言？ 昨日から用意してたんですが、これ。",
      "en": "What, one word? I've had this ready since yesterday.",
@@ -1181,6 +1312,7 @@
      "dur": 2.82
     },
     {
+     "id": "radio_33_4",
      "s": "L3",
      "ja": "帰ったら私が聞きます。残り全部。",
      "en": "I will listen when we are back. All of it.",
@@ -1196,6 +1328,7 @@
    "scene": "cruise_long",
    "lines": [
     {
+     "id": "radio_34_1",
      "s": "L2",
      "ja": "艦長、帰ったら一番にすること、聞いていいですか？",
      "en": "Captain, can I ask what you'll do first when we get back?",
@@ -1203,6 +1336,7 @@
      "dur": 2.95
     },
     {
+     "id": "radio_34_2",
      "s": "CTRL",
      "ja": "お前たちの顔を見る。",
      "en": "See your faces.",
@@ -1210,6 +1344,7 @@
      "dur": 1.41
     },
     {
+     "id": "radio_34_3",
      "s": "L2",
      "ja": "その次。そういうこと平気で言うんだから。",
      "en": "After that. You say things like that so easily.",
@@ -1217,6 +1352,7 @@
      "dur": 2.61
     },
     {
+     "id": "radio_34_4",
      "s": "L3",
      "ja": "ハル、先に顔を洗ったほうがいいですね。今、耳まで赤いです。",
      "en": "Haru, wash your face first. Your ears are red.",
@@ -1232,6 +1368,7 @@
    "scene": "cruise",
    "lines": [
     {
+     "id": "radio_35_1",
      "s": "CTRL",
      "ja": "昨日の報告書、追記はできたか。",
      "en": "Did you add to yesterday's report?",
@@ -1239,6 +1376,7 @@
      "dur": 2.59
     },
     {
+     "id": "radio_35_2",
      "s": "L2",
      "ja": "一番上はきれいに書きました。日付です！",
      "en": "I wrote the top line very neatly. The date!",
@@ -1246,6 +1384,7 @@
      "dur": 2.61
     },
     {
+     "id": "radio_35_3",
      "s": "L3",
      "ja": "次は二行目ですね。横で待っています。",
      "en": "The second line is next. I will wait beside you.",
@@ -1253,6 +1392,7 @@
      "dur": 2.8
     },
     {
+     "id": "radio_35_4",
      "s": "L2",
      "ja": "一人だと止まるんで、言ったからにはいてよ。",
      "en": "I stall when I'm alone, so now that you've said it, stay.",
@@ -1268,6 +1408,7 @@
    "scene": "cruise",
    "lines": [
     {
+     "id": "radio_36_1",
      "s": "L3",
      "ja": "艦長、こちらの音は届いていますか。",
      "en": "Captain, is our audio reaching you?",
@@ -1275,6 +1416,7 @@
      "dur": 2.04
     },
     {
+     "id": "radio_36_2",
      "s": "CTRL",
      "ja": "二人とも明瞭だ。",
      "en": "Both of you, loud and clear.",
@@ -1282,6 +1424,7 @@
      "dur": 2.51
     },
     {
+     "id": "radio_36_3",
      "s": "L2",
      "ja": "よかった。昨日、私の話だけ聞こえてないかと。",
      "en": "Good. Yesterday I thought only my talking wasn't getting through.",
@@ -1289,6 +1432,7 @@
      "dur": 3.29
     },
     {
+     "id": "radio_36_4",
      "s": "L3",
      "ja": "聞こえていたので、止められたんです。",
      "en": "It was getting through. That is why you were stopped.",
@@ -1304,6 +1448,7 @@
    "scene": "cruise",
    "lines": [
     {
+     "id": "radio_37_1",
      "s": "CTRL",
      "ja": "しばらく定時報告だけでいい。肩の力を抜け。",
      "en": "Routine reports only for a while. Relax your shoulders.",
@@ -1311,6 +1456,7 @@
      "dur": 4.08
     },
     {
+     "id": "radio_37_2",
      "s": "L2",
      "ja": "抜きました。今、声が一段低くなったでしょ。",
      "en": "Relaxed. My voice just dropped a notch, right?",
@@ -1318,6 +1464,7 @@
      "dur": 2.46
     },
     {
+     "id": "radio_37_3",
      "s": "L3",
      "ja": "私の肩もつられて下がりました。",
      "en": "Mine dropped along with yours.",
@@ -1325,6 +1472,7 @@
      "dur": 1.62
     },
     {
+     "id": "radio_37_4",
      "s": "L2",
      "ja": "ね。リンもさ、息、止めるときあるんだね。",
      "en": "Right? So you hold your breath sometimes too, Rin.",
@@ -1340,6 +1488,7 @@
    "scene": "mother_view",
    "lines": [
     {
+     "id": "radio_38_1",
      "s": "L2",
      "ja": "艦長、今日も同じところで待ってます？",
      "en": "Captain, waiting in the same spot today?",
@@ -1347,6 +1496,7 @@
      "dur": 2.27
     },
     {
+     "id": "radio_38_2",
      "s": "CTRL",
      "ja": "今日は、お前たちから見えるところにいる。",
      "en": "Today I will be where you can see me.",
@@ -1354,6 +1504,7 @@
      "dur": 2.46
     },
     {
+     "id": "radio_38_3",
      "s": "L3",
      "ja": "じゃあハル、探しに行かなくて済みますね。",
      "en": "Then, Haru, we will not have to look for him.",
@@ -1361,6 +1512,7 @@
      "dur": 2.46
     },
     {
+     "id": "radio_38_4",
      "s": "L2",
      "ja": "探さないよ。ちゃんとこっちから手、振るし。",
      "en": "I won't look. I'll wave from here first.",
@@ -1376,6 +1528,7 @@
    "scene": "dormant",
    "lines": [
     {
+     "id": "radio_39_1",
      "s": "CTRL",
      "ja": "二人で今日の練習を振り返れ。",
      "en": "The two of you, review today's practice.",
@@ -1383,6 +1536,7 @@
      "dur": 2.69
     },
     {
+     "id": "radio_39_2",
      "s": "L2",
      "ja": "今、私のほう見て言いました？",
      "en": "Did you just look at me when you said that?",
@@ -1390,6 +1544,7 @@
      "dur": 1.78
     },
     {
+     "id": "radio_39_3",
      "s": "L3",
      "ja": "私にも言いました。ハルが困ると、私も困るので。",
      "en": "He said it to me as well. When you struggle, I struggle too.",
@@ -1397,6 +1552,7 @@
      "dur": 3.29
     },
     {
+     "id": "radio_39_4",
      "s": "L2",
      "ja": "……じゃ、最初はリンが良かったとこからにしよ。",
      "en": "...Then let's start with what Rin did well.",
@@ -1412,6 +1568,7 @@
    "scene": "rtb",
    "lines": [
     {
+     "id": "radio_40_1",
      "s": "CTRL",
      "ja": "帰投を確認した。聞こえたら返事を。",
      "en": "Return confirmed. Respond if you hear me.",
@@ -1419,6 +1576,7 @@
      "dur": 3.08
     },
     {
+     "id": "radio_40_2",
      "s": "L2",
      "ja": "はい！ ……リンとそろえるつもりだったのに。",
      "en": "Yes! ...I meant to say it with Rin.",
@@ -1426,6 +1584,7 @@
      "dur": 1.75
     },
     {
+     "id": "radio_40_3",
      "s": "L3",
      "ja": "艦長。もう一回、よろしいですか。",
      "en": "Captain. May we do that once more?",
@@ -1433,6 +1592,7 @@
      "dur": 1.85
     },
     {
+     "id": "radio_40_4",
      "s": "L2",
      "ja": "本気だ、この人。じゃ、今度こそ一緒に。",
      "en": "She's serious. Okay, together this time.",
@@ -1448,6 +1608,7 @@
    "scene": "after_danger",
    "lines": [
     {
+     "id": "radio_41_1",
      "s": "L3",
      "ja": "手、もう震えていませんか。",
      "en": "Have your hands stopped shaking?",
@@ -1455,6 +1616,7 @@
      "dur": 1.44
     },
     {
+     "id": "radio_41_2",
      "s": "L2",
      "ja": "あ、見てた？ ちょっと止まるまでかかった。",
      "en": "Oh, you saw? It took a while to stop.",
@@ -1462,6 +1624,7 @@
      "dur": 2.4
     },
     {
+     "id": "radio_41_3",
      "s": "L3",
      "ja": "見ていません。私も止まるまでかかったので。",
      "en": "I did not see. Mine took a while too.",
@@ -1469,6 +1632,7 @@
      "dur": 2.32
     },
     {
+     "id": "radio_41_4",
      "s": "L2",
      "ja": "じゃあ、いつもどおりになるまで隣にいよう。",
      "en": "Then let's stay side by side until we're back to normal.",
@@ -1484,6 +1648,7 @@
    "scene": "dormant",
    "lines": [
     {
+     "id": "radio_42_1",
      "s": "L2",
      "ja": "さっき、リンの言うこと途中で切った。ごめん。",
      "en": "Earlier, I cut you off in the middle. Sorry.",
@@ -1491,6 +1656,7 @@
      "dur": 2.35
     },
     {
+     "id": "radio_42_2",
      "s": "L3",
      "ja": "もう終わった話です。でも、言い直してもいいですか。",
      "en": "It is already settled. But may I say it again?",
@@ -1498,6 +1664,7 @@
      "dur": 2.8
     },
     {
+     "id": "radio_42_3",
      "s": "L2",
      "ja": "もちろん。今日は最後まで聞く。",
      "en": "Of course. Today I'll listen to the end.",
@@ -1505,6 +1672,7 @@
      "dur": 2.19
     },
     {
+     "id": "radio_42_4",
      "s": "L3",
      "ja": "ハルが帰ってきて、よかった。言いたかったのは、それだけです。",
      "en": "I am glad you came back. That is all I wanted to say.",
@@ -1520,6 +1688,7 @@
    "scene": "rtb",
    "lines": [
     {
+     "id": "radio_43_1",
      "s": "L2",
      "ja": "リン。私、さっきすぐ返事できなかったけど。",
      "en": "Rin. Earlier I couldn't answer right away, but...",
@@ -1527,6 +1696,7 @@
      "dur": 2.53
     },
     {
+     "id": "radio_43_2",
      "s": "L3",
      "ja": "声が出るか、待っていました。",
      "en": "I was waiting to see if your voice would come.",
@@ -1534,6 +1704,7 @@
      "dur": 2.12
     },
     {
+     "id": "radio_43_3",
      "s": "L2",
      "ja": "急かさなかったんだね。",
      "en": "You didn't rush me.",
@@ -1541,6 +1712,7 @@
      "dur": 1.04
     },
     {
+     "id": "radio_43_4",
      "s": "L3",
      "ja": "いつか返ってくると思っていました。",
      "en": "I knew it would come back eventually.",
@@ -1556,6 +1728,7 @@
    "scene": "after_danger",
    "lines": [
     {
+     "id": "radio_44_1",
      "s": "L2",
      "ja": "さっき、変な声出たのは内緒ね。",
      "en": "Keep that weird noise I made earlier a secret.",
@@ -1563,6 +1736,7 @@
      "dur": 2.87
     },
     {
+     "id": "radio_44_2",
      "s": "L3",
      "ja": "承知しました。音色も記録しません。",
      "en": "Understood. I will not record the tone either.",
@@ -1570,6 +1744,7 @@
      "dur": 2.48
     },
     {
+     "id": "radio_44_3",
      "s": "L2",
      "ja": "音色って評価されると、かえって気になるなあ。",
      "en": "Being graded on tone makes me more self-conscious.",
@@ -1577,6 +1752,7 @@
      "dur": 2.95
     },
     {
+     "id": "radio_44_4",
      "s": "L3",
      "ja": "……私の変な声も聞かなかったことにしてください。",
      "en": "...Please forget my weird noise too.",
@@ -1592,6 +1768,7 @@
    "scene": "dormant",
    "lines": [
     {
+     "id": "radio_45_1",
      "s": "L3",
      "ja": "ハル、お先にどうぞ。",
      "en": "Haru, after you.",
@@ -1599,6 +1776,7 @@
      "dur": 1.07
     },
     {
+     "id": "radio_45_2",
      "s": "L2",
      "ja": "最後の人の気持ちも分かるんだ、今日は先に入って。",
      "en": "I know how the last one feels. You go first today.",
@@ -1606,6 +1784,7 @@
      "dur": 2.9
     },
     {
+     "id": "radio_45_3",
      "s": "L3",
      "ja": "では、入口からハルが来るのを見ています。",
      "en": "Then I will watch for you from the entrance.",
@@ -1613,6 +1792,7 @@
      "dur": 1.99
     },
     {
+     "id": "radio_45_4",
      "s": "L2",
      "ja": "いいね。最初に見える人、決まった。",
      "en": "Nice. Now I know who I'll see first.",
@@ -1628,6 +1808,7 @@
    "scene": "landed",
    "lines": [
     {
+     "id": "radio_46_1",
      "s": "L2",
      "ja": "さっきのリン、迷いなかった。見てて気持ちよかった。",
      "en": "Rin, you didn't hesitate back there. It felt great to watch.",
@@ -1635,6 +1816,7 @@
      "dur": 3.4
     },
     {
+     "id": "radio_46_2",
      "s": "L3",
      "ja": "ハルも、自分ができることをしていました。",
      "en": "You did what you could do, too.",
@@ -1642,6 +1824,7 @@
      "dur": 1.28
     },
     {
+     "id": "radio_46_3",
      "s": "L2",
      "ja": "やった。今のうち、もう一個ぐらいいけます？",
      "en": "Yes! While we're at it, can I get one more?",
@@ -1649,6 +1832,7 @@
      "dur": 2.09
     },
     {
+     "id": "radio_46_4",
      "s": "L3",
      "ja": "帰ってから。そうすれば、忘れずに帰りますから。",
      "en": "When we are back. That way you will be sure to come back.",
@@ -1664,6 +1848,7 @@
    "scene": "after_danger",
    "lines": [
     {
+     "id": "radio_47_1",
      "s": "L3",
      "ja": "ハル。ありがとうございました。",
      "en": "Haru. Thank you.",
@@ -1671,6 +1856,7 @@
      "dur": 1.15
     },
     {
+     "id": "radio_47_2",
      "s": "L2",
      "ja": "おっ、急に礼儀正しい。何か貸したっけ。",
      "en": "Whoa, so polite all of a sudden. Did I lend you something?",
@@ -1678,6 +1864,7 @@
      "dur": 3.16
     },
     {
+     "id": "radio_47_3",
      "s": "L3",
      "ja": "呼ばれたとき、返事が早かったです。",
      "en": "When I called you, you answered quickly.",
@@ -1685,6 +1872,7 @@
      "dur": 2.06
     },
     {
+     "id": "radio_47_4",
      "s": "L2",
      "ja": "あれは、リンに呼ばれたからだよ。",
      "en": "That's because it was you calling.",
@@ -1700,6 +1888,7 @@
    "scene": "after_danger",
    "lines": [
     {
+     "id": "radio_48_1",
      "s": "L2",
      "ja": "そろそろ、笑っていい時間？",
      "en": "Is it okay to laugh yet?",
@@ -1707,6 +1896,7 @@
      "dur": 1.49
     },
     {
+     "id": "radio_48_2",
      "s": "L3",
      "ja": "いいですよ。何に笑いますか。",
      "en": "It is. What will you laugh at?",
@@ -1714,6 +1904,7 @@
      "dur": 1.62
     },
     {
+     "id": "radio_48_3",
      "s": "L2",
      "ja": "さっきね、「大丈夫？」って言う前から、リンが「はい」って。",
      "en": "Earlier, before I even said \"you okay?\", you already said \"yes.\"",
@@ -1721,6 +1912,7 @@
      "dur": 3.58
     },
     {
+     "id": "radio_48_4",
      "s": "L3",
      "ja": "そのあと、ハルは「はい」って私に言い返しました。私も笑いました。",
      "en": "And then you said \"yes\" back to me. I laughed too.",
@@ -1736,6 +1928,7 @@
    "scene": "rtb",
    "lines": [
     {
+     "id": "radio_49_1",
      "s": "L2",
      "ja": "二人で帰るって言ったけど、食堂まで歩くのも二人でね。",
      "en": "I said we'd go back together, so we walk to the mess hall together too.",
@@ -1743,6 +1936,7 @@
      "dur": 3.6
     },
     {
+     "id": "radio_49_2",
      "s": "L3",
      "ja": "ハル、食堂は反対側です。",
      "en": "Haru, the mess hall is the other way.",
@@ -1750,6 +1944,7 @@
      "dur": 2.04
     },
     {
+     "id": "radio_49_3",
      "s": "L2",
      "ja": "だから言った。私は一人だと直行できない。",
      "en": "That's why I said it. Alone, I never get there straight.",
@@ -1757,6 +1952,7 @@
      "dur": 3.11
     },
     {
+     "id": "radio_49_4",
      "s": "L3",
      "ja": "知っています。今日は近道を教えます。",
      "en": "I know. Today I will show you a shortcut.",
@@ -1772,6 +1968,7 @@
    "scene": "mother_view",
    "lines": [
     {
+     "id": "radio_50_1",
      "s": "L3",
      "ja": "母艦の灯りが見えます。",
      "en": "I can see the mothership's lights.",
@@ -1779,6 +1976,7 @@
      "dur": 1.46
     },
     {
+     "id": "radio_50_2",
      "s": "L2",
      "ja": "今日はあったかそうに見えるね。",
      "en": "They look warm today.",
@@ -1786,6 +1984,7 @@
      "dur": 1.23
     },
     {
+     "id": "radio_50_3",
      "s": "L3",
      "ja": "いつもと同じ色です。",
      "en": "They are the same color as always.",
@@ -1793,6 +1992,7 @@
      "dur": 1.67
     },
     {
+     "id": "radio_50_4",
      "s": "L2",
      "ja": "そうなんだよねえ。違うの、こっちのほうなんだ。",
      "en": "I know. It's us that's different.",
@@ -1808,6 +2008,7 @@
    "scene": "landed",
    "lines": [
     {
+     "id": "radio_51_1",
      "s": "AI",
      "ja": "帰着時の音声記録を開始します。",
      "en": "Starting the return voice log.",
@@ -1815,6 +2016,7 @@
      "dur": 1.65
     },
     {
+     "id": "radio_51_2",
      "s": "L2",
      "ja": "ハルです。ただいま。……リン、次。",
      "en": "It's Haru. I'm home. ...Rin, you're next.",
@@ -1822,6 +2024,7 @@
      "dur": 2.35
     },
     {
+     "id": "radio_51_3",
      "s": "L3",
      "ja": "リンです。ただいま。",
      "en": "It is Rin. I am home.",
@@ -1829,6 +2032,7 @@
      "dur": 1.57
     },
     {
+     "id": "radio_51_4",
      "s": "L2",
      "ja": "よし。これ今日いちばんきれいに言えた。",
      "en": "Okay. That was the cleanest I've said it all day.",
@@ -1844,6 +2048,7 @@
    "scene": "mother_view",
    "lines": [
     {
+     "id": "radio_52_1",
      "s": "L2",
      "ja": "リンって、私の名前呼ぶときだけ、ちょっと長くない？",
      "en": "Rin, isn't it a little longer only when you say my name?",
@@ -1851,6 +2056,7 @@
      "dur": 3.08
     },
     {
+     "id": "radio_52_2",
      "s": "L3",
      "ja": "短くすると、ハルが聞き落とすので。",
      "en": "If I say it short, you miss it.",
@@ -1858,6 +2064,7 @@
      "dur": 1.67
     },
     {
+     "id": "radio_52_3",
      "s": "L2",
      "ja": "一文字目で聞こえてるよ。最後まで聞きたいじゃん。",
      "en": "I hear it from the first sound. I just want to hear all of it.",
@@ -1865,6 +2072,7 @@
      "dur": 3.24
     },
     {
+     "id": "radio_52_4",
      "s": "L3",
      "ja": "……ハル。珍しく、途中で口を挟みませんでしたね。",
      "en": "...Haru. For once, you did not interrupt.",
@@ -1880,6 +2088,7 @@
    "scene": "landed",
    "lines": [
     {
+     "id": "radio_53_1",
      "s": "L2",
      "ja": "母艦の床、踏むと音がするの、いいな。帰ったって感じ。",
      "en": "I love that the mothership's floor makes a sound when you step. Feels like home.",
@@ -1887,6 +2096,7 @@
      "dur": 4.18
     },
     {
+     "id": "radio_53_2",
      "s": "L3",
      "ja": "ハルの靴底だけ鳴っています。留め具が外れていますよ。",
      "en": "Only your soles are making it. Your clasp has come undone.",
@@ -1894,6 +2104,7 @@
      "dur": 3.27
     },
     {
+     "id": "radio_53_3",
      "s": "L2",
      "ja": "あら、いい話が急に修理の話に。",
      "en": "Huh, a nice moment turned into a repair job.",
@@ -1901,6 +2112,7 @@
      "dur": 2.69
     },
     {
+     "id": "radio_53_4",
      "s": "L3",
      "ja": "直したら同じ音が出なくなるので、あと三歩だけどうぞ。",
      "en": "Once it is fixed, it will not sound the same. Take three more steps.",
@@ -1916,6 +2128,7 @@
    "scene": "landed",
    "lines": [
     {
+     "id": "radio_54_1",
      "s": "CTRL",
      "ja": "最後に聞いておく。報告事項は？",
      "en": "One last thing. Anything to report?",
@@ -1923,6 +2136,7 @@
      "dur": 2.74
     },
     {
+     "id": "radio_54_2",
      "s": "L3",
      "ja": "ハルが今日、約束どおり戻ってきました。",
      "en": "Haru came back today, just as she promised.",
@@ -1930,6 +2144,7 @@
      "dur": 2.48
     },
     {
+     "id": "radio_54_3",
      "s": "L2",
      "ja": "はい、報告。リンも最後まで一緒でした。",
      "en": "Yes, report! Rin was with me all the way, too.",
@@ -1937,6 +2152,7 @@
      "dur": 2.82
     },
     {
+     "id": "radio_54_4",
      "s": "L3",
      "ja": "それは帰着の記録に加えて、二人の報告にしてください。",
      "en": "Please add that to the return log, as a report from both of us.",
@@ -1952,6 +2168,7 @@
    "scene": "landed",
    "lines": [
     {
+     "id": "radio_55_1",
      "s": "L2",
      "ja": "ヘッドセット外したのに、まだリンの声が聞こえる。",
      "en": "I took off my headset, but I can still hear your voice.",
@@ -1959,6 +2176,7 @@
      "dur": 2.98
     },
     {
+     "id": "radio_55_2",
      "s": "L3",
      "ja": "隣で話していますから。",
      "en": "I am talking right beside you.",
@@ -1966,6 +2184,7 @@
      "dur": 1.57
     },
     {
+     "id": "radio_55_3",
      "s": "L2",
      "ja": "あ、ほんとだ。こっちのほうがいいね。",
      "en": "Oh, you're right. This is better.",
@@ -1973,6 +2192,7 @@
      "dur": 1.67
     },
     {
+     "id": "radio_55_4",
      "s": "L3",
      "ja": "では、片耳を空けて歩きましょう。",
      "en": "Then let us walk with one ear open.",
@@ -1988,6 +2208,7 @@
    "scene": "landed",
    "lines": [
     {
+     "id": "radio_56_1",
      "s": "L3",
      "ja": "明日も、同じ組でしょうか。",
      "en": "Will we be on the same team tomorrow?",
@@ -1995,6 +2216,7 @@
      "dur": 1.78
     },
     {
+     "id": "radio_56_2",
      "s": "L2",
      "ja": "艦長にはまだ聞いてない。聞く？ それとも明日のお楽しみ？",
      "en": "I haven't asked the Captain yet. Ask? Or save it for tomorrow?",
@@ -2002,6 +2224,7 @@
      "dur": 3.81
     },
     {
+     "id": "radio_56_3",
      "s": "L3",
      "ja": "ハルは、明日も同じ組がいいですか。",
      "en": "Haru, do you want to be on the same team tomorrow?",
@@ -2009,6 +2232,7 @@
      "dur": 2.85
     },
     {
+     "id": "radio_56_4",
      "s": "L2",
      "ja": "うん。そこは今日のうちに言っとこうと思って。",
      "en": "Yeah. I wanted to say that while it's still today.",
@@ -2026,6 +2250,7 @@
    "arc": 1,
    "lines": [
     {
+     "id": "radio_57_1",
      "s": "L2",
      "ja": "オレンジの光に沈みながら、最後に親指だけ出すんだよ。あそこで毎回やられる。",
      "en": "Sinking into the orange light, he gives one last thumbs-up. Gets me every time.",
@@ -2033,6 +2258,7 @@
      "dur": 4.65
     },
     {
+     "id": "radio_57_2",
      "s": "L3",
      "ja": "ハル、さっきから操縦桿の上で親指を立てています。",
      "en": "Haru, you have been giving a thumbs-up over your stick for a while.",
@@ -2040,6 +2266,7 @@
      "dur": 3.24
     },
     {
+     "id": "radio_57_3",
      "s": "L2",
      "ja": "予行演習。私がピンチのときも、これで大丈夫って分かるように。",
      "en": "Rehearsal. So you'll know I'm okay when I'm in trouble.",
@@ -2047,6 +2274,7 @@
      "dur": 2.85
     },
     {
+     "id": "radio_57_4",
      "s": "L3",
      "ja": "まず声で言ってください。親指は、帰ってきたら見せて。",
      "en": "Say it with your voice first. Show me the thumb when you are back.",
@@ -2064,6 +2292,7 @@
    "arc": 1,
    "lines": [
     {
+     "id": "radio_58_1",
      "s": "L3",
      "ja": "ハル。さっきの銀色、ただの反射です。",
      "en": "Haru. That silver just now was only a reflection.",
@@ -2071,6 +2300,7 @@
      "dur": 3.06
     },
     {
+     "id": "radio_58_2",
      "s": "L2",
      "ja": "見た？ 足元の銀の粒が集まって、靴から人間に戻るやつ。あれを思い出してさ。",
      "en": "You saw it? The silver drops on the floor pulling together into a person, from the shoes up. It reminded me.",
@@ -2078,6 +2308,7 @@
      "dur": 6.3
     },
     {
+     "id": "radio_58_3",
      "s": "L3",
      "ja": "その映画、冷やしても解決しなかったんですよね。",
      "en": "Freezing him did not solve it in the end, did it.",
@@ -2085,6 +2316,7 @@
      "dur": 2.53
     },
     {
+     "id": "radio_58_4",
      "s": "L2",
      "ja": "……今の完全に見た人の返事じゃん！ いつ見たの？",
      "en": "That's totally the answer of someone who watched it! When did you see it?",
@@ -2102,6 +2334,7 @@
    "arc": 1,
    "lines": [
     {
+     "id": "radio_59_1",
      "s": "L2",
      "ja": "ちっちゃいバイクが先で、黒い革ジャンの人がごっついバイクであとから来る。あの並び、ずるいよ。",
      "en": "The small bike comes first, then the guy in the black leather jacket rolls in on the big one. That order is just unfair.",
@@ -2109,6 +2342,7 @@
      "dur": 7.21
     },
     {
+     "id": "radio_59_2",
      "s": "L3",
      "ja": "ハルが借りてきた映像、そこだけ巻き戻し跡があります。",
      "en": "The tape you borrowed has rewind marks right there.",
@@ -2116,6 +2350,7 @@
      "dur": 2.85
     },
     {
+     "id": "radio_59_3",
      "s": "L2",
      "ja": "あれ、一回で満足できないじゃん。リンは何回？",
      "en": "You can't be satisfied with just once. How many times did you watch, Rin?",
@@ -2123,6 +2358,7 @@
      "dur": 4.15
     },
     {
+     "id": "radio_59_4",
      "s": "L3",
      "ja": "あの場面は二回。最後の親指は三回です。",
      "en": "That scene, twice. The last thumbs-up, three times.",
@@ -2140,6 +2376,7 @@
    "arc": 1,
    "lines": [
     {
+     "id": "radio_60_1",
      "s": "L2",
      "ja": "時速88マイルって聞くと、床に二本、火の跡が欲しくなる。",
      "en": "Hearing \"eighty-eight miles per hour\" makes me want two lines of fire on the floor.",
@@ -2147,6 +2384,7 @@
      "dur": 4.52
     },
     {
+     "id": "radio_60_2",
      "s": "L3",
      "ja": "ハルの好きな銀の車ですね。生ごみで動くのは、次の話です。",
      "en": "Your favorite silver car. The one that runs on garbage comes next.",
@@ -2154,6 +2392,7 @@
      "dur": 3.92
     },
     {
+     "id": "radio_60_3",
      "s": "L2",
      "ja": "ネタを出す順番まで知ってる人だ。",
      "en": "You even know the order I bring them up.",
@@ -2161,6 +2400,7 @@
      "dur": 2.06
     },
     {
+     "id": "radio_60_4",
      "s": "L3",
      "ja": "いいえ。ハルの話を聞く順番を覚えただけです。",
      "en": "No. I just remember the order you tell me things.",
@@ -2178,6 +2418,7 @@
    "arc": 1,
    "lines": [
     {
+     "id": "radio_61_1",
      "s": "L3",
      "ja": "ハルが置いたカップの水、揺れています。",
      "en": "Haru, the water in the cup you set down is rippling.",
@@ -2185,6 +2426,7 @@
      "dur": 2.93
     },
     {
+     "id": "radio_61_2",
      "s": "L2",
      "ja": "待って。こう、丸が二つ来たら、車から降りないで。",
      "en": "Wait. If two rings come like this, don't get out of the car.",
@@ -2192,6 +2434,7 @@
      "dur": 3.11
     },
     {
+     "id": "radio_61_3",
      "s": "L3",
      "ja": "あの大きいのが歩いてくるから、ですね。",
      "en": "Because the big one is walking over.",
@@ -2199,6 +2442,7 @@
      "dur": 1.7
     },
     {
+     "id": "radio_61_4",
      "s": "L2",
      "ja": "うん。今日はミオに揺れの原因聞こ。映画の人たちより賢くいこう。",
      "en": "Yeah. Today I'll ask Mio what's causing the shaking. Let's be smarter than the people in the movie.",
@@ -2216,6 +2460,7 @@
    "arc": 1,
    "lines": [
     {
+     "id": "radio_62_1",
      "s": "L2",
      "ja": "赤いのを取ったら、現実がひっくり返るんだよ。",
      "en": "Take the red one and reality flips over.",
@@ -2223,6 +2468,7 @@
      "dur": 2.56
     },
     {
+     "id": "radio_62_2",
      "s": "L3",
      "ja": "青いのを取れば？",
      "en": "And the blue one?",
@@ -2230,6 +2476,7 @@
      "dur": 0.78
     },
     {
+     "id": "radio_62_3",
      "s": "L2",
      "ja": "今までどおり。起きたら忘れてる。",
      "en": "Same as always. You wake up and forget.",
@@ -2237,6 +2484,7 @@
      "dur": 2.35
     },
     {
+     "id": "radio_62_4",
      "s": "L3",
      "ja": "ハルが貸した映画の続きを忘れたくないので、赤にします。",
      "en": "I do not want to forget the rest of the movie you lent me, so I will take red.",
@@ -2254,6 +2502,7 @@
    "arc": 2,
    "lines": [
     {
+     "id": "radio_63_1",
      "s": "L2",
      "ja": "この前、クリスマスの高層ビルで、裸足のまま天井を移動する映画見た？",
      "en": "Did you watch the one where the guy crawls through the ceiling barefoot in a Christmas high-rise?",
@@ -2261,6 +2510,7 @@
      "dur": 4.86
     },
     {
+     "id": "radio_63_2",
      "s": "L3",
      "ja": "見ました。最初に私が考えたのは、予備の靴を持つことです。",
      "en": "I did. The first thing I thought was to carry spare shoes.",
@@ -2268,6 +2518,7 @@
      "dur": 3.06
     },
     {
+     "id": "radio_63_3",
      "s": "L2",
      "ja": "リンなら映画が始まって五分で問題なくなりそう。",
      "en": "With you, the problem would be solved five minutes in.",
@@ -2275,6 +2526,7 @@
      "dur": 2.82
     },
     {
+     "id": "radio_63_4",
      "s": "L3",
      "ja": "ハルが予備の靴を失くすので、二時間かかります。",
      "en": "You would lose the spare shoes, so it would take two hours.",
@@ -2292,6 +2544,7 @@
    "arc": 2,
    "lines": [
     {
+     "id": "radio_64_1",
      "s": "L2",
      "ja": "減速できないバスの映画って、座って観てるのに足が疲れるよね。",
      "en": "That movie about the bus that can't slow down. Your legs get tired just sitting there watching.",
@@ -2299,6 +2552,7 @@
      "dur": 5.15
     },
     {
+     "id": "radio_64_2",
      "s": "L3",
      "ja": "ハルは床を踏んでいました。上映中ずっと。",
      "en": "You were pressing on the floor. The whole time.",
@@ -2306,6 +2560,7 @@
      "dur": 2.25
     },
     {
+     "id": "radio_64_3",
      "s": "L2",
      "ja": "ブレーキじゃないよ。踏んでたのはその逆。",
      "en": "It wasn't the brake. I was pressing the other one.",
@@ -2313,6 +2568,7 @@
      "dur": 2.48
     },
     {
+     "id": "radio_64_4",
      "s": "L3",
      "ja": "知っています。私も、最後は少し。",
      "en": "I know. I was too, a little, at the end.",
@@ -2330,6 +2586,7 @@
    "arc": 2,
    "lines": [
     {
+     "id": "radio_65_1",
      "s": "L2",
      "ja": "銀色の宇宙船にさ、古いパソコンを持っていって世界を救うんだよ。すごい時代だよね。",
      "en": "They take an old computer up to a silver spaceship and save the world. What an era.",
@@ -2337,6 +2594,7 @@
      "dur": 4.86
     },
     {
+     "id": "radio_65_2",
      "s": "L3",
      "ja": "ハルの古い端末なら、母艦との接続にも三回失敗しました。",
      "en": "Your old terminal failed to connect to the mothership three times.",
@@ -2344,6 +2602,7 @@
      "dur": 3.4
     },
     {
+     "id": "radio_65_3",
      "s": "L2",
      "ja": "宇宙人のほうが気前よくつないでくれるかも。",
      "en": "Maybe the aliens would be more generous about connecting.",
@@ -2351,6 +2610,7 @@
      "dur": 3.21
     },
     {
+     "id": "radio_65_4",
      "s": "L3",
      "ja": "まず私と共有フォルダをつないでください。",
      "en": "Connect our shared folder first.",
@@ -2368,6 +2628,7 @@
    "arc": 2,
    "lines": [
     {
+     "id": "radio_66_1",
      "s": "L3",
      "ja": "ハル。着替えで両方黒を選んだのは、偶然ですか。",
      "en": "Haru. Was it a coincidence that we both picked black when we changed?",
@@ -2375,6 +2636,7 @@
      "dur": 3.92
     },
     {
+     "id": "radio_66_2",
      "s": "L2",
      "ja": "黒いスーツで二人並んで、光ったらみんながさっきのこと忘れる映画、あるじゃん。",
      "en": "Two people in black suits side by side, a flash, and everyone forgets what just happened. You know that movie.",
@@ -2382,6 +2644,7 @@
      "dur": 6.61
     },
     {
+     "id": "radio_66_3",
      "s": "L3",
      "ja": "では、私のプリンを食べた話も忘れていいですか。",
      "en": "Then may I forget the part where you ate my pudding?",
@@ -2389,6 +2652,7 @@
      "dur": 2.53
     },
     {
+     "id": "radio_66_4",
      "s": "L2",
      "ja": "……いや、記憶の操作はやめよう。代わりに買ってくる。",
      "en": "...No, let's not mess with memories. I'll buy you a new one.",
@@ -2406,6 +2670,7 @@
    "arc": 2,
    "lines": [
     {
+     "id": "radio_67_1",
      "s": "L2",
      "ja": "白いのがビルの向こうから、のそっと。水兵帽かぶったでっかいマシュマロ、思い出さない？",
      "en": "Something white rising slowly from behind the buildings. Doesn't it remind you of a giant marshmallow in a sailor hat?",
@@ -2413,6 +2678,7 @@
      "dur": 7.05
     },
     {
+     "id": "radio_67_2",
      "s": "L3",
      "ja": "いま思い浮かべないほうがいい、というやつですね。",
      "en": "That is the one you are supposed to not think of.",
@@ -2420,6 +2686,7 @@
      "dur": 2.32
     },
     {
+     "id": "radio_67_3",
      "s": "L2",
      "ja": "でもさ、考えるなって言われると帽子までくっきり浮かぶ。",
      "en": "But when someone says don't think about it, I can see the hat clear as day.",
@@ -2427,6 +2694,7 @@
      "dur": 3.84
     },
     {
+     "id": "radio_67_4",
      "s": "L3",
      "ja": "分かります。私はハルの顔が浮かびました。",
      "en": "I understand. I pictured your face.",
@@ -2444,6 +2712,7 @@
    "arc": 2,
    "lines": [
     {
+     "id": "radio_68_1",
      "s": "L3",
      "ja": "ハル。三つの貝殻、結局どう使うんですか。",
      "en": "Haru. The three seashells. How are they actually used?",
@@ -2451,6 +2720,7 @@
      "dur": 2.98
     },
     {
+     "id": "radio_68_2",
      "s": "L2",
      "ja": "えっ、未来のトイレのやつ？ それ、誰も教えてくれないんだってば。",
      "en": "Huh, the future bathroom thing? Nobody ever explains that!",
@@ -2458,6 +2728,7 @@
      "dur": 3.55
     },
     {
+     "id": "radio_68_3",
      "s": "L3",
      "ja": "知っていて聞きました。ハルが最初に私に出した問題なので。",
      "en": "I knew, and asked anyway. It was the first riddle you ever gave me.",
@@ -2465,6 +2736,7 @@
      "dur": 4.02
     },
     {
+     "id": "radio_68_4",
      "s": "L2",
      "ja": "うわ、出題者だけが答えられないの、映画と同じじゃん。",
      "en": "Ugh, the one who asked is the only one who can't answer. Same as the movie.",
@@ -2482,6 +2754,7 @@
    "arc": 3,
    "lines": [
     {
+     "id": "radio_69_1",
      "s": "L2",
      "ja": "艦長、昔の潜水艦の映画って、誰も大声出さないのに画面が狭くなる感じ、しません？",
      "en": "Captain, those old submarine movies. Nobody raises their voice, but the screen feels like it's closing in, right?",
@@ -2489,6 +2762,7 @@
      "dur": 6.9
     },
     {
+     "id": "radio_69_2",
      "s": "CTRL",
      "ja": "赤い国の艦長が、探知音を一回だけ返してくれと言う話か。",
      "en": "The one where the captain from the red country asks for a single ping in return.",
@@ -2496,6 +2770,7 @@
      "dur": 5.43
     },
     {
+     "id": "radio_69_3",
      "s": "L3",
      "ja": "ハル。艦長の棚を調べる必要が出ましたね。",
      "en": "Haru. It seems we need to check the Captain's shelf.",
@@ -2503,6 +2778,7 @@
      "dur": 2.85
     },
     {
+     "id": "radio_69_4",
      "s": "L2",
      "ja": "いままで上映会に呼ばなかったの、悔しいな。",
      "en": "I'm so annoyed I never invited him to movie night.",
@@ -2520,6 +2796,7 @@
    "arc": 3,
    "lines": [
     {
+     "id": "radio_70_1",
      "s": "L2",
      "ja": "どんな映画の人になれるなら、リンは誰がいい？",
      "en": "If you could be anyone from a movie, who would you be, Rin?",
@@ -2527,6 +2804,7 @@
      "dur": 2.9
     },
     {
+     "id": "radio_70_2",
      "s": "L3",
      "ja": "大きな事件があっても、翌朝に同じ靴を履いて仕事に行く人。",
      "en": "The person who, after a big incident, puts on the same shoes the next morning and goes to work.",
@@ -2534,6 +2812,7 @@
      "dur": 5.56
     },
     {
+     "id": "radio_70_3",
      "s": "L2",
      "ja": "……ほとんどリンじゃん。役づくりいらないな。",
      "en": "...That's basically you. No acting needed.",
@@ -2541,6 +2820,7 @@
      "dur": 2.27
     },
     {
+     "id": "radio_70_4",
      "s": "L3",
      "ja": "ハルが横で話すところは、元の映画より多めで。",
      "en": "With more of you talking beside me than in the original.",
@@ -2558,6 +2838,7 @@
    "arc": 3,
    "lines": [
     {
+     "id": "radio_71_1",
      "s": "L2",
      "ja": "一本目は、最後の試合で片足のまま鶴みたいに両腕を広げるやつ。",
      "en": "First film: the one where, in the final match, he spreads his arms like a crane on one leg.",
@@ -2565,6 +2846,7 @@
      "dur": 5.3
     },
     {
+     "id": "radio_71_2",
      "s": "L3",
      "ja": "では二本目は、田んぼの中に球場を作って、亡くなった父親とキャッチボールするやつに。",
      "en": "Then the second: the one where he builds a ballpark in a cornfield and plays catch with his late father.",
@@ -2572,6 +2854,7 @@
      "dur": 5.54
     },
     {
+     "id": "radio_71_3",
      "s": "L2",
      "ja": "ねえリン、その組み合わせ、ちょっと帰投中にはずるくない？",
      "en": "Hey, Rin, isn't that pairing a little unfair while we're flying home?",
@@ -2579,6 +2862,7 @@
      "dur": 3.58
     },
     {
+     "id": "radio_71_4",
      "s": "L3",
      "ja": "帰ってから流します。まだ泣かなくて大丈夫です。",
      "en": "I will play them when we are back. You do not need to cry yet.",
@@ -2596,6 +2880,7 @@
    "arc": 3,
    "lines": [
     {
+     "id": "radio_72_1",
      "s": "AI",
      "ja": "上映する場合、字幕と吹替のどちらを選択しますか。",
      "en": "If we screen it, subtitles or dubbing?",
@@ -2603,6 +2888,7 @@
      "dur": 2.48
     },
     {
+     "id": "radio_72_2",
      "s": "L2",
      "ja": "吹替で。あの声でしか立ち上がらない場面があるんだよ。",
      "en": "Dubbed. There are scenes that only stand up with that voice.",
@@ -2610,6 +2896,7 @@
      "dur": 2.9
     },
     {
+     "id": "radio_72_3",
      "s": "L3",
      "ja": "じゃあ、同じ場面を字幕でもう一度。それでハルの好きなところを比べます。",
      "en": "Then the same scene again with subtitles. I will compare what you like about it.",
@@ -2617,6 +2904,7 @@
      "dur": 4.15
     },
     {
+     "id": "radio_72_4",
      "s": "L2",
      "ja": "上映会でそこまで付き合ってくれるなら、ポップコーンは私が出す。",
      "en": "If you'll go that far at movie night, the popcorn's on me.",
@@ -2634,6 +2922,7 @@
    "arc": 3,
    "lines": [
     {
+     "id": "radio_73_1",
      "s": "L3",
      "ja": "ハル。返そうと思って、また最初から見ました。",
      "en": "Haru. I meant to return it, and watched it again from the start.",
@@ -2641,6 +2930,7 @@
      "dur": 3.47
     },
     {
+     "id": "radio_73_2",
      "s": "L2",
      "ja": "え、どれ。手袋のやつ？ バスのやつ？",
      "en": "Huh, which one? The glove one? The bus one?",
@@ -2648,6 +2938,7 @@
      "dur": 2.46
     },
     {
+     "id": "radio_73_3",
      "s": "L3",
      "ja": "黒い革ジャンの人が、橙色の光に沈むほうです。今度は、その前から泣きそうでした。",
      "en": "The one where the man in the black leather jacket sinks into the orange light. This time I almost cried before that part.",
@@ -2655,6 +2946,7 @@
      "dur": 6.97
     },
     {
+     "id": "radio_73_4",
      "s": "L2",
      "ja": "……あれは貸したんじゃなくて、あげたってことにしとく。",
      "en": "...Let's say I didn't lend it. I gave it to you.",
@@ -2675,6 +2967,7 @@
    "arc": 3,
    "lines": [
     {
+     "id": "radio_74_1",
      "s": "L2",
      "ja": "きっかけはね、格納庫の端の小さい画面。明け方までずっと昔の映画やってた。",
      "en": "It started with a little screen at the edge of the hangar. Old movies played until dawn.",
@@ -2682,6 +2975,7 @@
      "dur": 4.6
     },
     {
+     "id": "radio_74_2",
      "s": "L3",
      "ja": "いつから誰かにも見せたいと思ったんですか。",
      "en": "When did you start wanting to show them to someone else?",
@@ -2689,6 +2983,7 @@
      "dur": 2.46
     },
     {
+     "id": "radio_74_3",
      "s": "L2",
      "ja": "一人で観ると好きな場面で止めるでしょ。隣に誰かいたら、まずその顔が見たいんだよ。",
      "en": "Alone, you pause at your favorite scenes. With someone beside you, you want to see their face first.",
@@ -2696,6 +2991,7 @@
      "dur": 5.43
     },
     {
+     "id": "radio_74_4",
      "s": "L3",
      "ja": "次は私が選びます。ハルの顔を見る番です。",
      "en": "Next time I will choose. It is my turn to watch your face.",

@@ -11,7 +11,7 @@
     { "path": "conversation/ember_lines.json", "kind": "list", "listKey": "lines", "event": "trigger", "eventFiles": ["js/ember", "js/main.js", "js/dest", "js/descent.js"], "voicedField": "voiced", "voice": "conversation/audio/{s}/{id}.mp3" },
     { "path": "conversation/random_event_lines.json", "kind": "list", "listKey": "lines", "event": "{event}/{trigger}", "eventSearch": "trigger", "eventFiles": ["js/rescue"], "voicedField": "voiced", "voice": "conversation/audio/{s}/{id}.mp3" },
     { "glob": "conversation/stage_*_lines.json", "kind": "list", "listKey": "lines", "event": "trigger", "eventFiles": ["js/stage"], "voicedField": "voiced", "voice": "conversation/audio/{s}/{id}.mp3" },
-    { "path": "conversation/radio_extra.json", "kind": "episodes", "listKey": "episodes", "voicedField": "v", "event": "scene", "eventFiles": ["js/radio_ep.js", "js/main.js"], "voice": "conversation/audio/{s}/{ep}_{i}.mp3", "byPosition": true },
+    { "path": "conversation/radio_extra.json", "kind": "episodes", "listKey": "episodes", "voicedField": "v", "event": "scene", "eventFiles": ["js/radio_ep.js", "js/main.js"], "voice": "conversation/audio/{s}/{id}.mp3", "byPosition": true },
     { "path": "ai_voice/laser_lines.json", "kind": "list", "idFromFile": true, "event": "group" },
     { "path": "js/radio.js", "kind": "code", "eventIgnore": ["js/input.js", "js/keys.js", "js/padmap.js"] },
     { "path": "js/main.js", "kind": "code", "eventIgnore": ["js/input.js", "js/keys.js", "js/padmap.js"] },

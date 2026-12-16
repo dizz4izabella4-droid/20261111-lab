@@ -29,7 +29,7 @@ def items(lines):
         if key == 'ASSUMPTIONS' or not isinstance(variants, list): continue
         for vi, var in enumerate(variants):
             for li, ln in enumerate(var):
-                yield f'w_{key}_{vi + 1}_{li + 1}', ln
+                yield ln.get('id') or f'w_{key}_{vi + 1}_{li + 1}', ln   # [2026-12-16] 台詞の名前（id）があればそれで声を決める
 
 def dur(path):
     out = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], capture_output=True, text=True, check=True)

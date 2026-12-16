@@ -175,7 +175,7 @@ export class Radio {
         let wv = {}; try { wv = await get('wing_voice.json'); } catch (e) { /* まだ無い */ }
         for (const k in wl) {
           if (k === 'ASSUMPTIONS' || !Array.isArray(wl[k])) continue;
-          const add = wl[k].map((v, vi) => v.map((l, li) => { const id = `w_${k}_${vi + 1}_${li + 1}`; return wv[id] ? { ...l, id, voiced: true, dur: wv[id] } : { ...l, id, txt: true }; }));
+          const add = wl[k].map((v, vi) => v.map((l, li) => { const id = l.id || `w_${k}_${vi + 1}_${li + 1}`;   /* [2026-12-16] 声は台詞の名前（id）で決める。名前の無い行だけ並び順から作る */ return wv[id] ? { ...l, id, voiced: true, dur: wv[id] } : { ...l, id, txt: true }; }));
           const have = LINES[k] || (builtIn[k] || []).filter(v => v.every(l => l.s !== 'AI')).map(v => v.map(l => ({ ...l, txt: true })));   // 機体AIの警告は残さない（ディレクターが話す）
           LINES[k] = have.concat(add);
         }
@@ -227,7 +227,7 @@ export class Radio {
   /** [2026-12-11] 追加無線（4発言ひとまとまり）を流す。字幕のみ。無線が空いていなければ流さない */
   episode(ep) {
     if (this.busy()) return false;
-    ep.lines.forEach((l, i) => this.queue.push({ s: l.s, ja: l.ja, en: l.en || '', ep: ep.id, epN: i + 1, pri: 0, epVoice: l.v ? `${this.base || 'conversation/'}audio/${l.s}/${ep.id}_${i + 1}.mp3` : null, dur: l.dur }));   // [2026-12-12] 声あり（v）の行は mp3 を流す
+    ep.lines.forEach((l, i) => { const lid = l.id || `${ep.id}_${i + 1}`; this.queue.push({ s: l.s, ja: l.ja, en: l.en || '', ep: ep.id, epN: i + 1, epLine: lid, pri: 0, epVoice: l.v ? `${this.base || 'conversation/'}audio/${l.s}/${lid}.mp3` : null, dur: l.dur }); });   // [2026-12-16] 声は台詞の名前（id）で決める（並べ替えても声がずれない）   // [2026-12-12] 声あり（v）の行は mp3 を流す
     this.epId = ep.id; return true;
   }
   /** 追加無線の残りを捨てる（話している途中なら字幕もすぐ消す） */
@@ -302,7 +302,7 @@ export class Radio {
   /** [2026-12-12] 今の字幕は声の無い行（追加無線・会話の中の機体AI）：名前の欄に「文字のみ」を足す */
   /** [2026-12-16] 台詞の番号（台詞台帳 voice_ledger の id と同じ形）。lastLine は開発者メニューの「ここが気になる」が使う。開発者モードの間だけ字幕の名前の横に出す */
   _devTag(line) {
-    const id = line.id || (line.ep ? `${line.ep}_${line.epN || '?'}` : null) || (line.file ? String(line.file).split('/').pop().replace(/\.[a-z0-9]+$/i, '') : null) || (line.key ? `${line.key}（コード内）` : null) || '番号なし';
+    const id = line.id || line.epLine || (line.ep ? `${line.ep}_${line.epN || '?'}` : null) || (line.file ? String(line.file).split('/').pop().replace(/\.[a-z0-9]+$/i, '') : null) || (line.key ? `${line.key}（コード内）` : null) || '番号なし';
     this.lastLine = { id, ja: line.ja || '' };
     if (!isDevMode()) return;
     const t = document.createElement('i'); t.className = 'devLineId'; t.textContent = `  ［${id}］`; t.style.cssText = 'opacity:.75;font-style:normal;color:#ffd27a'; this.who.appendChild(t);
