@@ -5,6 +5,7 @@
 import { CONFIG } from './ocean_config.js';
 import { FLOOR, SPAWN, SUN_DIR, FANS, carrierPose, toWorld } from './ocean_math.js';
 import { createStageRenderer } from '../stage_kit.js';
+import { stageBandsFor } from '../stage_bands.js';   // [2026-12-16] 地平の帯（G45 洋上、届くまで off）
 import { createOceanSea } from './ocean_world_sea.js';
 import { createOceanClouds } from './ocean_world_clouds.js';
 
@@ -128,6 +129,7 @@ export function buildWorld(THREE, tier = 'pc', opts = {}) {
       inscatter: fogCfg.inscatter,
     },
     groundFn: () => FLOOR,
+    bands: stageBandsFor('ocean'),
   });
 
   const clouds = createOceanClouds(THREE, { pc, fogU: stage.fogU });

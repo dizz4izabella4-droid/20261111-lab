@@ -13,6 +13,7 @@
 ## 使い方（roman/tools/autoplay/ で）
 - 全部の場面：`node autoplay.mjs`
 - 一部だけ：`node autoplay.mjs --only canyon,board_test --sec 15`（名前に含む場面だけ、1場面15秒）
+- 見た目の確かめ：`--shots 4`（1場面で写真4枚、時間を等分）、`--phone`（スマホ横向き。iPhone 13 相当）
 - 場面の一覧だけ：`node autoplay.mjs --list`
 - 画面を見ながら：`--show` を足す
 - 結果：`out/<日時>/report.md`（表）・`report.json`・場面ごとの写真。AI にはこのフォルダーごと渡す。

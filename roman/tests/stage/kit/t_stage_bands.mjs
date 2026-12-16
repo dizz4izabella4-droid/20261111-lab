@@ -58,6 +58,8 @@ const ls = fs.readFileSync(path.join(root, 'js/stage/landship/landship_world.js'
 const cy = fs.readFileSync(path.join(root, 'js/stage/canyon/canyon_dest.js'), 'utf8');
 pass('砂漠（IRON TIDE）が帯の表をつなぐ', /bands:\s*stageBandsFor\('desert'\)/.test(ls));
 pass('雪原（WHITE VEIN）が帯の表をつなぐ', /bands:\s*stageBandsFor\('snow'\)/.test(cy));
+const oc = fs.readFileSync(path.join(root, 'js/stage/ocean/ocean_world.js'), 'utf8');
+pass('洋上（AZURE SPAN）が帯の表をつなぐ', /bands:\s*stageBandsFor\('ocean'\)/.test(oc));
 
 // 5. 画像づくりの道具（python3 と PIL があるときだけ）
 const tool = path.join(root, 'tools/bands/make_bands.py');

@@ -28,6 +28,15 @@ export const STAGE_BANDS = Object.freeze({
       Object.freeze({ key: 'g44_s2', w: 4096, h: 250, v0: 0.48, v1: 0.73, k: 4, rf: 0.83, a: 0.85, fog: 0.30, skirt: 0.8, order: -38, pcOnly: true }),
     ]),
   }),
+  // AZURE SPAN（明るい洋上、Gemini G45 待ち）：地平に並ぶ遠い積雲の壁＋かすむ遠い島影＋上の薄い雲。水面は描かせない（「海こわいから」）
+  ocean: Object.freeze({
+    on: false, base: STAGE_BAND_BASE, amt: 0.8,
+    layers: Object.freeze([
+      Object.freeze({ key: 'g45_o3', w: 4096, h: 400, v0: 0.36, v1: 0.73, k: 3, rf: 0.88, a: 0.45, fog: 0.35, skirt: 0.8, order: -40 }),
+      Object.freeze({ key: 'g45_o1', w: 4096, h: 300, v0: 0.44, v1: 0.73, k: 3, rf: 0.86, a: 0.80, fog: 0.40, skirt: 0.8, order: -39 }),
+      Object.freeze({ key: 'g45_o2', w: 4096, h: 150, v0: 0.58, v1: 0.73, k: 4, rf: 0.83, a: 0.75, fog: 0.50, skirt: 0.8, order: -38, pcOnly: true }),
+    ]),
+  }),
 });
 
 /** 舞台の名前から stage_kit の bands に渡すもの（on でなければ undefined） */

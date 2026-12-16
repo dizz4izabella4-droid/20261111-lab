@@ -783,3 +783,10 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 画像づくり：`tools/bands/make_bands.py spec.json`。Gemini の 4096×1024 の帯＋白黒マスクを確かめ（大きさ・左右のつながり・マスクの白黒・上 40% に白なし・地平線から下は白）、pc／sp の webp と bands.json（w・h・v0・v1）を作る。G43 の作り方（マスクを太らせて空との差と重ねる auto、ぼかし blur）も指定できる。
 - G44 が届いたら：`textures/stage/bands/` へ作る → bands.json の値を `stage_bands.js` へ写す → on: true → 試験 → Mac で見た目を確かめる。発注文は project-files orbital/paste/G44_bands_paste.txt。
 - 試験：`tests/stage/kit/t_stage_bands.mjs`。
+- 洋上（AZURE SPAN、`ocean_world.js`）も `stageBandsFor('ocean')` でつないだ（G45 の O1〜O3、今は off）。水面は描かせない。
+
+## [2026-12-16] 洋上の雲のかたまり（Gemini G45 の C 組待ち）
+- `js/stage/ocean/ocean_puff_paint.js`：今の手続きの puff アトラス（`ocean_world_clouds.js` の `makePuffAtlases`）の中身を、描いた濃さの絵（横4×縦2マス）で差し替える。色・透明度は濃さから、法線は濃さをぼかした坂から。並び・色の決まりは今と同じなので、シェーダーはそのまま。
+- `PAINTED_PUFFS.on = false` のあいだは今のまま。絵が届いたら `python3 tools/bands/make_puffs.py G45_C_puffs.png textures/stage/ocean/cloud_puffs.webp`（大きさ・マスの外周が黒・白黒だけを確かめる）→ on: true → 試験 → Mac で見る。
+- 試験：`tests/stage/ocean/t_puff_paint.mjs`。
+- 自動試遊（`tools/autoplay/autoplay.mjs`）に `--shots N`（1場面で写真 N 枚）と `--phone`（スマホ横向き）を足した。

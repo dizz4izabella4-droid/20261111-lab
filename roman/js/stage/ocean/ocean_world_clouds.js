@@ -5,6 +5,7 @@
 import { CONFIG, TIER } from './ocean_config.js';
 import { SUN_DIR, CIRCLE_C } from './ocean_math.js';
 import { STAGE_FOG_UNIFORM_DECL, STAGE_FOG_FRAG_CHUNK } from '../stage_fog.js';
+import { applyPaintedPuffs } from './ocean_puff_paint.js';   // [2026-12-16] 描いた雲のかたまり（G45、届くまで off）
 
 function makeRng(seed) {
   let s = seed >>> 0;
@@ -299,6 +300,7 @@ export function createOceanClouds(THREE, opts = {}) {
   }
 
   const { colTex, normTex, bytes: atlasBytes } = makePuffAtlases(THREE, tierCfg);
+  applyPaintedPuffs(colTex, normTex, CONFIG.clouds);
   let cloudMask = null;
   let maskBytes = 0;
   if (tierCfg.cloudShadows) {

@@ -9,6 +9,7 @@
 //   node autoplay.mjs --only canyon,board_test --sec 15   … 名前に含む場面だけ、1場面15秒
 //   node autoplay.mjs --list          … 場面の一覧だけ出す（ブラウザ不要）
 //   --show でブラウザの画面を出して見る。結果は roman/tools/autoplay/out/<日時>/（report.md・report.json・写真）
+//   [2026-12-16] --shots 4 … 1場面で写真を4枚（時間を等分して撮る。見た目の確かめ用）。--phone … スマホ横向き（iPhone 13 相当）で開く
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -54,6 +55,8 @@ async function main() {
   if (has('--list')) { for (const s of list) console.log(`${s.name}\t?${s.q}\t${s.label}`); return; }
   let pw; try { pw = await import('playwright'); } catch { console.error('playwright がありません。roman/tools/autoplay/ で npm install playwright@1 && npx playwright install chromium'); process.exit(1); }
   const sec = +arg('--sec', 10);
+  const shots = Math.max(1, Math.min(12, +arg('--shots', 1) | 0));
+  const phone = has('--phone');
   const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
   const dir = path.join(here, 'out', stamp); fs.mkdirSync(dir, { recursive: true });
   const server = await serve(); const base = `http://127.0.0.1:${server.address().port}/`;
@@ -61,7 +64,9 @@ async function main() {
   const results = [];
   for (const s of list) {
     const r = { name: s.name, label: s.label, url: `?${s.q}`, errors: [], warnings: [], fps: null, minFps: null, started: false, shot: null };
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const ctx = await browser.newContext(phone
+      ? { ...(pw.devices['iPhone 13 landscape'] || { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 }) }
+      : { viewport: { width: 1280, height: 720 } });
     await ctx.addInitScript(() => { try { localStorage.setItem('roman.devMode', '1'); } catch (_) {} });
     const page = await ctx.newPage();
     page.on('console', (m) => { if (m.type() === 'error') r.errors.push(m.text().slice(0, 300)); else if (m.type() === 'warning') r.warnings.push(m.text().slice(0, 200)); });
@@ -72,18 +77,23 @@ async function main() {
       await page.click('#start'); r.started = true;
       // 話の選択が開いたとき（?dest= 以外）は、そのまま一番上の話を選ばずに飛ぶ画面を待つ
       await page.evaluate(() => { window.__fps = []; let n = 0, t0 = performance.now(); const f = (t) => { n++; if (t - t0 >= 1000) { window.__fps.push(Math.round(n * 1000 / (t - t0))); n = 0; t0 = t; } requestAnimationFrame(f); }; requestAnimationFrame(f); });
-      await page.waitForTimeout(sec * 1000);
+      r.shots = [];
+      for (let k = 1; k <= shots; k++) {
+        await page.waitForTimeout(sec * 1000 / shots);
+        if (k < shots) { const f = `${s.name}_${k}.png`; await page.screenshot({ path: path.join(dir, f) }); r.shots.push(f); }
+      }
       const fps = await page.evaluate(() => window.__fps.slice(1));
       if (fps.length) { r.fps = Math.round(fps.reduce((a, b) => a + b, 0) / fps.length); r.minFps = Math.min(...fps); }
-      r.shot = `${s.name}.png`; await page.screenshot({ path: path.join(dir, r.shot) });
+      r.shot = `${s.name}.png`; await page.screenshot({ path: path.join(dir, r.shot) }); r.shots.push(r.shot);
     } catch (e) { r.errors.push('止まった：' + String(e.message || e).split('\n')[0].slice(0, 300)); }
     await ctx.close(); results.push(r);
     console.log(`${r.errors.length ? '✗' : '✓'} ${s.name}  fps ${r.fps ?? '-'}（最低 ${r.minFps ?? '-'}）  エラー ${r.errors.length}`);
   }
   await browser.close(); server.close();
-  fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify({ at: new Date().toISOString(), sec, results }, null, 1));
-  let md = `# 自動試遊の記録（${stamp}、1場面 ${sec} 秒）\n\n| 場面 | URL | 平均fps | 最低fps | エラー | 写真 |\n|---|---|---|---|---|---|\n`;
+  fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify({ at: new Date().toISOString(), sec, shots, phone, results }, null, 1));
+  let md = `# 自動試遊の記録（${stamp}、1場面 ${sec} 秒${phone ? '、スマホ横向き' : ''}${shots > 1 ? `、写真 ${shots} 枚ずつ` : ''}）\n\n| 場面 | URL | 平均fps | 最低fps | エラー | 写真 |\n|---|---|---|---|---|---|\n`;
   for (const r of results) md += `| ${r.label} | \`${r.url}\` | ${r.fps ?? '-'} | ${r.minFps ?? '-'} | ${r.errors.length} | ${r.shot ? `![](${r.shot})` : '-'} |\n`;
+  if (shots > 1) { md += '\n## 写真（時間順）\n'; for (const r of results) if (r.shots && r.shots.length) md += `\n### ${r.label}\n` + r.shots.map((f) => `![](${f})`).join(' ') + '\n'; }
   md += '\n## エラーの中身\n';
   for (const r of results) if (r.errors.length) md += `\n### ${r.label}（\`${r.url}\`）\n` + r.errors.map((e) => `- ${e}`).join('\n') + '\n';
   fs.writeFileSync(path.join(dir, 'report.md'), md);
