@@ -252,6 +252,19 @@ export class RepairDrones {
 
     this._glowSprites = [];
     this._weldSprites = [];
+    // [2026-12-16] 緑の光を Kenney Particle Pack（CC0）の丸いにじみ＋星形のきらめきへ（textures/ember/CREDITS.md）。読めるまで・読めないときは上の描いた光のまま
+    this._kGlowTex = null;
+    if (typeof Image !== 'undefined') {
+      const im = new Image();
+      im.onload = () => {
+        if (this._disposed) return;
+        const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+        this._kGlowTex = t;
+        for (const s of this._glowSprites) { s.material.map = t; s.material.needsUpdate = true; }
+      };
+      im.onerror = () => {};
+      im.src = `textures/ember/${this.pc ? 'pc' : 'sp'}/drone_glow.webp`;
+    }
     for (let i = 0; i < maxN; i++) {
       const gMat = new THREE.SpriteMaterial({
         map: this._greenGlowTex,
@@ -1001,6 +1014,8 @@ export class RepairDrones {
       this._wreckMesh = null;
     }
     if (this._greenGlowTex) this._greenGlowTex.dispose();
+    if (this._kGlowTex) this._kGlowTex.dispose();   // [2026-12-16]
+    this._disposed = true;
     if (this._weldGlowTex) this._weldGlowTex.dispose();
     for (let i = 0; i < this._glowSprites.length; i++) this._glowSprites[i].material.dispose();
     for (let i = 0; i < this._weldSprites.length; i++) this._weldSprites[i].material.dispose();

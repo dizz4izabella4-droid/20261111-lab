@@ -737,3 +737,13 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 毎フレーム `applyEmberGrade()`（applyAtmosphere の直後、帰還の冷たい黄昏の調整より前）：`setTod` で時刻を決めている間か `setReturnMood` 中だけ、`EMBER_GRADE` 表（ft 165/182/200/215/226/254 → C2/C4/C3/C6/C5）へ空の色を寄せる。強さは最大 0.62（今の絵を 4 割以上残す）。太陽の色はその 4 割だけ。
 - 試験：`tests/ember/t_sky_grade.mjs`。
 - 次（素材待ち）：Gemini G43 の遠景の帯（4:1、白黒の切り抜き付き）を地平線の帯として巻く。Dots の Kenney Particle Pack（太陽のまぶしさ・ドローンの緑の光）と Poly Haven の夕空 HDRI（高い薄雲の層）。貼り付け文は project-files orbital/paste/G43_far_layers_paste.txt と DOTS_ember_sky_assets_paste.txt。
+
+## [2026-12-16] EMBER LINE 夕景の飾り（無料素材 CC0：Kenney Particle Pack・Poly Haven「The Sky Is On Fire」）
+- 本人「無料素材を使ったり、geminiに生成させたりして、組み立ていきましょう」。素材は Dots が Drive `orbital-relay/dots_ember_sky/` へ置いた公式版（台帳 LEDGER.csv、両方 CC0）。出どころと加工は `textures/ember/CREDITS.md`。
+- `js/ember/sky_dressing.js`（新）：`makeSkyDressing(THREE,{pc})` が3つの層を作り、イカロスの舞台（`js/dest/icarus_stage.js` の `updateDress`）が毎フレーム動かす。強さは残照の帯 `uGlowK`（夕景の寄せ）に合わせるので、EMBER LINE が時刻を決めている間（setTod／setReturnMood）だけ見え、第二話のイカロスでは出ない。帰還の冷たい黄昏では 0.45 倍、宇宙へ上がる高さ（1420〜2280m）で消える。
+  - 薄雲 cirrus：全画面の三角形、renderOrder −99（空 −100 のすぐ後、深度なし）。HDR の空の部分を真上から見た平面へ写した雲の濃さ（`cirrus.webp`）を、写真の太陽の方位（239.6度）が舞台の太陽の方位に来るよう回して、ゆっくり流す。高さ約11〜20度より下は出さない。雲の中（uMist）では消える。
+  - 遠い雲 clouds：地平線の約1〜5度に縦向きの板（PC 16枚・スマホ 8枚、距離 9000）。並びは太陽の方位が基準で、太陽の円盤の前は空ける。建物の深度で隠れる。下のほうは夕もやへ溶かす。
+  - まぶしさ glare：太陽の方向に画面へ向けた板3枚（にじみ circle_05・横長の光芒 flare_01・きらめき star_06）、加算。レンズの効果なので深度は見ない。太陽が沈むと消える。
+- `js/ember/repair_drones.js`：緑の光の画像を `textures/ember/{pc,sp}/drone_glow.webp`（Kenney の丸いにじみ＋星形、緑に染めた）へ差し替える。読めるまで・読めないときは今までの描いた光のまま。色・大きさ・明滅は今まで通り。
+- 試験 `tests/ember/t_sky_dressing.mjs`。素材のない環境（node）では読み込まず、何も描かない。
+- 次：Gemini G43（遠景の帯、`orbital-relay/gemini_G43/`）が届いたら、地平の帯として遠い雲の手前に巻く。

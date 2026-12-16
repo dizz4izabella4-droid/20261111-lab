@@ -1,3 +1,4 @@
+import { makeSkyDressing } from '../ember/sky_dressing.js';   // [2026-12-16] EMBER LINE 夕景の飾り（無料素材）
 // [2026-12-13] イカロスの舞台を「そのまま」動かす。本人の言葉「なんで省いたの？そのまま使ってよかったのに」
 // 公開中の icarus/index.html を読み、中の原本コード（00-core の共有部分・00a 素材・01 街と空と水と雲・04 光の粒と鳥・04b 浮島）を
 // 書き換えずに実行する。描くのは ORBITAL 側（main.js の IcarusPass）。原本の画面効果（ブルーム・光芒・ACES）は ORBITAL の画面効果が受け持つ。
@@ -169,6 +170,10 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
   const _retMood = { active: false, seeOff: true, alt: 732, progress: 0, ft: 0 }; // [EMBER G9]
   const _cColdZen = new THREE.Color(0x0c1424), _cColdMid = new THREE.Color(0x223044), _cColdHor = new THREE.Color(0x46586e), _cColdSun = new THREE.Color(0x88a2be), _cSpaceZen = new THREE.Color(0x03060f); // [EMBER G9]
   const brk = makeBreak(THREE, W);
+  // [2026-12-16] EMBER LINE 夕景の飾り（無料素材 CC0：夕方の薄雲・地平の遠い雲・低い太陽のまぶしさ）。夕景の寄せ（applyEmberGrade）が効く間だけ見える
+  const dress = makeSkyDressing(THREE, { pc: !!opts.pc });
+  for (const o of dress.objects) W.scene.add(o);
+  const _ds = { amt: 0, sunDir: null, lit: new THREE.Color(), shade: new THREE.Color(), rim: new THREE.Color(), sun: new THREE.Color(), haze: new THREE.Color(), mist: 0 };
   let rbT = 0;
   // [2026-12-16] 本人「時間設定を調整、エンディングに向けて夕陽となるように時間合わせて」：EMBER LINE が時刻（原本の映像時刻 ft、215＝リングの夕陽）を決める。
   //   null のときは原本マニュアル飛行の進み（10分で一巡）のまま。snap：その時刻へすぐ合わせる（初めの1回）。帰還の setReturnMood は今の時刻から 226 へ寄せる
@@ -200,6 +205,24 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
     U.uSunCol.value.lerp(_gr.sun, _gr.k * 0.4);   // 太陽の色は街や雲の照り返しにも効くので控えめ
     U.uHazeCol.value.copy(_gr.haze); U.uHazeK.value = _gr.hazeK;
     U.uGlowCol.value.copy(_gr.glow); U.uGlowK.value = _gr.glowK;
+  }
+  /** [2026-12-16] 夕景の飾りの強さと色。強さは残照の帯（uGlowK）に合わせる。帰還の冷たい黄昏では弱め、宇宙へ上がると消える */
+  function updateDress(dt) {
+    let dk = 0;
+    if (U.uGlowK && (tod != null || _retMood.active)) {
+      dk = Math.min(1, U.uGlowK.value / 0.6);
+      if (_retMood.active) {
+        if (!_retMood.seeOff) dk *= 0.45;
+        dk *= 1 - Math.max(0, Math.min(1, (_retMood.alt - 1420) / 860));
+      }
+    }
+    _ds.amt = dk; _ds.sunDir = U.uSunDir.value; _ds.mist = mist;
+    if (dk > 0) {
+      _ds.lit.copy(U.uGlowCol.value).lerp(U.uSunCol.value, 0.25);
+      _ds.shade.copy(U.uMid.value).lerp(U.uHazeCol.value, 0.5);
+      _ds.rim.copy(U.uSunCol.value); _ds.sun.copy(U.uSunCol.value); _ds.haze.copy(U.uHazeCol.value);
+    }
+    dress.update(dt, cam.position, _ds);
   }
   /** dt：秒。camera：ORBITAL のカメラ。base：行き先の原点（ワールド座標）。H：描画の高さ（画素） */
   function update(dt, camera, base, H) {
@@ -236,6 +259,7 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
     cam.projectionMatrix.copy(camera.projectionMatrix); cam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
     cam.updateMatrix(); cam.updateMatrixWorld(true);
     const x = cam.position.x, y = cam.position.y, z = cam.position.z;
+    updateDress(dt);   // [2026-12-16] 夕景の飾り
     // 雲を抜けるとき白いもやに包まれる（原本 updateView）
     const cm = cloud.mode === 'none' ? 0 : Math.exp(-Math.pow((y - (W.CLOUD_Y + cloud.yOff + 26)) / 24, 2));   // [2026-12-15] 開発者モードの雲の切り替えに合わせる
     mist += (cm - mist) * Math.min(1, dt * 3); U.uMist.value = mist * 0.9;
@@ -281,7 +305,7 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
   }
   /** [2026-12-16] 円 [cx,cz,r]（舞台の中の座標）の中の街の棟を消す（見た目・当たり判定とも）。null で元に戻す */
   function setVoid(v) { W.setVoid(v); brk.dirty = true; }
-  return { W, update, render, cam, targets: brk.targets, breakBeam: brk.breakBeam, restore: brk.restore, setReturnMood, getSunState, setCloudMode, setVoid, setTod, getTod: () => G.ft }; // [EMBER G9] [2026-12-15 setCloudMode] [2026-12-16 setVoid・setTod]
+  return { W, update, render, cam, targets: brk.targets, breakBeam: brk.breakBeam, restore: brk.restore, setReturnMood, getSunState, setCloudMode, setVoid, setTod, getTod: () => G.ft, dress }; // [EMBER G9] [2026-12-15 setCloudMode] [2026-12-16 setVoid・setTod]
 }
 
 /**
