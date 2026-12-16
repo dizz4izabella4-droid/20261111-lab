@@ -11,21 +11,22 @@ export const STAGE_BAND_BASE = 'textures/stage/bands/';
 
 export const STAGE_BANDS = Object.freeze({
   // IRON TIDE（砂漠）：遠いメサの稜線＋中くらいの砂丘と岩＋上の雲の層
-  //   2026-12-16：D1・D2 を組み込み（Gemini G44 の PNG とマスク）。雲の層 E1 は届いたら足す
-  //   （{ key: 'g44_e1', w: 4096, h: 400, v0: 0.36, v1: 0.73, k: 3, rf: 0.88, a: 0.55, fog: 0.35, skirt: 0.8, order: -40 }）。
+  //   2026-12-16：D1・D2 を組み込み（Gemini G44 の PNG とマスク）。E1（夕焼け色の層雲）は昼の白い雲に塗り直して g44_e1d として足した
+  //   （make_bands.py の recolor・lumalpha。雲のすき間の空は薄く）。
   desert: Object.freeze({
     on: true, base: STAGE_BAND_BASE, amt: 0.85,
     layers: Object.freeze([
+      Object.freeze({ key: 'g44_e1d', w: 4096, h: 341, v0: 0.3955, v1: 0.7285, k: 3, rf: 0.88, a: 0.55, fog: 0.35, skirt: 0.8, order: -40 }),
       Object.freeze({ key: 'g44_d1', w: 4096, h: 131, v0: 0.6006, v1: 0.7285, k: 3, rf: 0.86, a: 0.80, fog: 0.45, skirt: 0.8, order: -39 }),
       Object.freeze({ key: 'g44_d2', w: 4096, h: 250, v0: 0.4844, v1: 0.7285, k: 4, rf: 0.83, a: 0.85, fog: 0.30, skirt: 0.8, order: -38, pcOnly: true }),
     ]),
   }),
   // WHITE VEIN（雪原）：遠い雪山の稜線＋中くらいの尾根＋上の雲の層
-  //   2026-12-16：S1・S2 を組み込み（Gemini G44 の PNG とマスク。S1 のマスクは縁のとげ・四角い欠けをならした）。雲の層 E1 は届いたら足す
-  //   （{ key: 'g44_e1', w: 4096, h: 400, v0: 0.36, v1: 0.73, k: 3, rf: 0.88, a: 0.50, fog: 0.40, skirt: 0.8, order: -40 }）。
+  //   2026-12-16：S1・S2 を組み込み（Gemini G44 の PNG とマスク。S1 のマスクは縁のとげ・四角い欠けをならした）。E1 は青白い昼の雲に塗り直して g44_e1s として足した。
   snow: Object.freeze({
     on: true, base: STAGE_BAND_BASE, amt: 0.85,
     layers: Object.freeze([
+      Object.freeze({ key: 'g44_e1s', w: 4096, h: 341, v0: 0.3955, v1: 0.7285, k: 3, rf: 0.88, a: 0.50, fog: 0.40, skirt: 0.8, order: -40 }),
       Object.freeze({ key: 'g44_s1', w: 4096, h: 268, v0: 0.4668, v1: 0.7285, k: 3, rf: 0.86, a: 0.80, fog: 0.45, skirt: 0.8, order: -39 }),
       Object.freeze({ key: 'g44_s2', w: 4096, h: 191, v0: 0.542, v1: 0.7285, k: 4, rf: 0.83, a: 0.85, fog: 0.30, skirt: 0.8, order: -38, pcOnly: true }),
     ]),

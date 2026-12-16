@@ -81,11 +81,28 @@ Image.fromarray(img.clip(0,255).astype(np.uint8)).save(d+'/a.png'); Image.fromar
 bad=m.copy(); bad[50:60,100:200]=255; Image.fromarray(bad).save(d+'/b_mask.png')
 `, tmp]);
   fs.writeFileSync(path.join(tmp, 'spec.json'), JSON.stringify({ src: tmp, out: path.join(tmp, 'out'), layers: [
-    { name: 'ok1', img: 'a.png', mask: 'a_mask.png' }, { name: 'bad1', img: 'a.png', mask: 'b_mask.png' }] }));
+    { name: 'ok1', img: 'a.png', mask: 'a_mask.png' }, { name: 'bad1', img: 'a.png', mask: 'b_mask.png' },
+    { name: 'rc1', img: 'a.png', mask: 'a_mask.png', recolor: ['102030', 'f0e0d0'], lumalpha: [0.2, 1.0], alpha_q: 60 }] }));
   const outTxt = execFileSync('python3', ['-I', tool, path.join(tmp, 'spec.json')], { encoding: 'utf8' });
   const info = JSON.parse(fs.readFileSync(path.join(tmp, 'out/bands.json'), 'utf8'));
   pass('道具：よい絵から pc と sp の webp を作る', fs.existsSync(path.join(tmp, 'out/pc/band_ok1.webp')) && fs.existsSync(path.join(tmp, 'out/sp/band_ok1.webp')));
   pass('道具：切り出しは山の上の少し上〜地平線の少し下', info.ok1 && info.ok1.v0 > 0.55 && info.ok1.v0 < 0.6 && Math.abs(info.ok1.v1 - 0.7295) < 0.002, JSON.stringify(info.ok1));
+  {
+    // 合成の山は空より暗い一色 → 影の色（102030）に塗られ、濃さは lumalpha の下限（0.2）くらいに薄くなる
+    let rc = false;
+    try {
+      execFileSync('python3', ['-I', '-c', `
+import numpy as np, sys
+from PIL import Image
+a=np.asarray(Image.open(sys.argv[1]).convert('RGBA')).astype(float)
+v=a[...,3]>20
+m=a[v][:, :3].mean(0)
+ok=v.any() and abs(m[0]-0x10)<25 and abs(m[1]-0x20)<25 and abs(m[2]-0x30)<25 and np.median(a[...,3][v])<0.3*255
+sys.exit(0 if ok else 1)
+`, path.join(tmp, 'out/pc/band_rc1.webp')]); rc = true;
+    } catch (e) {}
+    pass('道具：recolor は明るさだけ残して2色の間に塗り直し、lumalpha で暗い所を薄くする', rc);
+  }
   pass('道具：上 40% に白があるマスクは作らない', !info.bad1 && /不合格 マスクの上 40%/.test(outTxt));
   fs.rmSync(tmp, { recursive: true, force: true });
 } else console.log('SKIP python3/PIL なし');

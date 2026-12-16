@@ -16,6 +16,11 @@
 #     horizon：地平線の高さ（既定 0.70 ＝ 717 行目）。
 #     outlier：contour のあと、横 outlier 画素の中央値から 10 画素より外れた縁をその中央値に置きかえる
 #       （空の四角い欠け・縁の上の四角いはみ出しを消す。なだらかな山並みだけに使う）。
+#     recolor：["影の色", "明るい所の色"]（例 ["b9b8b6", "fdf8ee"]）。絵の明るさだけを残して2色の間に塗り直す
+#       （夕焼け色の雲 E1 を昼の舞台で白い雲として使う）。明るさは帯の高さの範囲で 2%〜99.5% を 0〜1 に引き伸ばす。
+#     lumalpha：[暗い所の濃さ, 明るい所の濃さ]（例 [0.25, 1.0]）。マスクの濃さに明るさを掛ける
+#       （雲のすき間の空を薄く、雲の明るい所を濃く。灰色の壁にしない）。
+#     alpha_q：webp の濃さの画質（既定 90）。lumalpha の雲は 60 くらいで十分軽くなる。
 #     erode：マスクを先に細らせる画素（縁に残った空の色のふちを消す。雪のように空と色が近い絵向け）。
 #     contour：マスクの上の縁を列ごとに読み、横 contour 画素の中央値でならしてから作り直す（細いとげ・四角い欠けを消す。
 #       なめらかな山並み向け。崖の角を残したい絵は小さめに）。マスクに空の穴があっても、縁より下は全部白にする。
@@ -52,6 +57,15 @@ def check(img, msk, hz):
     medge = float(np.abs(msk[:, 0] - msk[:, -1]).mean())
     r(medge <= 0.02, f'マスクの左右の端の差 {medge:.3f}（0.02 以下）')
     return ok, out
+
+def lum01(a, hz):
+    """明るさ 0〜1（帯の高さの範囲 0.41〜地平線の下 20 行で 2%〜99.5% を引き伸ばす）"""
+    L = (a / 255) @ np.array([0.299, 0.587, 0.114], np.float32)
+    band = L[int(0.41 * a.shape[0]):hz + 20]
+    p1, p99 = np.percentile(band, 2), np.percentile(band, 99.5)
+    return np.clip((L - p1) / max(p99 - p1, 1e-4), 0, 1) ** 0.85
+
+def hexrgb(s): return np.array([int(s[i:i + 2], 16) for i in (0, 2, 4)], np.float32)
 
 def skymask(a, hz, soft=(6, 16)):
     """空の色（行ごとに横方向の滑らかな曲線で当てる）との差から、空でない所を 1 にする"""
@@ -101,14 +115,14 @@ def contour(m, n, outlier=0):
     rr = np.arange(H)[:, None].astype(np.float32)
     return (rr >= np.round(top)[None, :]).astype(np.float32)
 
-def save(out, name, a, al, v0, v1):
+def save(out, name, a, al, v0, v1, aq=90):
     H = a.shape[0]; r0, r1 = int(v0 * H), int(v1 * H)
     rgba = np.dstack([np.clip(a[r0:r1], 0, 255), np.clip(al[r0:r1] * 255, 0, 255)]).astype(np.uint8)
     im = Image.fromarray(rgba, 'RGBA')
     for tier, sc in (('pc', 1.0), ('sp', 0.5)):
         os.makedirs(f'{out}/{tier}', exist_ok=True)
         im2 = im if sc == 1 else im.resize((int(im.width * sc) // 2 * 2, int(im.height * sc) // 2 * 2), Image.LANCZOS)
-        im2.save(f'{out}/{tier}/band_{name}.webp', 'WEBP', quality=80, method=6, alpha_quality=90)
+        im2.save(f'{out}/{tier}/band_{name}.webp', 'WEBP', quality=80, method=6, alpha_quality=aq)
     return {'w': im.width, 'h': im.height, 'v0': round(r0 / H, 4), 'v1': round(r1 / H, 4)}
 
 def make(spec):
@@ -133,10 +147,17 @@ def make(spec):
             if L.get('auto'): m = np.minimum(m, skymask(img, hz))
             bl = L.get('blur', 0.8)
             al = filt(m, 'blur', bl) if bl else m
+        if L.get('recolor') or L.get('lumalpha'):
+            t = lum01(img, hz)
+            if L.get('lumalpha'):
+                a0, a1 = L['lumalpha']; al = al * (a0 + (a1 - a0) * filt(t, 'blur', 1.5))   # 絵の粒は濃さに出さない（重くなる）
+            if L.get('recolor'):
+                c0, c1 = hexrgb(L['recolor'][0]), hexrgb(L['recolor'][1])
+                img = c0[None, None] * (1 - t[..., None]) + c1[None, None] * t[..., None]
         rows = np.where((al > 0.5).any(1))[0]
         v0 = L.get('v0', max(0, rows[0] - 8) / H if len(rows) else 0.5)
         v1 = L.get('v1', min(H, hz + 30) / H)
-        info[name] = save(out, name, img, al, v0, v1)
+        info[name] = save(out, name, img, al, v0, v1, int(L.get('alpha_q', 90)))
         report.append(f'  → 作った：{json.dumps(info[name], ensure_ascii=False)}')
     os.makedirs(out, exist_ok=True)
     json.dump(info, open(jp, 'w'), indent=1, ensure_ascii=False)

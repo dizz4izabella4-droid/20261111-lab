@@ -25,6 +25,7 @@
 | band_l1_far.webp | G43 L1（_loop 修正版とマスク） | 遠い街並み（夕方） |
 | band_l5_dusk.webp | G43 L5（_loop 修正版とマスク） | 遠い街並み（日が沈んだあと。L1 と同じ形） |
 | band_l4_clouds.webp | G43 L4（cloud_wall、_loop 修正版とマスク） | 地平の雲の壁 |
+| band_g44_e2.webp | G44 E2（dusk_haze ＋マスク、Gemini G44） | 日が沈んだあとの雲（L4 の雲から差し替わる。L4 と同じ高さで切り出し） |
 | band_l2_mid.webp | G43 L2（_loop 修正版とマスク） | 手前寄りの街並み（PC のみ） |
 | band_l3_islands.webp | G43 L3（_loop 修正版とマスク） | 浮島 |
 
