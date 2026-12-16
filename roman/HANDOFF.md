@@ -727,3 +727,13 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - `MonitorHud.fit(aspect)`：main.js の resize から呼ぶ。視野のいちばん狭いとき（66°）でも左右の端が画面の 94% 内に入るよう、全パネルの向きと大きさを同じ割合 k で中央へ寄せて縮める。16:9 などの横長は k=1（今までどおり）。縦は変えない。
 - 最小UI（上段 0.7 倍）は k と掛け合わせる。
 - 試験：tests/cockpit/t_side_panels_fit.mjs。
+
+## [2026-12-16] EMBER LINE 夕景の寄せ（見本 G42）
+- 本人「いまのままでも十分なんだけどね。ブラッシュアップ」。見本＝ Drive orbital-relay/gemini_G42/（ChatGPT 版 png と Gemini 版 jpg、各 NOTES.md の HEX を平均）。
+- 仕組み（`js/dest/icarus_stage.js`）：原本 `icarus/index.html` は書き換えない。組み立て時に soft() で空の GLSL へ 3 か所差し込む（PC・スマホ共通）。
+  - `uHazeCol/uHazeK`：applyFog の霧の色を、遠く・地平線近くほど夕もや色へ。
+  - `uGlowCol/uGlowK`：skyBase に地平線沿いの残照の帯（太陽の方ほど明るい）。
+  - 入れ物は `SKY_GRADE_U` で U の直後（材質を作る前）に作る。強さ 0 が既定なので、第二話イカロスは原本と同じ絵。
+- 毎フレーム `applyEmberGrade()`（applyAtmosphere の直後、帰還の冷たい黄昏の調整より前）：`setTod` で時刻を決めている間か `setReturnMood` 中だけ、`EMBER_GRADE` 表（ft 165/182/200/215/226/254 → C2/C4/C3/C6/C5）へ空の色を寄せる。強さは最大 0.62（今の絵を 4 割以上残す）。太陽の色はその 4 割だけ。
+- 試験：`tests/ember/t_sky_grade.mjs`。
+- 次（素材待ち）：Gemini G43 の遠景の帯（4:1、白黒の切り抜き付き）を地平線の帯として巻く。Dots の Kenney Particle Pack（太陽のまぶしさ・ドローンの緑の光）と Poly Haven の夕空 HDRI（高い薄雲の層）。貼り付け文は project-files orbital/paste/G43_far_layers_paste.txt と DOTS_ember_sky_assets_paste.txt。

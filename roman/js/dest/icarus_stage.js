@@ -40,6 +40,45 @@ export async function loadIcarusSource(fetchText) {
   return sec;
 }
 
+// [2026-12-16] EMBER LINE 遠景・夕陽の磨き上げ（見本：Drive orbital-relay/gemini_G42 の ChatGPT 版 png と Gemini 版 jpg、各メモの色）。
+//   本人「いまのままでも十分なんだけどね。ブラッシュアップ」→ 原本の空はそのまま、上から薄く重ねるだけ。
+//   ・uHazeCol/uHazeK：遠くのもや（霧の色）を、見本の紫がかった夕もやへ寄せる。地平線近くの遠い物ほど効く
+//   ・uGlowCol/uGlowK：地平線沿いの残照の帯（太陽の方ほど明るい）。見本の桃色〜橙の縁の光
+//   どちらも強さ 0 が既定。EMBER LINE が時刻を決めている間だけ icarus_stage の update が値を入れる（第二話イカロスは原本どおり）
+const SKY_GRADE_U = 'U.uHazeCol={value:new T.Color(0xbe7c7b)};U.uHazeK={value:0};U.uGlowCol={value:new T.Color(0xf0ab9e)};U.uGlowK={value:0};';
+function skyGradeHooks(world) {
+  return soft(world, [
+    ['uniform vec3 uMistCol;', 'uniform vec3 uMistCol;uniform vec3 uHazeCol;uniform float uHazeK;uniform vec3 uGlowCol;uniform float uGlowK;'],
+    ['c+=uSunCol*(pow(s,4.0)*0.12+pow(s,36.0)*0.28+pow(s,260.0)*0.50)*k;',
+     'c+=uSunCol*(pow(s,4.0)*0.12+pow(s,36.0)*0.28+pow(s,260.0)*0.50)*k;' +
+     'c+=uGlowCol*uGlowK*(0.22+0.78*pow(s,2.2))*exp(-max(h,0.0)*6.0)*smoothstep(-0.10,0.0,h)*0.55;'],
+    ['vec3 fc=mix(skyBase(dir),uMistCol,clamp(uMist,0.0,1.0));',
+     'vec3 fc=skyBase(dir);fc=mix(fc,uHazeCol,uHazeK*smoothstep(0.15,0.9,f)*(1.0-smoothstep(0.05,0.55,abs(dir.y))));fc=mix(fc,uMistCol,clamp(uMist,0.0,1.0));'],
+  ]);
+}
+// 時刻（原本の映像時刻 ft）ごとの寄せ先。[ft, 天頂, 中ほど, 地平線, 太陽, もや, 残照, 空を寄せる強さ, もやの強さ, 残照の強さ]
+//   色は見本 2 組のメモの HEX を平均（ChatGPT 版／Gemini 版）。182 は C2（金色）、200 は C4（浮島）、215 は C3（環の中の夕陽）、
+//   226 は C6（帰り・見送り）、254 は C5（上昇・冷たい黄昏）。165 より前（午後）は原本のまま
+export const EMBER_GRADE = [
+  [165, 0x54709f, 0x98aac7, 0xeec08f, 0xffe6bb, 0xd9b296, 0xf6caa0, 0.00, 0.00, 0.00],
+  [182, 0x54709f, 0x98aac7, 0xeec08f, 0xffe6bb, 0xd9b296, 0xf6caa0, 0.35, 0.22, 0.30],
+  [200, 0x4e5891, 0xcd7d92, 0xfe8c50, 0xffe7b0, 0xcf8f7d, 0xe8a68c, 0.55, 0.42, 0.55],
+  [215, 0x314386, 0xb072a0, 0xfe8a4e, 0xfeeec7, 0xbe7c7b, 0xf0ab9e, 0.62, 0.50, 0.70],
+  [226, 0x253776, 0x8e6696, 0xfa9163, 0xfebb7a, 0xbc7e7f, 0xfac093, 0.58, 0.48, 0.60],
+  [254, 0x050c27, 0x70488e, 0xff8640, 0xffb866, 0x544068, 0xff8a4a, 0.52, 0.38, 0.50],
+];
+/** ft の寄せ先を out（THREE.Color 6 つと数 3 つ）へ。表の外は端の値 */
+export function sampleEmberGrade(THREE, ft, out) {
+  const G = EMBER_GRADE; let i = 0;
+  while (i < G.length - 2 && ft >= G[i + 1][0]) i++;
+  const A = G[i], B = G[i + 1];
+  let u = (ft - A[0]) / (B[0] - A[0]); u = Math.max(0, Math.min(1, u)); u = u * u * (3 - 2 * u);
+  const keys = ['zen', 'mid', 'hor', 'sun', 'haze', 'glow'];
+  for (let k = 0; k < 6; k++) { out[keys[k]].setHex(A[1 + k]).lerp(out._t.setHex(B[1 + k]), u); }
+  out.k = A[7] + (B[7] - A[7]) * u; out.hazeK = A[8] + (B[8] - A[8]) * u; out.glowK = A[9] + (B[9] - A[9]) * u;
+  return out;
+}
+
 /** 原本のコードを組み立てる（pc：PC用に画質を上げる） */
 export function assemble(sec, pc) {
   const core = sec['00-core.js'], game = sec['80-game.js'];
@@ -63,10 +102,12 @@ export function assemble(sec, pc) {
     scen = soft(scen, [['new T.IcosahedronGeometry(1,5)', 'new T.IcosahedronGeometry(1,8)']]);
     scen = soft(scen, [['TorusGeometry(RING.R,RING.tube,10,140,5.0)', 'TorusGeometry(RING.R,RING.tube,14,220,5.0)']]);
   }
+  world = skyGradeHooks(world);   // [2026-12-16] EMBER LINE の夕景（PC・スマホ共通。強さ 0 のときは原本と同じ絵）
   return [
     'const T=THREE;',
     cut(core, 'const $=', 'const canvas='),
     cut(core, 'const U={', 'const scene='),
+    SKY_GRADE_U,
     'const scene=new T.Scene();',
     cut(core, '/* 全画面三角形 */', '/* ---------- ポストプロセス'),
     assets, world, BREAK_HOOK, fx, scen,
@@ -149,6 +190,17 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
     if (out.mid && U.uMid) out.mid.copy(U.uMid.value); // [EMBER G9]
     return out; // [EMBER G9]
   } // [EMBER G9]
+  // [2026-12-16] EMBER LINE の夕景の寄せ（見本 G42）。時刻を EMBER が決めている間（setTod／帰還の setReturnMood）だけ効く
+  const _gr = { zen: new THREE.Color(), mid: new THREE.Color(), hor: new THREE.Color(), sun: new THREE.Color(), haze: new THREE.Color(), glow: new THREE.Color(), _t: new THREE.Color(), k: 0, hazeK: 0, glowK: 0 };
+  function applyEmberGrade() {
+    if (!U.uHazeK) return;   // 原本が変わってつなげなかったときは何もしない
+    if (tod == null && !_retMood.active) { U.uHazeK.value = 0; U.uGlowK.value = 0; return; }
+    sampleEmberGrade(THREE, G.ft, _gr);
+    U.uZen.value.lerp(_gr.zen, _gr.k); U.uMid.value.lerp(_gr.mid, _gr.k); U.uHor.value.lerp(_gr.hor, _gr.k);
+    U.uSunCol.value.lerp(_gr.sun, _gr.k * 0.4);   // 太陽の色は街や雲の照り返しにも効くので控えめ
+    U.uHazeCol.value.copy(_gr.haze); U.uHazeK.value = _gr.hazeK;
+    U.uGlowCol.value.copy(_gr.glow); U.uGlowK.value = _gr.glowK;
+  }
   /** dt：秒。camera：ORBITAL のカメラ。base：行き先の原点（ワールド座標）。H：描画の高さ（画素） */
   function update(dt, camera, base, H) {
     t += dt; mt += dt;
@@ -163,6 +215,7 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
       G.ft = 135 * (1 - Math.cos(Math.PI * 2 * mt / 600));   // 原本マニュアル飛行の時刻の進み
     } // [EMBER G9]
     W.applyAtmosphere();
+    applyEmberGrade();   // [2026-12-16] 見本の夕景へ寄せる（EMBER LINE のときだけ）
     if (_retMood.active) { // [EMBER G9]
       const spaceK = Math.max(0, Math.min(1, (_retMood.alt - 1420) / 860)); // [EMBER G9]
       if (!_retMood.seeOff) { // [EMBER G9]
