@@ -14,7 +14,7 @@ export const TRACKS = {
 };
 // [2026-12-13] 場面の曲：ここに書いた場面では必ずその曲。書いていない場面（発艦後の飛行・練習場など）は、これまでどおり飛行用の曲を順番に流す
 //   title：タイトル画面／launch：出撃準備（甲板・格納庫、初回任務のブリーフィング）。曲が届いたら facility・combat・boss・strong などを足す
-export const SCENE_TRACK = { title: 'grace', launch: 'steel', combat: 'grid', canyon: 'hjarta' };   // [2026-12-15] combat：敵の編隊の発艦・初回任務の砲台戦／canyon：WHITE VEIN（氷の峡谷）
+export const SCENE_TRACK = { title: 'grace', launch: 'steel', combat: 'grid', canyon: 'hjarta', entry: 'distant_sun' };   // [2026-12-16] entry：EMBER LINE の大気圏突入（本人「別のBGM流す」）。そのまま街の上空へ続く   // [2026-12-15] combat：敵の編隊の発艦・初回任務の砲台戦／canyon：WHITE VEIN（氷の峡谷）
 // [2026-12-10] 曲順：true なら、最初の曲だけ全曲からランダムに選び、あとは登録順に次の曲へ（最後の次は最初）。場面が変わっても曲は切り替えない。false なら従来どおり場面ごとの曲。
 export const PLAYLIST = true;   // [2026-12-13] 飛行用の曲（scene の付いていない曲）だけに効く
 const XF = 4;          // ループ／切替のクロスフェード秒

@@ -421,6 +421,39 @@ export class AudioSys {
     const o = this.ctx.createOscillator(); o.frequency.value = fr; const g = this.ctx.createGain(); this._env(g, 0.004, vol, dur);
     o.connect(g); g.connect(this.world); o.start(); o.stop(this.t + dur + 0.05); // [EMBER G3]
   }
+  /** [2026-12-16] 大気圏突入の音（本人「ガタガタ音を足したい」→3つとも）：作ったガタガタ音＋ブーストの噴射音を低く。
+   *  突入中は muteWorld で効果音を消しているので、world ではなく master へ直につなぐ。lv=0 で消えて止まる。sec はかかる秒数 */
+  entry(lv, sec = 1.5) {
+    if (!this.ready) return;
+    const c = this.ctx;
+    if (!this._ent) {
+      if (!(lv > 0)) return;
+      const bus = c.createGain(); bus.gain.value = 0; bus.connect(this.master);
+      const srcs = [];
+      // 低いゴーッ（茶色い雑音を低域だけ）。ゆっくり不規則にうねらせる
+      const n1 = c.createBufferSource(); n1.buffer = this.brown || this.noise; n1.loop = true;
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 170;
+      const g1 = c.createGain(); g1.gain.value = 0.85;
+      const w1 = c.createOscillator(); w1.frequency.value = 0.7; const w1G = c.createGain(); w1G.gain.value = 0.25; w1.connect(w1G); w1G.connect(g1.gain);
+      n1.connect(lp); lp.connect(g1); g1.connect(bus); srcs.push(n1, w1);
+      // ガタガタ：中域の雑音を速く刻む（2つの速さを重ねて、そろわない揺れに）
+      const n2 = c.createBufferSource(); n2.buffer = this.noise; n2.loop = true;
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 380; bp.Q.value = 1.2;
+      const g2 = c.createGain(); g2.gain.value = 0.16;
+      const r1 = c.createOscillator(); r1.type = 'square'; r1.frequency.value = 11.3; const r1G = c.createGain(); r1G.gain.value = 0.12; r1.connect(r1G); r1G.connect(g2.gain);
+      const r2 = c.createOscillator(); r2.type = 'square'; r2.frequency.value = 7.1; const r2G = c.createGain(); r2G.gain.value = 0.08; r2.connect(r2G); r2G.connect(g2.gain);
+      n2.connect(bp); bp.connect(g2); g2.connect(bus); srcs.push(n2, r1, r2);
+      // ブーストの噴射音を、ゆっくり低く（読めていなければ無し）
+      const B = this.sb && this.sb.boost_loop_03;
+      if (B) { const s3 = c.createBufferSource(); s3.buffer = B; s3.loop = true; s3.loopStart = 0.05; s3.loopEnd = Math.max(0.1, B.duration - 0.05); s3.playbackRate.value = 0.55;
+        const g3 = c.createGain(); g3.gain.value = 0.45; s3.connect(g3); g3.connect(bus); srcs.push(s3); }
+      for (const o of srcs) o.start();
+      this._ent = { bus, srcs };
+    }
+    const v = Math.max(0, Math.min(1, lv || 0));
+    this.set(this._ent.bus.gain, v * 0.9, sec / 3);
+    if (v <= 0) { const e = this._ent; this._ent = null; setTimeout(() => { for (const o of e.srcs) { try { o.stop(); } catch (_) {} } try { e.bus.disconnect(); } catch (_) {} }, sec * 1000 + 400); }
+  }
   muteWorld(on, fadeSec = 0.6) { // [EMBER G3]
     if (!this.ready || !this.world) return; // [EMBER G3]
     const v = on ? 0 : 1; // [EMBER G3]

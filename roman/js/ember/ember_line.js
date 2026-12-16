@@ -31,6 +31,7 @@ export const EMBER = {
   cityGapMin: 8, cityGapMax: 12,       // [2026-12-15] 街の台詞と台詞の間（秒）：街 → 雲 → 緑の光 → 降下の台詞。順番は同じ
   // [2026-12-16] 本人「このミッションでは、攻撃ドローンなし」：襲撃の群れ・雲の入口の番機・修復機を撃ったときの増援を出さない。true で元に戻る
   attackDrones: false,
+  entryBgm: 0.45,                      // [2026-12-16] 突入中の曲の大きさ（ふだんを1）。ガタガタ音が埋もれないよう小さめ
   freeMax: 60, freeNear: 800,          // [2026-12-15] 降下の台詞のあとは自由に飛べる。群れの中心に 800m まで近づくか 60 秒で襲撃
 };
 const loadOr = async (p, fb) => { try { return await import(p); } catch (_) { return fb; } };
@@ -82,7 +83,7 @@ export class EmberLine {
   stop(keepWhite) {
     if (!this.active && this.phase === 'off') return;
     this.active = false; this.phase = 'off'; this.q = [];
-    this.c.audio.muteWorld?.(false); this.c.audio.signalStop?.(); this.c.audio.urgentBeep?.(null); this.c.bgm.hold?.(false); this.c.bgm.fadeTo?.(1, 1);
+    this.c.audio.muteWorld?.(false); this.c.audio.entry?.(0, 0.5); this.c.audio.signalStop?.(); this.c.audio.urgentBeep?.(null); this.c.bgm.hold?.(false); this.c.bgm.fadeTo?.(1, 1);
     this.c.weapons.setNarrow?.(false);
     if (this.drones) { this.drones.dispose(); this.drones = null; }
     if (this.wall) { this.wall.dispose(); this.wall = null; }
@@ -144,7 +145,7 @@ export class EmberLine {
       if (d.phase === 'nav' && d.nav.i >= 1) this.say('space_dive');
       if (d.phase === 'burn') {
         this.burnT += dt;
-        if (!this.said.has('shake')) { this.cut(['launch', 'space', 'space_dive']); c.radio.clear(); this.say('shake'); c.audio.muteWorld?.(true, 1.2); c.bgm.hold?.(true); c.bgm.fadeTo?.(0, 1.2); c.audio.signal?.(0); }
+        if (!this.said.has('shake')) { this.cut(['launch', 'space', 'space_dive']); c.radio.clear(); this.say('shake'); c.audio.muteWorld?.(true, 1.2); c.bgm.hold?.(false); c.bgm.set?.('entry'); c.bgm.hold?.(true); c.bgm.fadeTo?.(EMBER.entryBgm, 1.2); c.audio.entry?.(1, 1.5); c.audio.signal?.(0); }   // [2026-12-16] 本人「大気圏、突入時、別のBGM流すか…ガタガタ音を足したい」→3つとも：突入の曲（bgm.js SCENE_TRACK.entry）を小さめに＋ガタガタ音＋低い噴射音（audio.entry）
         else if (this.idle()) this.say('fire');
         if (prompt && prompt.includes('読み込み中') && this.said.has('fire') && !this.idle()) prompt = '大気圏突入';
       }
@@ -171,7 +172,7 @@ export class EmberLine {
   // ---------------------------------------------------------------- 街の空
   _city(dt, pl, prompt) {
     const c = this.c;
-    if (!this.said.has('fire_exit')) { this.say('fire_exit'); c.audio.muteWorld?.(false, 2); c.bgm.hold?.(false); c.bgm.fadeTo?.(1, 3); c.audio.signal?.(0.3); }
+    if (!this.said.has('fire_exit')) { this.say('fire_exit'); c.audio.muteWorld?.(false, 2); c.audio.entry?.(0, 2.5); c.bgm.hold?.(false); c.bgm.set?.('flight'); c.bgm.fadeTo?.(1, 3); c.audio.signal?.(0.3); }   // [2026-12-16] 突入の音を消す。曲は街の上空へそのまま続く（飛行用の曲なので flight でも替わらない）
     // [2026-12-15] 本人「一つ一つのイベントの間隔が短過ぎる。街を見て回る時間もほしい」：台詞が終わってから 8〜12 秒あけて次へ（順番は同じ）
     const idle = this.idle();
     this.gapT = idle ? (this.gapT || 0) + dt : 0;
