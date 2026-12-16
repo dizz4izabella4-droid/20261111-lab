@@ -72,7 +72,7 @@ import { HUD } from './hud.js';
 import { PadMap } from './padmap.js';
 import { isDevMode, setDevMode } from './devmode.js';   // [2026-12-16] 開発者モードの判定を1か所に
 import { createDevMenu } from './devtools/dev_menu.js';   // [2026-12-16] 開発者メニュー（一時停止画面の「開発者：」の行）
-import { EP_ENTRY } from './episodes/index.js';   // [2026-12-16] 各話の入口を話ごとのファイルに
+import { EP_ENTRY } from './episodes/index.js'; import { carrierEnter } from './episodes/carrier_entry.js';   // [2026-12-16] 各話の入口を話ごとのファイルに
 import { KeyConfig } from './keycfg.js';
 import { Tutorial } from './tutorial.js';
 import { RadioEpisodes, RADIO_EP } from './radio_ep.js';
@@ -2379,8 +2379,7 @@ async function boot() {
     const run = () => { epGoing = false; S.episode = id; wingShots.resetEpisode(); // [CINE G24][CINE G25]
       const st = curStart();
       if (EP_ENTRY[st]) return EP_ENTRY[st].enter(EPG);   // [2026-12-16] 話ごとのファイルへ移した入口（js/episodes/）
-      if (st === 'descent') dscPreload();   // 暗転の間から街を読み込み始める（甲板でも続ける）
-      return startFree();   // descent・free：母艦から発進
+      return startFree();   // free（と、どれにも当たらないとき）：母艦から発進
     }; // [CINE G24]
     const ep = epById(id); // [CINE G24]
     if (ep) {
@@ -2405,19 +2404,8 @@ async function boot() {
     else if (e.code === 'Escape') epOpen(false);
   });
   startBtn.addEventListener('click', () => { if (DEST_Q) { S.episode = epByStart(DEST_Q === 'icarus' ? 'icarus' : 'free').id; return startFree(); } epOpen(true); });
-  function startFree() {
-    if (!enterOnce()) return;
-    audio.init(); bgm.set('launch');   // [2026-12-13] 出撃準備の間は「Steel Before The Launch」（以前は無音）
-    input.requestLock();
-    fade(true);
-    setTimeout(() => {
-      $('title').classList.add('hidden');
-      S.title = false;
-      epOpen(false);
-      if (!(DEST_Q && startDest(DEST_Q))) { setupLaunch(); fade(false); } else bgm.set('flight');   // [2026-12-11] ?dest=<id>：その行き先へ直接（[2026-12-14] 暗転は startDest が読み込み後に明ける）
-      hud.show(true);
-    }, 650);
-  }
+  function startFree() { return carrierEnter(EPG); }   // [2026-12-16] 中身は js/episodes/carrier_entry.js（母艦から発進。?dest= のときもここ）
+
 
   const startCourse = (name) => {
     if (!enterOnce()) return;
