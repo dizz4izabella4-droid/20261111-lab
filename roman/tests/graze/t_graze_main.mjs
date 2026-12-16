@@ -9,7 +9,8 @@ const mk = () => ({ style: { setProperty() {} }, classList: { s: new Set(), add(
 globalThis.document = { createElement: mk };
 const { GrazeCombo, GRAZE } = await import(R + '/js/graze.js');
 const snd = []; const audio = { whoosh() {}, graze: (n) => snd.push('g' + n), grazeEnd: (n) => snd.push('E' + n), grazeBreak: () => snd.push('B') };
-const env = { S: { time: 0, score: { cc: 0, chain: 0, pts: 0, lastT: -99 } }, player: { speed: 300 }, hud: { nearMiss() {} }, mlog() {}, flog: { event() {} }, shake: { add() {} }, ace: { kick() {} }, director: { notify() {} }, audio, graze: new GrazeCombo(null), GRAZE, ember: { autoOn: false }, descent: { autoOn: false }, cine: { locked: false } };
+const said = []; const grazeSay = (k, p = 1) => said.push(k + (p < 1 ? '?' : ''));
+const env = { grazeSay, S: { time: 0, score: { cc: 0, chain: 0, pts: 0, lastT: -99 } }, player: { speed: 300 }, hud: { nearMiss() {} }, mlog() {}, flog: { event() {} }, shake: { add() {} }, ace: { kick() {} }, director: { notify() {} }, audio, graze: new GrazeCombo(null), GRAZE, ember: { autoOn: false }, descent: { autoOn: false }, cine: { locked: false } };
 const f = new Function(...Object.keys(env), `${nm}\n return { nearMiss, brk(src){ ${brk}
  }, upd(dt){ ${upd}
  } };`)(...Object.values(env));
@@ -18,10 +19,12 @@ const run = (sec) => { for (let t = 0; t < sec; t += 1 / 60) { S.time += 1 / 60;
 for (let i = 0; i < 6; i++) { f.nearMiss(3, 0, 17); run(1.5); }
 ck(S.score.chain === 6 && graze.n === 6 && graze.state === 'on', 'chain of 6 counted');
 ck(snd.includes('E5'), 'tier up sound at 5');
-run(3); ck(graze.state === 'res' && snd.includes('E6'), 'natural end -> result + end chord');
+ck(said.includes('gz_hot') && said.filter(x => x === 'gz_near?').length >= 3, '×5 で gz_hot、ほかは gz_near を確率で（' + said.join(' ') + '）');
+run(3); ck(said.includes('gz_end'), '終わりで gz_end'); ck(graze.state === 'res' && snd.includes('E6'), 'natural end -> result + end chord');
 run(3); ck(graze.state === 'off', 'result hides');
 f.nearMiss(3, 0, 17); run(1); f.nearMiss(1, 0, 17); run(1);
-const sb = snd.length; f.brk('collision'); ck(graze.state === 'broken' && S.score.chain === 0 && snd[sb] === 'B', 'collision breaks chain');
+f.nearMiss(1, 0, 17); ck(said[said.length - 1] === 'gz_razor?', 'とても近いと gz_razor を確率で');
+const sb = snd.length; f.brk('collision'); ck(said[said.length - 1] === 'gz_broken', '切れて gz_broken'); ck(graze.state === 'broken' && S.score.chain === 0 && snd[sb] === 'B', 'collision breaks chain');
 f.nearMiss(3, 0, 17); ck(S.score.chain === 1, 'restart at 1 after break');
 f.brk('enemy_fire'); ck(graze.state === 'on', 'enemy fire does not break');
 env.ember.autoOn = true; const cc = S.score.cc; f.nearMiss(3, 0, 17); ck(S.score.cc === cc, 'gated during forced flight');

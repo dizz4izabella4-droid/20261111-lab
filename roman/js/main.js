@@ -891,7 +891,8 @@ async function boot() {
     const gained = Math.round((thresh - minGap) * 12 * S.score.chain * (player.speed / 200)) + (razor ? 200 : 0);
     S.score.pts += gained;
     // [2026-12-16] コンボ：画面上の大きな数字・残り時間の帯・画面の縁の光と、回数で上がっていく音
-    { const up = graze.hit(S.score.chain, gained, razor); audio.graze?.(S.score.chain, razor, pan); if (up) audio.grazeEnd?.(S.score.chain); }
+    { const up = graze.hit(S.score.chain, gained, razor); audio.graze?.(S.score.chain, razor, pan); if (up) audio.grazeEnd?.(S.score.chain);
+      if (up) grazeSay(['', 'gz_hot', 'gz_wild', 'gz_ace'][graze.tier] || 'gz_ace'); else grazeSay(razor ? 'gz_razor' : 'gz_near', razor ? 0.5 : 0.3); }   // [2026-12-16] 僚機のひと言
     hud.nearMiss(minGap, S.score.chain, razor); mlog(`${razor ? 'RAZOR' : 'GRAZE'} ${minGap.toFixed(1)}m`, 'g');
     audio.whoosh(pan, razor ? 1.2 : 0.8);
     shake.add(razor ? 0.3 : 0.16); ace.kick(razor ? 'near' : 1.2);
@@ -905,7 +906,7 @@ async function boot() {
     // [2026-12-09] 接触しても損傷しない（すれすれを攻める遊びのため）。手応え（音・揺れ・画面）だけ
     mlog('CONTACT', 'w'); dmg = Math.min(dmg, 30); S.hitT = S.time;
     // [2026-12-16] ぶつかったらすれすれのコンボは途切れる
-    if (src === 'collision' && S.time - S.score.lastT < GRAZE.window) { const n = graze.broken(); S.score.chain = 0; S.score.lastT = -99; if (n > 1) audio.grazeBreak?.(); }
+    if (src === 'collision' && S.time - S.score.lastT < GRAZE.window) { const n = graze.broken(); S.score.chain = 0; S.score.lastT = -99; if (n > 1) { audio.grazeBreak?.(); grazeSay('gz_broken'); } }
     // [2026-12-14 試遊] 建物・岩への接触（collision）は画面を乱さない程度にする（街で何度も当たると前が見えなくなっていた）。敵の攻撃は従来どおり
     const bump = src === 'collision', vk = bump ? 0.25 : 1;
     S.dmg = Math.min(1, S.dmg + dmg / 40 * vk); S.impactT = 0.7; S.glitch = Math.min(1, (S.glitch || 0) + dmg / 25 * vk);
@@ -951,6 +952,18 @@ async function boot() {
     if (Math.random() > p || (pri <= 1 && S.time < (S.wingReactT || 0))) return false;
     const ok = radio.say(key, pri);
     if (ok && pri <= 1) S.wingReactT = S.time + 6;
+    return ok;
+  }
+  /** [2026-12-16] すれすれ通過のコンボの僚機の台詞（wing_lines.json の gz_*）。
+   *  p=1（段が上がった・ぶつからずに終わった・ぶつかって切れた）：毎回。ほかの僚機の台詞が話し中なら、その後に続けて言う（追加無線の雑談の最中は割り込まず言わない）
+   *  p<1（1回ずつのかすめ）：その確率で、しかも無線が空いていて前の僚機の反応から6秒あいているときだけ
+   *  同じ場面の台詞は、全部を一度ずつ使い切るまで同じものを出さない（radio.js の say） */
+  function grazeSay(key, p = 1) {
+    if (inM1() || S.range || (tut && tut.active) || S.mode !== 'flight' || !withWing() || evtQuiet()) return false;
+    if (p < 1) return wingSay(key, 1, p);
+    if (radio.episodeActive()) return false;
+    const ok = radio.say(key, 1.5);   // 1.5：雑談は打ち切らない（2以上で打ち切る）、話し中でも後ろに並ぶ（1以下だと捨てる）
+    if (ok) S.wingReactT = S.time + 6;
     return ok;
   }
   const AIV = window.AIVoice || null;
@@ -2332,7 +2345,7 @@ async function boot() {
       }
       weapons.hud(camera, S.mode === 'flight', _nose);
       arms.hud(input.sel || 'msl');
-      { const gEnd = graze.update(dt, GRAZE.window - (S.time - S.score.lastT)); if (gEnd >= 3) audio.grazeEnd?.(gEnd); }   // [2026-12-16] コンボの残り時間・締め
+      { const gEnd = graze.update(dt, GRAZE.window - (S.time - S.score.lastT)); if (gEnd >= 3) { audio.grazeEnd?.(gEnd); grazeSay('gz_end'); } }   // [2026-12-16] コンボの残り時間・締め
       hud.update({
         pos: player.pos, vel: player.vel, speed: player.speed, stick: input.stick, g: player.g, throttle: player.throttle,
         boost: player.boost, boostLock: player.boostLock, nitro: { g: player.nitroGauge ?? 1, on: player.nitroT > 0, t: (player.nitroT || 0) / FLIGHT.nitroTime }, drift: player.drift, boosting: player.boosting, brake: player.brake,

@@ -83,6 +83,7 @@ export const LINES = {
 };
 
 const COOLDOWN = { laser_clear: 6, laser_after: 20, wing_kill_haru: 8, wing_kill_rin: 8, player_kill: 12, enemy_launch: 20, enemy_pass: 12, player_hit: 10, drone_ram: 10, player_dodge: 20, travel_start: 90, haru_acro: 75, haru_dodge: 40,   // [2026-12-13] 僚機セリフ（wing_lines.json）
+  gz_near: 8, gz_razor: 10, gz_hot: 0, gz_wild: 0, gz_ace: 0, gz_end: 0, gz_broken: 0,   // [2026-12-16] すれすれ通過のコンボ（段・終わり・切れは毎回。単発は main.js 側で間引く）
   near: 9, razor: 14, chain: 25, hit: 6, roll: 30, drift_on: 4, drift_off: 4, boost_heat: 10, xform_ms: 1, xform_cruise: 1, shield_low: 15, hull_low: 25, dense: 30, leave: 15, chatter: 1, rtb_offer: 60 };
 
 // [2026-12-13] 僚機の顔（ui/faces/*.webp、ユーザー支給の絵を16枚に切り分けたもの）。字幕の名前の左に小さく、通信らしく暗くノイズを混ぜて出す（css #subs .face）
@@ -99,6 +100,7 @@ const KEY_MOOD = {
   drone_ram: ['shout', 'shout'], hull_low: ['strain', 'strain'], player_dodge: ['grin', 'calm'], travel_start: ['grin', 'calm'],
   haru_acro: ['grin', 'serious'], haru_dodge: ['grin', 'serious'], near: ['surprise', 'calm'], razor: ['surprise', 'surprise'],
   chain: ['smile', 'calm'], roll: ['smile', 'calm'], dense: ['serious', 'serious'], landed: ['smile', 'smile'], down: ['pain', 'strain'],
+  gz_near: ['grin', 'calm'], gz_razor: ['surprise', 'surprise'], gz_hot: ['grin', 'smile'], gz_wild: ['shout', 'surprise'], gz_ace: ['shout', 'smile'], gz_end: ['smile', 'calm'], gz_broken: ['strain', 'serious'],   // [2026-12-16]
   wing_launch: ['smile', 'calm'], formation: ['smile', 'calm'], brief: ['smile', 'serious'], chatter: ['smile', 'calm'], hit: ['shout', 'strain'],
 };
 // 初回任務の台本（m1_lines.json の番号）ごとの表情
@@ -211,7 +213,13 @@ export class Radio {
     if (pri <= 1 && (this.cur || this.queue.length)) return false;
     this.cool[key] = now + (COOLDOWN[key] ?? 8);
     // cycle variants so repeats are rare
-    const i = (this.idx[key] = ((this.idx[key] ?? Math.floor(Math.random() * vars.length)) + 1) % vars.length);
+    let i;
+    if (key.startsWith('gz_')) {   // [2026-12-16] すれすれ通過の台詞：場面ごとに全部を一度ずつ使い切るまで同じ台詞を出さない（順番は毎回まぜる。区切りでも直前の台詞は続けない）
+      const bag = (this.bag || (this.bag = {}));
+      let b = bag[key];
+      if (!b || !b.length) { b = bag[key] = vars.map((_, k) => k); for (let k = b.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [b[k], b[r]] = [b[r], b[k]]; } if (b.length > 1 && b[b.length - 1] === this.idx[key]) [b[0], b[b.length - 1]] = [b[b.length - 1], b[0]]; }
+      i = this.idx[key] = b.pop();
+    } else i = (this.idx[key] = ((this.idx[key] ?? Math.floor(Math.random() * vars.length)) + 1) % vars.length);
     for (const line of vars[i]) this.queue.push({ ...line, pri, key });   // key：顔の表情を選ぶため
     return true;
   }

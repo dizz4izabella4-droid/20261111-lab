@@ -665,3 +665,8 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 自動で飛ばされている間（エンバーラインの強制移動・降下の自動・映像の固定中）は数えない。
 - 無線のセリフは足していない（足すならノラ→ChatGPT）。
 - テスト：`tests/graze/`（graze.js の表示の動き、音の関数、main.js の該当行を抜き出して流す）。
+- 僚機のひと言（2026-12-16）：台詞は ChatGPT 作の 146 行を `conversation/wing_lines.json` の `gz_near`・`gz_razor`・`gz_hot`・`gz_wild`・`gz_ace`・`gz_end`・`gz_broken` に追加（台本一覧 5001〜）。鳴らし口は `main.js` の `grazeSay`。
+  - 段が上がった（×5→gz_hot、×10→gz_wild、×20→gz_ace）・3回以上でぶつからずに終わった（gz_end）・2回以上の途中でぶつかった（gz_broken）は毎回。話し中なら後ろに並ぶ（radio.say の優先度 1.5：追加無線の雑談は打ち切らない。雑談の最中は言わない）。
+  - 1回ずつのかすめは gz_near を3割・gz_razor を5割の確率で、無線が空いていて前の僚機の反応から6秒あいているときだけ（wingSay）。
+  - `radio.js` の say：`gz_` で始まる場面は、全部を一度ずつ使い切るまで同じ台詞を出さない（毎周まぜる。周の切れ目でも直前の台詞を続けない）。ほかの場面は今までどおり。
+  - 声は `conversation/tools/build_wing_lines_voice.py`（id の名前で mp3 ができる）。声ができるまでは字幕だけ。
