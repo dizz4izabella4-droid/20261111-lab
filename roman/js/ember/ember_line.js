@@ -32,6 +32,12 @@ export const EMBER = {
   // [2026-12-16] 本人「このミッションでは、攻撃ドローンなし」：襲撃の群れ・雲の入口の番機・修復機を撃ったときの増援を出さない。true で元に戻る
   attackDrones: false,
   entryBgm: 0.45,                      // [2026-12-16] 突入中の曲の大きさ（ふだんを1）。ガタガタ音が埋もれないよう小さめ
+  // [2026-12-16] 本人「極太を撃ったところから強制イベント」「ゆっくり飛行して視点切り替えで色々見たあと、浮島に降りてドローンのイベントを見る。全部強制で繋げて。ただ、視点移動は自由にさせて」
+  //   雲を晴らした極太の照射が終わったら、自動でゆっくり雲の中へ → リングに近い浮島（ISL[landIsle]）の、リング側の縁に降りてリングの方を向く → 発見の場面 → 帰還（元のまま）
+  forcedSpeed: 55,                     // 強制移動の速さ（m/s）。ふだんの巡航よりずっと遅い
+  forcedAlt: 790,                      // 雲の中を進む高さ（浮島と遺構の上を越える）
+  landIsle: 3, landEdge: 0.86, landHover: 8,   // 降りる浮島（落ちない島・リングから約330m）、縁のどこまで出るか（半径に対する割合）、島の上に浮く高さ
+  landFrom: [-0.3, 0.95],              // 降りる向きの逆（島のどちら側から入ってくるか。遺構の柱を避けて北西から）
   freeMax: 60, freeNear: 800,          // [2026-12-15] 降下の台詞のあとは自由に飛べる。群れの中心に 800m まで近づくか 60 秒で襲撃
 };
 const loadOr = async (p, fb) => { try { return await import(p); } catch (_) { return fb; } };
@@ -77,7 +83,7 @@ export class EmberLine {
   begin() {
     this.stop(true);
     this.active = true; this.phase = 'space'; this.t = 0; this.said.clear(); this.q = []; this.launched = false; this.preT = 0;
-    this.thickOk = false; this.ringDown = false; this.burnT = 0;
+    this.thickOk = false; this.ringDown = false; this.burnT = 0; this.forced = null; this.forcePend = false;
     this.c.audio.signal?.(0.25);
   }
   stop(keepWhite) {
@@ -94,7 +100,7 @@ export class EmberLine {
     if (this._retFx) { this._retFx.dispose(); this._retFx = null; } // [EMBER G9]
     this._retCam = null; // [EMBER G9]
     if (this.info && this.info.stage && this.info.stage.setReturnMood) this.info.stage.setReturnMood({ active: false }); // [EMBER G9]
-    this.auto = null; if (!keepWhite) this.white.style.opacity = '0';
+    this.auto = null; this.forced = null; this.forcePend = false; if (!keepWhite) this.white.style.opacity = '0';
   }
   /** 突入の炎を街へ移してよいか（炎の会話が終わるまで炎を続ける） */
   burnReady() { return !this.active || (this.said.has('fire') && this.idle()); }
@@ -157,6 +163,8 @@ export class EmberLine {
     if (this.wall) this._wall(dt, pl);
     if (this.ringMesh && this.wall && this.phase !== 'return' && !this.ringDown) this.ringMesh.visible = this.wallState === 'gone' || this.wallState === 'out' || (this.wallState !== 'hidden' && !this.wall.hides(c.cameraLocal ? c.cameraLocal(this._o) : pl, this._f.set(...EMBER.ring)));
     this._hostilesHold();
+    if (this.forcePend && !this.forced && this.phase !== 'return' && !(c.weapons.locked && c.weapons.locked())) this._startForced();
+    if (this.forced && this.phase !== 'return') this._forcedStep(dt);
     switch (this.phase) {
       case 'city': return this._city(dt, pl, prompt);
       case 'assault': return this._assault(dt, pl, prompt);
@@ -321,6 +329,60 @@ export class EmberLine {
   _wallClear() {
     if (this.wallState === 'out' || this.wallState === 'gone') return;
     this.wallState = 'out';
+    if (this.phase === 'wall' && !this.forced) this.forcePend = true;   // [2026-12-16] 強制移動は極太の照射が終わってから（照射中に機体が向きを変えて浮島やリングを撃たないように）
+  }
+  // ---------------------------------------------------------------- [2026-12-16] 強制移動：雲の中 → 浮島に降りる（視点だけ自由。main.js が autoOn の間は操作で動かさない）
+  _landSpot() {
+    const I = (this.info.stage && this.info.stage.W && this.info.stage.W.ISL && this.info.stage.W.ISL[EMBER.landIsle]) || { x: 260, y: 720, z: -3500, R: 70 };
+    const R = EMBER.ring, dx = R[0] - I.x, dz = R[2] - I.z, dl = Math.hypot(dx, dz) || 1, r = I.R * EMBER.landEdge;
+    const top = I.y + 0.07 * I.R * Math.sqrt(Math.max(0, 1 - EMBER.landEdge * EMBER.landEdge));   // icarus の topAt と同じ式
+    const pos = new THREE.Vector3(I.x + dx / dl * r, top + EMBER.landHover, I.z + dz / dl * r);
+    const fw = new THREE.Vector3(R[0] - pos.x, 0, R[2] - pos.z).normalize();   // リングの方を水平に向く
+    const m = new THREE.Matrix4().lookAt(new THREE.Vector3(), fw, new THREE.Vector3(0, 1, 0));   // 機体の前は −Z（lookAt は z 軸を目から先の逆向きに置く）
+    return { pos, quat: new THREE.Quaternion().setFromRotationMatrix(m) };
+  }
+  _startForced() {
+    const M = this.mods || SI, c = this.c, P = c.player;
+    this.forcePend = false; this.forced = 'fly'; this.landT = 0;
+    const ls = this._landSpot(); this.landL = ls.pos; this.landQ = ls.quat;   // 舞台の中の位置・世界の向き（舞台は回っていない）
+    const pl = this.L(P.pos, new THREE.Vector3()), L = ls.pos, R = EMBER.ring, h = EMBER.forcedAlt;
+    const f = EMBER.landFrom, fl = Math.hypot(f[0], f[1]);
+    const A = [L.x + f[0] / fl * 260, Math.max(L.y + 60, h - 20), L.z + f[1] / fl * 260], B = [L.x + f[0] / fl * 120, L.y + 22, L.z + f[1] / fl * 120];
+    const pts = [];
+    if (pl.z < R[2] - 150) pts.push([R[0], R[1], R[2] - 260], [R[0], R[1] + 20, R[2] + 120]);   // リングの向こう側にいたら、リングの輪をくぐって戻る
+    else pts.push([(pl.x + A[0]) / 2, Math.max(h, pl.y), (pl.z + A[2]) / 2]);
+    pts.push(A, B);
+    this.auto = new M.AutoFlight();
+    this.auto.start(P, pts.map(p => this.W(p, new THREE.Vector3()).toArray()), { speed: EMBER.forcedSpeed });
+  }
+  _forcedStep(dt) {
+    const c = this.c, P = c.player, Lw = this.W([this.landL.x, this.landL.y, this.landL.z], this._w2 || (this._w2 = new THREE.Vector3()));
+    if (this.forced === 'fly') {
+      this.auto.update(dt);
+      if (P.pos.distanceTo(Lw) < 130 || this.auto.progress >= 0.999) {
+        this.forced = 'land'; this.landT = 0; this.landP0 = P.pos.clone(); this.landV0 = P.vel.clone(); this.landQ0 = P.quat.clone();
+        const sp = Math.max(10, this.landV0.length());
+        this.landD = Math.min(12, Math.max(4, 1.9 * this.landP0.distanceTo(Lw) / sp));   // 着地までの秒数（だんだん遅くなって止まる）
+      }
+      return;
+    }
+    if (this.forced === 'land') {
+      this.landT += dt;
+      const u = Math.min(1, this.landT / this.landD), D = this.landD, u2 = u * u, u3 = u2 * u;
+      const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2;   // 始め＝今の速さ、終わり＝止まる（エルミート）
+      const d00 = 6 * u2 - 6 * u, d10 = 3 * u2 - 4 * u + 1, d01 = -6 * u2 + 6 * u;
+      P.pos.copy(this.landP0).multiplyScalar(h00).addScaledVector(this.landV0, h10 * D).addScaledVector(Lw, h01);
+      P.vel.copy(this.landP0).multiplyScalar(d00 / D).addScaledVector(this.landV0, d10).addScaledVector(Lw, d01 / D);
+      const k = u * u * (3 - 2 * u); P.quat.copy(this.landQ0).slerp(this.landQ, k);
+      if (P.angVel) P.angVel.set(0, 0, 0);
+      if (u >= 1) { this.forced = 'landed'; this.landT = 0; }
+      return;
+    }
+    // 降りたあと：島の上でゆっくり浮いたまま（リングの方を向いて待つ）
+    this.landT += dt;
+    const b = Math.sin(this.landT * 1.2) * 0.5;
+    P.pos.copy(Lw); P.pos.y += b; P.vel.set(0, Math.cos(this.landT * 1.2) * 0.6, 0); P.quat.copy(this.landQ);
+    if (P.angVel) P.angVel.set(0, 0, 0);
   }
   _rayMeetsWall(o, D) { for (let s = 0; s < 4000; s += 100) { this._f.copy(o).addScaledVector(D, s); if (this.wall.whiteness(this._f) > 0 || this.wall.inside(this._f)) return true; } return false; }
   _wall(dt, pl) {
@@ -410,7 +472,8 @@ export class EmberLine {
     if (this.said.has('discover') && (dist < 900 || this.t > 25) && this.idle()) this.say('discover_source');
     if (this.said.has('discover_source') && this.idle()) this.say('discover_empty');
     if (this.said.has('discover_empty') && this.idle()) this.say('discover_repair');
-    if (this.said.has('discover_repair') && this.idle() && !this.said.has('retire_first')) { this.drones.retire('ring0'); this.say('retire_first'); this.retT = this.t; }
+    if (this.said.has('discover_repair') && this.idle() && !this.said.has('retire_first') && (!this.forced || this.forced === 'landed')) {   // [2026-12-16] ドローンが役目を終える場面は浮島に降りてから
+      this.drones.retire('ring0'); this.say('retire_first'); this.retT = this.t; }
     if (this.said.has('retire_first') && this.idle() && this.t - this.retT > 6) this.say('wreck_seen');
     if (this.said.has('wreck_seen') && this.idle()) this.say('discover_work');
     if (this.said.has('discover_work') && this.idle()) this.say('discover_end');
@@ -421,6 +484,7 @@ export class EmberLine {
   _startReturn(seeOff) {
     const M = this.mods || SI, c = this.c;
     this.active = true; this.phase = 'return'; this.t = 0; // [EMBER G9]
+    this.forced = null; this.forcePend = false;   // [2026-12-16] 強制移動は帰還の自動飛行へ引き継ぐ
     this.auto = new M.AutoFlight(); this.seeOff = !!seeOff; this.reported = false; this.endT = -1; // [EMBER G9]
     const spd = this.seeOff ? EMBER.returnSpeed : EMBER.returnSpeedDestroyed; // [EMBER G9]
     this.auto.start(c.player, EMBER.returnPath.map(p => this.W(p, new THREE.Vector3()).toArray()), { speed: spd, onDone: () => { this.autoDone = true; } }); // [EMBER G9]
@@ -487,7 +551,9 @@ export class EmberLine {
   /** [EMBER G9] 帰還カメラが機外ショット中か */
   get returnExternal() { return !!(this.active && this.phase === 'return' && this._retCam && this._retCam.external); } // [EMBER G9]
   /** 自動飛行中か（main.js：入力を止める目安） */
-  get autoOn() { return !!(this.auto && this.phase === 'return'); }
+  get autoOn() { return !!(this.active && ((this.auto && this.phase === 'return') || this.forced)); }   // [2026-12-16] 雲を晴らしてからの強制移動も
+  /** [2026-12-16] 強制移動中（視点だけ自由に動かせる） */
+  get forcedOn() { return !!(this.active && this.forced && this.phase !== 'return'); }
 }
 
 /** 浮遊物の当たり判定をまとめる（既存の hostiles.props に、EMBER の修復ドローン・リングを足す）。武器からは1つの props に見える */

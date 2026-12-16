@@ -1655,6 +1655,7 @@ async function boot() {
     if (S.mode === 'flight') flog.update(dt, { speed: player.speed, form: player.form, boosting: player.boosting });   // [2026-12-15] 出撃記録（記録中だけ数える）
     if (cine.locked) { inp = Object.assign(_lockInp, inp, { pitch: 0, yaw: 0, roll: 0, steer: false, steerX: 0, throttleDelta: 0, thrStick: null, thrSet: null, side: 0, lookX: 0, lookY: 0, boost: false, brake: false, xform: false, flip: false, slideX: 0, slideY: 0, fwd: 0, rev: 0, dash: 0, thrust: false, drift: false, barrel: 0, qb: false, jump: false, dodge: null, land: false, mainThr: 0, ndl: false, orb: false, atkHit: false, laser: false, msl: false }); } // [CINE G21]
     if (weapons.locked() || (descent && descent.autoOn)) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, side: 0, qb: false, jump: false, dodge: null }); } // [EMBER G7]
+    if (ember && ember.forcedOn) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, side: 0, qb: false, jump: false, dodge: null, xform: false, boost: false, nitro: false, flip: false, land: false }); }   // [2026-12-16] EMBER の強制移動中は変形・加速もしない（見回しだけ）
     input.rangeMode = !!S.range; input.dodgeTap = FLIGHT.dodgeTap; input.dodgeTilt = FLIGHT.dodgeTilt;
     if (inp.dodge && player.form === 'cruise') {   // [2026-12-12] 巡航のクイック回避（機体から見た左右・上下へ横滑り）
       _qd.set(inp.dodge.x, inp.dodge.y, 0).applyQuaternion(player.quat);
@@ -1967,7 +1968,12 @@ async function boot() {
     cockpit.camera.fov = S.fov + ace.fovKick * cmfK('zoom'); cockpit.camera.updateProjectionMatrix();
     {   // [2026-12-15] 本人「右スティックは視点移動、アサルトと違って移動はしない、視点だけ移動」：巡航（Xbox）の右スティックで見回す（離すと正面へ戻る）
       const io = input.out, on = S.mode === 'flight' && !S.title && player.form === 'cruise' && !cine.locked;
+      if (ember && ember.forcedOn && S.mode === 'flight' && !cine.locked) {   // [2026-12-16] 本人「全部強制で繋げて。ただ、視点移動は自由にさせて」：強制移動中は右スティック・マウス・矢印・スマホの左スティックのどれでも見回せる（大きめ。離すと正面へ戻る）
+        const yx = io.lookX ? -io.lookX : (io.yaw || (io.steer ? -(io.steerX || 0) : 0)), py = io.lookY ? -io.lookY : (io.pitch || 0);
+        S.lkY = damp(S.lkY || 0, yx * 2.4, 5, dt); S.lkP = damp(S.lkP || 0, py * 1.1, 5, dt);
+      } else {
       S.lkY = damp(S.lkY || 0, on ? -(io.lookX || 0) * 1.6 : 0, 6, dt); S.lkP = damp(S.lkP || 0, on ? -(io.lookY || 0) * 0.8 : 0, 6, dt);
+      }
     }
     if (S.view === 'cockpit') {
       {   // [2026-12-13] 首の動き：飛行中は旋回・横滑りの先、着艦中は航路点・甲板の方を見る
