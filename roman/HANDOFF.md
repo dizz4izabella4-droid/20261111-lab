@@ -11,6 +11,51 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - Gemini に構造物を作らせる／受け取るときは、先に `docs/gemini_kit/gemini_notes.md`（扱い方・注意書き）と `docs/gemini_kit/README.md` を読む。
 - 保存名：`roman.tune`（調整パネル）、`roman.bgmVol`・`roman.bgmOn`（BGM）、`roman.quality`（画質）、`roman.touchSize`（スマホのボタンの大きさ）。
 
+## 現在地（2026-12-16 時点）：どの AI でも、ここを読めば続きができる
+
+このあと Claude 以外の AI（Gemini など）にも頼む。GitHub を直接読めない AI には、テッサさんが **作業パック**（下の「作業の始め方」）の ZIP を渡す。
+
+### 作業の決まり（テッサさんの指示）
+- **作る前に相談して OK をもらう**。勝手に作り始めない。
+- **OK した範囲だけ変える**。今あるイベント・台詞・動き・見た目を消したり変えたりしない（頼まれていない演出を消して強く叱られたことがある）。
+- **ゲームを直す前に一声かける**。普段のプレイが変わりそうなら止めて聞く。
+- **作った仕組みは、このファイルなどの案内に書く**（次の AI が読んで使えるように）。
+- **指示書・検査機など繰り返し使う資料は GitHub か Google Drive に置く**（テッサさんに何度もアップロードさせない）。
+- 無駄なコストをかけない。テッサさん側で済む手間（ファイルの受け渡しなど）を先回りしない。返事は日本語で短く。
+- 公開（push）できない AI は、リポジトリ直下の AGENTS.md「3. push できない環境での納品のしかた」の形で ZIP にして返す（基準コミットを書く）。
+
+### 作業の始め方
+1. テッサさんが Mac の `roman/` で：`node tools/workpack/workpack.mjs "直したい内容の言葉" --files 分かっているファイル --name 作業名`
+2. できた `tools/workpack/out/<作業名>_<日付>.zip` を AI に渡す。中の `作業メモ.md` に基準コミットと、各ファイルを入れた理由がある。足りないファイルは名前を書いて頼む（作り直す）。
+3. AI は、まずこの HANDOFF.md（ZIP に必ず入っている）を読む。話の流れを作るときは docs/storyboard_guide.md も。
+4. 動きを確かめたいときは、テッサさんに **自動試遊**（tools/autoplay）の記録フォルダーや、**気になるメモの書き出し**（orbital_kininaru_日付.md）をもらって、推測でなく記録で直す。
+5. 直したら `node tools/precheck/precheck.mjs` で「全部合格です。」を確かめてから公開。
+
+### 今日（12-16）までに作った仕組みと置き場所（使い方は下の「AI 向け」の各項目）
+- 公開前の点検 `tools/precheck/`（操作表・台詞台帳・各話一覧・隠しURL・保存するもの・調整値の表・ストーリーボードの7つ）
+- コードの地図 `tools/code_map/`、台詞台帳 `tools/voice_ledger/`、操作表 `js/controls_table.js`（＋ `tools/controls_check/`）
+- 開発者モード `js/devmode.js` と開発者メニュー `js/devtools/dev_menu.js`（場面へ飛ぶ・武器と敵の調整・ここが気になる＋書き出し）
+- 各話の入口 `js/episodes/`（表は index.js）、調整値の表 `js/tuning.js`、保存するものの一覧 `tools/precheck/storage_keys.json`
+- 台詞の声は名前（id）で決まる：`conversation/wing_lines.json`・`radio_extra.json`
+- ストーリーボード：`storyboards/`・`js/story/`・`tools/storyboard/`・`docs/storyboard_guide.md`（試し `?board=board_test`）
+- Mac の道具：自動試遊 `tools/autoplay/`・作業パック作り `tools/workpack/`・素材の軽量化 `tools/slim_assets/`・声の取り込み `tools/voice_intake/`（ダウンロードは実験の「オービタル開発」グループ、`orbital-dev/<名前>/`）
+- 別に、オービタル開発の道具 9 つ（`orbital-dev/`：asset_ledger・asset_weight・bench・code_outline・file_owners・handoff_index・order_board・storage_keys・voice_check）。新しい道具を作る前に、重ならないか確かめる。
+
+### まだ実機で確かめていないこと（クラウドにブラウザが無かったため）
+- 試遊 8 項目：①FIRST FEATHER の岩のコースとチュートリアルの始まり ②SPEARPOINT の説明が甲板で始まる ③極太レーザーで砲台が落ちる ④コロニーに当てると終わる ⑤EMBER LINE の発艦後〜救難信号の会話・降下・炎・街の上空まで ⑥NO ORDERS がいつもどおり甲板から発艦 ⑦開発者用のステージ 7 つがそれぞれ始まる（WHITE VEIN は専用の曲） ⑧`?dest=icarus` がイカロス上空から始まる（12-16 の入口の分け直しで、中身は同じはず）
+- ストーリーボードの試し（`?board=board_test`）：画面で動くか、開発者パネルの操作
+- Mac の道具：自動試遊のブラウザで遊ばせる部分、声の取り込みの `--apply`（実際に写す）、「ファイルに書き出す」ボタン
+
+### 残っている課題（テッサさんの判断待ちのものを含む）
+- SPEARPOINT の発艦準備・曳航・着艦の処理は main.js に残っている（処理の順番に挟まった1行ずつのため。分けるなら相談してから）
+- チュートリアルの中身 3 つ：AF の左右スラスター行が Xbox で光らない／OF のスロットル行が RT で光らない／AF のミサイル・レーザーと OF のニトロの行が無い。input.js 冒頭のコメントも古い
+- 使われていない声 18 件（ask_dessert など。conversation/tools/lines_source.json にだけある古い台詞の声）
+- スマホ用の低解像度：素材の軽量化で作れるようになったが、ゲームの読み込み切り替えはまだ
+- MILLSTONE・LONG LINE の台詞が無い（conversation/stage_millring_lines.json・stage_tether_lines.json が無い）
+- Gemini への指示書 40（コードの地図の役割の空欄 44 ファイル）：`docs/gemini_kit/shiji40_*` を渡して、返ってきた `tools/code_map/roles.json` を `check_roles40.mjs` で受け取り確認
+- ストーリーボードの敵を出す（spawn）は、ステージの中ではまだ動かない（母艦のある宇宙の場面だけ）
+- ほか保留：発艦ムービーの飛ばし・UI を小さく・発艦の音・太陽のまぶしさ・ミサイルと噴射の絵、リンの射撃（演出だけか消すか）、オービットフォームの武器とチュートリアル、各話の説明、土星の輪の任務の案。3D モデル（KayKit）は保留
+
 ## AI 向け：直す前に使う道具（2026-12-16）
 
 - **公開（push）の前に**：`node tools/precheck/precheck.mjs` を走らせ、「全部合格です。」を確かめる（操作表・台詞台帳・各話一覧・隠しURLをまとめて点検）。
