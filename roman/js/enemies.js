@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { buildMobileSuit, MS_SCHEMES, poseMS } from './ms.js';
 import { clamp, damp } from './util.js';
+import { ENEMY_R, E, CB } from './tuning.js'; export { ENEMY_R, E, CB };   // [2026-12-16] 数値は js/tuning.js（調整値の表）に移した
 
 // 配色：くすんだ鉄色の装甲に、錆びた赤と鈍い真鍮。目は赤
 MS_SCHEMES.enemy = { main: 0x4a4f57, sub: 0x1c1f24, accent: 0x7e2b22, trim: 0xa88f4c, visor: [3.4, 0.45, 0.25] };
@@ -51,33 +52,6 @@ export function buildEnemySuit(T) {
   return ms;
 }
 
-// ---------------------------------------------------------------- 編隊の動きと射撃（2026-12-12）
-// 動き：発艦 → 三角隊形で自機へ向かう（隊長が先頭、2機が斜め後ろ）→ 約1400mで散開し、自機のまわりを回り込みながら撃つ。
-// 弾：目で見て避けられる速さ（自機の巡航約250m/s・ブースト800m/s に対して 700m/s、狙いは自機の動きを半分だけ先読み）。
-// 当たると onHit が呼ばれる（main 側は hitPlayer＝揺れと画面の乱れだけ。損傷・撃墜はなし：2026-12-12 決定）。
-export const ENEMY_R = 10;                 // 当たり判定の半径(m)。ミサイル・レーザーからは { pos, r, alive } に見える
-export const E = {
-  approach: 420, engage: 520, accel: 650,  // 速さ(m/s)・加速の上限
-  breakDist: 1400,                          // ここまで近づいたら散開
-  orbitR: [450, 800],                       // 回り込む半径
-  hp: 4,                                    // 僚機の弾なら4発で落ちる（自機のミサイル・レーザーは1発）
-  fireRange: 1600, burst: 3, burstGap: 0.18, reload: [2.6, 4.2],
-  boltSpeed: 700, boltLife: 3.2, lead: 0.5, boltHitR: 6, passR: 70, spread: 0.03,   // spread：狙いのぶれ(rad)。止まっていても毎回は当たらない
-  slots: [[0, 0, 0], [-45, -6, 40], [45, -6, 40]],
-};
-// [2026-12-12] ロックオンなしで戦いを楽しくする仕掛けの数値（ここだけ直せば調整できる）
-export const CB = {
-  warn: 0.7,                 // 1. 攻撃の予告：連射の1発目より何秒前から赤く光って射線を出すか
-  warnLineLen: 1800,         //    射線の長さの上限(m)
-  arrowNear: 900, arrowFar: 2600,   // 2. 画面端の矢印：近い(赤)／中(橙)／遠い(水色)の境目(m)
-  arrowMax: 8,               //    同時に出す矢印の数
-  runEvery: [7, 12],         // 3. すれ違い攻撃：編隊から1機が突っ込む間隔(秒)
-  runSpeed: 950, runPast: 700, runSide: [45, 90], runMax: 5,   //    速さ(m/s)・自機の何m先まで抜けるか・横へずらす幅(m)・最長時間(秒)
-  runFire: 0.9,              //    突っ込み始めてから最初の予告までの秒数
-  dodgeChance: 0.35,         // 4. 回避：こちらの弾（追尾しないもの）が迫ったときに避ける確率
-  dodgeLook: 0.5, dodgeMiss: 40,   //    何秒後に何m以内を通る弾に反応するか
-  dodgeDelay: 0.15, dodgeDist: 35, dodgeTime: 0.3, dodgeCool: 2.5,   //    反応の遅れ・横へ滑る距離・かかる時間・次に避けられるまで(秒)
-};
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _a = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion();
 const _pd = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0), _z = new THREE.Vector3(0, 0, 0), _j = new THREE.Vector3();

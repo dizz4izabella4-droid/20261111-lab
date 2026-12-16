@@ -7,13 +7,8 @@
 import * as THREE from 'three';
 import { rng } from './util.js';
 import { SPREAD } from './hakoniwa.js';
+import { HOSTILE } from './tuning.js'; export { HOSTILE };   // [2026-12-16] 数値は js/tuning.js（調整値の表）に移した
 
-export const HOSTILE = {
-  swarm: { r: 5, hp: 1, sight: 1800, speed: 380, turn: 2.2, respawn: 40, ram: 10 },
-  warden: { r: 16, hp: 30, sight: 1400, drift: 90, respawn: 60, fireEvery: 1.6, boltSpeed: 520, boltLife: 4, bolt: 10, hitR: 6 },
-  prop: { crate: { r: 8, hp: 2 }, tank: { r: 7, hp: 1, blast: 130, dmg: 12 } },
-  safeR: 1500,
-};
 // 置き場所（SPREAD を掛ける前の座標。hakoniwa の LAYOUT と同じ倍率で離す）
 const SWARMS = [
   { c: [-2700, 150, -3300], n: 6 },    // 訓練空域の奥（標的を撃ったあとに出会う）

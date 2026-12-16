@@ -26,14 +26,14 @@ import { HeadLook, headLookButtons } from './headlook.js';   // [2026-12-13] 首
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
 import { Radio, LINES as RADIO_LINES } from './radio.js';
-import { Weapons, rayAABB, LASER, MISSILE, visR, AMMO, LASER_NORMAL } from './weapons.js';
+import { Weapons, rayAABB, LASER, MISSILE, visR, AMMO } from './weapons.js';
 import { indexVisuals, destroyBox, restoreAll, beamHitsBox, breakHooks } from './destruct.js';
 import { Collapse } from './collapse.js';
 import { Drones } from './drones.js';
-import { EnemyFleet, WingGuns, CB, ENEMY_MARK, E as ENEMY } from './enemies.js';   // [2026-12-12] 待機する敵艦隊から3機編隊が発艦／僚機のライフル
+import { EnemyFleet, WingGuns, CB, ENEMY_MARK } from './enemies.js';   // [2026-12-12] 待機する敵艦隊から3機編隊が発艦／僚機のライフル
 import { RinSniper } from './rin_sniper.js'; // [G8]
 import { MON } from './monitor.js';   // [2026-12-13] 軽い画質で計器の文字を太く
-import { PlayerArms, NEEDLE, ORB, BLADE } from './playerarms.js';
+import { PlayerArms } from './playerarms.js';
 import { EdgeArrows } from './edgearrows.js';   // [2026-12-12] 画面外の敵の方向   // [2026-12-12] 自機の追加武器
 import { Targets } from './targets.js';
 import { TutTargets } from './tut_targets.js'; // [G41]
@@ -72,6 +72,7 @@ import { HUD } from './hud.js';
 import { PadMap } from './padmap.js';
 import { isDevMode, setDevMode } from './devmode.js';   // [2026-12-16] 開発者モードの判定を1か所に
 import { createDevMenu } from './devtools/dev_menu.js';   // [2026-12-16] 開発者メニュー（一時停止画面の「開発者：」の行）
+import { TUNE_GROUPS } from './tuning.js';   // [2026-12-16] 調整値の表（開発者メニューのスライダー）
 import { EP_ENTRY } from './episodes/index.js'; import { carrierEnter } from './episodes/carrier_entry.js';   // [2026-12-16] 各話の入口を話ごとのファイルに
 import { KeyConfig } from './keycfg.js';
 import { Tutorial } from './tutorial.js';
@@ -2450,8 +2451,7 @@ async function boot() {
   // [2026-12-16] 開発者メニュー：開発者モードの間だけ、一時停止画面に「開発者：」の行（場面へ飛ぶ・武器と敵の調整・ここが気になる）
   const devMenu = createDevMenu({ row: $('devPause'), dests: DESTS, tlog, radio,
     getPlace: () => ({ episode: S.episode || null, dest: S.dest && S.dest.gate ? S.dest.gate.d.id : null, mode: S.mode, form: player.form, pos: [player.pos.x, player.pos.y, player.pos.z] }),
-    tuneGroups: [['自機：ミサイル（MISSILE）', MISSILE], ['自機：レーザー（LASER）', LASER], ['自機：細いレーザー（LASER_NORMAL）', LASER_NORMAL], ['自機：拡散レーザー（NEEDLE）', NEEDLE], ['自機：ホーミング（ORB）', ORB], ['自機：光刃（BLADE）', BLADE],
-      ['敵の編隊（E）', ENEMY], ['敵の戦い方（CB）', CB], ['群れ・番機（HOSTILE）', HOSTILE]] });
+    tuneGroups: TUNE_GROUPS });   // [2026-12-16] 並べる表は js/tuning.js の TUNE_GROUPS
   S.devMenu = devMenu;
   headLookButtons($('lookPause'), headLook); headLookButtons($('lookTitle'), headLook, true); subsButtons($('subsPause'), $('pause'), radio);   // [2026-12-13] 首の動き：オン・オフ
   // [2026-12-15] 一時停止画面の「記録・設定」の行（今日の追加部品を開く）。触っても再開しない

@@ -143,6 +143,18 @@ function section(md, title) {
   results.push({ name: '保存するもの（storage_keys.json）', problems, notes });
 }
 
+// 6. 調整値の表（js/tuning.js）  [2026-12-16]
+{
+  const problems = [], notes = [];
+  const t = read('js/tuning.js');
+  if (/^\s*import\s/m.test(t)) problems.push('js/tuning.js が何かを読み込んでいる（数値だけの表にしておく）');
+  const tables = [...t.matchAll(/^export const ([A-Z_][A-Z0-9_]*) = \{/gm)].map((m) => m[1]);
+  const g = t.slice(t.indexOf('export const TUNE_GROUPS'));
+  for (const n of tables) if (n !== 'AMMO' && !new RegExp(`, ${n}\\]`).test(g)) problems.push(`js/tuning.js の ${n} が TUNE_GROUPS（開発者メニューのスライダー）に入っていない`);
+  notes.push(`表 ${tables.length} 個`);
+  results.push({ name: '調整値の表（js/tuning.js）', problems, notes });
+}
+
 let bad = 0;
 console.log('# 公開前の点検\n');
 for (const r of results) {

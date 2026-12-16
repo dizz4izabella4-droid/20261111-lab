@@ -1,20 +1,7 @@
 import * as THREE from 'three';
 import { Trail } from './fx.js';
+import { NEEDLE, ORB, BLADE } from './tuning.js'; export { NEEDLE, ORB, BLADE };   // [2026-12-16] 数値は js/tuning.js（調整値の表）に移した
 
-// [2026-12-12] 自機の追加武器（Claude Duet のテッサ担当）。役割と手触りだけをサイファー（バーチャロン）から借り、名前・見た目・音はオリジナル。
-//   拡散ニードル（NEEDLE）: 細い光の針を円すい状に一斉に撃つ。押しっぱなしで撃ち続ける
-//   追尾光弾（ORB）      : よく曲がる光の玉。ブースト中・クイックブースト中は2発
-//   光刃（BLADE）        : MS形態だけ。前方の近くに敵がいるとき攻撃ボタンで踏み込んで斬る（選んでいる武器より優先。極太レーザー選択中は出ない）
-// どれも機体を止めない。当たり判定は標的と同じ { pos, r, alive }（hp があれば削り、0で撃墜）
-// [2026-12-12 試遊] 拡散レーザー（ニードル）はもっと連射：冷却 1.2→0.2秒、1回 15→10本。ホーミングレーザー（光弾）は約2倍の大きさ（見た目・当たり）
-export const NEEDLE = { count: 10, cone: 0.04, speed: 1400, life: 1.0, cool: 0.2, dmg: 2, hitR: 6, len: 14, assist: 0.96, assistRange: 1700 };   // assist：前方この内積以内の標的へ、先回りして中心を向ける
-export const ORB = { speed0: 520, speedMax: 950, accel: 900, turn: 3.6, life: 6, cool: 4, range: 3200, aim: 0.55, hitR: 12, twinGap: 12, size: 18, trailW: 2.8 };
-// [2026-12-13] 本人の希望で役割を分けた。
-//   拡散（NEEDLE）：散弾。近いほど強く（1本 4）、遠いほど弱い（1本 1）。遠いほど当たりの幅が広がる（6→22m）。耐久1の群れは遠くからでも落とせ、硬い番機は近くで当てる
-//   ホーミング（ORB）：威力が高く、当たると爆発する（半径 110m の相手と浮遊物を巻き込む。巻き込みの威力 14）
-Object.assign(NEEDLE, { cone: 0.065, life: 1.2, dmgNear: 4, dmgFar: 1, near: 200, far: 1400, hitRFar: 22 });
-Object.assign(ORB, { blast: 110, splash: 14 });
-export const BLADE = { reach: 240, cone: 0.55, lunge: 900, swing: 0.32, cool: 0.9, cutR: 45 };   // reach＝踏み込める距離。踏み込みの間は標的へ寄せ続け、cutR まで寄れば斬る
 
 const _pv = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 const FWD = new THREE.Vector3(0, 0, -1), UP = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3(1, 0, 0);
