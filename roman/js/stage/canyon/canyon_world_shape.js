@@ -217,6 +217,21 @@ export function wallStripCovers(lx, lz, pad = 0) {
   return Math.abs(lx - cx(lz)) < edge + pad;
 }
 const WALL_S_END = CONFIG.world.segments.count * CONFIG.world.segments.len;
+export { WALL_S_END };
+
+// [2026-12-16] 雪原（Clipmap）に焼く高さ。本人「万里の長城みたいに雪原の上に回廊ができてる」「透明になったり」「遠景の壁も飛び出したり」。
+//   雪原は 24km を 1024 点（スマホ 512 点）で焼いた粗い面なので、floorAt（谷底 y≈40 を含む）をそのまま焼くと、
+//   谷の両脇の雪が谷底へ向かって大きく沈み（遠くほど網目が粗く沈みも広い）、縁のリップと壁の上端が雪より上に突き出していた。
+//   壁の帯が覆う範囲（谷の中は雪原の材質で捨てる）では、谷底の代わりに縁の高さ（rimAt＋縁の凹凸）を焼き、雪原を谷の縁まで平らに保つ。
+//   当たり判定・地面の高さは floorAt のまま。壁の帯の終わり（谷が盆地へ開く所）の手前 PLATEAU_TAPER m は元の floorAt に戻す（白い坂が谷をふさがないように）。
+const PLATEAU_TAPER = 150;
+export function plateauAt(lx, lz) {
+  const s = sOfZ(lz);
+  if (s >= 0 && s < WALL_S_END - PLATEAU_TAPER && wallStripCovers(lx, lz, 0)) {
+    return rimAt(s) + FL.rimNoiseAmp * noise(lx / FL.rimNoiseScale, lz / FL.rimNoiseScale);
+  }
+  return floorAt(lx, lz);
+}
 
 // ---- Step 9: wall collision boxes ----
 export const BOX_MAX = WB.boxMax;

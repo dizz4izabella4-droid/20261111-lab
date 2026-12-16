@@ -12,14 +12,19 @@ import {
   halfBase,
   halfOpen,
   floorAt,
+  plateauAt,
+  rimAt,
+  wallH,
+  sOfZ,
+  WALL_S_END,
   hash1,
   noise,
-  wallStripCovers,
 } from './canyon_world_shape.js';
 import {
   mergeGeometries,
   buildGridIndices,
   buildWallSegment,
+  solveWallHalf,
   buildIcefall,
   buildFrozenLake,
 } from './canyon_world_terrain.js';
@@ -255,38 +260,88 @@ function buildArch(THREE, spec, idx, mat, pc) {
  * @param {object} [q] - { pc, phone, portFootprint, horizonTextures, fogU }
  */
 /**
- * [2026-12-14] 雪原（Clipmap）を、壁の帯が覆う谷の中では描かない。
- *   雪原の高さは 24km を 1024 点で焼いた面で、遠くの網目は 128m 間隔。幅 60〜300m の谷はその面に埋もれ、
- *   上から見ると白い雪原に壁の上端だけがリボンのように浮いていた（谷底と壁の大半が雪の下）。
- *   谷の形（壁の帯が覆う範囲）を焼いた白黒の型を作り、雪原の材質の描画でその中の点を捨てる。壁の帯は谷底と縁のリップまで自前で描く。
+ * [2026-12-14] 雪原（Clipmap）を、壁の帯が覆う谷の中では描かない（雪原の材質の描画で点を捨てる）。
+ * [2026-12-16] 捨てる範囲を 2D の白黒の型（PC 11.7m／スマホ 23m の升目をぼかして読む）から、谷に沿った 1 本の帯の表に変えた。
+ *   升目のぼけで捨てる境目が縁のリップ（幅 20m）の外へはみ出し、雪原にもリップにも覆われない細い隙間が空いていた（透けて見える所）。
+ *   表は谷に沿って z を n 等分し、各行に「谷の中心 x」と「捨てる半幅＝壁の上端の半幅＋リップの半分（10m）」を持つ。
+ *   捨てる境目は x 方向にぼけず、いつもリップの真ん中に来る（外側半分は雪原とリップが重なり、隙間ができない）。
  */
-function maskCanyonCut(THREE, mat, res, cm) {
-  if (!mat || !res) return null;
-  const size = cm.size, ox = cm.center[0] - size / 2, oz = cm.center[1] - size / 2, step = size / res;
-  const data = new Uint8Array(res * res);
-  for (let j = 0; j < res; j++) {
-    const z = oz + (j + 0.5) * step;
-    for (let i = 0; i < res; i++) if (wallStripCovers(ox + (i + 0.5) * step, z, cm.maskPad)) data[j * res + i] = 255;
+export function cutProfile(n) {
+  const z0 = zOfS(0), z1 = zOfS(WALL_S_END);
+  const data = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const z = z0 + (z1 - z0) * i / (n - 1);
+    const s = Math.max(0, sOfZ(z));
+    data[i * 4] = cx(z);
+    data[i * 4 + 1] = solveWallHalf(s, wallH(s)) + SEG.rimLipWidth * 0.5;
   }
-  const tex = new THREE.DataTexture(data, res, res, THREE.RedFormat, THREE.UnsignedByteType);
-  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+  return { data, z0, z1 };
+}
+
+function maskCanyonCut(THREE, mat, n) {
+  if (!mat || !n) return null;
+  const { data, z0, z1 } = cutProfile(n);
+  const tex = new THREE.DataTexture(data, n, 1, THREE.RGBAFormat, THREE.FloatType);
+  tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = function (sh, renderer) {
     if (typeof prev === 'function') prev.call(this, sh, renderer);
-    sh.uniforms.uCutMask = { value: tex };
-    sh.uniforms.uCutOrigin = { value: new THREE.Vector2(ox, oz) };
-    sh.uniforms.uCutSize = { value: size };
+    sh.uniforms.uCutProf = { value: tex };
+    sh.uniforms.uCutZ = { value: new THREE.Vector3(z0, z1, n) };
     let fs = sh.fragmentShader;
-    const head = 'uniform sampler2D uCutMask;\nuniform vec2 uCutOrigin;\nuniform float uCutSize;\n' + (fs.includes('varying vec3 vTerrainWP;') ? '' : 'varying vec3 vTerrainWP;\n');
+    const head = 'uniform sampler2D uCutProf;\nuniform vec3 uCutZ;\n' + (fs.includes('varying vec3 vTerrainWP;') ? '' : 'varying vec3 vTerrainWP;\n');
     fs = head + fs;
-    fs = fs.replace('void main() {', 'void main() {\n  if (texture2D(uCutMask, clamp((vTerrainWP.xz - uCutOrigin) / uCutSize, 0.0, 1.0)).r > 0.5) discard;');
+    fs = fs.replace('void main() {', `void main() {
+  {
+    float cutF = (vTerrainWP.z - uCutZ.x) / (uCutZ.y - uCutZ.x);
+    if (cutF >= 0.0 && cutF <= 1.0) {
+      float cutP = cutF * (uCutZ.z - 1.0);
+      float cutI = floor(cutP);
+      vec2 cutA = texture2D(uCutProf, vec2((cutI + 0.5) / uCutZ.z, 0.5)).rg;
+      vec2 cutB = texture2D(uCutProf, vec2((min(cutI + 1.0, uCutZ.z - 1.0) + 0.5) / uCutZ.z, 0.5)).rg;
+      vec2 cutC = mix(cutA, cutB, cutP - cutI);
+      if (abs(vTerrainWP.x - cutC.x) < cutC.y) discard;
+    }
+  }`);
     sh.fragmentShader = fs;
   };
   const prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
-  mat.customProgramCacheKey = () => prevKey() + '|canyonCut';
+  mat.customProgramCacheKey = () => prevKey() + '|canyonCut2';
   mat.needsUpdate = true;
   return tex;
+}
+
+/**
+ * [2026-12-16] 谷の入口（s=0）の切り口をふさぐ面。雪原を谷の縁まで平らにしたので、谷の中から入口のほうを振り返ると
+ *   谷底から縁までの切り口が空いて空が透けていた。最初の壁の帯の断面（谷底・壁・リップ）から縁の高さまでを壁の材質で埋める。
+ */
+function buildMouthCap(THREE, segGeo) {
+  const pos = segGeo.attributes.position.array;
+  const cols = SEG.cols;
+  const top = rimAt(0) + 2;
+  const verts = new Float32Array(cols * 4 * 3); // 表と裏で頂点を分ける（法線を打ち消し合わないように）
+  for (let c = 0; c < cols; c++) {
+    const x = pos[c * 3], y = pos[c * 3 + 1], z = pos[c * 3 + 2];
+    verts.set([x, y, z, x, Math.max(top, y), z], c * 6);
+    verts.set([x, y, z, x, Math.max(top, y), z], cols * 6 + c * 6);
+  }
+  const idx = [];
+  const B = cols * 2;
+  for (let c = 0; c < cols - 1; c++) {
+    const a = c * 2, b = c * 2 + 1, d = c * 2 + 2, e = c * 2 + 3;
+    idx.push(a, d, b, b, d, e);
+    idx.push(B + a, B + b, B + d, B + b, B + e, B + d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(cols * 4 * 3).fill(1), 3)); // 壁の材質は頂点色を使う
+  const uv = new Float32Array(cols * 4 * 2);
+  for (let k = 0; k < cols * 4; k++) { uv[k * 2] = (k % B) / B; uv[k * 2 + 1] = verts[k * 3 + 1] / SEG.uvScaleS; }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 export function buildCanyon(THREE, mats, q = {}) {
@@ -321,9 +376,17 @@ export function buildCanyon(THREE, mats, q = {}) {
     group.add(seg.mesh);
     ownedGeos.push(seg.geo);
   }
+  {
+    const capGeo = buildMouthCap(THREE, segments[0].geo);
+    const cap = new THREE.Mesh(capGeo, mats.ice);
+    cap.name = 'canyon_mouth_cap';
+    cap.receiveShadow = true;
+    group.add(cap);
+    ownedGeos.push(capGeo);
+  }
 
   // ---- 4b. Basin & plateau Clipmap ----
-  const clipmap = new Clipmap(THREE, floorAt, {
+  const clipmap = new Clipmap(THREE, plateauAt, {   // [2026-12-16] 谷の中は縁の高さで焼く（plateauAt の説明）
     size: W.clipmap.size,
     res: tier.clipmapRes,
     levels: tier.clipmapLevels,
@@ -335,7 +398,7 @@ export function buildCanyon(THREE, mats, q = {}) {
     castShadow: false,
   });
   group.add(clipmap.group);
-  const cutMask = maskCanyonCut(THREE, mats.snow, tier.clipmapMaskRes, W.clipmap);
+  const cutMask = maskCanyonCut(THREE, mats.snow, tier.clipmapCutRows);
   if (cutMask) ownedTex.push(cutMask);
 
   // ---- 4c. Arches (4 in S1 + 2 unstable in S2) ----

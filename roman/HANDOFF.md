@@ -712,3 +712,12 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 視線：EmberLine.lookTarget()（強制移動中だけ）。リング → 修理中の機体 → 光を失って落ちる1機目 → 残骸 → 作業を続ける機体。main.js emberLook() が操縦席の首（headLook の track）と外からのカメラ（S.tkY/S.tkP）を向ける。見回しはその上に足す。
 - 時刻：icarus_stage.js setTod(ft, snap)・getTod()。EMBER.tod：街に出たとき 150（午後）→ 場面ごとに 172/182/192/205 → 浮島に降りると 215（原本の映像がリングに着く夕陽）。rate 0.35 ft/秒で進むだけ（戻らない）。帰還は元の setReturnMood（226）。stop() で null（原本の進み）へ。
 - 試験：tests/ember/t_big_cloud.mjs（PC・スマホ）。t_forced の開始位置は新しい雲の外へ。
+
+## WHITE VEIN：雪原と谷の縁の合わせ目（2026-12-16）
+本人「万里の長城みたいに雪原の上に回廊ができてる」「透明になったり」「遠景の壁も飛び出したり」。
+- 原因：雪原（Clipmap、24km を PC 1024点・スマホ 512点で焼く）に floorAt（谷底 y≈40）を焼いていたので、谷の両脇の雪が谷底へ最大 115m（スマホ 145m）沈み、縁のリップと壁の上端が雪原より上に突き出していた。沈んだ雪と縁の間から空が透けた。
+- 直し：雪原に焼く高さは `plateauAt`（canyon_world_shape.js）。壁の帯が覆う谷の中は縁の高さ（rimAt＋縁の凹凸）。当たり判定・地面は floorAt のまま。壁の帯の終わりの手前 150m は floorAt に戻す（盆地への出口を白い坂でふさがない）。
+- 雪原を捨てる範囲：2D の白黒の型（升目のぼけでリップの外まで捨てて隙間が空いていた）をやめ、谷に沿った帯の表（`cutProfile`、行数 TIER.clipmapCutRows：PC 4096・スマホ 2048）に。捨てる境目はいつも縁のリップ（幅 20m）の真ん中。
+- 入口（s=0）の切り口を壁の材質の面 `canyon_mouth_cap` でふさぐ（谷の中から振り返ると空が透けていた）。
+- スマホの壁の帯の表示距離 cullDist 4800→5200（雪原の far 5000 より先に壁が消えて穴が空かないように）。
+- 試験：tests/stage/canyon/t_snow_rim.test.mjs。

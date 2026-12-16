@@ -258,7 +258,7 @@ export const CONFIG = Object.freeze({
     clipmap: Object.freeze({
       size: 24000,
       center: Object.freeze([0, -6000]),
-      maskPad: 6,   // [2026-12-14] 雪原を描かない範囲（壁の帯の縁から外へ何m）。縁のリップ 20m の内側
+      maskPad: 6,   // [2026-12-14] 旧：2D の型で雪原を描かない範囲。[2026-12-16] 谷の帯の表（clipmapCutRows）に変えたので使っていない
     }),
     arches: Object.freeze({
       wallAnchor: 32,
@@ -647,7 +647,7 @@ export const TIER = Object.freeze({
     clipmapRes: 1024,
     clipmapLevels: 6,
     clipmapCell: 4,
-    clipmapMaskRes: 2048,
+    clipmapCutRows: 4096,   // [2026-12-16] 雪原を捨てる谷の帯の表の行数（谷に沿って 9.6km を等分）
     archRadial: 8,
     conesPerCluster: 30,
     pipeTubularSegs: 300,
@@ -673,11 +673,11 @@ export const TIER = Object.freeze({
   }),
   phone: Object.freeze({
     far: 5000,
-    cullDist: 4800,
+    cullDist: 5200,   // [2026-12-16] 4800→5200：雪原は far 5000 まで描くので、壁の帯の方が先に消えて谷の穴から空が透けないように（区画の中心距離＋半区画）
     clipmapRes: 512,
     clipmapLevels: 5,
     clipmapCell: 6,
-    clipmapMaskRes: 1024,
+    clipmapCutRows: 2048,
     archRadial: 6,
     conesPerCluster: 12,
     pipeTubularSegs: 120,
