@@ -30,8 +30,21 @@ export const DSC = {
   arriveEnd: [-50, 200, 2000],    // [EMBER G7] 操縦返却時の目標位置。［2026-12-15 雲の下へ：650→200。雲の層 300..348 の下、街の上］
   arriveSpeed: 230,               // 街へ出たときの速さの上限（m/s）
   arriveEndSpeed: 195,            // [EMBER G7] 操縦返却時の水平飛行速度（<= 230 m/s）
+  // [2026-12-16] 本人「真正面に進むとリングがあるのもダメ　スタート地点の向きを調整」：操縦を返すときの向きを −Z から右（+X 寄り）へ 65° 回す（正で左、負で右）。
+  //   リング（大きな雲の中）は左手 65° に見える。雲海から入ってくる向きも同じだけ回す（revealStart は arriveEnd から見た位置を回して使う）。
+  //   この向きは、街に出てから 2km 先まで・雲海からのダイブの間とも、高い棟に当たらないことを確かめた（右 65° のほか、左 60° は 200m 先に高い棟がある）
+  arriveYaw: -65,
   cloudY: 300,                    // [EMBER G7] イカロス雲層の基準高度（W.CLOUD_Y）
 };
+/** [2026-12-16] 向きを回した雲海の上空の位置と、操縦を返すときの向き（世界の原点ではなく舞台の中の座標） */
+const _yawQ = new THREE.Quaternion();
+export function dscYawQ(out) { return (out || _yawQ).setFromAxisAngle(new THREE.Vector3(0, 1, 0), DSC.arriveYaw * Math.PI / 180); }
+export function dscRevealStart() {
+  const s = DSC.revealStart, e = DSC.arriveEnd, a = DSC.arriveYaw * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+  const ox = s[0] - e[0], oz = s[2] - e[2];
+  return [e[0] + ox * c + oz * sn, s[1], e[2] - ox * sn + oz * c];
+}
+
 
 export class Descent {
   /** d：{ scene, hud, audio?, phone?, pc? } */
@@ -141,9 +154,9 @@ export class Descent {
     if (info && info.base) this.arriveBase.copy(info.base);
     else this.arriveBase.set(0, 0, 0);
     if (player && player.pos) {
-      player.pos.set(...DSC.revealStart).add(this.arriveBase);
-      // 雲海の上空から -Z 方向へ軽く機首を下げて進入
-      _dir.set(0, -0.34, -0.94).normalize();
+      player.pos.set(...dscRevealStart()).add(this.arriveBase);
+      // 雲海の上空から -Z 方向へ軽く機首を下げて進入（[2026-12-16] arriveYaw だけ左へ回した向き）
+      _dir.set(0, -0.34, -0.94).normalize().applyQuaternion(dscYawQ());
       _m4.lookAt(_zero, _dir, _up);
       player.quat.setFromRotationMatrix(_m4);
       if (player.angVel) player.angVel.set(0, 0, 0);
@@ -222,7 +235,7 @@ export class Descent {
   /** [EMBER G7] reveal 自動操縦：雲海→雲層を突き抜けて雲の下へ→(-50,200,2000) 水平 -Z 195m/s で操縦を返す［2026-12-15］ */
   _autoReveal(dt, player, u) {
     if (!player || !player.pos) return;
-    const s = DSC.revealStart, e = DSC.arriveEnd;
+    const s = dscRevealStart(), e = DSC.arriveEnd;   // [2026-12-16] 向きを回した入口
 
     const evalPos = (uu, out) => {
       const k = clamp(uu, 0, 1);
@@ -243,13 +256,13 @@ export class Descent {
       _dir.normalize();
       _m4.lookAt(_zero, _dir, _up);
       _qT.setFromRotationMatrix(_m4);
-      // 終盤で厳密に水平・-Z（identity）へ収束
+      // 終盤で厳密に水平・進む向き（[2026-12-16] −Z から arriveYaw 回した向き）へ収束
       const levelBlend = clamp((u - 0.85) / 0.15, 0, 1);
-      _qT.slerp(new THREE.Quaternion(), levelBlend * levelBlend);
+      _qT.slerp(dscYawQ(), levelBlend * levelBlend);
       player.quat.copy(_qT);
     } else {
-      player.quat.identity();
-      _dir.set(0, 0, -1);
+      player.quat.copy(dscYawQ());
+      _dir.set(0, 0, -1).applyQuaternion(player.quat);
     }
 
     const spd = u >= 0.995 ? DSC.arriveEndSpeed : (260 + (DSC.arriveEndSpeed - 260) * u);

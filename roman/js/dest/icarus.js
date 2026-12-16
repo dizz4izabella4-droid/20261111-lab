@@ -34,13 +34,25 @@ export async function build(THREE, opts = {}) {
     }
     return out.concat(fixedBoxes());
   }
+  // [2026-12-16] 本人「浮島に当たり判定がないから上陸できない。沈む」：箱3つの近似は上面が島の見た目より低い（縁で最大30m）。
+  //   島の上（上面より少し下まで）にいるときは、上面（原本 topAt と同じ式）を地面として返す。main.js の destPhysics がそこへ立たせる
+  function islandGround(lx, lz, ly) {
+    for (const T of stage.targets) {
+      if (T.dead || T.kind !== 'island') continue;
+      const I = W.ISL[T.idx], r = Math.hypot(lx - I.x, lz - I.z) / I.R;
+      if (r >= 1) continue;
+      const top = I.y + 0.07 * I.R * Math.sqrt(Math.max(0, 1 - r * r));
+      if (ly > top - 20) return top;
+    }
+    return 0;
+  }
   const spawn = [-50, 260, 600], boxes = boxesAt(spawn[0], spawn[2]);
   const sunL = new THREE.DirectionalLight(0xffb070, 2.2); sunL.position.set(0, 400, -2000); sunL.target.position.set(0, 0, 0); group.add(sunL, sunL.target);
   group.add(new THREE.HemisphereLight(0x8aa6e0, 0x3a2a20, 1.1));
   return {
     group, boxes, spawn, yaw: 0,   // 原本の飛行ルート（x=−50 の通り）の手前の空から −Z へ。浮島は z −2900〜−4950
     exit: { c: [100, 732, -3790], axis: 'z' }, exitR: 140,   // 帰りの輪：原本の飛行ルートの目的の門（崩れかけた巨大な環 RING、半径230）の中。本人「イカロスの目的地あたりに置いておくだけでいい」
-    ground: () => 0, gravity: 3.0, wingFollow: true, keep: true,
+    ground: islandGround, gravity: 3.0, wingFollow: true, keep: true,   // [2026-12-16] 浮島の上面に立てる（それ以外は 0）
     stage, boxesAt,   // 壊す：stage.breakBeam（main.js の laserDestroy から極太のときだけ）、戻す：stage.restore
     stats: { boxes: boxes.length },
   };

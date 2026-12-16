@@ -25,8 +25,9 @@ function swap(s, a, b) { if (s.indexOf(a) < 0) throw new Error('icarus: not foun
 function soft(s, pairs) { for (const [a] of pairs) if (s.indexOf(a) < 0) { console.warn('icarus: PC boost skipped (' + a + ')'); return s; } for (const [a, b] of pairs) s = s.split(a).join(b); return s; }
 // 壊れた棟を抜く：原本の blockInfo を包む（rebuildCity と当たり判定はこの名前で呼ぶので、両方から消える）。
 // DEAD：区画 "i,j" → 壊れた箱の番号のビット（1区画に箱は最大8個）
-const BREAK_HOOK = `const __bi0=blockInfo;const __DEAD=new Map();
-blockInfo=function(i,j){const n=__bi0(i,j);const m=__DEAD.get(i+','+j);if(!m||!n)return n;let w=0;
+// [2026-12-16] __VOID：[cx,cz,r] の円の中の区画は棟を出さない（EMBER LINE の大きな雲の中。本人「そこだけビルなども見えない」）
+const BREAK_HOOK = `const __bi0=blockInfo;const __DEAD=new Map();let __VOID=null;
+blockInfo=function(i,j){if(__VOID){const vx=i*BP-__VOID[0],vz=j*BP-__VOID[1];if(vx*vx+vz*vz<__VOID[2]*__VOID[2])return 0;}const n=__bi0(i,j);const m=__DEAD.get(i+','+j);if(!m||!n)return n;let w=0;
   for(let k=0;k<n;k++){if(m&(1<<k))continue;if(w!==k){for(let q=0;q<8;q++)bbuf[w*8+q]=bbuf[k*8+q];for(let q=0;q<4;q++)sbuf[w*4+q]=sbuf[k*4+q];}w++;}
   return w;};`;
 
@@ -74,7 +75,7 @@ export function assemble(sec, pc) {
     cut(game, 'function applyAtmosphere(){', 'let cloudPuffed'),
     `return {scene,U,FXU,G,KS,ground,deepPlane,groundMat,cloudLayers,rebuildCity,BP,CLOUD_Y,blockInfo,bbuf,sbuf,ISL,COLS,RING,motes,petals,shafts,birds,sceneryUpdate,applyAtmosphere,
       cityAt(){return [cityI,cityJ];},
-      blockRaw:__bi0,DEAD:__DEAD,
+      blockRaw:__bi0,DEAD:__DEAD,setVoid(v){__VOID=v||null;},
       stoneMat:typeof stoneMat!=='undefined'?stoneMat:null,stoneMatInst:typeof stoneMatInst!=='undefined'?stoneMatInst:null,
       waterMat:typeof waterMat!=='undefined'?waterMat:null,sprayMat:typeof sprayMat!=='undefined'?sprayMat:null};`,
   ].join('\n');
@@ -128,6 +129,10 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
   const _cColdZen = new THREE.Color(0x0c1424), _cColdMid = new THREE.Color(0x223044), _cColdHor = new THREE.Color(0x46586e), _cColdSun = new THREE.Color(0x88a2be), _cSpaceZen = new THREE.Color(0x03060f); // [EMBER G9]
   const brk = makeBreak(THREE, W);
   let rbT = 0;
+  // [2026-12-16] 本人「時間設定を調整、エンディングに向けて夕陽となるように時間合わせて」：EMBER LINE が時刻（原本の映像時刻 ft、215＝リングの夕陽）を決める。
+  //   null のときは原本マニュアル飛行の進み（10分で一巡）のまま。snap：その時刻へすぐ合わせる（初めの1回）。帰還の setReturnMood は今の時刻から 226 へ寄せる
+  let tod = null;
+  function setTod(ft, snap) { tod = (ft == null) ? null : ft; if (tod != null && snap) G.ft = tod; }
   /** [EMBER G9] 帰還シネマティック用の光・空のトーン制御（seeOff=true: 暖かい低い太陽 / false: 冷たく暗い黄昏） */
   function setReturnMood(opts) { // [EMBER G9]
     if (!opts || !opts.active) { _retMood.active = false; return; } // [EMBER G9]
@@ -152,6 +157,8 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
       const targetFt = _retMood.seeOff ? 226 : 254; // [EMBER G9]
       _retMood.ft += (targetFt - _retMood.ft) * Math.min(1, dt * 1.4); // [EMBER G9]
       G.ft = _retMood.ft; // [EMBER G9]
+    } else if (tod != null) {   // [2026-12-16] EMBER LINE の時刻
+      G.ft += (tod - G.ft) * Math.min(1, dt * 2);
     } else { // [EMBER G9]
       G.ft = 135 * (1 - Math.cos(Math.PI * 2 * mt / 600));   // 原本マニュアル飛行の時刻の進み
     } // [EMBER G9]
@@ -219,7 +226,9 @@ export async function loadIcarusStage(THREE, renderer, opts = {}) {
     r.setRenderTarget(target); r.clearDepth(); r.render(W.scene, cam);
     r.autoClear = auto;
   }
-  return { W, update, render, cam, targets: brk.targets, breakBeam: brk.breakBeam, restore: brk.restore, setReturnMood, getSunState, setCloudMode }; // [EMBER G9] [2026-12-15 setCloudMode]
+  /** [2026-12-16] 円 [cx,cz,r]（舞台の中の座標）の中の街の棟を消す（見た目・当たり判定とも）。null で元に戻す */
+  function setVoid(v) { W.setVoid(v); brk.dirty = true; }
+  return { W, update, render, cam, targets: brk.targets, breakBeam: brk.breakBeam, restore: brk.restore, setReturnMood, getSunState, setCloudMode, setVoid, setTod, getTod: () => G.ft }; // [EMBER G9] [2026-12-15 setCloudMode] [2026-12-16 setVoid・setTod]
 }
 
 /**

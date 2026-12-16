@@ -14,11 +14,18 @@ export const EMBER = {
   ring: [100, 732, -3790], ringR: 230,
   ringAttack: true, ringHp: 600,
   // [雲の下へ 2026-12-15] 降下は雲の層（300..348）の下で終わる。街の場面（襲撃・修復）も雲の下へ。緑の光は雲の天井を抜けて雲の壁へ上がる
-  assaultAt: [-50, 190, 900],          // 襲撃の群れの中心（街に出た位置の前方）
+  // [2026-12-16] 本人「真正面に進むとリングがあるのもダメ」「緑の光の地点を変える必要がある」：街に出る向きを右へ 65° 回した（descent.js の arriveYaw）。
+  //   街の場面（襲撃の目安・ツタ・運搬・修理）もその向きの先へ移し、緑の光はそこから街の上を回って大きな雲へ入る。位置は建物に当たらないことを確かめた所
+  assaultAt: [947, 190, 1535],         // 襲撃の群れの中心（街に出た位置の前方）。元 [-50, 190, 900]
   propsAt: [-120, 170, 500],           // 燃料タンク・コンテナ
-  repairAt: [[-160, 120, -300], [40, 160, -600], [-60, 140, -900]],   // ツタ・運搬・修理
-  guidePath: [[-60, 200, -1000], [0, 230, -1500], [40, 420, -1900], [90, 680, -2250], [100, 732, -2560], [100, 732, -2900]],
-  glimpseAt: [60, 700, -2300], glimpseTo: [100, 732, -3000],   // 最初に見える緑の光（12-13 の位置のまま）
+  repairAt: [[1948, 120, 928], [2400, 160, 1060], [2574, 140, 765]],   // ツタ（高い棟のそば）・運搬・修理。元 [[-160,120,-300],[40,160,-600],[-60,140,-900]]
+  guidePath: [[2400, 200, 0], [1900, 260, -700], [1300, 420, -1200], [700, 650, -1500], [575, 700, -1880]],   // 修理の位置から大きな雲の手前へ、最後は雲の中へ
+  glimpseAt: [200, 650, -1350], glimpseTo: [150, 680, -1800],   // 最初に見える緑の光：大きな雲の手前に出て、雲の中へ入って消える
+  // [2026-12-16] 本人「大きな雲もサイズアップ　浮島や大きなリングを囲み、だいぶ余裕を持った空間としよう。上下にも長くそこだけビルなども見えない感じ。外周の雲は渦巻いているイメージ」：
+  //   雲の壁は街に出たときから出ていて（リングを隠す）、浮島（一番遠い縁でも中心から約1250m）とリングを内側 1900m・上下 1100m の空間で囲む。厚み 450m。
+  //   その円の中の街の棟は消す（voidR、地面の高さで外側の雲に隠れる広さ）。渦：縦の軸まわりに回る（swirl rad/s）＋高さで筋がずれる（twist rad/m）
+  wall: { center: [-80, 700, -3880], radii: [2350, 1550, 2350], thick: 450, swirl: 0.03, twist: 0.0005, voidR: 2200 },
+  wallNear: 900,                       // 追う緑の光が雲の外側からこの距離（m）まで来たら雲の壁の場面へ（元は航路の 55%）
   wallFadeIn: 3, wallFadeOut: 2.4,     // 雲の壁が出る秒数・消える秒数（レーザーが当たったら全部消える）
   guardAt: [180, 820, -2450],          // 雲の入口の番機
   wreckAt: [100, 330, -3790], wreckR: 320, wreckN: 300,
@@ -38,6 +45,9 @@ export const EMBER = {
   forcedAlt: 790,                      // 雲の中を進む高さ（浮島と遺構の上を越える）
   landIsle: 3, landEdge: 0.86, landHover: 8,   // 降りる浮島（落ちない島・リングから約330m）、縁のどこまで出るか（半径に対する割合）、島の上に浮く高さ
   landFrom: [-0.3, 0.95],              // 降りる向きの逆（島のどちら側から入ってくるか。遺構の柱を避けて北西から）
+  // [2026-12-16] 本人「時間設定を調整、エンディングに向けて夕陽となるように時間合わせて」：原本の映像時刻 ft（0 夜明け・100 昼・180 午後の金色・215 リングの夕陽・245 日没・275 夜）。
+  //   街に出たとき start、場面ごとの目安へ rate（ft/秒）でだけ進む（戻らない）。浮島に降りたら 215（原本の映像がリングに着く時刻）、帰還で 226（元のまま）
+  tod: { start: 150, city: 172, chase: 182, wall: 192, discover: 205, landed: 215, rate: 0.35 },
   freeMax: 60, freeNear: 800,          // [2026-12-15] 降下の台詞のあとは自由に飛べる。群れの中心に 800m まで近づくか 60 秒で襲撃
 };
 const loadOr = async (p, fb) => { try { return await import(p); } catch (_) { return fb; } };
@@ -93,6 +103,8 @@ export class EmberLine {
     this.c.weapons.setNarrow?.(false);
     if (this.drones) { this.drones.dispose(); this.drones = null; }
     if (this.wall) { this.wall.dispose(); this.wall = null; }
+    if (this.info && this.info.stage && this.info.stage.setVoid) this.info.stage.setVoid(null);   // [2026-12-16] 雲の中の街を元へ
+    if (this.info && this.info.stage && this.info.stage.setTod) this.info.stage.setTod(null); this.tod = null;   // [2026-12-16] 時刻も原本の進みへ
     if (this.ringProps) { this.c.propMux.remove(this.ringProps); this.ringProps = null; }
     if (this.droneProps) { this.c.propMux.remove(this.droneProps); this.droneProps = null; }
     if (this.ringMesh) this.ringMesh.visible = true;
@@ -112,14 +124,44 @@ export class EmberLine {
     this.ringMesh = null;
     if (st && st.W) st.W.scene.traverse(o => { const p = o.geometry && o.geometry.parameters; if (!this.ringMesh && o.isMesh && p && p.radius && Math.abs(p.radius - EMBER.ringR) < 1) this.ringMesh = o; });
     this._build();
+    this.tod = EMBER.tod.start; st?.setTod?.(this.tod, true);   // [2026-12-16] 街に出たときは午後
+  }
+  /** [2026-12-16] 時刻を場面の目安へ進める（夕陽で終わるように） */
+  _tod(dt) {
+    const T = EMBER.tod, ph = this.phase, st = this.info && this.info.stage;
+    if (!st || !st.setTod || ph === 'return') return;
+    const goal = this.forced === 'landed' || this.forced === 'land' ? T.landed : (T[ph] != null ? T[ph] : (ph === 'assault' || ph === 'calm' ? T.city : T.start));
+    if (this.tod == null) this.tod = T.start;
+    if (this.tod < goal) this.tod = Math.min(goal, this.tod + T.rate * dt);
+    st.setTod(this.tod);
+  }
+  /** [2026-12-16] 本人「光を失うドローンとか　どれがどれだかわからないので、視線を向けるようにして」：強制移動中に見せたいもの（世界の座標）。
+   *  main.js が首の向き（操縦席）・カメラ（外から）をそちらへ向ける。見回しはその上に足すので、自由に動かせる（離すとこちらへ戻る） */
+  lookTarget() {
+    if (!this.forcedOn || !this.drones) return null;
+    const s = this.said, d = (id) => this.drones.list.find(x => x.id === id);
+    let p = null, max = 1.3;
+    if (s.has('discover_end')) p = EMBER.ring;
+    else if (s.has('discover_work')) { const w = d('ring1') || d('ring2') || d('ring3'); p = w ? w.pos : EMBER.ring; }
+    else if (s.has('wreck_seen')) p = EMBER.wreckAt;
+    else if (s.has('retire_first')) { const r = d('ring0'); p = r ? r.pos : EMBER.wreckAt; max = 1.6; }   // 光を失って落ちていく1機目を追う
+    else if (s.has('discover_repair')) { const w = d('ring1') || d('ring0'); p = w ? w.pos : EMBER.ring; }
+    else if (s.has('discover') || this.forced !== 'fly') p = EMBER.ring;
+    if (!p) return null;
+    const v = Array.isArray(p) ? p : [p.x, p.y, p.z];
+    return { pos: this.W(v, this._lk || (this._lk = new THREE.Vector3())), max };
   }
   _build() {
     const M = this.mods || SI, c = this.c, base = this.info.base;
     this.root = this.root || new THREE.Group(); this.root.position.copy(base); if (!this.root.parent) c.scene.add(this.root);
     this.drones = new M.RepairDrones(this.root, { pc: c.pc, onShot: (id) => this._shot(id) });
     this.droneProps = { list: [], hit: (p, d, at) => this.drones.hit(p, d, at) };
-    this.wall = new M.CloudWall(this.root, { pc: c.pc, center: EMBER.ring });
-    this.wallState = 'hidden'; this.wallF = 0; this.wall.setFade?.(0); if (!this.wall.setFade) this.wall.setVisible?.(false);   // [雲の下へ 2026-12-15] 追跡の終わりまで出さない
+    const WC = EMBER.wall;
+    this.wall = new M.CloudWall(this.root, { pc: c.pc, center: WC.center, radii: WC.radii, thick: WC.thick, swirl: WC.swirl, twist: WC.twist });
+    // [2026-12-16] 本人「リングを隠す雲がない」：12-15 から追跡の終わりまで隠していたのをやめ、街に出たときから出しておく（リングは雲に隠れる）。
+    //   消えるのは極太で払ったときだけ（雲の壁の場面のみ。払うと雲は全部消える）
+    this.wallState = 'shown'; this.wallF = 1; this.wall.setFade?.(1); if (!this.wall.setFade) this.wall.setVisible?.(true);
+    this.info.stage?.setVoid?.([WC.center[0], WC.center[2], WC.voidR]);   // 雲の中には街の棟を出さない
     c.propMux.add(this.droneProps);
   }
   /** [緑の光 2026-12-15] 画面の目印を付ける先（世界の座標）。無ければ null。追う光 → 光が雲へ入ったら雲の壁 */
@@ -165,6 +207,7 @@ export class EmberLine {
     this._hostilesHold();
     if (this.forcePend && !this.forced && this.phase !== 'return' && !(c.weapons.locked && c.weapons.locked())) this._startForced();
     if (this.forced && this.phase !== 'return') this._forcedStep(dt);
+    this._tod(dt);
     switch (this.phase) {
       case 'city': return this._city(dt, pl, prompt);
       case 'assault': return this._assault(dt, pl, prompt);
@@ -313,13 +356,15 @@ export class EmberLine {
     if (dist > SI.REPAIR.waitDist * 0.85) this.say('chase_far');
     if (waiting) { this.waitT = (this.waitT || 0) + dt; if (this.waitT > 2) this.say('chase_wait'); }
     else if (this.waitT > 2) { this.say('chase_resume'); this.waitT = 0; }
-    if (pr > 0.55) { this.phase = 'wall'; this.t = 0; this.say('wall_approach'); if (this.wallState === 'hidden') this.wallState = 'in'; }
+    const WC = EMBER.wall, kx = (g.pos.x - WC.center[0]) / WC.radii[0], ky = (g.pos.y - WC.center[1]) / WC.radii[1], kz = (g.pos.z - WC.center[2]) / WC.radii[2];
+    if (Math.sqrt(kx * kx + ky * ky + kz * kz) < 1 + EMBER.wallNear / WC.radii[0] || pr >= 0.98) { this.phase = 'wall'; this.t = 0; this.say('wall_approach'); if (this.wallState === 'hidden') this.wallState = 'in'; }
     return prompt || '緑の光を追う';
   }
   // ---------------------------------------------------------------- 雲の壁
   beam(P, D, L, thin) {   // main.js の laserDestroy から（世界の座標）
     if (!this.active || !this.wall || this.phase === 'return') return;
-    if (this.wallState !== 'in' && this.wallState !== 'shown') return;   // [2026-12-15] 雲の壁は追跡の終わりまで無い・消えたあとは何もしない
+    if (this.wallState !== 'in' && this.wallState !== 'shown') return;   // [2026-12-15] 消えたあとは何もしない
+    if (this.phase !== 'wall') return;   // [2026-12-16] 雲は始めから出ている：払えるのは雲の壁の場面（極太の許可が出てから）だけ
     const o = this.L(P, this._o), pw = thin ? 0.3 : (this.c.weapons.narrow ? 0.6 : 1);
     const hit = this.wall.hitByBeam(o, D, pw);
     if (hit) this._wallClear();   // [雲の壁 一斉消去 2026-12-15] 極太が通ったら雲全体が消える（穴の場面・台詞は元どおり続く）

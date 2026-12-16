@@ -188,5 +188,6 @@ async function run(name, start, startVel) {
   console.log('  ' + name + ' PASS=' + ok);
   return ok;
 }
-const r = [await run('north', [100, 740, -2450], [0, 0, -120]), await run('west_low', [-700, 520, -2400], [80, 0, -60]), await run('east_high', [900, 1000, -3200], [-100, 0, 0]), await run('south', [100, 760, -5100], [0, 0, 100])];
+// [2026-12-16] 雲の壁を大きくした（EMBER.wall）：払う位置は大きな雲の外側
+const r = [await run('north', [100, 740, -1400], [0, 0, -120]), await run('west_low', [-2500, 520, -2600], [80, 0, -60]), await run('east_high', [2400, 1000, -3200], [-100, 0, 0]), await run('south', [100, 760, -6300], [0, 0, 100])];
 console.log('ALL_PASSED=' + r.every(Boolean));

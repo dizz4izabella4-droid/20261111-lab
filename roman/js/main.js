@@ -377,6 +377,7 @@ async function boot() {
   const ace = new AceFx({ hudEl: $('hud'), audio });
   // [2026-12-13] 首の動き。オンのときだけ視線が旋回の先・着艦の甲板へ向く（headlook.js）
   const headLook = new HeadLook();
+  const emberLook = () => (ember && ember.forcedOn && S.mode === 'flight' && ember.lookTarget) ? ember.lookTarget() : null;   // [2026-12-16] EMBER：強制移動中に見せたいもの
   const _nose = { x: 0, y: 0 }, _noseV = new THREE.Vector3();
   const syncLookClass = () => document.body.classList.toggle('headlook', headLook.on);
   headLook.onChange(syncLookClass); syncLookClass();
@@ -2040,7 +2041,7 @@ async function boot() {
         const L = S.land, landing = S.mode === 'landing' && L;
         const lt = landing && L.phase === 'nav' && L.wps[0] ? L.wps[0] : landing && L.phase === 'glide' ? _v.set(0, CARRIER.deckY, 285) : null;
         // [2026-12-14] 初回任務：砲の戦いの間は砲の方を見続ける。[2026-12-16] 給電中はリンも視界に入る向き、撃たれたハルは目で追う（mission_m1.js の lookTarget）
-        const trk = inM1() && S.mode === 'flight' ? mission.lookTarget() : null;
+        const trk = inM1() && S.mode === 'flight' ? mission.lookTarget() : emberLook();   // [2026-12-16] EMBER の強制移動中は見せたいもの（光を失うドローン等）の方へ
         headLook.update(dt, player, { active: !S.title && (S.mode === 'flight' || landing), target: lt, rolling: landing && (L.phase === 'roll' || L.phase === 'stop'), track: trk ? trk.pos : null, trackMax: trk ? trk.max : 1.3 });
         cockpit.lookYaw = headLook.outYaw + S.lkY; cockpit.lookPitch = headLook.outPitch + S.lkP;   // [2026-12-15] 右スティックの見回しを足す
       }
@@ -2051,7 +2052,14 @@ async function boot() {
     } else {
       chase.q.slerp(player.quat, 1 - Math.exp(-6 * dt));
       const back = 34 + boostK * 8 - (player.brake ? 5 : 0);
-      const cq = (Math.abs(S.lkY) + Math.abs(S.lkP) > 1e-4) ? _q.copy(chase.q).multiply(_lkQ.setFromEuler(_lkE.set(S.lkP, S.lkY, 0, 'YXZ'))) : chase.q;   // [2026-12-15] 右スティックの見回し：機体のまわりをカメラが回る
+      {   // [2026-12-16] 外からの視点でも、EMBER の強制移動中は見せたいものの方へカメラを回す（見回しはその上に足す）
+        const et = emberLook();
+        let ty = 0, tp = 0;
+        if (et) { _v.copy(et.pos).sub(player.pos).applyQuaternion(_q.copy(chase.q).invert()); ty = clamp(Math.atan2(-_v.x, -_v.z), -et.max, et.max); tp = clamp(Math.atan2(_v.y, Math.hypot(_v.x, _v.z)), -0.9, 0.9); }
+        S.tkY = damp(S.tkY || 0, ty, 2.2, dt); S.tkP = damp(S.tkP || 0, tp, 2.2, dt);
+      }
+      const lkY = S.lkY + (S.tkY || 0), lkP = S.lkP + (S.tkP || 0);
+      const cq = (Math.abs(lkY) + Math.abs(lkP) > 1e-4) ? _q.copy(chase.q).multiply(_lkQ.setFromEuler(_lkE.set(lkP, lkY, 0, 'YXZ'))) : chase.q;   // [2026-12-15] 右スティックの見回し：機体のまわりをカメラが回る
       camera.position.copy(_v.set(0, 8, back).applyQuaternion(cq)).add(player.pos);
       const look = _v2.set(0, 4, -70).applyQuaternion(cq).add(player.pos);
       _m.lookAt(camera.position, look, _v.set(0, 1, 0).applyQuaternion(chase.q));

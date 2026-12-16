@@ -700,3 +700,15 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 
 ## EMBER LINE：大気圏突入の曲をやめた（2026-12-16、stage/base、未公開）
 本人「大気圏突入時　BGMカット」。`ember_line.js` の shake（突入の始まり）で `bgm.fadeTo(0, 1.2)`＋hold。突入の曲（bgm.js の SCENE_TRACK.entry＝Beneath A Distant Sun）は流さない（定義は残した）。ガタガタ音・低いブースト音（audio.entry）はそのまま。fire_exit（突入を抜けた）で今まで通り曲を戻す。試験：`tests/ember/t_entry_bgm.mjs`。
+
+## EMBER LINE：大きな雲・街に出る向き・緑の光・浮島の地面・視線・夕陽（2026-12-16、stage/base、未公開）
+- 本人「リングを隠す雲がない」「浮島に当たり判定がないから上陸できない。沈む」「真正面に進むとリングがあるのもダメ」「大きな雲もサイズアップ…上下にも長くそこだけビルなども見えない…外周の雲は渦巻いている」「全部の雲をなくすの中止」「光を失うドローンとか…視線を向けるようにして」「エンディングに向けて夕陽となるように時間合わせて」。
+- 雲の壁（ember_line.js EMBER.wall）：中心 (-80,700,-3880)、半径 2350/1550/2350、厚み 450。街に出たときから出す（12-15 は追跡の終わりまで隠れていた）。払えるのは雲の壁の場面だけ（beam は phase==='wall' のみ）。払うと雲の壁だけ消える（街の雲の天井は触らない）。
+- cloud_wall.js：opts.radii・thick・swirl（rad/秒）・twist（rad/m）。渦は殻の雲と塊の両方。塊の数は面積に合わせて増やす（PC 最大1800・スマホ最大400）。opts を渡さなければ元のまま。
+- 雲の中の街：icarus_stage.js setVoid([cx,cz,r]) で円の中の棟を見た目・当たり判定とも消す（voidR 2200）。stop() で戻す。
+- 街に出る向き：descent.js DSC.arriveYaw −65°（右回り）。dscYawQ()・dscRevealStart() で降下のお披露目の始点も回す。
+- 緑の光：repairAt・guidePath・glimpseAt を新しい向きの先（東へ約2.5km）へ。追う光が雲から wallNear（900m）まで来たら雲の壁の場面へ。
+- 浮島の地面：icarus.js islandGround（原本 topAt と同じ式の上面）。D.ground として main.js の destPhysics が使う。
+- 視線：EmberLine.lookTarget()（強制移動中だけ）。リング → 修理中の機体 → 光を失って落ちる1機目 → 残骸 → 作業を続ける機体。main.js emberLook() が操縦席の首（headLook の track）と外からのカメラ（S.tkY/S.tkP）を向ける。見回しはその上に足す。
+- 時刻：icarus_stage.js setTod(ft, snap)・getTod()。EMBER.tod：街に出たとき 150（午後）→ 場面ごとに 172/182/192/205 → 浮島に降りると 215（原本の映像がリングに着く夕陽）。rate 0.35 ft/秒で進むだけ（戻らない）。帰還は元の setReturnMood（226）。stop() で null（原本の進み）へ。
+- 試験：tests/ember/t_big_cloud.mjs（PC・スマホ）。t_forced の開始位置は新しい雲の外へ。

@@ -141,10 +141,24 @@ const SHELL_FRAG = /* glsl */ `
   }
 
   uniform float uFade;
+  uniform float uSwirl;
+  uniform float uTwist;
+  uniform vec3 uCenterW;
   void main() {
     vec3 p = vWorldPos;
-    float n1 = fbm(p * 0.0022 + vec3(uTime * 0.015, uTime * 0.006, -uTime * 0.011));
-    float n2 = fbm(p * 0.0065 - vec3(uTime * 0.025, 0.0, uTime * 0.018));
+    float n1, n2;
+    if (uSwirl > 0.0) {
+      // [2026-12-16] 渦：縦の軸まわりに回し、高さでずらす。横に長い模様（縦の細かさを上げる）で、回る雲の筋に見せる
+      vec3 q = p - uCenterW;
+      float sa = uTime * uSwirl + q.y * uTwist;
+      float cs = cos(sa), sn = sin(sa);
+      vec3 ps = vec3(cs * q.x - sn * q.z, q.y, sn * q.x + cs * q.z);
+      n1 = fbm(vec3(ps.x * 0.0011, ps.y * 0.0042, ps.z * 0.0011) + vec3(0.0, uTime * 0.004, 0.0));
+      n2 = fbm(vec3(ps.x * 0.0034, ps.y * 0.0110, ps.z * 0.0034) - vec3(uTime * 0.012, 0.0, uTime * 0.009));
+    } else {
+      n1 = fbm(p * 0.0022 + vec3(uTime * 0.015, uTime * 0.006, -uTime * 0.011));
+      n2 = fbm(p * 0.0065 - vec3(uTime * 0.025, 0.0, uTime * 0.018));
+    }
     float cloud = n1 * 0.65 + n2 * 0.35;
 
     // Hole cutout with swirling edge
@@ -248,6 +262,8 @@ const PUFF_VERT = /* glsl */ `
   uniform vec3 uHolePos;
   uniform vec3 uHoleNormal;
   uniform float uHoleR;
+  uniform float uSwirl;
+  uniform float uTwist;
   varying vec2 vUv;
   varying float vShade;
   varying float vAlpha;
@@ -255,7 +271,13 @@ const PUFF_VERT = /* glsl */ `
   void main() {
     vUv = uv;
     vShade = aShade;
-    vec3 centerW = (modelMatrix * vec4(aOffset, 1.0)).xyz;
+    vec3 off = aOffset;
+    if (uSwirl > 0.0) {   // [2026-12-16] 渦：外周の雲の塊を縦の軸まわりに回す（塊ごとに少し速さが違う）
+      float sa = uTime * uSwirl * (0.75 + 0.5 * fract(aScale * 0.1371)) + off.y * uTwist;
+      float cs = cos(sa), sn = sin(sa);
+      off = vec3(cs * off.x - sn * off.z, off.y + sin(uTime * 0.11 + aScale) * 18.0, sn * off.x + cs * off.z);
+    }
+    vec3 centerW = (modelMatrix * vec4(off, 1.0)).xyz;
     float alpha = 1.0;
     if (uHoleOn > 0.5 && uHoleR > 0.01) {
       vec3 rel = centerW - uHolePos;
@@ -267,7 +289,7 @@ const PUFF_VERT = /* glsl */ `
     }
     vAlpha = alpha;
     vec4 mvPos = viewMatrix * vec4(centerW, 1.0);
-    float drift = sin(uTime * 0.25 + aOffset.x * 0.01 + aOffset.z * 0.01) * 4.0;
+    float drift = sin(uTime * 0.25 + off.x * 0.01 + off.z * 0.01) * 4.0;
     mvPos.xy += position.xy * aScale + vec2(drift, drift * 0.5);
     gl_Position = projectionMatrix * mvPos;
   }
@@ -347,11 +369,16 @@ export class CloudWall {
       ? new THREE.Vector3(c[0], c[1], c[2])
       : new THREE.Vector3(c.x, c.y, c.z);
 
-    this.radii = new THREE.Vector3(WALL.radii[0], WALL.radii[1], WALL.radii[2]);
+    // [2026-12-16] 大きさ・厚み・渦は呼ぶ側から変えられる（EMBER LINE は浮島とリングを広く囲む大きさ。本人「大きな雲もサイズアップ」「外周の雲は渦巻いている」）
+    const RR = opts.radii || WALL.radii;
+    this.thick = opts.thick || WALL.thick;
+    this.swirl = opts.swirl || 0;   // 縦の軸まわりに回る速さ（rad/s）。0 なら回らない（元の見た目）
+    this.twist = opts.twist || 0;   // 高さで回る角度がずれる量（rad/m）：渦の筋になる
+    this.radii = new THREE.Vector3(RR[0], RR[1], RR[2]);
     this.innerRadii = new THREE.Vector3(
-      Math.max(1, WALL.radii[0] - WALL.thick),
-      Math.max(1, WALL.radii[1] - WALL.thick),
-      Math.max(1, WALL.radii[2] - WALL.thick)
+      Math.max(1, RR[0] - this.thick),
+      Math.max(1, RR[1] - this.thick),
+      Math.max(1, RR[2] - this.thick)
     );
 
     this._fade = { value: 1 }; // [雲の壁 一斉消去 2026-12-15] 全部の材質で共有する濃さ（1＝ふつう、0＝消えた）
@@ -415,6 +442,7 @@ export class CloudWall {
           uPuffPos: { value: new THREE.Vector3() },
           uPuffAmt: { value: 0.0 },
           uFade: this._fade,
+          uSwirl: { value: this.swirl }, uTwist: { value: this.twist }, uCenterW: { value: this.center },   // [2026-12-16] 渦
         },
       });
       this._shellMats.push(mat);
@@ -431,7 +459,7 @@ export class CloudWall {
     }
 
     // Tunnel lining cylinder (visible when hole is open)
-    const tunGeo = new THREE.CylinderGeometry(1, 1, WALL.thick, this.pc ? 36 : 20, 6, true);
+    const tunGeo = new THREE.CylinderGeometry(1, 1, this.thick, this.pc ? 36 : 20, 6, true);
     this._disposables.push(tunGeo);
     const tunMat = new THREE.ShaderMaterial({
       vertexShader: TUNNEL_VERT,
@@ -449,7 +477,10 @@ export class CloudWall {
     this.group.add(this._tunnelMesh);
 
     // Outer surface rolling billboard cloud puffs (InstancedBufferGeometry; PC=720, Phone=160)
-    const puffCount = this.pc ? 720 : 160;
+    // [2026-12-16] 大きな雲では塊を増やし（最大2.5倍）、足りないぶんは塊を大きくして同じくらいの隙間のなさにする
+    const areaK = Math.max(1, (this.radii.x * this.radii.z + this.radii.y * (this.radii.x + this.radii.z)) / (1150 * 1150 + 650 * 2300));
+    const countK = Math.min(2.5, areaK), sizeK = Math.sqrt(areaK / countK);
+    const puffCount = Math.round((this.pc ? 720 : 160) * countK);
     const baseQuad = new THREE.PlaneGeometry(1, 1);
     const instGeo = new THREE.InstancedBufferGeometry();
     instGeo.index = baseQuad.index;
@@ -474,7 +505,7 @@ export class CloudWall {
       offsets[i * 3] = nx * this.radii.x * radialJitter;
       offsets[i * 3 + 1] = ny * this.radii.y * radialJitter;
       offsets[i * 3 + 2] = nz * this.radii.z * radialJitter;
-      scales[i] = (this.pc ? 190 : 250) * (0.75 + rng() * 0.65);
+      scales[i] = (this.pc ? 190 : 250) * sizeK * (0.75 + rng() * 0.65);
       shades[i] = Math.min(1, Math.max(0, ny * 0.5 + 0.55 + (rng() - 0.5) * 0.15));
     }
 
@@ -497,6 +528,7 @@ export class CloudWall {
         uHolePos: { value: new THREE.Vector3() },
         uHoleNormal: { value: new THREE.Vector3(0, 0, 1) },
         uHoleR: { value: 0.0 },
+        uSwirl: { value: this.swirl }, uTwist: { value: this.twist },   // [2026-12-16] 渦
       },
     });
     this._disposables.push(this._puffMat);
@@ -520,7 +552,7 @@ export class CloudWall {
     const wSizes = new Float32Array(wispCount);
     for (let i = 0; i < wispCount; i++) {
       wAngles[i] = (i / wispCount) * Math.PI * 2 + rng() * 0.3;
-      wDepths[i] = rng() * WALL.thick;
+      wDepths[i] = rng() * this.thick;
       wSizes[i] = 20 + rng() * 24;
     }
     wispGeo.setAttribute('aAngle', new THREE.InstancedBufferAttribute(wAngles, 1));
@@ -895,7 +927,7 @@ export class CloudWall {
       if (active) {
         this._tunnelMesh.visible = true;
         // Position tunnel midpoint inside group local space
-        _v2.copy(h.pos).sub(this.center).addScaledVector(h.normal, -WALL.thick * 0.5);
+        _v2.copy(h.pos).sub(this.center).addScaledVector(h.normal, -this.thick * 0.5);
         this._tunnelMesh.position.copy(_v2);
         _q1.setFromUnitVectors(_up, h.normal);
         this._tunnelMesh.quaternion.copy(_q1);

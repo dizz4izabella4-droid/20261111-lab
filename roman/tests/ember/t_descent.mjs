@@ -134,7 +134,9 @@ function check(name, ok, detail = '') {
   const inBox = Math.abs(local.x - (-50)) <= 1 &&
                 Math.abs(local.y - 200) <= 60 && local.y < DSC.cloudY &&
                 Math.abs(local.z - 2000) <= 300;
-  const headingNegZ = fwd.z <= -0.99 && Math.abs(fwd.x) <= 0.05 && Math.abs(fwd.y) <= 0.05;
+  // [2026-12-16] 向きは −Z から DSC.arriveYaw 回した向き（本人「真正面に進むとリングがあるのもダメ」）
+  const want = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), DSC.arriveYaw * Math.PI / 180);
+  const headingNegZ = fwd.dot(want) >= 0.99 && Math.abs(fwd.y) <= 0.05;
   const level = up.y >= 0.99;
   const speedOk = spd <= 230 + 1e-6;
   const ok = go && controlReturned && inBox && headingNegZ && level && speedOk && !promptInReveal;
