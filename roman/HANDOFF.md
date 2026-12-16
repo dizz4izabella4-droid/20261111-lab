@@ -747,3 +747,19 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - `js/ember/repair_drones.js`：緑の光の画像を `textures/ember/{pc,sp}/drone_glow.webp`（Kenney の丸いにじみ＋星形、緑に染めた）へ差し替える。読めるまで・読めないときは今までの描いた光のまま。色・大きさ・明滅は今まで通り。
 - 試験 `tests/ember/t_sky_dressing.mjs`。素材のない環境（node）では読み込まず、何も描かない。
 - 次：Gemini G43（遠景の帯、`orbital-relay/gemini_G43/`）が届いたら、地平の帯として遠い雲の手前に巻く。
+
+## [2026-12-16] 撮影モード（操作記録 → 撮影ツールで編集・書き出し）
+- 本人「オービタルでは操作記録を保存。別ツールで、操作記録から動画に録画。変換する前にどの部分を使うか編集できるようにしよう」「自機は映さない　あくまでも主観視点」「綺麗な動画か軽い動画か選べるようにしてね」。PVの並びは 1（フリーフライトのエース飛行 OF・AF）→ 3（ミサイル）→ 2（イカロスのビルの合間 OF・AF）→ 4（極太でビルを薙ぐ）→ 6（砂漠 landship・雪原 canyon 各3秒）→ 5（最後の夕陽、少し長め）→ タイトルコール。
+- ふつうの遊びには何もしない：`?shoot=` が無く、開発者モードでもなければ、記録も入力の差し替えも目線もしない（`tests/shoot/t_shoot.mjs` の「ふつうの遊びでは何もしない」）。
+- ゲームの中（`js/shoot/shoot_game.js`、main.js から `createShoot(G)`）
+  - 開発者モードでは飛んでいる間いつも記録（最大15分、古い所から捨てる）。F7＝いまの飛行を保存、F6＝お手本の自動操縦のオン・オフ。一時停止の開発者の列に「お手本の自動操縦（F6）」「いまの飛行を保存（F7）」「撮影ツール」。
+  - 記録の形（`js/shoot/flightrec.js`）：`{kind:'orbital-flight', v:1, ctx:{start, episode, destQ, phone, quality}, seed, n, sec, f(1コマ15個の数を base64), ev(入力の変化), marks, notes(msl/beam/graze)}`。保存先はこの端末の IndexedDB `roman-shoot`/`recs`（ファイルにも書き出せる）。
+  - `?shoot=demo&scene=<場面>`：その話から入って自動操縦（`js/shoot/autopilot.js` の AP_SCENES）で飛び、終わったら「お手本：…」として保存。場面 ace_of・ace_af・city_of・city_af・missile・laser・desert・snow。夕陽（5）は自動操縦が無いので、本人が EMBER LINE を開発者モードで飛んで F7 で保存したものを使う。
+  - `?shoot=play`：撮影ツールが iframe で開き、`window.__shoot` で記録を読み込んで再生する。自機の位置と向きは記録どおりに置き、記録した入力を流すのでミサイル・極太も出る。乱数は記録の種で揃える（敵の動きは少し違ってもよい）。被弾で壊れないよう装甲は満タンに保つ。
+  - 目線：記録どおり／自動（僚機・通る所へ時々向く）／正面。操縦席の枠は消せる（`S.shootNoCockpit`）。スローあり。画面の大きさは書き出しの大きさに固定（`S.shootSize`）、画質の自動調整は止める。
+- 撮影ツール `shoot.html`（`js/shoot/editor.js`）：右に PV の並び（区間ごとに「お手本を撮る」「見てみる」、速さとすれすれの帯をクリックして使う所を選ぶ、↑↓・外す・区間を足す）、左に再生の画面と書き出し。「並びのとおり1本に書き出す」で区間を順に再生しながら1コマずつ描き、最後にタイトルコール（黒地に白い文字が打たれる、文字と秒は変えられる）を足して MP4 を1本ダウンロード。
+  - 綺麗＝1920×1080・60コマ・約18Mbps、軽い＝1280×720・30コマ・約5Mbps（スマホは軽いが初め）。
+  - 書き出しはブラウザの WebCodecs（H.264）＋ `js/shoot/mp4_mux.js`（自前の MP4 の箱）。動画の書き出しは実機のブラウザ（Mac の Chrome・Safari）だけで、クラウドの試験では箱の作りだけを本物の H.264（ffmpeg）で確かめた（`tests/shoot/t_mp4_mux.mjs`）。
+  - 書き出す映像は画面の描画（WebGL）だけ。文字の HUD（DOM）と音は入らない。
+- 試験：`tests/shoot/t_shoot.mjs`（記録の往復・前を捨てる・種つき乱数・おもちゃの世界での自動操縦：宇宙の岩場と碁盤の街8つ）・`tests/shoot/t_mp4_mux.mjs`。街のオービットは曲がる半径が大きいので、作りによって壁を擦ることがある（8つのうち1つ）。使う所は撮影ツールで選ぶ。
+- 開発者メニュー「場面へ飛ぶ」に `?shoot=demo&scene=ace_of` と `?shoot=play`。保存名 `roman.shootEdl`（撮影ツールの並び）。

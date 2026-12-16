@@ -1,6 +1,7 @@
 {
   "_note": "オービタルがこの端末に保存するもの（localStorage・sessionStorage）の一覧。新しい保存名を足したら、ここにも1行足す（公開前の点検が確かめる）。kind：進行＝消えると遊びが変わる、設定＝選んだ設定、記録＝あとで見るための控え、開発＝開発者モードだけ、一時＝ページを開き直す間だけ。進行と設定は上限で消さない。",
   "keys": [
+    { "key": "roman.shootEdl", "kind": "開発", "what": "撮影ツール（shoot.html）の並び・区間・目線などの編集", "limit": "区間20本ほど" },
     { "key": "roman.m1Cleared", "kind": "進行", "what": "初回任務をクリアしたか", "limit": "'1' だけ" },
     { "key": "roman.filmHeard", "kind": "進行", "what": "一度だけ流す無線（film）を聞いたか", "limit": "話の名前の一覧（話の数まで）" },
     { "key": "roman.keys", "kind": "設定", "what": "キー設定", "limit": "操作ごとに2つまで" },

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>オービタル 撮影ツール</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<!-- [2026-12-16] 撮影ツール。本人「別ツールで、操作記録から動画に録画。変換する前にどの部分を使うか編集できるようにしよう」
+     ゲーム（index.html）を枠の中で「再生役」として動かし、操作記録を範囲ごとに描いて、1本の MP4 につなぐ。中身は js/shoot/editor.js -->
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#070b12;color:#d6e2ee;font:14px/1.5 "Hiragino Sans","Yu Gothic",system-ui,sans-serif}
+header{padding:10px 16px;border-bottom:1px solid #22344a;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;color:#ffd27a;letter-spacing:.08em}
+main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(360px,1.1fr);gap:14px;padding:12px 16px}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.view{position:relative;background:#000;aspect-ratio:16/9;border:1px solid #22344a;border-radius:6px;overflow:hidden}
+.view iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.view .cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#7d93a8;font-size:13px;text-align:center;padding:20px;pointer-events:none}
+section{background:#0c1420;border:1px solid #22344a;border-radius:6px;padding:10px 12px;margin-bottom:12px}
+section h2{font-size:14px;margin:0 0 8px;color:#9cf}
+button{font:inherit;font-size:13px;background:#16304a;color:#e6f0fa;border:1px solid #3a5a74;border-radius:4px;padding:4px 10px;cursor:pointer}
+button:hover{background:#1d3d5e}
+button.main{background:#2a5a2a;border-color:#4a8a4a;font-size:14px;padding:6px 16px}
+button:disabled{opacity:.45;cursor:default}
+select,input[type=number],input[type=text]{font:inherit;font-size:13px;background:#0b1622;color:#def;border:1px solid #3a5a74;border-radius:3px;padding:2px 4px}
+input[type=number]{width:64px}
+.clip{border:1px solid #22344a;border-radius:5px;padding:6px 8px;margin:6px 0;background:#0a111b}
+.clip.on{border-color:#ffd27a}
+.clip .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.clip .top b{min-width:2.2em;color:#ffd27a}
+.clip .name{flex:1;min-width:160px}
+.clip .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:12px}
+.clip canvas{width:100%;height:46px;display:block;margin-top:4px;background:#05090f;border-radius:3px;cursor:pointer;touch-action:none}
+.muted{opacity:.7;font-size:12px}
+.bar{height:8px;background:#11202f;border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:#4a9a5a}
+#log{font-size:12px;white-space:pre-wrap;max-height:120px;overflow:auto;color:#a9bccd}
+table{border-collapse:collapse;width:100%;font-size:12px}
+td{border-top:1px solid #1a2a3a;padding:3px 4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ORBITAL 撮影ツール</h1>
+  <span class="muted">操作記録（ゲームの開発者モードで F7、またはここの「お手本を撮る」）を並べて、1本の動画に書き出します。自機は映りません（操縦席からの目線だけ）。</span>
+</header>
+<main>
+  <div>
+    <div class="view"><iframe id="game" title="再生" allow="autoplay"></iframe><div class="cover" id="cover">ここに場面が映ります</div></div>
+    <section>
+      <h2>書き出し</h2>
+      <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <label>画質 <select id="quality"><option value="hi">綺麗（1920×1080・60コマ・大きいファイル）</option><option value="lo">軽い（1280×720・30コマ・小さいファイル）</option></select></label>
+        <label>タイトルコール <input type="text" id="titleText" value="ORBITAL LANCER" style="width:12em"></label>
+        <label>秒 <input type="number" id="titleSec" value="4" min="0" max="15" step="0.5"></label>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="main" id="exportAll">並びのとおり1本に書き出す</button>
+        <button id="stop" disabled>止める</button>
+      </div>
+      <div class="bar"><i id="prog"></i></div>
+      <div id="status" class="muted">準備中…</div>
+      <div class="muted">書き出しは1コマずつ描くので、実際の長さより時間がかかります（そのぶん出来上がりはカクつきません）。書き出し中はこのタブを前に出したままにしてください。音は入りません。</div>
+    </section>
+    <section>
+      <h2>操作記録</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <button id="reload">一覧を読み直す</button>
+        <label><button id="importBtn" type="button">ファイルから読む</button><input type="file" id="importFile" accept=".json,application/json" style="display:none"></label>
+      </div>
+      <table id="recs"></table>
+    </section>
+    <section><h2>記録</h2><div id="log"></div></section>
+  </div>
+  <div>
+    <section>
+      <h2>並び（PV）</h2>
+      <div class="muted">上から順につながります。帯をクリック（タップ）すると、使う所の始まりがそこへ動きます。長さは「秒」で変えます。</div>
+      <div style="margin:6px 0;display:flex;gap:8px;flex-wrap:wrap">
+        <button id="shootAll">お手本をまとめて撮る（記録の無い所だけ）</button>
+        <button id="resetList">並びを最初の形に戻す</button>
+      </div>
+      <div id="clips"></div>
+    </section>
+  </div>
+</main>
+<script type="module" src="js/shoot/editor.js"></script>
+</body>
+</html>

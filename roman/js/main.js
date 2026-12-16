@@ -71,7 +71,8 @@ import { Wingman } from './wingmen.js';
 import { HUD } from './hud.js';
 import { PadMap } from './padmap.js';
 import { isDevMode, setDevMode } from './devmode.js';   // [2026-12-16] 開発者モードの判定を1か所に
-import { createDevMenu } from './devtools/dev_menu.js';   // [2026-12-16] 開発者メニュー（一時停止画面の「開発者：」の行）
+import { createDevMenu } from './devtools/dev_menu.js';
+import { createShoot } from './shoot/shoot_game.js';   // [2026-12-16] 撮影モード（操作記録・お手本の自動操縦・撮影ツールの再生役）。開発者モードか ?shoot= のときだけ動く   // [2026-12-16] 開発者メニュー（一時停止画面の「開発者：」の行）
 import { StoryRunner } from './story/story_runner.js';   // [2026-12-16] ストーリーボード（開発者モードの ?board= だけ）
 import { createStoryPanel } from './story/story_panel.js';
 import { stageEnter } from './episodes/stage_entry.js';
@@ -377,6 +378,7 @@ async function boot() {
   const ace = new AceFx({ hudEl: $('hud'), audio });
   // [2026-12-13] 首の動き。オンのときだけ視線が旋回の先・着艦の甲板へ向く（headlook.js）
   const headLook = new HeadLook();
+  let shoot = null;   // [2026-12-16] 撮影モード（下の開発者メニューのあとで作る）
   const emberLook = () => (ember && ember.forcedOn && S.mode === 'flight' && ember.lookTarget) ? ember.lookTarget() : null;   // [2026-12-16] EMBER：強制移動中に見せたいもの
   const _nose = { x: 0, y: 0 }, _noseV = new THREE.Vector3();
   const syncLookClass = () => document.body.classList.toggle('headlook', headLook.on);
@@ -557,6 +559,7 @@ async function boot() {
   composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(finalPass);
 
   function resize() {
+    const innerWidth = S.shootSize ? S.shootSize.w : window.innerWidth, innerHeight = S.shootSize ? S.shootSize.h : window.innerHeight;   // [2026-12-16] 撮影ツールの書き出し中は決まった大きさ（1920×1080 など）で描く
     renderer.setSize(innerWidth, innerHeight, false);
     composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -886,13 +889,15 @@ async function boot() {
     for (const w of wing) { w.state = 'formation'; w.pos.copy(w.slot).applyQuaternion(player.quat).add(player.pos); w.vel.copy(player.vel); w.quat.copy(player.quat); w.trails.forEach(t => t.reset()); }
     world.update(player.pos, true);
     // [2026-12-14] 本人「各ステージ 始める時に一瞬 宇宙から始まるので修正頼む」：暗転は行き先の読み込みが済んでから明ける（呼ぶ側では明けない）
-    enterDest(gate, -1).finally(() => fade(false));
+    S.destLoading = true;   // [2026-12-16] 撮影モード：読み込みが済むまでは操作記録を始めない
+    enterDest(gate, -1).finally(() => { S.destLoading = false; fade(false); });
     return true;
   }
 
   function nearMiss(minGap, pan, thresh) {
     if ((ember && ember.autoOn) || (descent && descent.autoOn) || cine.locked) return;   // [2026-12-16] 自動で飛ばされている間は数えない
     flog.event({ type: 'near', gap: minGap });   // [2026-12-15] 出撃記録
+    if (shoot) shoot.recorder.note(0, 'graze', +minGap.toFixed(1));   // [2026-12-16] 撮影ツール：見どころ（すれすれ）の印
     const now = S.time;
     S.score.cc++;
     S.score.chain = now - S.score.lastT < GRAZE.window ? S.score.chain + 1 : 1;
@@ -1734,6 +1739,7 @@ async function boot() {
       player.vel.copy(v0).multiplyScalar(Math.exp(-dt * 5)); player.pos.copy(S.pPrev).addScaledVector(player.vel, dt);
     } else
     player.update(dt, inp);
+    if (shoot) shoot.afterPilot();   // [2026-12-16] 撮影ツールの再生：自機を記録どおりの位置・向きへ
     if (inM1()) mission.applyPin(player);   // [2026-12-15] 砲台戦：給電から発射まで、砲の真横で機首を核に向けたまま
     if ((ember && ember.autoOn) || (descent && descent.autoOn)) { player.pos.copy(S.pPrev); player.vel.copy(_emV); player.quat.copy(_emQ); S.gv = 0; }   // [EMBER G5] [EMBER G7] 自動帰還・自動降下の間は、操作で動かさない
     {   // [2026-12-12] 止まる時の逆噴射：ブレーキを踏んだ瞬間に機首の前へ噴き、速いうちは細く噴き続ける
@@ -2008,6 +2014,7 @@ async function boot() {
     const sh = shake.update(dt).multiplyScalar(cmfK('shake'));   // [2026-12-15] 演出の強さ
     const boostK = player.boosting ? 1 : 0;
     if (window.__camOverride) { window.__camOverride(camera); cockPass.enabled = false; playerModel.visible = true; return; }
+    if (shoot) shoot.beforeCamera();   // [2026-12-16] 撮影ツールの再生
     if (descent && descent.applyCamera && descent.applyCamera(dt, camera, player, wing, sh, cockpit, { cockPass, playerModel, S })) { camera.updateMatrixWorld(); return; } // [EMBER G7]
     if (S.title) {
       const a = S.time * 0.045;
@@ -2042,14 +2049,15 @@ async function boot() {
         const L = S.land, landing = S.mode === 'landing' && L;
         const lt = landing && L.phase === 'nav' && L.wps[0] ? L.wps[0] : landing && L.phase === 'glide' ? _v.set(0, CARRIER.deckY, 285) : null;
         // [2026-12-14] 初回任務：砲の戦いの間は砲の方を見続ける。[2026-12-16] 給電中はリンも視界に入る向き、撃たれたハルは目で追う（mission_m1.js の lookTarget）
-        const trk = inM1() && S.mode === 'flight' ? mission.lookTarget() : emberLook();   // [2026-12-16] EMBER の強制移動中は見せたいもの（光を失うドローン等）の方へ
+        const trk = inM1() && S.mode === 'flight' ? mission.lookTarget() : (emberLook() || (shoot && S.mode === 'flight' ? shoot.lookTrack() : null));   // [2026-12-16] 撮影：自動で見どころ（僚機・すれすれで過ぎる物）へ目線   // [2026-12-16] EMBER の強制移動中は見せたいもの（光を失うドローン等）の方へ
         headLook.update(dt, player, { active: !S.title && (S.mode === 'flight' || landing), target: lt, rolling: landing && (L.phase === 'roll' || L.phase === 'stop'), track: trk ? trk.pos : null, trackMax: trk ? trk.max : 1.3 });
         cockpit.lookYaw = headLook.outYaw + S.lkY; cockpit.lookPitch = headLook.outPitch + S.lkP;   // [2026-12-15] 右スティックの見回しを足す
+        if (shoot) shoot.look(cockpit);   // [2026-12-16] 撮影ツールの再生：目線は記録どおり・正面
       }
       { const v0 = player.vibration; player.vibration = (v0 || 0) * cmfK('shake'); cockpit.updateHead(dt, player, sh); player.vibration = v0; }   // [2026-12-15] 演出の強さ：操縦席の細かい振動も「画面のゆれ」に合わせる
       camera.position.copy(EYE).add(cockpit.headPos).applyQuaternion(player.quat).add(player.pos);
       camera.quaternion.copy(player.quat).multiply(cockpit.headQuat);
-      cockPass.enabled = true; playerModel.visible = false;
+      cockPass.enabled = !S.shootNoCockpit; playerModel.visible = false;   // [2026-12-16] 撮影ツール：操縦席なし（景色だけ）も選べる
     } else {
       chase.q.slerp(player.quat, 1 - Math.exp(-6 * dt));
       const back = 34 + boostK * 8 - (player.brake ? 5 : 0);
@@ -2143,15 +2151,18 @@ async function boot() {
     requestAnimationFrame(frame);
     tlog.frame(now); if (now - tlogCtxT > 5000) { tlogCtxT = now; tlog.setContext({ quality: quality.level, mode: S.mode, episode: S.episode || null, dest: S.dest && S.dest.gate ? S.dest.gate.d.id : null, fps: Math.round(S.perf.fps) }); }   // [2026-12-15] 不具合の控え
     const raw = (now - last) / 1000; let dt = Math.min(0.05, raw); S.rawDt = Math.min(0.1, raw > 0 ? raw : 0); last = now; // [CINE G22]
+    const sf = shoot ? shoot.frameBegin(raw) : null;   // [2026-12-16] 撮影ツールの再生・書き出し：時間の進め方を決める（skip＝このコマは描かない）
+    if (sf && sf.skip) return;
     bgm.update(Math.min(0.1, raw), radio.speaking() && !S.title && !S.paused);   // [2026-12-11 試遊] 声が鳴っているときだけ下げる
     if (touch) { touch.show(!S.title && !S.paused); touch.setForm(player.form, S.mode); touch.setSet(input.wset || "A"); }
     if (raw > 0 && raw < 1) { const P = S.perf; P.fps += (1 / raw - P.fps) * 0.1; P.ms += (raw * 1000 - P.ms) * 0.1; }
-    if (!S.paused && !TEST) quality.adapt(raw);   // [2026-12-13] スマホ：重さに合わせて解像度を自動で上下
+    if (!S.paused && !TEST && !(shoot && shoot.fixedQuality)) quality.adapt(raw);   // [2026-12-13] スマホ：重さに合わせて解像度を自動で上下
     renderer.info.reset();
     if (input.hit('F3')) $('perf').classList.toggle('hidden');
     if (S._inr !== !!S.range) { S._inr = !!S.range; document.body.classList.toggle('inrange', S._inr); }   // 一時停止の「発艦へ」を出すか
     input.poll(player.form);
     if (tut && !S.paused) tut.override(input.out);
+    if (shoot) shoot.override(input.out);   // [2026-12-16] 撮影：お手本の自動操縦・記録の再生の入力
     if (input.hit('KeyB') || input.gpHit.left) { padmap.toggle(); hintT = 10; }
     if (input.hit('F2')) toggleUi();
     if (S.title) hintT = 12; else if (hintT > 0) hintT -= raw;
@@ -2163,15 +2174,19 @@ async function boot() {
     if (S.paused || window.__hold) dt = 0;
     cine.update(Math.min(0.1, raw), S.paused || !!window.__hold); dt *= cine.timeScale; // [CINE G21]
     epFrame.update(S.paused ? 0 : Math.min(0.1, raw)); if (epFrame.holding) dt = 0; // [CINE G24]
+    if (sf && sf.dt != null) { dt = sf.dt; S.rawDt = sf.dt; }   // [2026-12-16] 撮影ツールの再生：記録の時間で進める（一時停止・演出のゆっくりは記録に入っている）
+    if (shoot) shoot.advance(dt);
     if (protoCityG) protoCityG.userData.tick(S.time);
     simulate(dt);
     input.endFrame();
+    if (shoot) shoot.afterSim(dt);   // [2026-12-16] 撮影：操作記録（開発者モード）
     { const st = (S.dest && S.dest.stage) || null;   // [2026-12-13] イカロスの舞台
       bgPass.enabled = !(S.dest && S.dest.space === false); // [STAGE G14]
       const sl = S.stageHost && S.stageHost.spaceLook; spaceLookPass.look = sl || null; spaceLookPass.enabled = !!(sl && bgPass.enabled && sl.active); // [STAGE G18]
       stagePass.stage = st; stagePass.enabled = !!st; mainPass.clearDepth = !st;
       if (st && !window.__noRender) st.update(dt, camera, S.dest.base, renderer.getDrawingBufferSize(_dbs).y); }
     if (!window.__noRender) composer.render();
+    if (shoot) shoot.afterRender(dt);   // [2026-12-16] 撮影ツールの書き出し：描いた直後のコマを渡す
     S.perf.calls = renderer.info.render.calls; S.perf.tris = renderer.info.render.triangles;
     S.perfT = (S.perfT || 0) + raw; if (S.perfT > 0.5) { S.perfT = 0; $('perf').textContent = `FPS ${S.perf.fps.toFixed(0)}  ${S.perf.ms.toFixed(1)}ms  draw ${S.perf.calls}  tri ${(S.perf.tris / 1000).toFixed(0)}k  px×${renderer.getPixelRatio()}   [F3]`; }
   }
@@ -2525,6 +2540,15 @@ async function boot() {
     getPlace: () => ({ episode: S.episode || null, dest: S.dest && S.dest.gate ? S.dest.gate.d.id : null, mode: S.mode, form: player.form, pos: [player.pos.x, player.pos.y, player.pos.z] }),
     tuneGroups: TUNE_GROUPS });   // [2026-12-16] 並べる表は js/tuning.js の TUNE_GROUPS
   S.devMenu = devMenu;
+  // [2026-12-16] 撮影モード。本人「オービタルでは操作記録を保存。別ツールで、操作記録から動画に録画」（js/shoot/、撮影ツールは shoot.html）
+  shoot = createShoot({ THREE, S, player, input, cockpit, wing, field, world, weapons, renderer, canvas, audio, rayObstacle, resize, quality, isDevMode, mlog,
+    phone: IS_PHONE, DEST_R, get destQ() { return DEST_Q; }, curStart,
+    locked: () => !!(cine.locked || (ember && ember.forcedOn) || (descent && descent.autoOn) || (ember && ember.autoOn)),
+    groundY: (p) => { const D = S.dest; if (!D || !D.base) return -Infinity; const lx = p.x - D.base.x, lz = p.z - D.base.z, ly = p.y - D.base.y; const sh = S.stageHost ? S.stageHost.groundAt(lx, lz, ly) : null, gh = D.ground ? D.ground(lx, lz, ly) : null; const h = (sh != null && (gh == null || sh >= gh)) ? sh : gh; return h == null ? -Infinity : D.base.y + h; },
+    cockPassShow: (on) => { S.shootNoCockpit = !on; },
+    enter: (start) => { const ep = epByStart(start); if (ep) S.episode = ep.id; wingShots.resetEpisode(); if (audio.init) audio.init(); if (EP_ENTRY[start]) return EP_ENTRY[start].enter(EPG); return startFree(); },
+    step: (d) => { input.poll(player.form); if (tut) tut.override(input.out); shoot.override(input.out); shoot.advance(d); simulate(d); input.endFrame(); shoot.afterSim(d); } });
+  shoot.devButtons($('devPause'));
   headLookButtons($('lookPause'), headLook); headLookButtons($('lookTitle'), headLook, true); subsButtons($('subsPause'), $('pause'), radio);   // [2026-12-13] 首の動き：オン・オフ
   // [2026-12-15] 一時停止画面の「記録・設定」の行（今日の追加部品を開く）。触っても再開しない
   const modsRow = $('modsPause');
@@ -2612,6 +2636,7 @@ async function boot() {
   requestAnimationFrame(frame);
   loadMsg.textContent = 'READY';
   startBtn.disabled = false;
+  if (shoot) shoot.ready();   // [2026-12-16] 撮影：?shoot=demo（お手本）・?shoot=play（撮影ツールの再生役）ならここで場面へ
   try { if (sessionStorage.getItem('roman.openEp')) { sessionStorage.removeItem('roman.openEp'); epOpen(true); } } catch (_) {}   // [2026-12-13] 「各話選択へ」で戻ってきたとき
   window.__game = { get mission() { return mission; }, arms, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
