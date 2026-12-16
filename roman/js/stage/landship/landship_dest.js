@@ -5,6 +5,7 @@ import { buildShip } from './landship_actors_ship.js';
 import { CONFIG } from './landship_config.js';
 import { LandshipGame } from './landship_game.js';
 import { buildWorld, getPerfPoints } from './landship_world.js';
+import { applySurfaceDetail } from '../stage_surface.js';   // [2026-12-17]
 import { DECK_Y_ABOVE, groundH, pathH, SHIP_X0 } from './landship_world_shape.js';
 
 export { getPerfPoints };
@@ -20,6 +21,7 @@ export async function build(THREE, opts = {}) {
   const ship = buildShip(THREE, world.mats, { pc: world.pc });
   ship.group.position.set(SHIP_X0, pathH(SHIP_X0) + DECK_Y_ABOVE, 0);
   world.stage.add(ship.group);
+  applySurfaceDetail(THREE, ship.group, { phone: !world.pc });   // [2026-12-17] 陸上艦の鋼材に細かい凹みと艶のムラ（地面は入れない）
 
   const _emitPos = new THREE.Vector3();
   const _emitVel = new THREE.Vector3();

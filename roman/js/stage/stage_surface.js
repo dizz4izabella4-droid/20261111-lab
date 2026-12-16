@@ -1,4 +1,4 @@
-// [2026-12-17] 宇宙の舞台（DRYDOCK・MILLSTONE・LONG LINE）の、色だけの鋼材の面に細かい凹みと艶のムラを足す。
+// [2026-12-17] 宇宙の舞台（DRYDOCK・MILLSTONE・LONG LINE）と AZURE SPAN の空中母艦・IRON TIDE の陸上艦の、色だけの鋼材の面に細かい凹みと艶のムラを足す。
 //   「いまのままでも十分なんだけどね。ブラッシュアップ」：色・形はそのまま、光の当たり方だけに細部を足す（弱め）。
 //   画像は母艦の船体と同じ ambientCG Concrete034（CC0、textures/tex_hull_dent_n.webp 法線・tex_hull_dent_r.webp 粗さ）。
 //   舞台の部品は多くが「1m の箱を部品ごとに伸ばした InstancedMesh」で UV が使えないので、
@@ -61,14 +61,18 @@ export const SD_FRAG_NORMAL = `
   { vec3 sdD = sdTriNormal( sdPn, sdNo, sdW ) - sdNo;
     normal = normalize( normal + normalize( sdToView( sdNo + sdD * sdK ) ) - normalize( sdToView( sdNo ) ) ); }`;
 
-/** 材質に足してよいか：鋼材（MeshStandardMaterial）で、模様・法線の画像がなく、半透明でも光る板でもないもの */
+/** 材質に足してよいか：鋼材（MeshStandardMaterial）で、模様・法線の画像がなく、半透明でも光る板でもガラス（粗さ 0.2 未満）でもないもの */
 export function surfaceDetailEligible(m) {
-  return !!(m && m.isMeshStandardMaterial && !m.map && !m.normalMap && !m.bumpMap && !m.transparent && !m.userData.noSurfaceDetail
+  return !!(m && m.isMeshStandardMaterial && m.roughness >= 0.2 && !m.map && !m.normalMap && !m.bumpMap && !m.transparent && !m.userData.noSurfaceDetail
     && m.emissiveIntensity * Math.max(m.emissive.r, m.emissive.g, m.emissive.b) < 0.5);
 }
 
 /** シェーダーの差し込み（文字列だけ。試験からも呼ぶ） */
+const SD_ANCHORS_V = ['#include <common>', '#include <project_vertex>'];
+const SD_ANCHORS_F = ['#include <common>', '#include <roughnessmap_fragment>', '#include <normal_fragment_maps>'];
 export function patchSurfaceShader(sh) {
+  // 差し込み先が 1 つでも無い・もう入っているときは何もしない（半端に入ると描けなくなるため）
+  if (sh.fragmentShader.includes('sdTriNormal') || SD_ANCHORS_V.some((a) => !sh.vertexShader.includes(a)) || SD_ANCHORS_F.some((a) => !sh.fragmentShader.includes(a))) return sh;
   sh.vertexShader = sh.vertexShader
     .replace('#include <common>', '#include <common>\n' + SD_VERT_DECL)
     .replace('#include <project_vertex>', '#include <project_vertex>\n' + SD_VERT_BODY);

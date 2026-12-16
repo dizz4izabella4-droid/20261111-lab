@@ -12,14 +12,18 @@ let ok = true; const check = (name, cond, extra = '') => { console.log(`${cond ?
 { const sh = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader }; patchSurfaceShader(sh);
   check('差し込み：頂点', sh.vertexShader.includes('vSdMx') && sh.vertexShader.includes(SD_VERT_BODY.trim().slice(0, 20)));
   check('差し込み：断片（粗さ・法線）', sh.fragmentShader.includes('sdTriRough( sdPn') && sh.fragmentShader.includes('sdTriNormal( sdPn') && sh.fragmentShader.indexOf('sdTriRough( sdPn') < sh.fragmentShader.indexOf('sdTriNormal( sdPn')); }
+{ const sh = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader.replace('#include <normal_fragment_maps>', '') }; const f0 = sh.fragmentShader; patchSurfaceShader(sh);
+  check('差し込み先が欠けていれば何もしない', sh.fragmentShader === f0 && !sh.vertexShader.includes('vSdMx'));
+  const sh2 = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader }; patchSurfaceShader(sh2); const f1 = sh2.fragmentShader; patchSurfaceShader(sh2);
+  check('2 回目は入れない', sh2.fragmentShader === f1); }
 // 2
-for (const n of ['drydock', 'millring', 'tether']) {
+for (const n of ['drydock', 'millring', 'tether', 'ocean', 'landship']) {
   for (const pc of [true, false]) {
-    const g = new THREE.Group(); const orig = (await import(path.join(R, `js/stage/stage_surface.js`))).applySurfaceDetail;
     const mod = await import(path.join(R, `js/stage/${n}/${n}_dest.js`)); const d = await mod.build(THREE, { pc });
-    const r = applySurfaceDetail(THREE, d.group, { phone: !pc });
-    check(`${n} ${pc ? 'PC' : 'スマホ'}：鋼材がある`, r.materials >= 3, `${r.materials} 材質`);
-    let touched = 0; d.group.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.customProgramCacheKey && String(m.customProgramCacheKey()).includes('|sd')) touched++; });
+    const root = n === 'ocean' ? d.stage.scene.getObjectByName('carrier_mid').parent : n === 'landship' ? d.stage.scene.getObjectByName('landship_tower').parent : d.group;
+    const r = applySurfaceDetail(THREE, root, { phone: !pc });
+    check(`${n} ${pc ? 'PC' : 'スマホ'}：鋼材がある`, r.materials >= (n === 'landship' ? 1 : 3), `${r.materials} 材質`);
+    let touched = 0; root.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.customProgramCacheKey && String(m.customProgramCacheKey()).includes('|sd')) touched++; });
     check(`${n} ${pc ? 'PC' : 'スマホ'}：node では材質を変えない`, touched === 0);
   }
 }

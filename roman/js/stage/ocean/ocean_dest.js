@@ -5,6 +5,7 @@ import { CONFIG } from './ocean_config.js';
 import { buildWorld } from './ocean_world.js';
 import { buildCarrier } from './ocean_carrier.js';
 import { OceanGame } from './ocean_game.js';
+import { applySurfaceDetail } from '../stage_surface.js';   // [2026-12-17]
 
 /**
  * Build the `ocean` destination per 60_stage_common.md §4.
@@ -20,6 +21,7 @@ export function build(THREE, opts = {}) {
   const carrier = buildCarrier(THREE, {}, { pc, phone, fogU: world.stage.fogU });
 
   world.stage.add(carrier.group);
+  applySurfaceDetail(THREE, carrier.group, { phone });   // [2026-12-17] 空中母艦の鋼材に細かい凹みと艶のムラ
   world.stage.setTexBytes((world.texBytes || 0) + (carrier.texBytes || 0));
 
   const sharedParts = {
