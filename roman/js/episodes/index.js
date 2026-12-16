@@ -10,6 +10,7 @@ import * as steelGarden from './steel_garden.js';
 import * as millstone from './millstone.js';
 import * as whiteVein from './white_vein.js';
 import * as coldWake from './cold_wake.js';
+import * as ironTide from './iron_tide.js';
 
 export const EP_ENTRY = {
   tut: firstFeather,
@@ -18,4 +19,5 @@ export const EP_ENTRY = {
   millring: millstone,
   canyon: whiteVein,
   comet: coldWake,
+  landship: ironTide,
 };
