@@ -55,6 +55,8 @@ export class Wingman {
   }
   dock(x, z, y) { this.state = 'docked'; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.quat.identity(); this.t = 0; this.snipeK = 0; this.trails.forEach(t => t.reset()); } // [G8]
   launch() { this.state = 'launching'; this.t = 0; }
+  /** [2026-12-16] 帰艦：隊形から、甲板の待機位置（x, z, y）へ自分で降りて止まる（ワープしない）。隊形中でなければ何もしない */
+  park(x, z, y) { if (this.state !== 'formation') return false; this.state = 'park'; this.parkTo = new THREE.Vector3(x, y, z); this.parkHi = true; this.t = 0; this.acro = null; return true; }
 
   update(dt, player, field, camPos, foes = null) { // [G8]
     this.t += dt;
@@ -62,6 +64,17 @@ export class Wingman {
       const a = 165; this.vel.set(0, 0, -a * this.t); this.pos.z -= a * this.t * dt;
       this.thr = 1;
       if (this.t > 2.9) { this.state = "formation"; }
+    } else if (this.state === 'park') {
+      // まず待機位置の30m上へ（自機の頭の上を越える）、そこから真下へ降りる
+      if (this.parkHi && _v2.copy(this.parkTo).setY(this.parkTo.y + 30).distanceTo(this.pos) < 10) this.parkHi = false;
+      const d = _a.copy(this.parkTo); if (this.parkHi) d.y += 30; d.sub(this.pos); const dist = d.length() + (this.parkHi ? 30 : 0);
+      this.vel.lerp(d.multiplyScalar(Math.min(70, 4 + dist * 0.9) / Math.max(dist, 1e-3)), 1 - Math.exp(-3 * dt));
+      this.pos.addScaledVector(this.vel, dt);
+      const hs = Math.hypot(this.vel.x, this.vel.z);   // 遠いうちは進む向きへ、近づいたら艦首（−Z）へ向く
+      _q.setFromAxisAngle(_ax.set(0, 1, 0), hs > 4 && dist > 12 ? Math.atan2(-this.vel.x, -this.vel.z) : 0);
+      this.quat.slerp(_q, 1 - Math.exp(-2.5 * dt));
+      this.thr = clamp(this.vel.length() / 60, 0.2, 1);
+      if (!this.parkHi && dist < 0.6 && this.vel.length() < 2.5) this.dock(this.parkTo.x, this.parkTo.z, this.parkTo.y);
     } else if (this.state === 'formation') {
       if (!this._fm) { this.baseQ.copy(this.quat); this.acro = null; }   // [2026-12-13] 任務の動きなどから隊形に戻ったとき、向きを引き継ぐ
       // [Claude追記 2026-12-09] レーザーのチャージ中・照射中は、隊形を大きく横・後ろへ開いて射線から退避する

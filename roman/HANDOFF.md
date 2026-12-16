@@ -676,3 +676,16 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - `mission_m1.js` の `hudMarker`：往路（P1）は航路のリングと NAV の印だけ。砲の印（CANNON）は、航路を終えた／砲まで `NAV.showTarget`（9km）以内で砲が画面に入った／砲に着いた（P2）のどれかで「ロックオン」して出す。ロックオンの時は印が外から絞り込まれ（css `.mk.threat.lockon`）、1.4秒「LOCK ON」と出て、ロックの音（`audio.lockTone`）が鳴る。一度出たら出し続ける。
 - `guidePos`：P1 はロックオンするまで null（画面の向きの矢印 m1Arrows も出さない）。倒したあとの母艦の印は今までどおり。
 - 試験：`tests/m1/t_cannon_lock.mjs`。
+
+## 甲板を歩いてカタパルトへ（2026-12-16、stage/base、未公開）
+本人「いきなり射出の位置にワープするけど、違和感すごいから移動するシーンを足して、動線はスムーズに」。
+- `js/taxi.js` の `DeckTaxi`：甲板の上の道筋（CatmullRom）を歩く。待機場所（x 6, z 180）から艦尾の手前で左へUターン（半径17m）して、カタパルトの真後ろから乗る。艦尾ぎりぎり（z 268 より後ろ）で止まったときは回り込まずS字で寄る。向きと逆の道なら先にその場で向きを変える。遠いとき（艦首のほうで止まった）は早足。数値は `TAXI`。
+- `main.js`：`setupLaunch` は `S.taxi='pending'`（テスト場は歩かない）。位置はカタパルトのまま（タイトル画面の甲板の絵は変えない）で、prep の最初のフレームで歩き出す。足音 `audio.step`・小さな揺れ、着いたら `clunk`。ブーストを押している間は3倍の早足。着いてからブーストを一度離して押すと発進（押しっぱなしのまま着いても出ない）。「発進準備よし」の無線（launch_ready）は着いてから。歩いている間の姿勢は stand。
+- 帰艦（初回任務の結果以外）：暗転をやめ、止まって2.2秒で止まった所・向きのまま歩き出す（`S.taxiFromNext`→`setupLaunch` の `fromLand`）。計器はついたまま・「着艦」の無線は切らない。僚機は `Wingman.park`：隊形から待機位置の30m上へ（自機の頭の上を越える）→真下へ降りて `dock`。初回任務の結果のあと・大破のやり直し・各話の入口は暗転のあと待機場所から歩く。
+- 試験：`tests/taxi/t_taxi.mjs`（道筋・時間・はみ出し・僚機との距離・向きの変わり方）、`tests/taxi/t_taxi_main.mjs`（組み込み・僚機の降り方）。
+
+## フリーフライトから帰艦したら次の話へ（2026-12-16、stage/base、未公開）
+本人「フリーフライトから帰還したら次のミッション（タイトルコール）ていう流れにして」。
+- `updateLanding` の stop：初回任務の最中でなく、EMBER LINE の話の最中でなく、今の話が NO ORDERS（start 'free'）でなければ、止まって2.2秒で `nextEpOf(S.episode)` の話へ `epGo`（暗転→タイトル字幕→各話の入口）。`enterOnce` の `entered` を戻してから呼ぶ。
+- 並び：`nextEpOf` は各話選択に出ている並び（EPISODES_SHOWN、開発者モードでは dev の話も入る）。今の公開の並びでは SPEARPOINT→EMBER LINE、EMBER LINE→NO ORDERS（EMBER LINE は終わると各話選択へ戻るので、ふつうは通らない）。NO ORDERS（最後）は次なし＝今まで通り甲板を歩いてカタパルトへ。
+- 試験：`tests/taxi/t_next_ep.mjs`。

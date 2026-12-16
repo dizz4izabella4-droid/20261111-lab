@@ -83,6 +83,7 @@ import { RadioEpisodes, RADIO_EP } from './radio_ep.js';
 import { LAYOUT } from './hakoniwa.js';
 import { MissionM1 } from './mission_m1.js';
 import { GrazeCombo, GRAZE } from './graze.js';   // [2026-12-16] すれすれ通過のコンボ
+import { DeckTaxi } from './taxi.js';   // [2026-12-16] 甲板を歩いてカタパルトへ（いきなり射出位置へワープしない）
 import { PadNav } from './padnav.js';   // [2026-12-14] メニューをコントローラーで   // [2026-12-11] 初回任務
 
 const $ = (id) => document.getElementById(id);
@@ -599,15 +600,22 @@ async function boot() {
     graze.reset();   // [2026-12-16] コンボ表示も消す
     S.destFoes = null;   // [2026-12-16] 行き先に入る前の敵の状態の控えも捨てる（下で出撃し直しの状態にする）   // [2026-12-13] 霧も戻す   // [2026-12-11] 行き先から出撃し直すときは、本編へ戻す
     radioEp.newMission();   // [2026-12-11] 追加無線：ここから次の出撃準備までを1任務と数える
+    // [2026-12-16] 本人「いきなり射出の位置にワープするけど、違和感すごいから移動するシーンを足して」：
+    // 出撃準備（prep）の最初に、甲板の待機場所（帰艦のあとは止まった所）からカタパルトまで歩く（js/taxi.js）。
+    // 位置はここではカタパルトのまま（タイトル画面の甲板の絵はこのまま）。歩き出しは prep の最初のフレームで決める
+    const fromLand = S.taxiFromNext || null; S.taxiFromNext = null;
+    S.taxi = S.range ? null : 'pending'; S.taxiFrom = fromLand; S.taxiHold = false; S.keepBoot = !!fromLand;
+    const landAt = fromLand ? player.pos.clone() : null, landQ = fromLand ? player.quat.clone() : null;
     player.reset();
-    player.pos.set(CARRIER.catX[0], DECK_POS_Y, CARRIER.catStartZ); player.quat.identity();
-    wing[0].dock(CARRIER.catX[1], CARRIER.catStartZ, DECK_POS_Y);
-    wing[1].dock(CARRIER.catX[1], CARRIER.catStartZ + 55, DECK_POS_Y);
-    cockpit.setBoot(0); S.glitch = 0; S.scrHit = 0; S.scrDmg = 0;
+    if (fromLand) { player.pos.copy(landAt); player.quat.copy(landQ); }   // 帰艦のあと：止まった所・向きのまま
+    else { player.pos.set(CARRIER.catX[0], DECK_POS_Y, CARRIER.catStartZ); player.quat.identity(); }
+    const wDock = [[CARRIER.catX[1], CARRIER.catStartZ], [CARRIER.catX[1], CARRIER.catStartZ + 55]];
+    wing.forEach((w, i) => { if (!(fromLand && (w.state === 'park' || w.state === 'docked'))) w.dock(wDock[i][0], wDock[i][1], DECK_POS_Y); });   // 帰艦のあと：自分で待機位置へ降りている僚機はそのまま
+    if (!fromLand) cockpit.setBoot(0); S.glitch = 0; S.scrHit = 0; S.scrDmg = 0;   // 帰艦のあとは計器をつけたまま
     carrier.shuttle.position.z = CARRIER.catStartZ;
     S.mode = 'prep'; S.t = 0; S.land = null; S.near.clear(); S.wingSched = []; S.flightT = 0;
     pTrails.forEach(t => t.reset());
-    radio.clear();
+    if (!fromLand) radio.clear();   // [2026-12-16] 帰艦のあとは「着艦」の無線を切らない
     placeTargets(); weapons.reset(); arms.reset(); weapons.unlimited = !!S.range || !AMMO.limit;   // [2026-12-13] AMMO.limit=false で常に無制限。[2026-12-10] 出撃＝補給。テスト場は弾数無制限
     drones.setActive(!S.range); drones.reset();
     if (!S.range && !hostiles.placed) hostiles.place(gapAt);   // [2026-12-13] 置き場所は世界ができてから1回だけ決める
@@ -936,6 +944,8 @@ async function boot() {
   const _emV = new THREE.Vector3(), _emQ = new THREE.Quaternion();   // [EMBER G5] 自動帰還中に操作の動きを戻すための控え
   let descent = null, ember = null;   // [2026-12-13] EMBER LINE の降下（下で作る）   // [EMBER 骨組み] ember：第二話の進行役（下で作る）
   const curStart = () => { const e = epById(S.episode); return e ? e.start : null; };   // [2026-12-13] 今の話の始め方（episodes.js の start）
+  /** [2026-12-16] 各話の並びで次の話（各話選択に出ている並び。開発者モードでは開発中の話も入る）。最後の話なら null */
+  const nextEpOf = (id) => { const list = EPISODES_SHOWN.filter(e => !e.dev || devMode()); const i = list.findIndex(e => e.id === id); return i >= 0 ? list[i + 1] || null : null; };
   // [2026-12-13] 開発者モード：タイトル画面右下の ⚙ で切り替え。オンの間は初回任務のクリア前でも全部解放（クリアの記録 roman.m1Cleared は書き換えない）
   const devMode = isDevMode;   // [2026-12-16] オン判定は devmode.js の1か所に
   { const b = document.getElementById('devBtn');
@@ -1789,13 +1799,25 @@ async function boot() {
       player.pos.x = damp(player.pos.x, 0, 3, dt); player.pos.y = damp(player.pos.y, CARRIER.deckY + MS_STAND_H, 6, dt);
       player.quat.slerp(_q.identity(), 1 - Math.exp(-4 * dt));
       player.vel.set(0, 0, -L.v); player.pos.addScaledVector(player.vel, dt);
-      if (L.v <= 0) { L.phase = 'stop'; L.t = 0; S.returned = true; flogEnd('landed'); if (!inM1()) radio.say('landed', 3, true); mlog(`REARM ― MISSILE ×${AMMO.limit ? MISSILE.salvos : '∞'}`, 'g'); audio.success(1200); }   // [2026-12-16] 補給完了は成功音   // [2026-12-10] 補給（実際の補充は次の setupLaunch の weapons.reset）
+      if (L.v <= 0) { L.phase = 'stop'; L.t = 0; if (!inM1()) { wing[0].park(CARRIER.catX[1], CARRIER.catStartZ, DECK_POS_Y); wing[1].park(CARRIER.catX[1], CARRIER.catStartZ + 55, DECK_POS_Y); } /* [2026-12-16] 僚機も自分で待機位置へ降りる */ S.returned = true; flogEnd('landed'); if (!inM1()) radio.say('landed', 3, true); mlog(`REARM ― MISSILE ×${AMMO.limit ? MISSILE.salvos : '∞'}`, 'g'); audio.success(1200); }   // [2026-12-16] 補給完了は成功音   // [2026-12-10] 補給（実際の補充は次の setupLaunch の weapons.reset）
     } else if (L.phase === 'stop') {
       L.t += dt; player.vel.set(0, 0, 0);
-      if (L.t > 2.5) fade(true);
-      if (L.t > 3.6) {
+      // [2026-12-16] 本人「フリーフライトから帰還したら次のミッション（タイトルコール）ていう流れにして」：
+      // 任務のあとの自由飛行から着艦したら、各話の並び（episodes.js、開発者モードでは開発中の話も入れた並び）で次の話のタイトルから始める。
+      // 次の話が無いとき（NO ORDERS＝最後のフリーフライト）は今まで通り甲板に残る
+      if (!inM1() && L.t > 2.2 && !L.next) {
+        const nx = !(ember && ember.active) && curStart() !== 'free' ? nextEpOf(S.episode) : null;
+        if (nx) { L.next = true; tlog.note('next', nx.id); entered = false; epGo(nx.id); }
+      }
+      if (L.next) { /* 次の話のタイトルへ。暗転のあと各話の入口が甲板から始め直す */ }
+      else {
+      // [2026-12-16] 帰艦のあとは暗転せず、止まった所からそのまま歩いてカタパルトへ（初回任務は結果を出すので今まで通り暗転）
+      if (!inM1() && L.t > 2.2) { _v.set(0, 0, -1).applyQuaternion(player.quat); S.taxiFromNext = { x: player.pos.x, z: player.pos.z, yaw: Math.atan2(-_v.x, -_v.z) }; }
+      if (inM1() && L.t > 2.5) fade(true);
+      if (L.t > (inM1() ? 3.6 : 2.2)) {
         if (inM1()) { if (!mission.resultShown && !L.res) { L.res = true; fade(false); mission.showResult(() => { mission.leave(); setupLaunch(); fade(false); }); } if (input.gpHit.a) mission.closeResult(); }   // [2026-12-11] 初回任務：結果を出す
         else { setupLaunch(); fade(false); if (flogLast && flogLast.reason === 'landed' && !S.flogShown) { S.flogShown = flogLast; flogPanel.show(flogLast); } }   // [2026-12-15] 出撃記録：甲板に戻ったら表示（初回任務は任務の結果を出すので出さない）
+      }
       }
     }
     player.angVel.set(0, 0, 0);
@@ -1817,23 +1839,36 @@ async function boot() {
     if (input.hit('KeyP')) mlog('画質：' + quality.label(quality.cycle()), 'g');
 
     if (S.mode === 'prep') {
-      cockpit.setBoot(clamp((S.t - 0.4) / 2.0, 0, 1) * 1.07);
+      if (S.keepBoot) { cockpit.setBoot(1.07); S.bootSnd = S.said1 = true; }   // [2026-12-16] 帰艦のあと：計器はついたまま（起動の音・無線はなし）
+      else cockpit.setBoot(clamp((S.t - 0.4) / 2.0, 0, 1) * 1.07);
       if (S.t > 0.4 && !S.bootSnd) { S.bootSnd = true; audio.beep(600, 0.4, 0.04); }
       if (S.t > 0.6 && !S.said1) { S.said1 = true; radio.say('boot', 2, true); }
-      if (S.t > 2.4 && !S.said2) { S.said2 = true; if (!inM1()) radio.say('launch_ready', 2, true); }
+      // [2026-12-16] 甲板を歩いてカタパルトへ（js/taxi.js）。ブーストを押している間は早足。着いたら一度離してから発進
+      if (S.taxi === 'pending') { S.taxi = new DeckTaxi([CARRIER.catX[0], CARRIER.catStartZ], DECK_POS_Y, S.taxiFrom); S.taxiFrom = null; S.taxiDoneT = 0; player.pos.x = S.taxi.pos.x; player.pos.z = S.taxi.pos.z; player.quat.copy(S.taxi.quat); }
+      if (S.taxi && !S.taxi.done) {
+        const ev = S.taxi.update(dt, !!inp.boost);
+        player.vel.set(S.taxi.pos.x - player.pos.x, 0, S.taxi.pos.z - player.pos.z).divideScalar(Math.max(dt, 1e-4));
+        player.pos.x = S.taxi.pos.x; player.pos.z = S.taxi.pos.z; player.pos.y = damp(player.pos.y, DECK_POS_Y, 4, dt); player.quat.copy(S.taxi.quat);
+        if (ev.step) { audio.step?.(inp.boost ? 1 : 0.75); shake.add(inp.boost ? 0.045 : 0.03); }
+        if (ev.arrived) { player.vel.set(0, 0, 0); player.pos.y = DECK_POS_Y; audio.clunk(); shake.add(0.12); S.taxiHold = !!inp.boost; S.taxiDoneT = S.t; }
+      }
+      if (S.taxiHold && !inp.boost) S.taxiHold = false;
+      const taxiOK = !S.taxi || (S.taxi.done === true && !S.taxiHold && S.t - S.taxiDoneT > 0.6);
+      if (S.t > 2.4 && taxiOK && !S.said2) { S.said2 = true; if (!inM1()) radio.say('launch_ready', 2, true); }
       if (inM1()) { mission.prepUpdate(dt); if (!mission.briefDone() && (input.hit('Enter') || input.hit('NumpadEnter'))) mission.skipBrief(); }   // [2026-12-11] 初回任務：甲板で艦長の語り（Enter で飛ばす）
       const emBrief = !(ember && ember.active) || ember.preLaunch(dt);   // [2026-12-15] EMBER LINE：発艦前の説明（救難信号まで）が終わってから発艦
-      const ready = S.t > 3.0 && (!inM1() || mission.briefDone()) && emBrief;
+      const ready = S.t > 3.0 && taxiOK && (!inM1() || mission.briefDone()) && emBrief;
       carrier.updateLights(dt, ready ? 'ready' : 'idle', 0);
       if (ready) prompt = 'SHIFT／RT（ブースト）でカタパルト発進';
       else if (!emBrief) prompt = '任務説明中…';
       if (inM1()) prompt = mission.prompt();
+      if (!taxiOK && (!inM1() || mission.briefDone()) && emBrief) prompt = S.taxiHold ? 'ブーストを一度はなしてください' : 'カタパルトへ移動中　SHIFT／RT（ブースト）で早足';
       player.throttle = clamp(player.throttle + inp.throttleDelta * dt * 0.6, 0, 1);
       player.prevVel.copy(player.vel); player.postStep(dt);
       if (ready && (inp.boost)) {
         S.mode = 'launch'; S.t = 0; S.launchDist = 0; audio.catapult(); input.rumble(0.7, 0.4, 2200); radio.say('launch_go', 3, true); shake.add(0.35);
         // [2026-12-15] 本人「最初のまま、すーっと出るのでいい」：甲板の横から撮る発艦の場面（space_shots の A-01）は呼ばない。発艦は最初の形のまま
-        S.said1 = S.said2 = S.bootSnd = false; cockpit.setBoot(1.1);
+        S.said1 = S.said2 = S.bootSnd = false; S.keepBoot = false; S.taxi = null; cockpit.setBoot(1.1);
       }
     } else if (S.mode === 'launch') {
       const a = 165 * smoothstep(0, 0.18, S.t);
@@ -2257,7 +2292,7 @@ async function boot() {
     } else { document.body.classList.remove('ms'); document.body.classList.remove('descent-cine'); } // [EMBER G7]
     // models & fx
     playerModel.position.copy(player.pos); playerModel.quaternion.copy(player.quat); playerModel.updateMatrixWorld();
-    const pmode = S.title || S.mode === 'prep' ? 'crouch' : S.mode === 'launch' ? 'launch' : (S.mode === 'landing' && S.land && (S.land.phase === 'roll' || S.land.phase === 'stop')) ? 'stand' : 'fly';
+    const pmode = S.mode === 'prep' && S.taxi && S.taxi.done === false ? 'stand' : S.title || S.mode === 'prep' ? 'crouch' : S.mode === 'launch' ? 'launch' : (S.mode === 'landing' && S.land && (S.land.phase === 'roll' || S.land.phase === 'stop')) ? 'stand' : 'fly';
     const pSt = { mode: pmode, angVel: player.angVel, boost: player.boosting || S.mode === 'launch', nitro: player.nitroT > 0, brake: player.brake && pmode === 'fly', throttle: player.throttle, speed: player.speed };
     poseMS(playerModel, dt || 0.016, pSt);
     // [G40] 巡航形態は戦闘機を見せる。変形の最初のフレームで切り替える（途中の動きはない）。発艦・着艦の停止・甲板・タイトルは人型

@@ -329,6 +329,13 @@ export class AudioSys {
     this.impact(0.6);
   }
 
+  /** [2026-12-16] 甲板を歩く足音：低いドスンと、小さな金属音（k：強さ 0〜1） */
+  step(k = 1) {
+    if (!this.ready) return;
+    this.sfx('metal_clank_01', 0.12 * k, (Math.random() - 0.5) * 0.3, 0.45 + Math.random() * 0.1);
+    const o = this.ctx.createOscillator(); o.frequency.setValueAtTime(75, this.t); o.frequency.exponentialRampToValueAtTime(30, this.t + 0.22);
+    const g = this.ctx.createGain(); this._env(g, 0.004, 0.35 * k, 0.26); o.connect(g); g.connect(this.world); o.start(); o.stop(this.t + 0.35);
+  }
   clunk() { this.impact(0.5); this.sfx('metal_clank_01', 0.6, 0, 0.8); }   // [2026-12-15] 着艦の金属音を重ねる（低めに鳴らす）
 
   /** 変形: サーボの唸り＋ロック音（ガシャン） */

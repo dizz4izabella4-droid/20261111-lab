@@ -1,0 +1,20 @@
+// 使い方: node tests/taxi/t_next_ep.mjs <roman のコピー>  [2026-12-16] フリーフライトから帰艦したら次の話のタイトルへ
+import fs from 'node:fs';
+const R = process.argv[2];
+const { EPISODES_SHOWN } = await import(R + '/js/episodes.js');
+let ok = true; const ck = (c, m) => { console.log(c ? 'ok' : 'FAIL', m); if (!c) ok = false; };
+const src = fs.readFileSync(R + '/js/main.js', 'utf8');
+const line = src.split('\n').find(l => l.includes('const nextEpOf = (id) =>'));
+ck(!!line, 'nextEpOf がある');
+const mk = (dev) => new Function('EPISODES_SHOWN', 'devMode', line.trim() + '; return nextEpOf;')(EPISODES_SHOWN, () => dev);
+const n = mk(false), d = mk(true), id = (e) => (e ? e.id : null);
+ck(id(n('first-feather')) === 'spearpoint', 'FIRST FEATHER → SPEARPOINT');
+ck(id(n('spearpoint')) === 'ember-line', 'SPEARPOINT → EMBER LINE');
+ck(id(n('ember-line')) === 'no-orders', 'EMBER LINE → NO ORDERS（開発中の話はとばす）');
+ck(n('no-orders') === null, 'NO ORDERS（最後）→ 次なし');
+ck(id(d('ember-line')) === 'millstone' && id(d('drydock')) === 'no-orders' && d('no-orders') === null, '開発者モード：全話の並び');
+ck(n('steel-garden') === null, '隠した話（STEEL GARDEN）は並びに無い');
+const i = src.indexOf("if (!inM1() && L.t > 2.2 && !L.next)"), blk = src.slice(i, i + 400);
+ck(i > 0 && blk.includes("curStart() !== 'free'") && blk.includes('!(ember && ember.active)') && blk.includes('entered = false; epGo(nx.id)'), '着艦して止まったら次の話のタイトルへ（初回任務の最中・NO ORDERS は除く）');
+ck(src.includes('if (L.next) {') , '次の話へ行くときは甲板を歩き直さない');
+console.log('ALL_PASSED=' + ok);
