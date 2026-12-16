@@ -12,6 +12,7 @@ import * as whiteVein from './white_vein.js';
 import * as coldWake from './cold_wake.js';
 import * as ironTide from './iron_tide.js';
 import * as azureSpan from './azure_span.js';
+import * as longLine from './long_line.js';
 
 export const EP_ENTRY = {
   tut: firstFeather,
@@ -22,4 +23,5 @@ export const EP_ENTRY = {
   comet: coldWake,
   landship: ironTide,
   ocean: azureSpan,
+  tether: longLine,
 };
