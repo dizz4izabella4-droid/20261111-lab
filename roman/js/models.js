@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boxUV, rng } from './util.js';
 import { glowTexture, textTexture, windowTexture } from './textures.js';
 import { lookMode } from './models_look.js';
+import { loadShared } from './tex_shared.js';   // [2026-12-17]
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -175,8 +176,7 @@ function skin(file, mats, fn) {
 // 素材は利用者がGoogleドライブに集めた ambientCG Concrete034（CC0）。粗さはムラが見えるよう濃淡を強めた。rx, ry は繰り返しの数
 function detail(mats, rx, ry) {
   for (const m of mats) m.userData.detail = true;
-  const ld = new THREE.TextureLoader();
-  const set = (f, key, fn) => ld.load(`textures/${f}.webp`, (tx) => {
+  const set = (f, key, fn) => loadShared(`textures/${f}.webp`, (tx) => {   // [2026-12-17] 船体と甲板で同じ画像を 2 回読んでいた → 1 回にして共有
     tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(rx, ry); tx.anisotropy = 4;
     for (const m of mats) { m[key] = tx; if (fn) fn(m); m.needsUpdate = true; } });
   set('tex_hull_dent_n', 'normalMap', (m) => { m.bumpMap = null; m.normalScale.set(0.35, 0.35); });

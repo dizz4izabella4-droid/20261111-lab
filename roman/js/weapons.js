@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Trail } from './fx.js';
 import { clamp } from './util.js';
 import { AMMO, LASER_NORMAL, LASER, MISSILE } from './tuning.js'; export { AMMO, LASER_NORMAL, LASER, MISSILE };   // [2026-12-16] 数値は js/tuning.js（調整値の表）に移した
+import { loadShared } from './tex_shared.js';   // [2026-12-17]
 
 const _mv = new THREE.Vector3();   // [2026-12-15] ミサイルの飛び出しの計算用
 // [2026-12-13] ロックオンの手応え（見た目と音だけ。どの的を狙うかは従来どおり _lockList）。
@@ -43,7 +44,7 @@ function glowTex(stops) {
 }
 // 画像を読み込めたら材質の map だけ差し替える。zoom<1 は画像の中心を拡大（輪の見かけの大きさを従来に合わせるため）
 function swapMap(mat, file, zoom = 1) {
-  new THREE.TextureLoader().load(`textures/${file}.webp`, (tx) => {
+  loadShared(`textures/${file}.webp`, (tx) => {   // [2026-12-17] 溜めの輪の内と外で同じ画像を 2 回読んでいた → 1 回にして共有
     tx.colorSpace = THREE.SRGBColorSpace; if (zoom !== 1) { tx.repeat.set(zoom, zoom); tx.offset.set(0.5 - zoom / 2, 0.5 - zoom / 2); }
     mat.map = tx; mat.needsUpdate = true;
   });

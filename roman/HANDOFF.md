@@ -797,3 +797,7 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 2026-12-16、`resize()` が撮影ツール用の `S.shootSize` を読み、`const S` より前に呼ばれてローディングが「ERROR: Cannot access 'S' before initialization」で止まった。大きさは `resize()` の手前の `let shootSize` に持ち、`S.shootSize` は S を作った直後に getter/setter でつないだ（shoot_game.js は今まで通り `S.shootSize = …` と書ける）。
 - `tests/boot/t_boot.mjs <roman>`：偽ブラウザ（fake_browser.mjs）と画面を描かない WebGLRenderer（three_stub.mjs）で main.js を本当に動かし、PC 低・PC 自動・スマホで READY まで進み 200 フレーム以上回るか、タイトル→最初の話に入れるかを見る。node_modules/three が要る。
 - precheck の 9 番目に入れた（node_modules/three が無ければ飛ばしてお知らせ）。
+
+## 軽量化（2026-12-17）
+- `js/tex_shared.js` の `loadShared(url, cb)`：同じ画像は 1 回だけ読み、呼んだ側には clone を渡す（画像を共有するのでデコードも GPU 転送も 1 回）。repeat などは clone ごとに変えてよい。母艦の凹み・艶ムラ（models.js detail）と溜めの輪（weapons.js swapMap）で使用。起動時に 2 回ずつ読んでいた 4 枚が 1 回になった（mission_m1.js の弾の型紙の読み込みは画面に出ないので外した）。
+- スマホ（IS_PHONE または PHONE_TUNE）は地球の球を 256×128、大気の殻を 256×128 に（PC は 384×192・512×256 のまま）。色はどちらも画素ごとの計算なので見た目は同じ。起動直後の 1 フレームの三角形は約 88 万→約 62 万。

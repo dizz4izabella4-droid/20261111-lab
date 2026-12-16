@@ -471,7 +471,7 @@ export class MissionM1 {
     sheet('fx_cannon_charge', (t) => { t.repeat.set(0.25, 0.25); this.charge.material.map = t; this.charge.material.opacity = 1; this.charge.material.needsUpdate = true; });
     this.bolts = [];
     const boltMat = new THREE.SpriteMaterial({ color: new THREE.Color(2.2, 1.4, 1.0), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
-    sheet('fx_enemy_bolt', (t) => { boltMat.map = t; boltMat.opacity = 1; boltMat.needsUpdate = true; });
+    // [2026-12-17] 型紙（boltMat）にも同じ画像を読ませていたが、型紙は画面に出ない（下の clone が描かれる）ので外した
     for (let i = 0; i < 24; i++) { const s = new THREE.Sprite(boltMat.clone()); s.visible = false; s.scale.setScalar(90); d.scene.add(s); this.bolts.push({ s, on: false, p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0 }); }
     sheet('fx_enemy_bolt', (t) => { for (const b of this.bolts) { b.s.material.map = t; b.s.material.opacity = 1; b.s.material.needsUpdate = true; } });
     // 曳航の線。[2026-12-15] 本人「牽引ロープも見せて」：太さ 0.3m の暗い灰色（宇宙で見えなかった）→ 太さ 0.9m の明るい橙（光の影響を受けない色）

@@ -280,7 +280,8 @@ export function createSpace(renderer, opts = {}) {
         gl_FragColor=vec4(col,1.0);
       }`,
   });
-  const earth = new THREE.Mesh(new THREE.SphereGeometry(R, 384, 192), earthMat);
+  // [2026-12-17] スマホは地球の球の分割を 384×192 → 256×128 に（約15万→約6.5万三角形）。色は画素ごとに計算しているので見た目は同じで、縁のかどは軌道上からは1画素より小さい
+  const earth = new THREE.Mesh(isPhone ? new THREE.SphereGeometry(R, 256, 128) : new THREE.SphereGeometry(R, 384, 192), earthMat);
   earth.position.copy(earthCenter);
   earth.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), poleAxis);
   scene.add(earth);
@@ -361,7 +362,8 @@ export function createSpace(renderer, opts = {}) {
       }`,
     blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
   });
-  const atm = new THREE.Mesh(new THREE.SphereGeometry(RA, 512, 256), atmMat);
+  // [2026-12-17] 大気の殻は形だけ（色は画素ごとに光線を飛ばして計算）なので、スマホは 512×256 → 256×128 に（約26万→約6.5万三角形）
+  const atm = new THREE.Mesh(isPhone ? new THREE.SphereGeometry(RA, 256, 128) : new THREE.SphereGeometry(RA, 512, 256), atmMat);
   atm.position.copy(earthCenter); scene.add(atm);
 
   // ---------- aurora (sun-fixed oval around the pole)
