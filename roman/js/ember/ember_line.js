@@ -53,7 +53,7 @@ export class EmberLine {
   say(key, again) {
     if (!this.lines || (!again && this.said.has(key))) return false;
     this.said.add(key);
-    for (const l of this.lines) if (l.trigger === key) this.q.push(l);
+    for (const l of this.lines) if (l.trigger === key && !l.cut) this.q.push(l);   // [2026-12-16] cut の付いた行（本人がカットした台詞）は流さない
     return true;
   }
   cut(keys) { this.q = this.q.filter(l => !keys.includes(l.trigger)); }
