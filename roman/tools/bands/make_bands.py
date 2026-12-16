@@ -22,6 +22,8 @@
 #       （雲のすき間の空を薄く、雲の明るい所を濃く。灰色の壁にしない）。
 #     whitekey：[彩度の上, 彩度の下]（例 [0.32, 0.14]）。白い雲を青空から抜く：彩度が上より高い所は透明、下より低い所は不透明
 #       （G45 O1 の積雲。マスクは太らせて（dil）外枠だけに使う）。縁の色は空の青を引いて白へ寄せる。
+#     whiterel：true なら whitekey の彩度を、その行の中央値（＝その高さの空）との比で見る（地平の近くほど空が白い絵で、
+#       薄い巻雲を抜くとき。例 whitekey [0.85, 0.45]）。
 #     alpha_q：webp の濃さの画質（既定 90）。lumalpha の雲は 60 くらいで十分軽くなる。
 #     erode：マスクを先に細らせる画素（縁に残った空の色のふちを消す。雪のように空と色が近い絵向け）。
 #     contour：マスクの上の縁を列ごとに読み、横 contour 画素の中央値でならしてから作り直す（細いとげ・四角い欠けを消す。
@@ -152,6 +154,7 @@ def make(spec):
         if L.get('whitekey'):
             hi, lo = L['whitekey']
             mx = img.max(2); mn = img.min(2); sat = (mx - mn) / np.maximum(mx, 1)
+            if L.get('whiterel'): sat = sat / np.maximum(np.median(sat, 1, keepdims=True), 1e-3)
             k = np.clip((hi - sat) / max(hi - lo, 1e-4), 0, 1); k = k * k * (3 - 2 * k)
             k = filt(k, 'blur', 0.8)
             al = al * k

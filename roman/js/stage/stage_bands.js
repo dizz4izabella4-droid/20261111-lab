@@ -33,11 +33,12 @@ export const STAGE_BANDS = Object.freeze({
   }),
   // AZURE SPAN（明るい洋上）：地平に並ぶ遠い積雲の壁＋かすむ遠い島影＋上の薄い雲。水面は描かせない（「海こわいから」）
   //   2026-12-16：O1（積雲の壁）・O2（遠い島影、PC のみ）を組み込み（Gemini G45）。O1 のマスクは四角い段があるので太らせて外枠にだけ使い、
-  //   雲の形は白さ（彩度の低さ）で青空から抜いた（make_bands.py の whitekey）。上の薄い雲 O3 は届いたら足す
-  //   （{ key: 'g45_o3', w: 4096, h: 400, v0: 0.36, v1: 0.73, k: 3, rf: 0.88, a: 0.45, fog: 0.35, skirt: 0.8, order: -40 }）。
+  //   雲の形は白さ（彩度の低さ）で青空から抜いた（make_bands.py の whitekey）。同日、上の薄い雲 O3 も足した
+  //   （マスクが薄い筋を拾い切れていないので太らせて外枠にし、その高さの空との彩度の比で抜いた：whitekey＋whiterel）。
   ocean: Object.freeze({
     on: true, base: STAGE_BAND_BASE, amt: 0.8,
     layers: Object.freeze([
+      Object.freeze({ key: 'g45_o3', w: 4096, h: 346, v0: 0.3906, v1: 0.7285, k: 3, rf: 0.88, a: 0.45, fog: 0.35, skirt: 0.8, order: -40 }),
       Object.freeze({ key: 'g45_o1', w: 4096, h: 319, v0: 0.417, v1: 0.7285, k: 3, rf: 0.86, a: 0.80, fog: 0.40, skirt: 0.8, order: -39 }),
       Object.freeze({ key: 'g45_o2', w: 4096, h: 287, v0: 0.4482, v1: 0.7285, k: 4, rf: 0.83, a: 0.75, fog: 0.50, skirt: 0.8, order: -38, pcOnly: true }),
     ]),
