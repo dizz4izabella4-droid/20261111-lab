@@ -1,0 +1,11 @@
+// [2026-12-16] 各話の入口（始め方）を、話ごとに1ファイルへ分けている途中。
+// ・どのファイルも同じ形：export const EPISODE（episodes.js の id）と export function enter(g)。
+// ・ここの表は episodes.js の start（始め方）→ そのファイルの enter。main.js の epGo がこの表を先に見る。
+// ・表にない始め方は、まだ main.js の中に入口がある。
+// ・g：main.js が渡す共有の道具。S、$、audio、bgm、input、hud、fade、epOpen、enterOnce、setupLaunch、setupRange、startDest、dscPreload、
+//   tut・mission（作られた後のものを返す）、DEST_Q（?dest= の行き先）。
+import * as firstFeather from './first_feather.js';
+
+export const EP_ENTRY = {
+  tut: firstFeather,
+};

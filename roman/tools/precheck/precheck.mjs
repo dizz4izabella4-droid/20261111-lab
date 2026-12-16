@@ -69,6 +69,23 @@ function section(md, title) {
   const main = read('js/main.js');
   const handled = new Set([...main.matchAll(/st === '([^']+)'/g)].map((m) => m[1]));
   handled.add('free');   // main.js の epGo：どれにも当たらない start は母艦から発進（startFree）
+  // [2026-12-16] 話ごとのファイル（js/episodes/）へ移した入口：index.js の表 EP_ENTRY に載っている start も扱っている
+  const entryFile = {}, stageFile = new Set();
+  const idxPath = path.join(root, 'js', 'episodes', 'index.js');
+  if (fs.existsSync(idxPath)) {
+    const idx = fs.readFileSync(idxPath, 'utf8');
+    const imp = Object.fromEntries([...idx.matchAll(/import \* as (\w+) from '\.\/([^']+)'/g)].map((m) => [m[1], m[2]]));
+    const tbl = idx.slice(idx.indexOf('EP_ENTRY'));
+    for (const m of tbl.matchAll(/^\s*(\w+):\s*(\w+),/gm)) {
+      const f = imp[m[2]];
+      if (!f || !fs.existsSync(path.join(root, 'js', 'episodes', f))) { problems.push(`js/episodes/index.js：start「${m[1]}」の入口ファイルが見つからない`); continue; }
+      const fsrc = fs.readFileSync(path.join(root, 'js', 'episodes', f), 'utf8');
+      if (!/export function enter\(g\)/.test(fsrc)) problems.push(`js/episodes/${f}：export function enter(g) がない`);
+      entryFile[m[1]] = { f, ep: (fsrc.match(/export const EPISODE = '([^']+)'/) || [])[1] };
+      if (fsrc.includes('stage_entry.js')) stageFile.add(m[1]);
+      handled.add(m[1]);
+    }
+  }
   const warp = read('js/warp.js');
   const dests = new Set([...warp.slice(warp.indexOf('export const DESTS = [')).matchAll(/\{\s*id:\s*'([^']+)'/g)].map((m) => m[1]));
   const seenId = new Set(), seenCode = new Set();
@@ -76,7 +93,8 @@ function section(md, title) {
     if (seenId.has(e.id)) problems.push(`id の重複：${e.id}`); seenId.add(e.id);
     if (seenCode.has(e.code)) problems.push(`コード名の重複：${e.code}`); seenCode.add(e.code);
     if (!handled.has(e.start)) problems.push(`${e.code}：start「${e.start}」を main.js の各話の入口（epGo）が扱っていない`);
-    const stageStart = handled.has(e.start) && main.includes(`st === '${e.start}' ||`) || main.includes(`|| st === '${e.start}'`);
+    if (entryFile[e.start] && entryFile[e.start].ep !== e.id) problems.push(`${e.code}：入口ファイル js/episodes/${entryFile[e.start].f} の EPISODE が「${entryFile[e.start].ep}」（「${e.id}」のはず）`);
+    const stageStart = stageFile.has(e.start) || handled.has(e.start) && main.includes(`st === '${e.start}' ||`) || main.includes(`|| st === '${e.start}'`);
     if (stageStart && !dests.has(e.start)) problems.push(`${e.code}：start「${e.start}」が行き先（js/warp.js の DESTS）にない`);
     if (stageStart && !fs.existsSync(path.join(root, 'conversation', `stage_${e.start}_lines.json`))) notes.push(`${e.code}：台詞ファイル conversation/stage_${e.start}_lines.json がない`);
   }

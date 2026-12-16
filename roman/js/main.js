@@ -72,6 +72,7 @@ import { HUD } from './hud.js';
 import { PadMap } from './padmap.js';
 import { isDevMode, setDevMode } from './devmode.js';   // [2026-12-16] 開発者モードの判定を1か所に
 import { createDevMenu } from './devtools/dev_menu.js';   // [2026-12-16] 開発者メニュー（一時停止画面の「開発者：」の行）
+import { EP_ENTRY } from './episodes/index.js';   // [2026-12-16] 各話の入口を話ごとのファイルに
 import { KeyConfig } from './keycfg.js';
 import { Tutorial } from './tutorial.js';
 import { RadioEpisodes, RADIO_EP } from './radio_ep.js';
@@ -2377,7 +2378,7 @@ async function boot() {
     if (audio && audio.init) audio.init(); // [CINE G24]
     const run = () => { epGoing = false; S.episode = id; wingShots.resetEpisode(); // [CINE G24][CINE G25]
       const st = curStart();
-      if (st === 'tut') return startTut();
+      if (EP_ENTRY[st]) return EP_ENTRY[st].enter(EPG);   // [2026-12-16] 話ごとのファイルへ移した入口（js/episodes/）
       if (st === 'm1') return startM1();
       if (st === 'icarus') return startIcarusEp();
       if (st === 'canyon' || st === 'landship' || st === 'ocean' || st === 'millring' || st === 'tether' || st === 'comet' || st === 'drydock') return startStageEp(st); // [STAGE G14][STAGE G19][STAGE G20]
@@ -2536,11 +2537,9 @@ async function boot() {
   // [2026-12-11] ?dest=<id>：別の公開URLとして、スタートからその行き先へ入る
   const DEST_Q = (() => { const q = new URLSearchParams(location.search).get('dest'); return DESTS.some(d => d.id === q) ? q : null; })();
   if (DEST_Q) startBtn.textContent = `START (warp: ${DESTS.find(d => d.id === DEST_Q).id})`;
-  function startTut() {   // FIRST FEATHER＝チュートリアル
-    if (!enterOnce()) return;
-    audio.init(); bgm.set('course:rock_slab'); input.requestLock(); fade(true);
-    setTimeout(() => { epOpen(false); $('title').classList.add('hidden'); S.title = false; setupRange(true, 'rock_slab'); hud.show(true); fade(false); tut.start(); }, 650);
-  }
+  // [2026-12-16] 各話の入口（js/episodes/）に渡す共有の道具。中身は index.js の説明のとおり
+  const EPG = { S, $, audio, bgm, input, hud, fade, epOpen, enterOnce, setupLaunch, setupRange, startDest, dscPreload,
+    get tut() { return tut; }, get mission() { return mission; }, get DEST_Q() { return DEST_Q; } };
   $('bgmbox').addEventListener('click', (e) => e.stopPropagation());   // 触っても再開しない
   addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; } });
 
