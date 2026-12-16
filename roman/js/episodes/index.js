@@ -15,6 +15,7 @@ import * as azureSpan from './azure_span.js';
 import * as longLine from './long_line.js';
 import * as drydock from './drydock.js';
 import * as emberLine from './ember_line.js';
+import * as noOrders from './no_orders.js';
 
 export const EP_ENTRY = {
   tut: firstFeather,
@@ -28,4 +29,5 @@ export const EP_ENTRY = {
   tether: longLine,
   drydock: drydock,
   descent: emberLine,
+  free: noOrders,
 };
