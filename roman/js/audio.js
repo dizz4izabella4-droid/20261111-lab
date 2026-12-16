@@ -421,6 +421,32 @@ export class AudioSys {
     const o = this.ctx.createOscillator(); o.frequency.value = fr; const g = this.ctx.createGain(); this._env(g, 0.004, vol, dur);
     o.connect(g); g.connect(this.world); o.start(); o.stop(this.t + dur + 0.05); // [EMBER G3]
   }
+  /** [2026-12-16] すれすれ通過のコンボ（graze.js）。n＝何回目か：音の高さが五音音階で上がっていく（2オクターブで頭打ち）。razor は上に光る音を重ねる。pan＝かすめた側 */
+  graze(n = 1, razor = false, pan = 0) {
+    if (!this.ready) return;
+    const c = this.ctx, t = this.t, sc = [0, 2, 4, 7, 9], k = Math.min(Math.max(0, n - 1), 10);
+    const semi = sc[k % 5] + 12 * Math.floor(k / 5), fr = 587 * Math.pow(2, semi / 12);
+    const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan * 0.6)); p.connect(this.world);
+    const tone = (f, type, vol, a, d, at = 0) => { const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t + at); const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(vol, t + at + a); g.gain.exponentialRampToValueAtTime(0.0001, t + at + a + d); o.connect(g); g.connect(p); o.start(t + at); o.stop(t + at + a + d + 0.05); };
+    tone(fr, 'triangle', 0.07, 0.005, 0.32);
+    tone(fr * 2, 'sine', 0.025, 0.005, 0.22);
+    if (razor) { tone(fr * 3, 'sine', 0.03, 0.004, 0.4, 0.03); tone(fr * 4.01, 'sine', 0.018, 0.004, 0.5, 0.06); }
+  }
+  /** [2026-12-16] コンボの段が上がった・コンボを終えた：短い上がりの和音（n が大きいほど音が増える） */
+  grazeEnd(n = 2) {
+    if (!this.ready) return;
+    const c = this.ctx, t = this.t, steps = [0, 4, 7, 12, 16].slice(0, n >= 10 ? 5 : n >= 5 ? 4 : 3);
+    steps.forEach((s, i) => { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = 784 * Math.pow(2, s / 12); const g = c.createGain(); const at = t + i * 0.055;
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.05, at + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.42); o.connect(g); g.connect(this.world); o.start(at); o.stop(at + 0.5); });
+  }
+  /** [2026-12-16] 当たってコンボが切れた：低く下がる音 */
+  grazeBreak() {
+    if (!this.ready) return;
+    const c = this.ctx, t = this.t, o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(110, t + 0.35);
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; const g = c.createGain(); this._env(g, 0.01, 0.05, 0.38);
+    o.connect(f); f.connect(g); g.connect(this.world); o.start(t); o.stop(t + 0.5);
+  }
   /** [2026-12-16] 大気圏突入の音（本人「ガタガタ音を足したい」→3つとも）：作ったガタガタ音＋ブーストの噴射音を低く。
    *  突入中は muteWorld で効果音を消しているので、world ではなく master へ直につなぐ。lv=0 で消えて止まる。sec はかかる秒数 */
   entry(lv, sec = 1.5) {

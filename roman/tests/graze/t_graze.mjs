@@ -1,0 +1,26 @@
+// 使い方: node tests/graze/t_graze.mjs <three を解決できる roman のコピー>（例 /tmp/rt/roman）  [2026-12-16] すれすれコンボ
+const mk = () => { const e = { style: { _p: {}, setProperty(k, v) { this._p[k] = v; } }, classList: { s: new Set(), add(...c) { c.forEach(x => this.s.add(x)); }, remove(...c) { c.forEach(x => this.s.delete(x)); }, toggle(c, on) { on ? this.s.add(c) : this.s.delete(c); }, has(c) { return this.s.has(c); } }, children: [], textContent: '', offsetWidth: 0, appendChild(c) { this.children.push(c); }, querySelector() { return mk(); } }; return e; };
+globalThis.document = { createElement: () => mk() };
+const { GrazeCombo, GRAZE } = await import(process.argv[2] + '/js/graze.js');
+let ok = true; const ck = (c, m) => { if (!c) { ok = false; console.log('FAIL', m); } else console.log('ok', m); };
+const p = mk(); const g = new GrazeCombo(p, { phone: false });
+ck(p.children.length === 2, 'adds 2 elements');
+g.hit(1, 50, false); ck(!g.el.classList.has('show'), 'chain1 hidden');
+let ups = []; for (let n = 2; n <= 21; n++) ups.push(g.hit(n, 100, n % 3 === 0) ? n : 0);
+ck(JSON.stringify(ups.filter(Boolean)) === '[5,10,20]', 'tier ups at 5,10,20 ' + ups.filter(Boolean));
+ck(g.el.classList.has('show') && g.nEl.textContent === '×21', 'shows ×21');
+ck(g.ptsEl.textContent === '+' + (50 + 100 * 20), 'points sum ' + g.ptsEl.textContent);
+ck(g.update(0.016, 2) === 0, 'still alive');
+ck(g.update(0.016, -0.01) === 21, 'ends with 21');
+ck(g.state === 'res' && g.lblEl.textContent === 'CHAIN', 'result state');
+for (let i = 0; i < 200; i++) g.update(0.016, -1); ck(g.state === 'off' && !g.el.classList.has('show'), 'hides after result');
+g.hit(1, 10, false); g.hit(2, 10, false); g.hit(3, 10, false);
+ck(g.broken() === 3 && g.state === 'broken' && g.lblEl.textContent === 'CHAIN BROKEN', 'broken');
+for (let i = 0; i < 100; i++) g.update(0.016, -50); ck(g.state === 'off', 'broken hides');
+g.hit(1, 10, false); ck(g.broken() === 1 && g.state === 'off', 'single not shown as broken');
+ck(g.broken() === 0, 'broken when off = 0');
+g.hit(1, 10, false); ck(g.update(0.016, -0.1) === 1 && g.state === 'off', 'single ends silently');
+const ph = new GrazeCombo(mk(), { phone: true }); ph.hit(2, 1, true); const pc = new GrazeCombo(mk(), {}); pc.hit(2, 1, true);
+ck(ph.glowK < pc.glowK, 'phone glow weaker');
+g.hit(4, 1, 0); g.reset(); ck(g.state === 'off' && g.glowK === 0, 'reset');
+console.log('ALL_PASSED=' + ok);

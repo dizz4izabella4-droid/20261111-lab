@@ -551,3 +551,29 @@ body.touchmode #subs .who{font-size:9px;letter-spacing:.1em;padding:1px 5px;max-
 #episodes .epbtn.epsub span{font-size:10.5px}
 #episodes .epbtn.epsub.sel,#episodes .epbtn.epsub:hover{border-style:solid}
 @media (max-height:480px){ #title #episodes .epbtn.epsub{padding:4px 10px!important} }
+/* [2026-12-16] すれすれ通過のコンボ（js/graze.js）。画面上の中央。段で色が変わる（--gc） */
+#grazeCombo{position:absolute;left:50%;top:13vh;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;--gc:#8dffd6;
+  font-family:var(--disp);color:var(--gc);text-shadow:0 0 12px var(--gc),0 0 2px #000;min-width:220px}
+#grazeCombo.show{opacity:1}
+#grazeCombo .gc-top{display:flex;align-items:baseline;justify-content:center;gap:10px}
+#grazeCombo .gc-lbl{font-family:var(--mono);font-size:14px;letter-spacing:.3em;opacity:.85}
+#grazeCombo .gc-n{font-size:46px;font-weight:700;line-height:1;letter-spacing:.02em;color:#fff;text-shadow:0 0 14px var(--gc),0 0 30px var(--gc)}
+#grazeCombo .gc-tier{font-family:var(--mono);font-size:13px;letter-spacing:.3em}
+#grazeCombo .gc-bar{width:200px;height:3px;margin:6px auto 4px;background:rgba(255,255,255,.12)}
+#grazeCombo .gc-bar i{display:block;height:100%;background:var(--gc);box-shadow:0 0 8px var(--gc);transform-origin:left center}
+#grazeCombo .gc-pts{font-family:var(--mono);font-size:15px;letter-spacing:.12em;min-height:1.2em}
+#grazeCombo.pop .gc-n{animation:gcPop .32s ease-out}
+#grazeCombo.up .gc-n{animation:gcUp .6s ease-out}
+#grazeCombo.up .gc-tier{animation:gcTier .6s ease-out}
+#grazeCombo.res .gc-n{font-size:40px}
+#grazeCombo.res .gc-bar{opacity:0}
+#grazeCombo.res .gc-pts{font-size:18px;color:#fff}
+#grazeCombo.broken{--gc:#ff6a5a}
+#grazeCombo.broken .gc-n{opacity:.4;text-decoration:line-through}
+#grazeCombo.broken .gc-lbl{animation:blink .3s steps(2) 3}
+@keyframes gcPop{0%{transform:scale(1.45)}100%{transform:none}}
+@keyframes gcUp{0%{transform:scale(1.9);filter:brightness(2)}35%{transform:scale(.92)}100%{transform:none;filter:none}}
+@keyframes gcTier{0%{letter-spacing:1.2em;opacity:0}100%{letter-spacing:.3em;opacity:1}}
+#grazeGlow{position:absolute;inset:0;pointer-events:none;opacity:0;--gc:#8dffd6;box-shadow:inset 0 0 90px 18px var(--gc);mix-blend-mode:screen}
+body.touchmode #grazeCombo{top:9vh;transform:translateX(-50%) scale(.72);transform-origin:50% 0}
+body.touchmode #grazeGlow{box-shadow:inset 0 0 50px 8px var(--gc)}

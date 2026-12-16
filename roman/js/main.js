@@ -82,6 +82,7 @@ import { Tutorial } from './tutorial.js';
 import { RadioEpisodes, RADIO_EP } from './radio_ep.js';
 import { LAYOUT } from './hakoniwa.js';
 import { MissionM1 } from './mission_m1.js';
+import { GrazeCombo, GRAZE } from './graze.js';   // [2026-12-16] すれすれ通過のコンボ
 import { PadNav } from './padnav.js';   // [2026-12-14] メニューをコントローラーで   // [2026-12-11] 初回任務
 
 const $ = (id) => document.getElementById(id);
@@ -496,6 +497,7 @@ async function boot() {
   // [2026-12-13] バイザー表示：自分の状態（速度・推力・ブースト・耐久・武装・警告など）を #visor にまとめる。照準・印・ロック枠は #hud の直下（スクリーン側）
   const visorEl = document.createElement('div'); visorEl.id = 'visor'; $('hud').appendChild(visorEl);
   for (const id of ['leftCol', 'rightCol', 'modes', 'status', 'score', 'nearmiss', 'xform', 'warn', 'prompt', 'wpn', 'wsetFlash', 'acefx']) { const e = $(id); if (e) visorEl.appendChild(e); }
+  const graze = new GrazeCombo(visorEl, { phone: !!PHONE_TUNE });   // [2026-12-16] すれすれ通過のコンボ表示（graze.js）
   const reticleEl = $('reticle'), stickEl = $('stick');
   ace.markRoot = $('hud');
   fleet.threats = arms.nd;   // [2026-12-12] 敵の回避：追尾しない拡散ニードルだけを見る（ミサイル・光弾は当たりやすいまま）
@@ -594,6 +596,7 @@ async function boot() {
     if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
     S.surfN = null; // [STAGE G18]
     if (S.dest) { if (S.dest.fog) { scene.fog = S.fogPrev || null; S.fogPrev = null; } world.setDest(null); S.dest = null; field.meshes.forEach(m => (m.visible = true)); showDestUi(); }
+    graze.reset();   // [2026-12-16] コンボ表示も消す
     S.destFoes = null;   // [2026-12-16] 行き先に入る前の敵の状態の控えも捨てる（下で出撃し直しの状態にする）   // [2026-12-13] 霧も戻す   // [2026-12-11] 行き先から出撃し直すときは、本編へ戻す
     radioEp.newMission();   // [2026-12-11] 追加無線：ここから次の出撃準備までを1任務と数える
     player.reset();
@@ -878,13 +881,17 @@ async function boot() {
   }
 
   function nearMiss(minGap, pan, thresh) {
+    if ((ember && ember.autoOn) || (descent && descent.autoOn) || cine.locked) return;   // [2026-12-16] 自動で飛ばされている間は数えない
     flog.event({ type: 'near', gap: minGap });   // [2026-12-15] 出撃記録
     const now = S.time;
     S.score.cc++;
-    S.score.chain = now - S.score.lastT < 4 ? S.score.chain + 1 : 1;
+    S.score.chain = now - S.score.lastT < GRAZE.window ? S.score.chain + 1 : 1;
     S.score.lastT = now;
-    const razor = minGap < 2.5;
-    S.score.pts += Math.round((thresh - minGap) * 12 * S.score.chain * (player.speed / 200)) + (razor ? 200 : 0);
+    const razor = minGap < GRAZE.razor;
+    const gained = Math.round((thresh - minGap) * 12 * S.score.chain * (player.speed / 200)) + (razor ? 200 : 0);
+    S.score.pts += gained;
+    // [2026-12-16] コンボ：画面上の大きな数字・残り時間の帯・画面の縁の光と、回数で上がっていく音
+    { const up = graze.hit(S.score.chain, gained, razor); audio.graze?.(S.score.chain, razor, pan); if (up) audio.grazeEnd?.(S.score.chain); }
     hud.nearMiss(minGap, S.score.chain, razor); mlog(`${razor ? 'RAZOR' : 'GRAZE'} ${minGap.toFixed(1)}m`, 'g');
     audio.whoosh(pan, razor ? 1.2 : 0.8);
     shake.add(razor ? 0.3 : 0.16); ace.kick(razor ? 'near' : 1.2);
@@ -897,6 +904,8 @@ async function boot() {
     flog.event({ type: 'hit', source: src });   // [2026-12-15] 出撃記録
     // [2026-12-09] 接触しても損傷しない（すれすれを攻める遊びのため）。手応え（音・揺れ・画面）だけ
     mlog('CONTACT', 'w'); dmg = Math.min(dmg, 30); S.hitT = S.time;
+    // [2026-12-16] ぶつかったらすれすれのコンボは途切れる
+    if (src === 'collision' && S.time - S.score.lastT < GRAZE.window) { const n = graze.broken(); S.score.chain = 0; S.score.lastT = -99; if (n > 1) audio.grazeBreak?.(); }
     // [2026-12-14 試遊] 建物・岩への接触（collision）は画面を乱さない程度にする（街で何度も当たると前が見えなくなっていた）。敵の攻撃は従来どおり
     const bump = src === 'collision', vk = bump ? 0.25 : 1;
     S.dmg = Math.min(1, S.dmg + dmg / 40 * vk); S.impactT = 0.7; S.glitch = Math.min(1, (S.glitch || 0) + dmg / 25 * vk);
@@ -1417,7 +1426,8 @@ async function boot() {
         let tr = S.near.get(bx); if (!tr) S.near.set(bx, tr = { min: 0, seen: true, hit: true, pan: 0 }); tr.hit = true; tr.seen = true;
         continue;
       }
-      if (!bx.graze || sp < 70) continue;
+      // [2026-12-16] 細い物に加えて、建物の壁ぞい・下くぐりも数える（屋上・地面の上をなめるのは数えない）
+      if (sp < 70 || (!bx.graze && p.y >= b[4] - 1)) continue;
       const gap = d - PLAYER_R; if (gap >= thresh) continue;
       let tr = S.near.get(bx); if (!tr) { tr = { min: gap, seen: true, hit: false, pan: 0 }; S.near.set(bx, tr); }
       tr.min = Math.min(tr.min, gap); tr.seen = true;
@@ -1497,7 +1507,7 @@ async function boot() {
     if (courseName) { player.pos.copy(range.spawn); player.quat.setFromAxisAngle(V(0, 1, 0), range.yaw); }
     else { player.pos.set(0, 0, RANGE_Z0 + 150); player.quat.identity(); }
     player.vel.set(0, 0, -250).applyQuaternion(player.quat); player.prevVel.copy(player.vel);
-    S.mode = 'flight'; S.t = 0; S.flightT = 0; S.near.clear(); S.score.cc = 0; S.score.chain = 0; S.score.pts = 0; S.score.lastT = -99;
+    S.mode = 'flight'; S.t = 0; S.flightT = 0; S.near.clear(); S.score.cc = 0; S.score.chain = 0; S.score.pts = 0; S.score.lastT = -99; graze.reset();
     range.resetGates(); S.rangeLast.copy(player.pos);
     pTrails.forEach(t => t.reset());
     placeTargets(); weapons.reset(); arms.reset(); weapons.unlimited = true; drones.setActive(false);   // [2026-12-10] テスト場：弾数無制限・ドローンなし
@@ -2322,11 +2332,12 @@ async function boot() {
       }
       weapons.hud(camera, S.mode === 'flight', _nose);
       arms.hud(input.sel || 'msl');
+      { const gEnd = graze.update(dt, GRAZE.window - (S.time - S.score.lastT)); if (gEnd >= 3) audio.grazeEnd?.(gEnd); }   // [2026-12-16] コンボの残り時間・締め
       hud.update({
         pos: player.pos, vel: player.vel, speed: player.speed, stick: input.stick, g: player.g, throttle: player.throttle,
         boost: player.boost, boostLock: player.boostLock, nitro: { g: player.nitroGauge ?? 1, on: player.nitroT > 0, t: (player.nitroT || 0) / FLIGHT.nitroTime }, drift: player.drift, boosting: player.boosting, brake: player.brake,
         form: player.form, xf: player.xf ? { to: player.xf.to, k: player.xf.t / FLIGHT.transformTime } : null,
-        shield: player.shield, hull: player.hull, closeCalls: S.score.cc, chain: S.time - S.score.lastT < 4 ? S.score.chain : 0, pts: S.score.pts,
+        shield: player.shield, hull: player.hull, closeCalls: S.score.cc, chain: S.time - S.score.lastT < GRAZE.window ? S.score.chain : 0, pts: S.score.pts,
         homePos: !S.range && (S.mode === 'flight' || S.mode === 'landing') ? V(0, 40, 0) : null, homeDist: player.pos.length(),
         wing, warn: S.warn || '', prompt: S.prompt || '', threats: dThr,
       }, camera);
