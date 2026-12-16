@@ -47,4 +47,6 @@
   - `shiji37_far_structures.md`：指示書37 遠景の人工物12枚（黒地・1024²、指示書34と同じ貼り方）。次の組の3回目。Gemini に渡すのは指示書と `ref_discs_now.jpg`。2026-12-11 受け取り、11枚を空に組み込み（`textures/st_*.webp`）。
   - `shiji32`（追記）：2026-12-11 受け取り・8枚を空に組み込み（`textures/disc_*.webp`、配置は `js/space.js`）。未公開。
   - 06〜07 は原本がリポジトリに無い。
+  - `shiji38_code_map.md`：指示書38 コードの地図（`roman/tools/code_map/`）。今ある `code_outline` を土台に、ファイルごとの役割・つながり・調整値・隠しスイッチ・開発者モード・読み込むデータを1枚の Markdown に出す道具。Gemini に渡すのは指示書と `orbital-dev/code_outline/orbital_code_outline.zip`。2026-12-16 作成（未発注）。
+  - `shiji39_voice_ledger.md`：指示書39 台詞台帳と点検（`roman/tools/voice_ledger/`）。今ある `voice_check` を土台に、全台詞の表・出来事の場所・声の抜けやずれの点検・声の依頼書の書き出しをする道具。Gemini に渡すのは指示書と `orbital-dev/voice_check/orbital_voice_check.zip`。2026-12-16 作成（未発注）。
 - `animation_formats.md`：ゲーム向けアニメーション形式のまとめ（利用者提供、2026-12-09）。Gemini はテクスチャのほか、スプライトシート・シェーダー・パーティクル設定なども作れる。次の指示書の題材を選ぶときの参考。
