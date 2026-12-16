@@ -231,10 +231,15 @@ html,body{overscroll-behavior:none}
 
 /* ---- 小さい画面・スマホのタイトル ---- */
 #title{overflow-y:auto}
+/* [2026-12-17] ?course・?warp でボタンが増えると、下寄せ（align-items:flex-end）のまま上へはみ出し、スクロールでも戻れなかった。
+   上寄せにして .tbox の margin-top:auto で下へ押す（入り切るときは今まで通り下、はみ出すときは上から並んでスクロールできる） */
+#title{align-items:flex-start}
+#title > .tbox{margin-top:auto}
 .touchnote{display:none}
 @media (pointer:coarse){ .keys,.note,.rangeNote{display:none!important} .touchnote{display:block;font-size:12px;color:#9ab;margin-top:12px;line-height:1.7;max-width:760px;font-family:'Hiragino Sans',system-ui,sans-serif} }
 @media (max-height:560px){
   #title{align-items:flex-start!important;padding:3vh 5vw!important}
+  #title > .tbox{margin-top:0!important}
   .tbox h1{font-size:40px!important}
   .tbox .sub{font-size:14px!important;margin:.2em 0 .6em!important}
   #title button{padding:8px 14px!important;font-size:15px!important;margin:3px 4px 3px 0}
