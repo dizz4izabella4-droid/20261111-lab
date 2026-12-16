@@ -361,7 +361,7 @@ export class EmberLine {
     if (this.wall.inside(pl)) {
       this.say('wall_passed'); this.phase = 'discover'; this.t = 0; c.weapons.setNarrow?.(false); this.thickOk = true; this._ringScene();
     }
-    if (!this.said.has('wall_ready')) return prompt || '雲の壁：細いレーザーで試す';
+    if (!this.said.has('wall_ready')) return prompt;   // [2026-12-16] 本人「細いレーザーで試す　というメッセージ削除　やらされる感じがする」：案内文を出さない（旧「雲の壁：細いレーザーで試す」）
     if (this.wallState === 'out' || this.wallState === 'gone') return prompt;   // [2026-12-15] 雲が消えたら案内文は出さない
     return prompt || (h && h.state !== 'closed' ? '穴へ飛び込む' : '絞った極太で雲に穴を開ける（長押し）');
   }
