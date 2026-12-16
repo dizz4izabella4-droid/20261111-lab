@@ -21,12 +21,13 @@ export const STAGE_BANDS = Object.freeze({
     ]),
   }),
   // WHITE VEIN（雪原）：遠い雪山の稜線＋中くらいの尾根＋上の雲の層
+  //   2026-12-16：S1・S2 を組み込み（Gemini G44 の PNG とマスク。S1 のマスクは縁のとげ・四角い欠けをならした）。雲の層 E1 は届いたら足す
+  //   （{ key: 'g44_e1', w: 4096, h: 400, v0: 0.36, v1: 0.73, k: 3, rf: 0.88, a: 0.50, fog: 0.40, skirt: 0.8, order: -40 }）。
   snow: Object.freeze({
-    on: false, base: STAGE_BAND_BASE, amt: 0.85,
+    on: true, base: STAGE_BAND_BASE, amt: 0.85,
     layers: Object.freeze([
-      Object.freeze({ key: 'g44_e1', w: 4096, h: 400, v0: 0.36, v1: 0.73, k: 3, rf: 0.88, a: 0.50, fog: 0.40, skirt: 0.8, order: -40 }),
-      Object.freeze({ key: 'g44_s1', w: 4096, h: 200, v0: 0.53, v1: 0.73, k: 3, rf: 0.86, a: 0.80, fog: 0.45, skirt: 0.8, order: -39 }),
-      Object.freeze({ key: 'g44_s2', w: 4096, h: 250, v0: 0.48, v1: 0.73, k: 4, rf: 0.83, a: 0.85, fog: 0.30, skirt: 0.8, order: -38, pcOnly: true }),
+      Object.freeze({ key: 'g44_s1', w: 4096, h: 268, v0: 0.4668, v1: 0.7285, k: 3, rf: 0.86, a: 0.80, fog: 0.45, skirt: 0.8, order: -39 }),
+      Object.freeze({ key: 'g44_s2', w: 4096, h: 191, v0: 0.542, v1: 0.7285, k: 4, rf: 0.83, a: 0.85, fog: 0.30, skirt: 0.8, order: -38, pcOnly: true }),
     ]),
   }),
   // AZURE SPAN（明るい洋上、Gemini G45 待ち）：地平に並ぶ遠い積雲の壁＋かすむ遠い島影＋上の薄い雲。水面は描かせない（「海こわいから」）

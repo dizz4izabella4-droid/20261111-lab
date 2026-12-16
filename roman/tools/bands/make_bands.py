@@ -14,6 +14,11 @@
 #     auto：空の色との差から作った切り抜きとも重ねる（マスクが空まで白く塗っている所を抜く。G43 の L1 で使った）。
 #     v0・v1：切り出す高さ（上から 0〜1）。無ければマスクの白い一番上の行の少し上〜地平線の少し下（30 画素）。
 #     horizon：地平線の高さ（既定 0.70 ＝ 717 行目）。
+#     outlier：contour のあと、横 outlier 画素の中央値から 10 画素より外れた縁をその中央値に置きかえる
+#       （空の四角い欠け・縁の上の四角いはみ出しを消す。なだらかな山並みだけに使う）。
+#     erode：マスクを先に細らせる画素（縁に残った空の色のふちを消す。雪のように空と色が近い絵向け）。
+#     contour：マスクの上の縁を列ごとに読み、横 contour 画素の中央値でならしてから作り直す（細いとげ・四角い欠けを消す。
+#       なめらかな山並み向け。崖の角を残したい絵は小さめに）。マスクに空の穴があっても、縁より下は全部白にする。
 #   出力：out/pc/band_<name>.webp（元の大きさ）と out/sp/band_<name>.webp（半分）、out/bands.json（層の表に写す w・h・v0・v1）。
 #   先に元の絵を確かめる（どれか不合格なら、その層は作らずに理由を出す）：
 #     大きさ 4096×1024／左右の端の色の差（平均の絶対差）が 6 以下／マスクが白と黒だけ（中間 2% 以下）／
@@ -75,8 +80,26 @@ def skymask(a, hz, soft=(6, 16)):
 def filt(m, kind, n):
     im = Image.fromarray((np.clip(m, 0, 1) * 255).astype(np.uint8))
     if kind == 'max': im = im.filter(ImageFilter.MaxFilter(int(n) | 1))
+    elif kind == 'min': im = im.filter(ImageFilter.MinFilter(int(n) | 1))
     else: im = im.filter(ImageFilter.GaussianBlur(n))
     return np.asarray(im).astype(np.float32) / 255
+
+def _cmed(v, n):
+    h = max(1, n // 2)
+    ext = np.concatenate([v[-h:], v, v[:h]])
+    return np.median(np.lib.stride_tricks.sliding_window_view(ext, 2 * h + 1), axis=1)
+
+def contour(m, n, outlier=0):
+    """マスクの上の縁（列ごとの最初の白）を、左右をつないで横 n 画素の中央値でならし、その下を全部白にする"""
+    H, W = m.shape
+    wh = m > 0.5
+    top = np.where(wh.any(0), wh.argmax(0), H).astype(np.float32)
+    top = _cmed(top, n)
+    if outlier:
+        big = _cmed(top, outlier)
+        top = np.where(np.abs(top - big) > 10, big, top)
+    rr = np.arange(H)[:, None].astype(np.float32)
+    return (rr >= np.round(top)[None, :]).astype(np.float32)
 
 def save(out, name, a, al, v0, v1):
     H = a.shape[0]; r0, r1 = int(v0 * H), int(v1 * H)
@@ -105,6 +128,8 @@ def make(spec):
         if msk is None: al = skymask(img, hz)
         else:
             m = filt(msk, 'max', L['dil']) if L.get('dil') else msk.copy()
+            if L.get('contour'): m = contour(m, int(L['contour']), int(L.get('outlier', 0)))
+            if L.get('erode'): m = filt(m, 'min', L['erode'])
             if L.get('auto'): m = np.minimum(m, skymask(img, hz))
             bl = L.get('blur', 0.8)
             al = filt(m, 'blur', bl) if bl else m
