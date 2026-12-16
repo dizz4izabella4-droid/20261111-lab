@@ -73,7 +73,7 @@ export class MissionM1 {
     const d = this.d;
     this.phase = 'P0'; this.clock = 0; this.running = false; this.t = 0; this.supply = 0; this.supplyOn = false;
     this.started.clear(); this.ended.clear(); this.queued.clear();
-    this.cannonDown = false; this.strikeReady = false; this.pinT = -1; this.pin = null; if (d.weapons) d.weapons.autoFire = false; this.lateT = -1; this.warned = {}; this.resultShown = false;
+    this.cannonDown = false; this.strikeReady = false; this.pinT = -1; this.pin = null; if (d.weapons) d.weapons.autoFire = false; this.lateT = -1; this.warned = {}; this.resultShown = false; this.tgtLock = false; this.lockAt = 0;
     this.speedCap = 0; this.noBoost = false; this.boltT = 0; this.fxT = 0; this.briefSkipped = false;
     this.tows = []; this.decoyA = 0; this.p4T = 0; this.clockAtHit = null; this.hitEv = null; this.rockHits = 0; this.skipT = -1; this.skipped = false;
     d.weapons.linkShot = false; d.weapons.lzLock = true; d.weapons.lzThickOnly = false; d.weapons.lzState = 'NEED LINK';   // 初回任務の極太は、リンと接続した一撃だけ
@@ -198,7 +198,7 @@ export class MissionM1 {
   hudMarker(cam) {
     if (!this.active || this.phase === 'off' || this.phase === 'P0') { this.tgt.style.display = 'none'; this.nav.hide(); return; }
     // [2026-12-15] 本人「砲台に向かう案内が分かりにくい。倒した後の帰還する母艦の位置もわからない」：
-    // 往路も航路の案内に加えて砲の印と距離をずっと出す。倒したあとは、印と距離を母艦に切り替える
+    // 倒したあとは、印と距離を母艦に切り替える（往路の砲の印は 2026-12-16 から遭遇するまで出さない。下）
     if (this.cannonDown) {
       this.nav.hide();
       const hp = this.guidePos(); if (!hp) { this.tgt.style.display = 'none'; return; }
@@ -208,7 +208,19 @@ export class MissionM1 {
     }
     const dd = this.d.player.pos.distanceTo(this.cannonC);
     if (this.phase === 'P1') this.nav.update(this.d.player, cam); else this.nav.hide();
-    this._tgtLabel('CANNON');
+    // [2026-12-16] 本人「目的の砲台のマークが常に見えている。到達して初めてロックオンされるべきでしょ。遭遇するまで外しておいて、遭遇したらロックオン。」
+    // 砲の印は遭遇するまで出さない（往路は航路のリングと NAV の印だけ）。遭遇＝航路を終えた、または砲まで NAV.showTarget 以内で砲が画面に入った、または砲に着いた（P2）
+    if (!this.tgtLock) {
+      _v.copy(this.cannonC).applyMatrix4(cam.matrixWorldInverse); const ahead = _v.z < 0;
+      _v.copy(this.cannonC).project(cam); const inView = ahead && Math.abs(_v.x) < 0.85 && Math.abs(_v.y) < 0.85;
+      if (this.phase !== 'P1' || this.nav.done || (dd < NAV.showTarget && inView)) {
+        this.tgtLock = true; this.lockAt = performance.now();
+        this.tgt.classList.remove('lockon'); void this.tgt.offsetWidth; this.tgt.classList.add('lockon');
+        if (this.d.audio && this.d.audio.lockTone) this.d.audio.lockTone();
+        if (this.d.mlog) this.d.mlog('TARGET LOCKED ― ORBITAL CANNON', 'w');
+      } else { this.tgt.style.display = 'none'; return; }
+    }
+    this._tgtLabel(performance.now() - this.lockAt < 1400 ? 'LOCK ON' : 'CANNON');   // ロックオンの直後だけ「LOCK ON」
     this.d.hud.marker(this.tgt, this.cannonC, cam, dd < 1000 ? `${Math.round(dd)}m` : `${(dd / 1000).toFixed(1)}km`);
   }
   _tgtLabel(t) { const sp = this.tgt.querySelector('span'); if (sp && sp.textContent !== t) sp.textContent = t;
@@ -262,7 +274,7 @@ export class MissionM1 {
   /** [2026-12-15] 案内の行き先：砲台へ向かう間は砲台、倒したあとは母艦 */
   guidePos() {
     if (!this.active) return null;
-    if (this.phase === 'P1') return this.cannonC;
+    if (this.phase === 'P1') return this.tgtLock ? this.cannonC : null;   // [2026-12-16] 砲に遭遇する（印がロックオンする）までは、画面の向きの矢印も出さない
     if (this.cannonDown && (this.phase === 'HIT' || this.phase === 'P4') && !(this.skipT >= 0 && !this.skipped)) return this.d.carrierPos;
     return null;
   }

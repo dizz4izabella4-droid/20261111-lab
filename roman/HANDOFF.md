@@ -670,3 +670,9 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
   - 1回ずつのかすめは gz_near を3割・gz_razor を5割の確率で、無線が空いていて前の僚機の反応から6秒あいているときだけ（wingSay）。
   - `radio.js` の say：`gz_` で始まる場面は、全部を一度ずつ使い切るまで同じ台詞を出さない（毎周まぜる。周の切れ目でも直前の台詞を続けない）。ほかの場面は今までどおり。
   - 声は `conversation/tools/build_wing_lines_voice.py`（id の名前で mp3 ができる）。声ができるまでは字幕だけ。
+
+## 初回任務：砲の印は遭遇するまで出さない（2026-12-16、stage/base、未公開）
+本人「目的の砲台のマークが常に見えている。到達して初めてロックオンされるべきでしょ。遭遇するまで外しておいて、遭遇したらロックオン。」
+- `mission_m1.js` の `hudMarker`：往路（P1）は航路のリングと NAV の印だけ。砲の印（CANNON）は、航路を終えた／砲まで `NAV.showTarget`（9km）以内で砲が画面に入った／砲に着いた（P2）のどれかで「ロックオン」して出す。ロックオンの時は印が外から絞り込まれ（css `.mk.threat.lockon`）、1.4秒「LOCK ON」と出て、ロックの音（`audio.lockTone`）が鳴る。一度出たら出し続ける。
+- `guidePos`：P1 はロックオンするまで null（画面の向きの矢印 m1Arrows も出さない）。倒したあとの母艦の印は今までどおり。
+- 試験：`tests/m1/t_cannon_lock.mjs`。
