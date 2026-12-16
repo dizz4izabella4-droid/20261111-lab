@@ -25,6 +25,7 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - **開発者モード**（2026-12-16）：オン・オフの判定は `js/devmode.js` だけ（保存名 `roman.devMode`）。タイトル右下の ⚙ で切り替え。オンの間は一時停止画面に「開発者：」の行（`js/devtools/dev_menu.js`）：場面へ飛ぶ（隠しURLの一覧）・武器・敵の調整（保存しない）・ここが気になる（場面・位置・最後の台詞番号を不具合の控えと `roman.devNotes` へ）。字幕の名前の横に台詞番号（台詞台帳の id と同じ形）が出る。隠しURLを足したら dev_menu.js の一覧にも足す。
 - **各話の入口**（2026-12-16）：話ごとに `js/episodes/<話の名前>.js`（同じ形：`EPISODE`＝episodes.js の id と `enter(g)`）。表は `js/episodes/index.js`（start → ファイル）、main.js の epGo がこの表を見る。ステージの話は `stage_entry.js`、母艦から発進の話（EMBER LINE・NO ORDERS・?dest=）は `carrier_entry.js` が共通。各ファイルの頭に「この話の中身があるところ」を書いてある。話を足すときは、episodes.js に1行・入口ファイル1つ・index.js の表に1行。話の中の毎フレームの処理（初回任務の inM1()、EMBER LINE の ember／descent など）はまだ main.js の中。
 - **台詞の声は名前で決まる**（2026-12-16）：`conversation/wing_lines.json` と `conversation/radio_extra.json` の各行に `id` がある（声のファイル名と同じ。例 `w_laser_clear_1_1`、`radio_01_1`）。並べ替え・挿入しても声はずれない。新しい行には、まだ使っていない新しい名前を付ける（名前の無い行だけ、これまでどおり並び順で決まる）。台詞台帳の点検は、名前の無い行だけを「並び順で番号が決まる」に数える。
+- **端末に保存するもの**（2026-12-16）：一覧は `tools/precheck/storage_keys.json`（17個。種類＝進行・設定・記録・開発・一時と、それぞれの上限）。増え続けるものは無い（出撃記録・無線ログは保存しない。不具合の控えは今回と前回の2回分、「ここが気になる」は50件・1件1000字まで）。進行と設定は上限で消さない。保存名を足したら一覧にも足す（公開前の点検が確かめる）。
 - **操作を変えるとき**：ボタンの意味を変えたら、案内の文字は `js/controls_table.js` だけ直す（画面端の案内・チュートリアル・タイトルのパッド説明が表から出る）。直したら `node tools/controls_check/controls_check.mjs` で、表と `js/input.js` が合っているか確かめる。
 
 ## 素材・出典

@@ -121,6 +121,28 @@ function section(md, title) {
   results.push({ name: '隠しURLと開発者メニュー', problems, notes });
 }
 
+// 5. 保存するもの（localStorage・sessionStorage）の一覧  [2026-12-16]
+{
+  const problems = [], notes = [];
+  const listPath = path.join(here, 'storage_keys.json');
+  let list = [];
+  try { list = JSON.parse(fs.readFileSync(listPath, 'utf8')).keys || []; } catch (e) { problems.push('tools/precheck/storage_keys.json が読めない：' + e.message); }
+  const listed = new Set(list.map((k) => k.key));
+  const used = new Map();
+  const walk = (dir) => { for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, ent.name);
+    if (ent.isDirectory()) walk(p); else if (/\.m?js$/.test(ent.name)) for (const m of fs.readFileSync(p, 'utf8').matchAll(/['"`](roman\.[A-Za-z0-9_]+)['"`]/g)) if (!used.has(m[1])) used.set(m[1], path.relative(root, p).split(path.sep).join('/'));
+  } };
+  walk(path.join(root, 'js'));
+  for (const [k, f] of used) if (!listed.has(k)) problems.push(`保存名「${k}」（${f}）が tools/precheck/storage_keys.json の一覧にない。種類（進行・設定・記録・開発・一時）と上限を書き足す`);
+  for (const k of list) {
+    if (!used.has(k.key)) notes.push(`一覧にあるがコードで使っていない：${k.key}`);
+    if (!k.kind || !k.limit) problems.push(`一覧の「${k.key}」に kind か limit が無い`);
+  }
+  notes.unshift(`保存名 ${used.size} 個`);
+  results.push({ name: '保存するもの（storage_keys.json）', problems, notes });
+}
+
 let bad = 0;
 console.log('# 公開前の点検\n');
 for (const r of results) {

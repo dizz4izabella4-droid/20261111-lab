@@ -1,0 +1,22 @@
+{
+  "_note": "オービタルがこの端末に保存するもの（localStorage・sessionStorage）の一覧。新しい保存名を足したら、ここにも1行足す（公開前の点検が確かめる）。kind：進行＝消えると遊びが変わる、設定＝選んだ設定、記録＝あとで見るための控え、開発＝開発者モードだけ、一時＝ページを開き直す間だけ。進行と設定は上限で消さない。",
+  "keys": [
+    { "key": "roman.m1Cleared", "kind": "進行", "what": "初回任務をクリアしたか", "limit": "'1' だけ" },
+    { "key": "roman.filmHeard", "kind": "進行", "what": "一度だけ流す無線（film）を聞いたか", "limit": "話の名前の一覧（話の数まで）" },
+    { "key": "roman.keys", "kind": "設定", "what": "キー設定", "limit": "操作ごとに2つまで" },
+    { "key": "roman.quality", "kind": "設定", "what": "画質の段階", "limit": "1語" },
+    { "key": "roman.bgmVol", "kind": "設定", "what": "BGM の音量", "limit": "数1つ" },
+    { "key": "roman.bgmOn", "kind": "設定", "what": "BGM のオン・オフ", "limit": "1文字" },
+    { "key": "roman.uiMin", "kind": "設定", "what": "画面の表示を小さくするか", "limit": "1文字" },
+    { "key": "roman.headLook", "kind": "設定", "what": "首の動きのオン・オフ", "limit": "1文字" },
+    { "key": "roman.subs", "kind": "設定", "what": "字幕の位置と大きさ", "limit": "決まった項目だけ" },
+    { "key": "roman.wingcut", "kind": "設定", "what": "僚機のセリフを切るか", "limit": "1文字" },
+    { "key": "roman.touchSize", "kind": "設定", "what": "スマホのボタンの大きさ", "limit": "数1つ" },
+    { "key": "roman.comfort", "kind": "設定", "what": "演出の強さ", "limit": "決まった項目だけ" },
+    { "key": "roman.tune", "kind": "設定", "what": "操縦の調整（tune パネル）", "limit": "決まった項目だけ" },
+    { "key": "roman.troublelog", "kind": "記録", "what": "不具合の控え（今回と前回の2回分）", "limit": "エラー20件・足跡30件、文は300字・スタック1200字まで（js/troublelog/trouble_log.js の TLOG）" },
+    { "key": "roman.devMode", "kind": "開発", "what": "開発者モードのオン・オフ", "limit": "1文字" },
+    { "key": "roman.devNotes", "kind": "開発", "what": "「ここが気になる」の控え", "limit": "新しい50件まで（古いものから消す）、1件の文は1000字まで" },
+    { "key": "roman.openEp", "kind": "一時", "what": "「各話選択へ」で戻ったとき各話選択を開く（sessionStorage）", "limit": "1文字、読んだら消す" }
+  ]
+}

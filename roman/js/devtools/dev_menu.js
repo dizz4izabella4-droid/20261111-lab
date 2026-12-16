@@ -7,6 +7,7 @@ import { isDevMode } from '../devmode.js';
 
 const NOTES_KEY = 'roman.devNotes';   // 「ここが気になる」の控え（最新50件）
 const NOTES_MAX = 50;
+const NOTE_TEXT_MAX = 1000;   // [2026-12-16] 1件の「ひとこと」は1000文字まで（50件でも約100KB以内）
 
 const STYLE = `
 .dev-overlay{position:fixed;inset:4vh 6vw;z-index:60;background:rgba(6,12,20,.94);border:1px solid #3a5a74;border-radius:8px;color:#cde;padding:14px 18px;overflow:auto;font:13px/1.5 'Hiragino Sans',system-ui,sans-serif;pointer-events:auto}
@@ -147,7 +148,7 @@ export function createDevMenu({ row, dests = [], tlog = null, radio = null, getP
       `<textarea readonly rows="8" data-a="all">${esc(list.map((n) => `${n.at}  ${n.scene} ／ 位置 ${n.pos} ／ 台詞 ${n.line}${n.text ? ' ／ ' + n.text : ''}`).join('\n'))}</textarea>`;
     show(h, (b) => {
       b.querySelector('[data-a=add]').addEventListener('click', () => {
-        const text = b.querySelector('[data-a=txt]').value.trim();
+        const text = b.querySelector('[data-a=txt]').value.trim().slice(0, NOTE_TEXT_MAX);   // [2026-12-16] 保存の上限（1件の文の長さ）
         const n = { at: new Date().toLocaleString('ja-JP'), ...t, text };
         const a = loadNotes(); a.push(n); saveNotes(a);
         if (tlog) tlog.note('気になる', `${t.scene} ／ 位置 ${t.pos} ／ 台詞 ${t.line}${text ? ' ／ ' + text : ''}`);
