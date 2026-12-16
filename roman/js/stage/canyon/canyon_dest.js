@@ -25,6 +25,7 @@ import {
 } from './canyon_world.js';
 import { CanyonGame } from './canyon_game.js';
 import { createStageRenderer } from '../stage_kit.js';
+import { stageBandsFor } from '../stage_bands.js';   // [2026-12-16] 地平の帯（G44 雪原、届くまで off）
 import { loadSet, loadImage } from '../stage_tex.js';
 import { applyStageFog } from '../stage_fog.js';
 import { Streaks, Curtains, Burst, Sparkles, BlobShadow } from '../stage_fx.js';
@@ -73,6 +74,7 @@ export async function build(THREE, opts = {}) {
       baseY: FLOOR_Y,
       inscatter: LT.fogInscatter,
     },
+    bands: stageBandsFor('snow'),
   });
 
   const [setRes, strataRes, bubblesRes, decalRes, m1Res, m2Res, m3Res] = await Promise.all([

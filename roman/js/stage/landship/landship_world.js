@@ -3,6 +3,7 @@
 
 import { BlobShadow, Burst, HeatHaze, Plume, Streaks } from '../stage_fx.js';
 import { createStageRenderer } from '../stage_kit.js';
+import { stageBandsFor } from '../stage_bands.js';   // [2026-12-16] 地平の帯（G44 砂漠、届くまで off）
 import { Clipmap } from '../stage_terrain.js';
 import { loadImage, loadSet } from '../stage_tex.js';
 import { CONFIG, TIER } from './landship_config.js';
@@ -424,6 +425,7 @@ export async function buildWorld(THREE, opts = {}) {
       baseHeight: W.fog.baseHeight,
     },
     groundFn: groundH,
+    bands: stageBandsFor('desert'),
   });
 
   // 3. Materials

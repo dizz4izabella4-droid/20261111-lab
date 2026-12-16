@@ -133,10 +133,12 @@ function bandGeo(THREE, L, seg, rows) {
 export function makeHorizonBands(THREE, opts = {}) {
   const tier = opts.pc ? BAND_TIERS.pc : BAND_TIERS.sp;
   const base = (opts.base || 'textures/ember/') + tier.dir + '/';
-  const refHor = new THREE.Color(REF_HOR);
+  const refHor = new THREE.Color(opts.refHor != null ? opts.refHor : REF_HOR);
   const layers = [];
-  for (const L of BAND_LAYERS) {
-    if (L.pcOnly && !opts.pc) continue;
+  for (const L0 of (opts.layers || BAND_LAYERS)) {
+    if (L0.pcOnly && !opts.pc) continue;
+    // [2026-12-16] 舞台（stage_kit）から使うとき：rf（見える遠さ far に対する割合）で半径を決める
+    const L = L0.rf != null ? { ...L0, R: L0.rf * (opts.far || 10000) } : L0;
     const U = {
       uMap: { value: null }, uMap2: { value: null }, uHas2: { value: 0 }, uAmt: { value: 0 }, uK: { value: L.k }, uSunAz: { value: 0 },
       uDusk: { value: 0 }, uFog: { value: L.fog }, uSkirt: { value: L.skirt * Math.PI / 180 },
@@ -147,7 +149,7 @@ export function makeHorizonBands(THREE, opts = {}) {
       uniforms: U, vertexShader: BAND_VS, fragmentShader: BAND_FS,
       transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
     }));
-    m.frustumCulled = false; m.renderOrder = L.order; m.visible = false; m.name = 'emberBand_' + L.key;
+    m.frustumCulled = false; m.renderOrder = L.order; m.visible = false; m.name = (opts.name || 'emberBand_') + L.key;
     const ly = { L, mesh: m, U, ready2: !L.dusk };
     loadTex(THREE, base + 'band_' + L.key + '.webp', t => { U.uMap.value = t; });
     if (L.dusk) loadTex(THREE, base + 'band_' + L.dusk + '.webp', t => { U.uMap2.value = t; U.uHas2.value = 1; });

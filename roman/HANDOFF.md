@@ -775,3 +775,11 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 置き方：カメラ中心の円筒。画像を一周に k 回くり返し、画像の真ん中を太陽の方位へ。元の絵の高さ 70% が地平線。地平線の下は skirt 度だけ見せて溶かす。色は絵のまま＋今の地平の色（uHor）との比で少し寄せ、層ごとに夕もやへ沈める。雲の中（mist）では消える。
 - 画像：`textures/ember/{pc,sp}/band_*.webp`（sp は半分）。5枚とも Gemini の修正版（左右がつながる）とマスク（`gemini_G43/*_loop.png`・`*_loop_mask.png`、4096×1024、地平線 y=717）から作った。作り直すときは画像を差し替え、大きさが変わるなら `BAND_LAYERS` の w・h・v0・v1。クレジットは `textures/ember/CREDITS.md`。
 - 試験：`tests/ember/t_horizon_band.mjs`。
+
+## [2026-12-16] 地上の舞台の地平の帯（砂漠・雪原、Gemini G44 待ち）
+- 同じ `makeHorizonBands` を地上の舞台でも使えるようにした。`opts.layers`（層の表）・`opts.far`・`opts.refHor`・`opts.name` を足した（無ければ EMBER LINE の表のまま）。層に `rf` があれば半径＝rf×far。
+- `js/stage/stage_kit.js`：`createStageRenderer` に `bands: { layers, base, amt, refHor }` を渡すと、帯を空の地平の輪（`sky.horizonGroup`）の中に入れ、毎フレーム `bands.update` を呼ぶ（もやの色＝fog の色、太陽の色）。far が変わると空と一緒に大きさが変わる。渡さなければ今までどおり。
+- 表：`js/stage/stage_bands.js`（`STAGE_BANDS.desert`・`.snow`、`stageBandsFor(name)`）。IRON TIDE（`landship_world.js`）と WHITE VEIN（`canyon_dest.js`）がつないである。**今は on: false**（画像が届くまで何も作らない）。
+- 画像づくり：`tools/bands/make_bands.py spec.json`。Gemini の 4096×1024 の帯＋白黒マスクを確かめ（大きさ・左右のつながり・マスクの白黒・上 40% に白なし・地平線から下は白）、pc／sp の webp と bands.json（w・h・v0・v1）を作る。G43 の作り方（マスクを太らせて空との差と重ねる auto、ぼかし blur）も指定できる。
+- G44 が届いたら：`textures/stage/bands/` へ作る → bands.json の値を `stage_bands.js` へ写す → on: true → 試験 → Mac で見た目を確かめる。発注文は project-files orbital/paste/G44_bands_paste.txt。
+- 試験：`tests/stage/kit/t_stage_bands.mjs`。

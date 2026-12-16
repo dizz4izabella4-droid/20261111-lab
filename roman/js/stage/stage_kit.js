@@ -3,6 +3,7 @@
 
 import { makeFogUniforms } from './stage_fog.js';
 import { createSky } from './stage_sky.js';
+import { makeHorizonBands } from '../ember/horizon_band.js';   // [2026-12-16] 地平の帯（Gemini の横一周の絵）
 
 const SHADOW_BOX = 1600;
 const SHADOW_HALF = SHADOW_BOX * 0.5;
@@ -22,7 +23,9 @@ function toColor(THREE, v, fallback) {
  * Create the stage renderer used by ground stages and drawn by main.js StagePass.
  * @param {object} THREE
  * @param {object} renderer - THREE.WebGLRenderer (or fake in tests)
- * @param {object} [o] - { pc, phone, sun: {dir, color, intensity}, hemi, sky, fog, far, groundFn }
+ * @param {object} [o] - { pc, phone, sun: {dir, color, intensity}, hemi, sky, fog, far, groundFn, bands }
+ *   bands（任意）：{ layers, base, amt, refHor } 地平の帯（js/ember/horizon_band.js の層の表。半径は rf＝far に対する割合）。
+ *     空の地平の輪（sky.horizonGroup）の中に入れるので、カメラについて来て、far が変われば一緒に大きさが変わる。
  */
 export function createStageRenderer(THREE, renderer, o = {}) {
   const pc = o.pc != null ? !!o.pc : !o.phone;
@@ -55,6 +58,18 @@ export function createStageRenderer(THREE, renderer, o = {}) {
     sunColor,
   });
   scene.add(sky.mesh);
+
+  // [2026-12-16] 地平の帯（任意）。画像が読めない層は描かない（読めるまで何も出ない）
+  let bands = null;
+  const bandCfg = o.bands && Array.isArray(o.bands.layers) && o.bands.layers.length ? o.bands : null;
+  const _bandZero = new THREE.Vector3();
+  const _bandS = { amt: 1, sunDir: null, haze: null, sun: null, mist: 0 };
+  const _bandHor = bandCfg && bandCfg.refHor != null ? toColor(THREE, o.sky?.horizon, 0xC8DDEE) : null;
+  if (bandCfg && sky.horizonGroup) {
+    bands = makeHorizonBands(THREE, { pc, far, layers: bandCfg.layers, base: bandCfg.base, refHor: bandCfg.refHor, name: 'stageBand_' });
+    for (const m of bands.objects) sky.horizonGroup.add(m);
+    _bandS.amt = bandCfg.amt ?? 1;
+  }
 
   // Hemisphere ambient/bounce light
   const hemiCfg = o.hemi || {};
@@ -123,6 +138,7 @@ export function createStageRenderer(THREE, renderer, o = {}) {
     hemi,
     fogU,
     sky,
+    bands,
     pc,
     phone,
 
@@ -193,6 +209,11 @@ export function createStageRenderer(THREE, renderer, o = {}) {
         }
       }
       sky.update(dt, cam.position, sunDir);
+      if (bands) {
+        _bandS.sunDir = sunDir; _bandS.sun = sunColor;
+        _bandS.haze = fogU.fogColor ? fogU.fogColor.value : null;
+        bands.update(dt, _bandZero, _bandS, _bandHor);
+      }
       if (groundFn) {
         const g = groundFn(cam.position.x, cam.position.z);
         heightAboveGround = g != null ? Math.max(0, cam.position.y - g) : Math.max(0, cam.position.y);
@@ -225,6 +246,7 @@ export function createStageRenderer(THREE, renderer, o = {}) {
 
     dispose() {
       sky.dispose();
+      if (bands) bands.dispose();
       if (heatHaze && heatHaze.dispose) heatHaze.dispose();
       if (sun.shadow && sun.shadow.map) {
         sun.shadow.map.dispose();
