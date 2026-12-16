@@ -5,6 +5,7 @@
 //   2. 台詞台帳    … tools/voice_ledger（声が見つからない・台詞が変わったのに声が古い・並べ替えでずれた疑い・項目が足りない・番号の重複）
 //   3. 各話一覧    … js/episodes.js（id・コード名の重複、start が main.js の入口か行き先にあるか、その話の台詞ファイル）
 //   4. 隠しURL     … tools/code_map が見つけた隠しスイッチが、開発者メニューの「場面へ飛ぶ」に載っているか
+//   7. ストーリーボード … storyboards/*.json（tools/storyboard/check_board.mjs）
 // 使い方（roman/ で）：node tools/precheck/precheck.mjs [roman フォルダー]
 // 直すべき所が 1 つでもあれば終了コード 1。「お知らせ」は止めない（知っておくだけでよいもの）。
 import { spawnSync } from 'node:child_process';
@@ -153,6 +154,17 @@ function section(md, title) {
   for (const n of tables) if (n !== 'AMMO' && !new RegExp(`, ${n}\\]`).test(g)) problems.push(`js/tuning.js の ${n} が TUNE_GROUPS（開発者メニューのスライダー）に入っていない`);
   notes.push(`表 ${tables.length} 個`);
   results.push({ name: '調整値の表（js/tuning.js）', problems, notes });
+}
+
+// 7. ストーリーボード（storyboards/*.json）  [2026-12-16]
+{
+  const { checkBoard } = await import(new URL('../storyboard/check_board.mjs', import.meta.url).href);
+  const problems = [], notes = [];
+  const dir = path.join(root, 'storyboards');
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.json')) : [];
+  for (const f of files) { const r = await checkBoard(path.join(dir, f), root); for (const p of r.problems) problems.push(`${f}：${p}`); }
+  notes.push(`ストーリーボード ${files.length} 個`);
+  results.push({ name: 'ストーリーボード（storyboards/）', problems, notes });
 }
 
 let bad = 0;

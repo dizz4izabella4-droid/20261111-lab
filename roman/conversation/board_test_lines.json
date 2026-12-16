@@ -1,0 +1,16 @@
+{
+ "stage": "board_test",
+ "note": "ストーリーボードの試し（storyboards/board_test.json）の仮の台詞。字幕だけ（声なし）。",
+ "lines": [
+  { "id": "BT_001", "s": "AI", "ja": "試し飛行を始めます。前方、採掘環。", "trigger": "open" },
+  { "id": "BT_002", "s": "AI", "ja": "環の手前です。速度に注意。", "trigger": "approach" },
+  { "id": "BT_003", "s": "AI", "ja": "環を目視。曲を切り替えます。", "trigger": "ring_seen" },
+  { "id": "BT_004", "s": "AI", "ja": "ストーリーボードの試しは、ここまでです。", "trigger": "done" }
+ ],
+ "keys": {
+  "open": "最初の場面：環を遠くから見せる",
+  "approach": "環の手前に来た",
+  "ring_seen": "環に寄った",
+  "done": "試しの終わり"
+ }
+}

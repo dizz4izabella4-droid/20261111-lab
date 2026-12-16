@@ -36,6 +36,7 @@ function jumpGroups(dests) {
       ['試作の街（?proto=city）', 'proto=city'],
       ['動きの試験（?feel=test）', 'feel=test'],
       ['軽い試験表示（?test）', 'test'],
+      ['ストーリーボードの試し（?board=board_test）', 'board=board_test'],
     ]],
     ['表示・計測', [
       ['画質：高（?q=high）', 'q=high'], ['画質：中（?q=mid）', 'q=mid'], ['画質：低（?q=low）', 'q=low'], ['画質：最軽量（?q=min）', 'q=min'],

@@ -1,0 +1,52 @@
+{
+ "name": "board_test",
+ "title": "ストーリーボードの試し（MILLSTONE の場所で）",
+ "note": "開発者モードの ?board=board_test で動く試し。MILLSTONE の場所を借りているだけで、MILLSTONE の話には入っていない。",
+ "start": "millring",
+ "lines": "conversation/board_test_lines.json",
+ "points": {
+  "start": [2600, 300, 7600],
+  "approach": [1500, 100, 4200],
+  "ring": [0, 0, 0]
+ },
+ "beats": [
+  {
+   "id": "open",
+   "note": "入ってすぐ。環を遠くから見せて、AIのひと言",
+   "when": { "time": 1.5 },
+   "do": [
+    { "shot": [
+      { "anchor": "ring", "from": [5200, 1400, 9800], "to": [4200, 900, 8200], "look": [0, 0, 0], "fov": 38, "dur": 3.5, "cut": "black" },
+      { "anchor": "player", "from": [-14, 5, -30], "look": [0, 0, 60], "fov": 55, "dur": 2, "cut": "blend" }
+    ] },
+    { "say": "open" },
+    { "wait": "shotDone" }
+   ]
+  },
+  {
+   "id": "approach",
+   "note": "環の手前まで進んだら、スローと揺れで緊張を出す",
+   "setup": { "at": "start" },
+   "when": { "near": "approach", "dist": 900 },
+   "do": [
+    { "fx": "slow", "scale": 0.35, "sec": 1.2 },
+    { "fx": "shake", "amount": 0.4 },
+    { "say": "approach" },
+    { "wait": "lineDone" }
+   ]
+  },
+  {
+   "id": "ring",
+   "note": "環に寄ったら曲を替え、黒帯で見せる",
+   "setup": { "at": "approach" },
+   "when": { "near": "ring", "dist": 2200 },
+   "do": [
+    { "bgm": "combat" },
+    { "shot": [ { "anchor": "player", "from": [40, 12, 30], "look": [0, 0, -400], "fov": 45, "dur": 3, "cut": "white" } ] },
+    { "say": "ring_seen" },
+    { "wait": 2 },
+    { "say": "done" }
+   ]
+  }
+ ]
+}

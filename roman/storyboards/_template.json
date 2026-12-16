@@ -1,0 +1,47 @@
+{
+ "name": "新しい話の名前（ファイル名と同じ。英小文字と _）",
+ "title": "表に出す題（日本語）",
+ "draft": "案の名前（複数案を見比べるとき：案A・静かめ など）",
+ "note": "この話の一言の説明",
+ "start": "始める場所（行き先の id。例：millring・tether・canyon）",
+ "lines": "conversation/board_<名前>_lines.json",
+ "points": {
+  "start": [0, 0, 0],
+  "gate": [0, 0, -3000]
+ },
+ "beats": [
+  {
+   "id": "open",
+   "note": "この場面でやりたいこと（人が読む説明）",
+   "when": { "time": 1.5 },
+   "do": [
+    { "shot": [ { "anchor": "player", "from": [-14, 5, -30], "look": [0, 0, 60], "fov": 55, "dur": 2.5, "cut": "black" } ] },
+    { "say": "open" },
+    { "wait": "shotDone" }
+   ]
+  },
+  {
+   "id": "gate",
+   "note": "ゲートに近づいたら、スローで見せて敵を出す",
+   "setup": { "at": "start" },
+   "when": { "near": "gate", "dist": 800 },
+   "do": [
+    { "fx": "slow", "scale": 0.3, "sec": 1 },
+    { "bgm": "combat" },
+    { "spawn": "gate_guard", "count": 3, "at": "gate" },
+    { "say": "gate_seen" },
+    { "wait": { "foesLeft": 0 } }
+   ]
+  },
+  {
+   "id": "clear",
+   "note": "全部落としたら、ひと息",
+   "when": { "lineDone": true },
+   "do": [
+    { "fx": "shake", "amount": 0.3 },
+    { "say": "clear" },
+    { "wait": 2 }
+   ]
+  }
+ ]
+}

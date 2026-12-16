@@ -72,6 +72,9 @@ import { HUD } from './hud.js';
 import { PadMap } from './padmap.js';
 import { isDevMode, setDevMode } from './devmode.js';   // [2026-12-16] 開発者モードの判定を1か所に
 import { createDevMenu } from './devtools/dev_menu.js';   // [2026-12-16] 開発者メニュー（一時停止画面の「開発者：」の行）
+import { StoryRunner } from './story/story_runner.js';   // [2026-12-16] ストーリーボード（開発者モードの ?board= だけ）
+import { createStoryPanel } from './story/story_panel.js';
+import { stageEnter } from './episodes/stage_entry.js';
 import { TUNE_GROUPS } from './tuning.js';   // [2026-12-16] 調整値の表（開発者メニューのスライダー）
 import { EP_ENTRY } from './episodes/index.js'; import * as EP_SPEARPOINT from './episodes/spearpoint.js'; import * as EP_EMBER from './episodes/ember_line.js'; import { carrierEnter } from './episodes/carrier_entry.js';   // [2026-12-16] 各話の入口を話ごとのファイルに
 import { KeyConfig } from './keycfg.js';
@@ -1777,6 +1780,7 @@ async function boot() {
   function updateGame(dt) {
     const inp = input.out; // frame() で毎フレーム poll 済み
     S.t += dt;
+    if (S.story && S.story.active) { S.story.update(dt); if (S.storyPanel) S.storyPanel.update(dt); }   // [2026-12-16] ストーリーボード（?board= のときだけ）
     let warn = '', prompt = '';
 
     // global keys
@@ -2393,7 +2397,7 @@ async function boot() {
     else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { epGo(epBtns[S.epSel].dataset.ep); e.preventDefault(); }
     else if (e.code === 'Escape') epOpen(false);
   });
-  startBtn.addEventListener('click', () => { if (DEST_Q) { S.episode = epByStart(DEST_Q === 'icarus' ? 'icarus' : 'free').id; return startFree(); } epOpen(true); });
+  startBtn.addEventListener('click', () => { if (BOARD_Q) return storyBegin(BOARD_Q); if (DEST_Q) { S.episode = epByStart(DEST_Q === 'icarus' ? 'icarus' : 'free').id; return startFree(); } epOpen(true); });
   function startFree() { return carrierEnter(EPG); }   // [2026-12-16] 中身は js/episodes/carrier_entry.js（母艦から発進。?dest= のときもここ）
 
 
@@ -2497,6 +2501,29 @@ async function boot() {
     get tut() { return tut; }, get mission() { return mission; }, get DEST_Q() { return DEST_Q; },
     // [2026-12-16] 話の途中の処理（spearpoint.js・ember_line.js）が使う道具
     get world() { return world; }, gameOver, player, wing, camera, descentArrive, dscBurnFx, get ember() { return ember; }, get descent() { return descent; } };
+  // [2026-12-16] ストーリーボード（js/story/）：開発者モードで ?board=<名前> のときだけ。storyboards/<名前>.json を読み、その start の場所へ入って場面を順に動かす。
+  // 普段のプレイ（?board= が無い・開発者モードでない）では何もしない。書き方は docs/storyboard_guide.md
+  const BOARD_Q = (() => { if (!isDevMode()) return null; const q = new URLSearchParams(location.search).get('board'); return q && /^[a-z0-9_]+$/.test(q) ? q : null; })();
+  if (BOARD_Q) startBtn.textContent = `START (board: ${BOARD_Q})`;
+  const _sbDir = new THREE.Vector3();
+  async function storyLoad(name) {
+    const nc = `?t=${Date.now()}`;   // 読み直しで古いものを使わない
+    const board = await (await fetch(`storyboards/${name}.json${nc}`)).json();
+    const lf = board.lines ? await (await fetch(`${board.lines}${nc}`)).json() : { lines: [] };
+    return { board, lines: lf.lines || [] };
+  }
+  function storyBegin(name) {
+    storyLoad(name).then(({ board, lines }) => {
+      const R = S.story = new StoryRunner({ THREE, player, cine, radio, bgm, shake, base: () => (S.dest && S.dest.base) || null,
+        spawn: (count, pos) => { const sq = fleetOn() && fleet.squads.find((q) => q.state === 'off'); if (!sq) { mlog('ストーリーボード：敵を出せるのは母艦のある宇宙の場面だけ（ここではまだ出せません）', 'w'); return []; } sq.launch(pos, _sbDir.copy(player.pos).sub(pos).normalize()); return sq.units.slice(0, count); },
+        pressed: (k) => !!input.out[k], log: mlog, place: (p) => { player.pos.copy(p); player.vel.set(0, 0, 0); } });
+      R.load(board, lines);
+      S.storyPanel = createStoryPanel(R, { log: mlog, reload: () => storyLoad(name).then((d) => { const i = R.i; R.load(d.board, d.lines); R.active = true; R.enter(Math.max(0, Math.min(i, R.beats.length - 1)), true); mlog('ストーリーボード：読み直しました', 'g'); }).catch((e) => mlog('ストーリーボード：読めません（' + e.message + '）', 'w')) });
+      { const ep = board.start && epByStart(board.start); if (ep) S.episode = ep.id; }   // その場所の話として入る（?dest= と同じやり方）
+      if (board.start) stageEnter(EPG, board.start); else startFree();
+      setTimeout(() => R.start(0), 900);   // 入口の暗転（650ms）のあとで始める
+    }).catch((e) => mlog(`ストーリーボード：storyboards/${name}.json が読めません（${e.message}）`, 'w'));
+  }
   $('bgmbox').addEventListener('click', (e) => e.stopPropagation());   // 触っても再開しない
   addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; } });
 

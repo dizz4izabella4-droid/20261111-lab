@@ -592,3 +592,9 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - ノラへの声の依頼書（roman/docs/voice-request.md）は本人が渡す。届いたら、つなぐ前に本人に相談。
 - [2026-12-15] WHITE VEIN：開発者モード（タイトル右下の ⚙）のときだけ、想定ルートを水色の線、見どころを黄色の点で出し、見どころに着いたら一時停止して説明を出す（js/stage/canyon/canyon_devguide.js、Enter／A／ボタンで再開）。一時停止は ctx.pause → main.js の S.paused。普段のプレイでは何も作らない。ブラウザでの見た目は未確認。
 - [2026-12-15] 開発者モードだけ：一時停止画面に「雲（開発者）」の行（#cloudPause）。EMBER LINE（イカロス）の街の上の雲の天井を いまのまま／薄い（uCover+0.12）／高く薄く（+500m・uCover+0.16、切れ間から空）／なし に切り替える（icarus_stage.js の setCloudMode）。雲の壁・光・台詞は触らない。開発者モードを切ると いまのまま に戻る。見え方は未確認。
+
+## ストーリーボード（2026-12-16）
+- 新しい話の流れは `storyboards/<名前>.json` に書く（台詞・カメラ・曲・演出・敵・待ち）。動かす部品は `js/story/story_runner.js`、使える言葉は `js/story/board_vocab.js`、開発者パネルは `js/story/story_panel.js`。
+- 今ある話は使っていない（変えていない）。main.js は「開発者モードで ?board= のときだけ」動く数行だけ（START の分かれ道・updateGame の先頭・入口の関数）。
+- 点検：`tools/storyboard/check_board.mjs`（公開前の点検の 7）。読む用の表・複数案の見比べ：`tools/storyboard/board_table.mjs`。手順書：`docs/storyboard_guide.md`。
+- 試し：`storyboards/board_test.json`（MILLSTONE の場所、?board=board_test）。敵を出す（spawn）は母艦のある宇宙の場面だけつながっている。ステージの中はまだ。
