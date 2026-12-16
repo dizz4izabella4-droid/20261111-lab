@@ -2379,7 +2379,6 @@ async function boot() {
     const run = () => { epGoing = false; S.episode = id; wingShots.resetEpisode(); // [CINE G24][CINE G25]
       const st = curStart();
       if (EP_ENTRY[st]) return EP_ENTRY[st].enter(EPG);   // [2026-12-16] 話ごとのファイルへ移した入口（js/episodes/）
-      if (st === 'icarus') return startIcarusEp();
       if (st === 'canyon' || st === 'landship' || st === 'ocean' || st === 'millring' || st === 'tether' || st === 'comet' || st === 'drydock') return startStageEp(st); // [STAGE G14][STAGE G19][STAGE G20]
       if (st === 'descent') dscPreload();   // 暗転の間から街を読み込み始める（甲板でも続ける）
       return startFree();   // descent・free：母艦から発進
@@ -2407,13 +2406,6 @@ async function boot() {
     else if (e.code === 'Escape') epOpen(false);
   });
   startBtn.addEventListener('click', () => { if (DEST_Q) { S.episode = epByStart(DEST_Q === 'icarus' ? 'icarus' : 'free').id; return startFree(); } epOpen(true); });
-  const startIcarusEp = () => {   // STEEL GARDEN：イカロスの街の空から直接
-    if (!enterOnce()) return;
-    audio.init(); bgm.set('launch'); input.requestLock(); fade(true);
-    setTimeout(() => { epOpen(false); $('title').classList.add('hidden'); S.title = false;
-      if (!startDest('icarus')) { setupLaunch(); fade(false); } else bgm.set('flight');   // [2026-12-14] 行き先のときは startDest が読み込み後に暗転を明ける
-      hud.show(true); }, 650);
-  };
   const startStageEp = (id) => { // [STAGE G14] G15〜G17地上ステージへの共通入口
     if (!enterOnce()) return;
     audio.init(); bgm.set('launch'); input.requestLock(); fade(true);
