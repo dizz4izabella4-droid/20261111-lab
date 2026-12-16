@@ -3,6 +3,7 @@
 // overlay, and public API (start, stop, override, update, event).
 import * as THREE from 'three';
 import { keysLabel } from './keys.js';
+import { TUTORIAL } from './controls_table.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const OPEN = { pos: V(0, 520, 900), yaw: Math.PI };
@@ -15,94 +16,9 @@ const COURSE_ITEMS = [
   { id: 'both', label: 'Both' },
 ];
 
-// Device labels updated from input.js and touch.js.
-const PAD = {
-  cruise: {
-    up: 'RTを引く',   // [2026-12-15] 巡航の速さは RT の引く量（右スティックは視点だけ）
-    down: 'RTをゆるめる',
-    left: '左スティック左',
-    right: '左スティック右',
-    mouse: '左スティック（機首）',   // [2026-12-15] LB・RB はヨーをやめ、横移動・ロールオーバー
-    boost: 'RT',
-    space: 'LT',
-    dodge: 'RT短押し＋左スティック（またはLB・RBのロールオーバー）',   // [2026-12-15] A はニトロになった
-    barrel: 'LB・RB（ロールオーバーで一つ横へ）',
-    attack: 'X（ミサイル）',
-    attack2: 'B（短押し＝細いレーザー）',
-    attack2Hold: 'B（1秒長押し→離す＝極太）',
-  },
-  ms: {
-    up: '左スティック上',
-    down: '左スティック下',
-    left: '左スティック左',
-    right: '左スティック右',
-    space: 'A（上昇）',
-    sink: '下降（PCのみ）',
-    dash: 'LT / RT',
-    mouse: '右スティック（向き）',
-    boost: '左スティックを前にいっぱい',   // [2026-12-15] 前＋A から変更
-    boostHold: '左スティックを前にいっぱい倒し続ける',
-    turn: '右スティック押し込み / 左スティック後＋A',
-    attack: 'X（拡散ニードル・長押し）',
-    attack2: 'B（ホーミングオーブ）',
-    blade: 'X（近距離240m以内で自動斬撃）',
-  },
-  any: {
-    xform: 'Y',
-    attack: 'X',
-    attack2: 'B',
-    attack2Hold: 'B（長押し→離す）',
-    mod: '十字キー下',
-    turn: '右スティック押し込み',
-    dodge: 'A＋左スティック',
-    barrel: 'バレルロール（回避）',
-    blade: 'X（近距離）',
-  },
-};
-
-const TOUCH = {
-  cruise: {
-    up: '右側を上へ',
-    down: '右側を下へ',
-    left: '左スティック左',
-    right: '左スティック右',
-    mouse: '左スティック（旋回・機首）',
-    boost: 'ブースト',
-    space: 'ブレーキ',
-    dodge: 'ブースト短押し＋左スティック',
-    barrel: 'バレルロール（回避）',
-    attack: 'ミサイル',
-    attack2: '極太（短押し＝細いレーザー）',
-    attack2Hold: '極太（1秒長押し→離す）',
-  },
-  ms: {
-    up: '左スティック上',
-    down: '左スティック下',
-    left: '左スティック左',
-    right: '左スティック右',
-    space: '上昇（PC/パッド）',
-    sink: '下降（PCのみ）',
-    dash: '左噴射 / 右噴射',
-    mouse: '右側（向き）',
-    boost: 'QB',
-    boostHold: 'QB（長押し）',
-    turn: 'クイックターン（PC/パッド）',
-    attack: '拡散（長押し連射）',
-    attack2: 'ホーミング',
-    blade: '拡散（近距離240m以内）',
-  },
-  any: {
-    xform: '変形',
-    attack: '攻撃①',
-    attack2: '攻撃②',
-    attack2Hold: '攻撃②（長押し→離す）',
-    mod: '切替',
-    turn: 'クイックターン（PC/パッド）',
-    dodge: 'ブースト短押し＋左スティック',
-    barrel: 'バレルロール（回避）',
-    blade: '攻撃①（近距離）',
-  },
-};
+// Device labels: 操作表（controls_table.js）から [2026-12-16]
+const PAD = TUTORIAL.pad;
+const TOUCH = TUTORIAL.touch;
 
 const PCX = {
   mouse: 'マウス',
@@ -182,7 +98,7 @@ const STEP_DEFS = {
       ['dodge', 'クイック回避（短押し＋方向）'],
       ['barrel', 'バレルロール'],
     ],
-    tip: '方向を入れながらブースト短押し（またはパッドA＋左スティック）で素早く横へ回避',
+    tip: '方向を入れながらブースト短押し（またはパッドのLB・RB）で素早く横へ回避',   // [2026-12-16] パッドの A はニトロになった
     demo(t, o) {
       if (t > 0.6 && t < 0.72) o.dodge = { x: 1, y: 0 };
       else if (t > 1.8 && t < 1.92) o.dodge = { x: -1, y: 0 };

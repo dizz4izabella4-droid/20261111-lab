@@ -1,17 +1,14 @@
 // 画面の左右の端に出す、コントローラーのボタン配置表示（形態ごとに内容が切り替わる。押したボタンは光る）
-const L = {
-  cruise: {
-    lt: ['LT', 'エアブレーキ', 'Space'], lb: ['LB', '左へ（押す＝ロールオーバー・押し続け＝横滑り）', ''], ls: ['L', 'ピッチ（引くと上）／ロール', 'マウス・A D'], l3: ['L3', '—', ''],
-    up: ['↑', '自動着艦', 'L'], down: ['↓', '—', ''], left: ['←', 'この表示', 'B'], right: ['→', '—', ''], x: ['X', '攻撃①ミサイル', 'マウス左／J'],
-    rt: ['RT', '推力（引く量で速さ・いっぱいでブースト）', 'Shift'], rb: ['RB', '右へ（押す＝ロールオーバー・押し続け＝横滑り）', ''], y: ['Y', '変形 → AF', 'X'], a: ['A', 'ニトロ（3秒の急加速・ゲージが溜まると使える）', ''], b: ['B', '攻撃②レーザー（1秒以上押すと極太）', 'マウス中／U'], rs: ['R', '視点（見回す・機体は動かない）', ''], r3: ['R3', 'クイックターン（テスト場ではやり直し）', 'Y／R'],
-  },
-  ms: {
-    lt: ['LT', '左スラスター（全開でQB並み）', '1'], lb: ['LB', 'ロール左', 'Q'], ls: ['L', '前後・左右（前にいっぱい＝クイックブースト→ブースト）', 'W S A D'], l3: ['L3', '—', ''],
-    up: ['↑', '自動着艦', 'L'], down: ['↓', '—', ''], left: ['←', 'この表示', 'B'], right: ['→', '—', ''], x: ['X', '攻撃①拡散レーザー', 'マウス左／J'],
-    rt: ['RT', '右スラスター（全開でQB並み）', '3'], rb: ['RB', 'ロール右', 'E'], y: ['Y', '変形 → OF', 'X'], a: ['A', '上へ（地上はジャンプ）　後ろ＋A＝後ろを向く', 'Space'], b: ['B', '攻撃②ホーミング', 'マウス中／U'], rs: ['R', '機体の向き', 'マウス'], r3: ['R3', 'クイックターン（テスト場ではやり直し）', 'Y／R'],
-  },
-};
-const LEFT = ['lt', 'lb', 'ls', 'l3', 'up', 'down', 'left', 'right'], RIGHT = ['rt', 'rb', 'y', 'x', 'a', 'b', 'rs', 'r3'];
+// [2026-12-16] 案内の文字は操作表（controls_table.js）から引く。キーの文字はキーコンフィグ（keys.js）から
+import { GUIDE, GUIDE_LEFT as LEFT, GUIDE_RIGHT as RIGHT, padNoteHtml, guideKeyText } from './controls_table.js';
+import { loadKeys, keyName } from './keys.js';
+const L = {};
+function buildL() {
+  const km = loadKeys();
+  for (const form in GUIDE) { L[form] = {}; for (const id in GUIDE[form]) { const r = GUIDE[form][id]; L[form][id] = [r.b, r.ja, guideKeyText(r.key, km, keyName)]; } }
+}
+// タイトル画面のパッド説明（index.html の #padNote）も操作表から
+if (typeof document !== 'undefined') { const n = document.getElementById('padNote'); if (n) n.innerHTML = padNoteHtml(); }
 const BTN = { x: 2, right: 15, lt: 6, lb: 4, l3: 10, up: 12, down: 13, left: 14, rt: 7, rb: 5, y: 3, a: 0, b: 1, r3: 11 };
 
 export class PadMap {
@@ -26,7 +23,7 @@ export class PadMap {
   toggle() { this.on = !this.on; this.root.style.display = this.on ? '' : 'none'; }
   update(form, pad, ms) {
     if (form !== this.form) {
-      this.form = form; const t = L[form];
+      this.form = form; buildL(); const t = L[form];
       for (const id in this.els) { const [b, label, key] = t[id]; const e = this.els[id]; e.children[0].textContent = b; e.children[1].textContent = label; e.children[2].textContent = key; e.classList.toggle('dim', label === '—'); }
     }
     const ax = (i) => (pad && pad.axes[i]) || 0;

@@ -21,6 +21,7 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
   2. 直したら同じ命令に `--request /tmp/request.md` を足して実行する。「台詞が変わったのに声が古い」「並べ替え・挿入で声がずれた疑い」に出た行が、声の録り直し・付け替えが要る行。依頼書はノラへの声の依頼に使う。
   3. 新しい声を入れたあとだけ `--write-record tools/voice_ledger/voice_record.json` で記録を更新する。
 - 台詞の置き場所を増やしたら `ledger_config.orbital.json` に 1 行足す（書き方は `tools/voice_ledger/README.md`）。
+- **操作を変えるとき**：ボタンの意味を変えたら、案内の文字は `js/controls_table.js` だけ直す（画面端の案内・チュートリアル・タイトルのパッド説明が表から出る）。直したら `node tools/controls_check/controls_check.mjs` で、表と `js/input.js` が合っているか確かめる。
 
 ## 素材・出典
 - BGM `audio/bgm_distant_sun.mp3`「Beneath A Distant Sun」：Gemini生成（利用者提供）。
