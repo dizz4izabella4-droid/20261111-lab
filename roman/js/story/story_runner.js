@@ -4,6 +4,8 @@
 // ゲームとのつなぎ（h）：
 //   THREE, player（pos・vel）, cine（play・stop・slow・duck・unduck・letterbox・locked）, radio（external・busy）, bgm（set）, shake（add）,
 //   base() …点の基準（ステージの中心。無ければ null＝世界の原点）, spawn(count, pos) …出した敵の配列, pressed(name), log(text, kind), place(pos)
+import { ANCHORS } from './board_vocab.js';   // 言葉の一覧（点検機と同じもの）
+
 export class StoryRunner {
   constructor(h) {
     this.h = h;
@@ -109,7 +111,7 @@ export class StoryRunner {
   _shot(sh) {
     const o = Object.assign({}, sh);
     if (o.dur != null) o.dur = o.dur * this.tune.shot;
-    if (typeof o.anchor === 'string' && !['player', 'wing0', 'wing1', 'world'].includes(o.anchor)) { const p = this.point(o.anchor); o.anchor = p ? { pos: p.clone() } : 'world'; }
+    if (typeof o.anchor === 'string' && !ANCHORS.includes(o.anchor)) { const p = this.point(o.anchor); o.anchor = p ? { pos: p.clone() } : 'world'; }
     return o;
   }
   _pump() {

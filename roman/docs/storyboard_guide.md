@@ -4,6 +4,14 @@
 台詞・カメラ・曲・演出・敵・待ち時間をここで並べ、開発者モードで遊びながら数字を調整する。
 今ある話（EMBER LINE・SPEARPOINT など）はこの仕組みを使っていない。新しい話から使う。
 
+## AI が改修で読む順番
+
+1. この手順書（書き方の表と流れ）
+2. `HANDOFF.md` の「話の流れを作る・直すとき」（置き場所と決まりごと）
+3. 直すボード `storyboards/<名前>.json` と、その `lines` の台詞ファイル
+4. 言葉を足すときだけ `js/story/board_vocab.js` と `js/story/story_runner.js`
+5. 直したら `node tools/storyboard/check_board.mjs`、公開前に `node tools/precheck/precheck.mjs`
+
 ## 流れ
 
 1. **テッサさんが短く書く**：「ゲートを抜けたら敵が3機。スローで見せて、AIが一言」くらいでよい。

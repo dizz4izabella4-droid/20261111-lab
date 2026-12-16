@@ -24,6 +24,12 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 台詞の置き場所を増やしたら `ledger_config.orbital.json` に 1 行足す（書き方は `tools/voice_ledger/README.md`）。
 - **開発者モード**（2026-12-16）：オン・オフの判定は `js/devmode.js` だけ（保存名 `roman.devMode`）。タイトル右下の ⚙ で切り替え。オンの間は一時停止画面に「開発者：」の行（`js/devtools/dev_menu.js`）：場面へ飛ぶ（隠しURLの一覧）・武器・敵の調整（保存しない）・ここが気になる（場面・位置・最後の台詞番号を不具合の控えと `roman.devNotes` へ）。字幕の名前の横に台詞番号（台詞台帳の id と同じ形）が出る。隠しURLを足したら dev_menu.js の一覧にも足す。
 - **各話の入口**（2026-12-16）：話ごとに `js/episodes/<話の名前>.js`（同じ形：`EPISODE`＝episodes.js の id と `enter(g)`）。表は `js/episodes/index.js`（start → ファイル）、main.js の epGo がこの表を見る。ステージの話は `stage_entry.js`、母艦から発進の話（EMBER LINE・NO ORDERS・?dest=）は `carrier_entry.js` が共通。各ファイルの頭に「この話の中身があるところ」を書いてある。話を足すときは、episodes.js に1行・入口ファイル1つ・index.js の表に1行。話の途中の処理：まとまった塊は話のファイルへ移した（SPEARPOINT の極太の当たり＝spearpoint.js の beamHits、EMBER LINE の降下＝ember_line.js の descentStep。呼ぶ場所は main.js の同じ位置）。main.js に残っているのは、話のモジュール（mission_m1.js・js/ember/・descent.js・tutorial.js・js/stage/）を呼ぶ1行ずつと、発艦準備・着艦・操縦の前後など処理の順番に挟まった1行（inM1() の所など）。1行ずつ外へ出しても読みやすくならず、順番を崩すおそれの方が大きいので残している。
+- **話の流れを作る・直すとき（ストーリーボード）**（2026-12-16）：新しい話の流れ（台詞・カメラ・曲・演出・敵・待ち）は、コードに書かず `storyboards/<名前>.json` に書く。**最初に `docs/storyboard_guide.md` を読む**（流れ・書き方の表・言葉の一覧がある）。
+  - 置き場所：ボード `storyboards/`（ひな形 `_template.json`）、台詞 `conversation/board_<名前>_lines.json`（今の台詞ファイルと同じ形）、動かす部品 `js/story/story_runner.js`、使える言葉 `js/story/board_vocab.js`（言葉を足すときはここと story_runner.js の両方）、開発者パネル `js/story/story_panel.js`。
+  - 道具（roman/ で）：点検 `node tools/storyboard/check_board.mjs`（公開前の点検の 7 でも走る）／読む用の表・複数案の見比べ `node tools/storyboard/board_table.mjs 案A.json 案B.json --out storyboards/table/xxx.html`（テッサさんに見せるのはこの表）。
+  - 進め方：テッサさんの短い指示 → AIが案を2〜3つ（ファイルを分け、`draft` に案の名前）→ 表で見比べ → 決まった案を点検 → テッサさんが開発者モードの `?board=<名前>` で遊んで調整（パネルの「値をコピー」で数字が返ってくるので、そのままファイルへ入れる）→ 台詞を本番に・声は台詞台帳へ。
+  - 試し：`storyboards/board_test.json`（MILLSTONE の場所を借りた3場面、`?board=board_test`。開発者メニューの「場面へ飛ぶ」にもある）。
+  - 決まりごと：動くのは開発者モードで `?board=` のときだけ（main.js は START の分かれ道・updateGame の先頭の1行・入口の関数 storyBegin だけ）。今ある話（EMBER LINE・SPEARPOINT・ステージの話）は乗せ替えていないし、乗せ替えない（遊び心地が変わるため。足すなら新しい場面だけ）。敵を出す（spawn）は母艦のある宇宙の場面だけつながっていて、ステージの中ではまだ出せない。実機の画面ではまだ確かめていない。
 - **台詞の声は名前で決まる**（2026-12-16）：`conversation/wing_lines.json` と `conversation/radio_extra.json` の各行に `id` がある（声のファイル名と同じ。例 `w_laser_clear_1_1`、`radio_01_1`）。並べ替え・挿入しても声はずれない。新しい行には、まだ使っていない新しい名前を付ける（名前の無い行だけ、これまでどおり並び順で決まる）。台詞台帳の点検は、名前の無い行だけを「並び順で番号が決まる」に数える。
 - **端末に保存するもの**（2026-12-16）：一覧は `tools/precheck/storage_keys.json`（17個。種類＝進行・設定・記録・開発・一時と、それぞれの上限）。増え続けるものは無い（出撃記録・無線ログは保存しない。不具合の控えは今回と前回の2回分、「ここが気になる」は50件・1件1000字まで）。進行と設定は上限で消さない。保存名を足したら一覧にも足す（公開前の点検が確かめる）。
 - **調整値の表**（2026-12-16）：武器と敵の数値（AMMO・LASER_NORMAL・LASER・MISSILE・NEEDLE・ORB・BLADE・ENEMY_R・E・CB・HOSTILE）は `js/tuning.js` だけで直す。元の weapons.js・playerarms.js・enemies.js・hostiles.js は、そこから読んで同じ名前で出し直している（ほかのファイルの import は今までどおり）。開発者メニューのスライダーは `TUNE_GROUPS` から出る。表を足したら TUNE_GROUPS にも足す。演出・画面・台本などの表（コードの地図の「調整値の表」にある残り）は、それぞれのファイルのまま。
@@ -592,9 +598,3 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - ノラへの声の依頼書（roman/docs/voice-request.md）は本人が渡す。届いたら、つなぐ前に本人に相談。
 - [2026-12-15] WHITE VEIN：開発者モード（タイトル右下の ⚙）のときだけ、想定ルートを水色の線、見どころを黄色の点で出し、見どころに着いたら一時停止して説明を出す（js/stage/canyon/canyon_devguide.js、Enter／A／ボタンで再開）。一時停止は ctx.pause → main.js の S.paused。普段のプレイでは何も作らない。ブラウザでの見た目は未確認。
 - [2026-12-15] 開発者モードだけ：一時停止画面に「雲（開発者）」の行（#cloudPause）。EMBER LINE（イカロス）の街の上の雲の天井を いまのまま／薄い（uCover+0.12）／高く薄く（+500m・uCover+0.16、切れ間から空）／なし に切り替える（icarus_stage.js の setCloudMode）。雲の壁・光・台詞は触らない。開発者モードを切ると いまのまま に戻る。見え方は未確認。
-
-## ストーリーボード（2026-12-16）
-- 新しい話の流れは `storyboards/<名前>.json` に書く（台詞・カメラ・曲・演出・敵・待ち）。動かす部品は `js/story/story_runner.js`、使える言葉は `js/story/board_vocab.js`、開発者パネルは `js/story/story_panel.js`。
-- 今ある話は使っていない（変えていない）。main.js は「開発者モードで ?board= のときだけ」動く数行だけ（START の分かれ道・updateGame の先頭・入口の関数）。
-- 点検：`tools/storyboard/check_board.mjs`（公開前の点検の 7）。読む用の表・複数案の見比べ：`tools/storyboard/board_table.mjs`。手順書：`docs/storyboard_guide.md`。
-- 試し：`storyboards/board_test.json`（MILLSTONE の場所、?board=board_test）。敵を出す（spawn）は母艦のある宇宙の場面だけつながっている。ステージの中はまだ。
