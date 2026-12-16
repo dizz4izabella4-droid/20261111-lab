@@ -21,8 +21,12 @@ export const M1 = {
   decoyUp: 600,      // 囮の軌道の高さ（砲の中心より上。強化の一撃の射線に入りにくくする。仮）
   decoySpeed: 480,   // 囮の速さ（m/s）。上下にも大きく振る（縦横無尽）
   supplySec: 20,     // 【未決・仮】リンの給電：20秒で自動に満ちる（かつ P2 の最後の台詞が鳴り終わったら）
-  rinBack: 40,       // 給電中、リンは自機の後ろ 40m
-  towBack: 4, towGap: 44, towDown: 8, pullSec: 4,   // 曳航：自機の左右・少し下に並ぶ（間隔 44m）。遠くても線を伸ばして4秒で引き寄せる（案2）
+  rinBack: 40,       // （使っていない：元は給電中、リンは自機の後ろ 40m）
+  rinSupply: [24, -10, -22],   // [2026-12-16] 本人「エネルギー渡すとき、エネルギー切れリンは、本機の視界に入れておいて」：給電中のリンは自機の右前・少し下（自機基準、-Z が前）。極太の光の外
+  rinLook: 0.45,     // 給電〜発射の間、首を砲からリンの側へ寄せる重み（砲もリンも視界に入る）
+  haruLook: 2.6,     // [2026-12-16] 本人「後ろに飛んでったハルを視線で追うようにして」：撃たれたハルを追う首の左右の上限（rad。後ろ寄りまで振り向く）
+  towBack: -26, towGap: 40, towDown: 7, pullSec: 4,   // 曳航：自機の左右・少し前・少し下に並ぶ（間隔 40m）。遠くても線を伸ばして4秒で引き寄せる（案2）
+  // [2026-12-16] 本人「引っ張る時も、両サイドに僚機が見えるような形で帰れるようにして」：元は towBack 4（真横の少し後ろ＝操縦席から見えない）・towGap 44・towDown 8
   // [2026-12-15] 本人「牽引するときは牽引ロープも見せて、リンとハルのロボットは変な格好のまま固めて牽引」：元は自機の後ろ 30m（追いかけるカメラ＝後ろ 34m の真横で見えなかった）。
   //   カメラより前の、自機の左右・少し下に置いて見えるように。姿勢は捕まえた瞬間の変な格好のまま、自機に対して固める
   capMin: 120, capMax: 300,              // 曳航の速さの上限（m/s）
@@ -125,7 +129,7 @@ export class MissionM1 {
     const d = this.d;
     if (n === 16) {   // リンと接続した一撃が撃てる（兵装はレーザーに自動で切り替える）
       const w = d.weapons; w.lzLock = false; w.lzThickOnly = true; w.linkShot = true; w.lzState = ''; if (d.input) { d.input.allowLaser = true; d.input.lockSet = 'B'; }   // [2026-12-13] 武装は形態で決まるので、強化の一撃の間はセットBに固定
-      w.autoFire = true;   // [2026-12-15] 本人「ボタン長押しだけで撃てるように」：溜まりきったら離さなくても撃つ
+      w.autoFire = false;   // [2026-12-16] 本人「発射タイミングが強制なので　そこは好きなタイミングで打たせてほしい」：溜まったら、離したときに撃つ（元は 2026-12-15 の「溜まりきったら離さなくても撃つ」）
       this.strikeReady = true; d.mlog('BOOSTED LASER READY ― LINK', 'w'); d.audio.beep(1400, 0.2);
     }
     if (n === 18) this._startHitEvent();               // 砲を止めたあと：ハルが寄ってきたところで、残った防衛射撃に撃たれる（結果の前の出来事）
@@ -240,7 +244,7 @@ export class MissionM1 {
       case 'P0': return this.briefDone() ? 'SHIFT／RT（ブースト）でカタパルト発進' : '任務説明中…（Enter で飛ばす）';
       case 'P1': return '目標：軌道照射砲（艦首の先 約110km）へ急行 ― ブースト推奨。岩の帯をよけて進む';
       case 'P2': return `給電中… ${Math.round(this.supply * 100)}%`;
-      case 'P3': return this.strikeReady ? `リンと接続した強化レーザー：${this.atk2Key()}を長押し（溜まると自動で撃つ）　狙い：軌道照射砲` : '';   // [2026-12-14] 本人「Aボタンを長押しで極太レーザーになっていた」：機器ごとの本当のボタン名に
+      case 'P3': return this.strikeReady ? `リンと接続した強化レーザー：${this.atk2Key()}を長押しで溜め、好きなときに離して撃つ　狙い：軌道照射砲` : '';   // [2026-12-14] 本人「Aボタンを長押しで極太レーザーになっていた」：機器ごとの本当のボタン名に
       case 'HIT': return '';
       case 'P4': return M1.towCap ? `曳航中 ― 速さの上限 ${Math.round(this.speedCap || M1.capMax)} m/s` : '曳航中 ― 母艦へ帰投';
       default: return '';
@@ -270,6 +274,20 @@ export class MissionM1 {
   applyPin(player) {
     if (!this.active || !this.pin || this.cannonDown || (this.phase !== 'P2' && this.phase !== 'P3')) return;
     player.pos.copy(this.pin.pos); player.vel.set(0, 0, 0); player.quat.copy(this.pin.quat);
+  }
+  /** [2026-12-16] 首（視線）を向ける先（main.js の headLook の track）。{ pos, max }（max：首の左右の上限 rad）か null。
+   *  給電〜発射：砲と、右前のリンの間（両方が視界に入る）。砲を止めたあと撃たれたハル：止まるまで目で追う */
+  lookTarget() {
+    if (!this.active) return null;
+    const d = this.d, p = d.player.pos, rin = d.wing[1], haru = d.wing[0];
+    if (this.cannonC && !this.cannonDown && (this.phase === 'P2' || this.phase === 'P3')) {
+      if (rin.state !== 'supply' && rin.state !== 'disabled') return { pos: this.cannonC, max: 1.3 };
+      const lk = this._lk || (this._lk = new THREE.Vector3());
+      lk.copy(this.cannonC).sub(p).normalize().addScaledVector(_v3.copy(rin.pos).sub(p).normalize(), M1.rinLook).add(p);
+      return { pos: lk, max: 1.3 };
+    }
+    if (this.phase === 'HIT' && haru.damaged && haru.state === 'disabled') return { pos: haru.pos, max: M1.haruLook };
+    return null;
   }
   /** [2026-12-15] 案内の行き先：砲台へ向かう間は砲台、倒したあとは母艦 */
   guidePos() {
@@ -411,7 +429,7 @@ export class MissionM1 {
         if (dist < 40) w.pos.lerp(tgt, 1 - Math.exp(-3 * dt)); else w.pos.addScaledVector(w.vel, dt);
         this._face(w, w.vel, dt, 0);
       } else if (w.state === 'supply') {
-        const tgt = _v.set(0, 4, M1.rinBack).applyQuaternion(pl.quat).add(pl.pos);
+        const tgt = _v.set(...M1.rinSupply).applyQuaternion(pl.quat).add(pl.pos);
         w.vel.copy(tgt).sub(w.pos).multiplyScalar(6).add(pl.vel);
         w.pos.lerp(tgt, 1 - Math.exp(-6 * dt));
         w.quat.slerp(pl.quat, 1 - Math.exp(-5 * dt));

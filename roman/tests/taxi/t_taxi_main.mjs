@@ -1,7 +1,7 @@
 // 使い方: node tests/taxi/t_taxi_main.mjs <three を解決できる roman のコピー>  [2026-12-16] 甲板の移動：main.js の組み込みと、僚機が自分で待機位置へ降りる
 import fs from 'node:fs';
 const R = process.argv[2];
-const THREE = await import('three');
+const THREE = await import(R + '/node_modules/three/build/three.module.js');
 const { Wingman } = await import(R + '/js/wingmen.js');
 let ok = true; const ck = (c, m) => { console.log(c ? 'ok' : 'FAIL', m); if (!c) ok = false; };
 const src = fs.readFileSync(R + '/js/main.js', 'utf8');

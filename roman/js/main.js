@@ -2039,8 +2039,9 @@ async function boot() {
       {   // [2026-12-13] 首の動き：飛行中は旋回・横滑りの先、着艦中は航路点・甲板の方を見る
         const L = S.land, landing = S.mode === 'landing' && L;
         const lt = landing && L.phase === 'nav' && L.wps[0] ? L.wps[0] : landing && L.phase === 'glide' ? _v.set(0, CARRIER.deckY, 285) : null;
-        const trk = inM1() && mission.cannonC && !mission.cannonDown && (mission.phase === 'P2' || mission.phase === 'P3') && S.mode === 'flight' ? mission.cannonC : null;   // [2026-12-14] 初回任務：砲の戦いの間は砲の方を見続ける
-        headLook.update(dt, player, { active: !S.title && (S.mode === 'flight' || landing), target: lt, rolling: landing && (L.phase === 'roll' || L.phase === 'stop'), track: trk });
+        // [2026-12-14] 初回任務：砲の戦いの間は砲の方を見続ける。[2026-12-16] 給電中はリンも視界に入る向き、撃たれたハルは目で追う（mission_m1.js の lookTarget）
+        const trk = inM1() && S.mode === 'flight' ? mission.lookTarget() : null;
+        headLook.update(dt, player, { active: !S.title && (S.mode === 'flight' || landing), target: lt, rolling: landing && (L.phase === 'roll' || L.phase === 'stop'), track: trk ? trk.pos : null, trackMax: trk ? trk.max : 1.3 });
         cockpit.lookYaw = headLook.outYaw + S.lkY; cockpit.lookPitch = headLook.outPitch + S.lkP;   // [2026-12-15] 右スティックの見回しを足す
       }
       { const v0 = player.vibration; player.vibration = (v0 || 0) * cmfK('shake'); cockpit.updateHead(dt, player, sh); player.vibration = v0; }   // [2026-12-15] 演出の強さ：操縦席の細かい振動も「画面のゆれ」に合わせる

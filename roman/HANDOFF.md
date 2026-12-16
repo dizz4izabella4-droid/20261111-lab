@@ -689,3 +689,11 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - `updateLanding` の stop：初回任務の最中でなく、EMBER LINE の話の最中でなく、今の話が NO ORDERS（start 'free'）でなければ、止まって2.2秒で `nextEpOf(S.episode)` の話へ `epGo`（暗転→タイトル字幕→各話の入口）。`enterOnce` の `entered` を戻してから呼ぶ。
 - 並び：`nextEpOf` は各話選択に出ている並び（EPISODES_SHOWN、開発者モードでは dev の話も入る）。今の公開の並びでは SPEARPOINT→EMBER LINE、EMBER LINE→NO ORDERS（EMBER LINE は終わると各話選択へ戻るので、ふつうは通らない）。NO ORDERS（最後）は次なし＝今まで通り甲板を歩いてカタパルトへ。
 - 試験：`tests/taxi/t_next_ep.mjs`。
+
+## SPEARPOINT：好きなときに撃つ・リンとハルを視界に・曳航の並び（2026-12-16、stage/base、未公開）
+- 本人「タメは開始できるけど　発射タイミングが強制なので　そこは好きなタイミングで打たせてほしい」：強化の一撃の `weapons.autoFire` を false に。溜まったら（RELEASE 表示）離したときに撃つ。案内の文も「長押しで溜め、好きなときに離して撃つ」。
+- 本人「エネルギー渡すとき、エネルギー切れリンは、本機の視界に入れておいて」（以前の「給電中に視点が動かない件は保留」を上書き）：給電中のリンの位置を自機の後ろ40m → 右前・少し下 `M1.rinSupply` [24,-10,-22]（極太の光の外）。給電〜発射の間、首は砲とリンの間（`M1.rinLook`）を向く。
+- 本人「ハルが撃たれるのが見えるのはいいが、そのまま後ろに飛んでったハルを視線で追うようにして」：HIT の間、撃たれて止まったハルを首で追う（左右の上限 `M1.haruLook` 2.6rad＝後ろ寄りまで）。曳航に入ったらふだんの首へ。
+- 首の向き先は `mission_m1.js` の `lookTarget()`（{pos, max}）。`headlook.js` の track に `trackMax` を足した。
+- 本人「引っ張る時も、両サイドに僚機が見えるような形で帰れるようにして」：曳航の位置を左右・少し前・少し下に（towBack -26・towGap 40・towDown 7。元は 4・44・8＝真横の少し後ろで見えなかった）。
+- 試験：`tests/m1/t_spear_view.mjs`。
