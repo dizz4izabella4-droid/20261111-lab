@@ -593,7 +593,8 @@ async function boot() {
     bgm.set('launch');   // [2026-12-13] 甲板に戻るたび（帰艦・やり直しも）出撃準備の曲へ。音がまだ許可されていなければ何もしない
     if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
     S.surfN = null; // [STAGE G18]
-    if (S.dest) { if (S.dest.fog) { scene.fog = S.fogPrev || null; S.fogPrev = null; } world.setDest(null); S.dest = null; field.meshes.forEach(m => (m.visible = true)); showDestUi(); }   // [2026-12-13] 霧も戻す   // [2026-12-11] 行き先から出撃し直すときは、本編へ戻す
+    if (S.dest) { if (S.dest.fog) { scene.fog = S.fogPrev || null; S.fogPrev = null; } world.setDest(null); S.dest = null; field.meshes.forEach(m => (m.visible = true)); showDestUi(); }
+    S.destFoes = null;   // [2026-12-16] 行き先に入る前の敵の状態の控えも捨てる（下で出撃し直しの状態にする）   // [2026-12-13] 霧も戻す   // [2026-12-11] 行き先から出撃し直すときは、本編へ戻す
     radioEp.newMission();   // [2026-12-11] 追加無線：ここから次の出撃準備までを1任務と数える
     player.reset();
     player.pos.set(CARRIER.catX[0], DECK_POS_Y, CARRIER.catStartZ); player.quat.identity();
@@ -681,7 +682,8 @@ async function boot() {
     if (info.wingFollow) wingAlong();
     if (info.fog) { S.fogPrev = scene.fog; scene.fog = new THREE.Fog(info.fog.color, info.fog.near, info.fog.far); }
     world.update(player.pos, true);
-    if (PHONE_TUNE) { drones.setActive(false); hostiles.setActive(false); }   // [2026-12-13] スマホ：行き先（120km先）では本編の敵を動かさない・描かない（もともと見えない距離）
+    if (!S.destFoes) S.destFoes = { drones: !!drones.active, hostiles: !!hostiles.active };   // [2026-12-16] 本人「PCでも止めてください」：入る前の状態を覚えて、戻ったときにそのまま戻す
+    drones.setActive(false); hostiles.setActive(false);   // [2026-12-13] 行き先（120km先）では本編の敵を動かさない・描かない（もともと見えない距離）。[2026-12-16] スマホだけ→PCでも（艦隊は fleetOn() が行き先では止めている）
     if (S.stageHost) { S.stageHost.dispose(); S.stageHost = null; } // [STAGE G14]
     if (info.game) { S.stageHost = new StageHost({ THREE, scene, camera, renderer, space, player, wing, world, weapons, radio, audio, explosions, shake, hitPlayer, mlog, devMode, pause: (on) => { S.paused = !!on; }, rinSnipe, pc: !IS_PHONE && quality.level === 'high', phone: PHONE_TUNE, S }, info); S.stageHost.start(); } // [STAGE G18]
     showDestUi();
@@ -785,7 +787,7 @@ async function boot() {
       // くぐった輪の向こう側に、くぐった向きのまま出る
       placePlayer(_v.copy(g.c).add(V(0, 0, 300 * dir)), dir < 0 ? 0 : Math.PI, 160);
       for (const w of wing) if (w.state === 'hold') w.state = 'formation';
-      if (PHONE_TUNE && !S.range && !inM1()) { drones.setActive(true); hostiles.setActive(true); }
+      { const was = S.destFoes || { drones: true, hostiles: true }; S.destFoes = null; if (!S.range && !inM1()) { drones.setActive(was.drones); hostiles.setActive(was.hostiles); } }   // [2026-12-16] PCでも：入る前に動いていたものだけ再開
       if (follow) wingAlong();
       world.update(player.pos, true); showDestUi(); S.warping = false; fade(false);
     }, 450);
