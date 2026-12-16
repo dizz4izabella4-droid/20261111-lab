@@ -97,7 +97,8 @@ export class StructureCourse {
       carrier: { 0x8a919c: 'carrier_hull', 0xb8bec7: 'carrier_deck', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark' },
       asteroids: { '*': 'asteroid_rock' },
       station: { 0x9ca3af: 'station_panel', 0x7c8594: 'station_truss', 0xb4bcc8: 'station_truss', 0x6b7280: 'solar', 0xd1d5db: 'station_panel' },
-      hangar:  { 0x7c8594: 'metal_dark', 0x6b7280: 'hangar_floor', 0x9ca3af: 'metal_dark', 0xd1d5db: 'armor', 0xb4bcc8: 'armor' },
+      hangar:  { 0x7c8594: 'metal_dark', 0x6b7280: 'hangar_plates',   // [2026-12-16] 床：ambientCG MetalPlates016B（CC0）。元は hangar_floor
+                0x9ca3af: 'metal_dark', 0xd1d5db: 'armor', 0xb4bcc8: 'armor' },
       lattice: { 0x9ca3af: 'lattice_steel', 0xb4bcc8: 'lattice_steel', 0x7c8594: 'lattice_steel', 0xd1d5db: 'lattice_steel' },
       buoy:    { 0x9ca3af: 'antenna_white', 0x7c8594: 'metal_dark', 0xb4bcc8: 'buoy_orange', 0x6b7280: 'solar', 0xd1d5db: 'antenna_white' },
       depot:   { 0x9ca3af: 'fuel_tank', 0x7c8594: 'metal_dark', 0xb4bcc8: 'depot_container_blue', 0x6b7280: 'deck', 0xd1d5db: 'fuel_tank' },
@@ -127,11 +128,11 @@ export class StructureCourse {
       wreck:   { 0x7b828e: 'armor', 0x8a919c: 'armor', 0x9ca3af: 'metal_dark', 0x6b7280: 'metal_dark', '*': 'armor' },
     }[name] || {};
     // 白っぽく飛びやすい組み合わせだけ少し暗くする
-    const DIM = { buoyantenna_white: 0xb8b8b8, depotfuel_tank: 0xc4c4c4, hangarhangar_floor: 0xd8d8d8, stationstation_panel: 0xb4b4b4, wheelstation_panel: 0xb4b4b4, carriercarrier_hull: 0xc4c4c4, colonycolony_hull: 0xd0d0d0, colony_wingscolony_hull: 0xd0d0d0, wheelarmor: 0x8c8c8c, colony_wingsarmor: 0x7a7a7a, ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0, carrierarmor: 0x6a6a6a, wreckarmor: 0x777777, shardsarmor: 0x777777, buoyarmor: 0x8c8c8c, depotarmor: 0x8c8c8c, depotdeck: 0x9a9a9a, cargoarmor: 0x8c8c8c, cargodeck: 0x9a9a9a, carrierdeck: 0x9a9a9a, stationarmor: 0x7c7c7c, hangararmor: 0x8c8c8c, latticemetal_dark: 0xb0b0b0, latticearmor: 0x8c8c8c };
+    const DIM = { buoyantenna_white: 0xb8b8b8, depotfuel_tank: 0xc4c4c4, hangarhangar_floor: 0xd8d8d8, hangarhangar_plates: 0xd8d8d8, stationstation_panel: 0xb4b4b4, wheelstation_panel: 0xb4b4b4, carriercarrier_hull: 0xc4c4c4, colonycolony_hull: 0xd0d0d0, colony_wingscolony_hull: 0xd0d0d0, wheelarmor: 0x8c8c8c, colony_wingsarmor: 0x7a7a7a, ringsarmor: 0x8c8c8c, trencharmor: 0xa0a0a0, carrierarmor: 0x6a6a6a, wreckarmor: 0x777777, shardsarmor: 0x777777, buoyarmor: 0x8c8c8c, depotarmor: 0x8c8c8c, depotdeck: 0x9a9a9a, cargoarmor: 0x8c8c8c, cargodeck: 0x9a9a9a, carrierdeck: 0x9a9a9a, stationarmor: 0x7c7c7c, hangararmor: 0x8c8c8c, latticemetal_dark: 0xb0b0b0, latticearmor: 0x8c8c8c };
     // 画像1枚の大きさの倍率（1 = 100m）。風化岩はひびが大きく、遠くで繰り返しが目立つので 200m にする
     const TILE = { rock_weathered: 0.5,
       // [2026-12-09] 指示書16（Gemini）の8枚：1枚 約12〜16m（画像の大きさ指定は 8〜16m）
-      station_panel: 8, asteroid_rock: 3, carrier_deck: 10, hangar_floor: 12, antenna_white: 25, buoy_orange: 25, fuel_tank: 25, depot_container_blue: 20, station_truss: 8, reactor_wall: 8, ring_metal: 6, colony_hull: 8, trench_concrete: 8, lattice_steel: 8, carrier_hull: 8,
+      station_panel: 8, asteroid_rock: 3, carrier_deck: 10, hangar_floor: 12, hangar_plates: 12, antenna_white: 25, buoy_orange: 25, fuel_tank: 25, depot_container_blue: 20, station_truss: 8, reactor_wall: 8, ring_metal: 6, colony_hull: 8, trench_concrete: 8, lattice_steel: 8, carrier_hull: 8,
       // [2026-12-11] 指示書28（Gemini）の8枚。巨大な面が多いので、1枚を 12〜30m に広げる
       enemy_hull_dark: 6, enemy_hull_plate: 6, enemy_hull_mark: 4, pl_surface: 4, pl_city_facade: 8, pl_trench_wall: 6, pl_port_deck: 8, pl_spire_metal: 10,
       // [2026-12-11] 指示書30（Gemini）の8枚
@@ -145,13 +146,20 @@ export class StructureCourse {
       if (TILE[n]) t.repeat.set(TILE[n], TILE[n]);
       return t; })());
     this._tex = tex;
+    // [2026-12-16] 凹凸（法線）画像がある模様だけ normalMap も貼る。繰り返しは模様と同じ
+    const NRM = { hangar_plates: 'hangar_plates_n' };
+    const texN = (n) => cache[n] || (cache[n] = (() => {
+      const t = loader.load('textures/tex_' + n + '.webp');
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+      const k = Object.keys(NRM).find(x => NRM[x] === n); if (k && TILE[k]) t.repeat.set(TILE[k], TILE[k]);
+      return t; })());
     // [Claude追記] panels：YZ向きの板とアンカー箱が同じ色(0x9ca3af)なので、薄い板だけ別材質にして太陽光パネル柄の色(0xb4bcc8)へ振り分ける
     if (name === 'panels') this.group.traverse(o => { const q = o.geometry && o.geometry.parameters;
       if (o.isMesh && q && Math.min(q.width, q.height, q.depth) <= 6) { o.material = o.material.clone(); o.material.color.set(0xb4bcc8); } });
     const seen = new Set(); let panelInst = null;
     this.group.traverse(o => { const m = o.material; if (!m || seen.has(m)) return; seen.add(m);
       const key = MAP[m.color.getHex()] || MAP['*'];
-      if (key) { m.map = tex(key); m.color.set(DIM[name + key] || 0xffffff); if (key === 'solar') panelInst = o; }
+      if (key) { m.map = tex(key); m.color.set(DIM[name + key] || 0xffffff); if (key === 'solar') panelInst = o; if (NRM[key] && m.normalScale) { m.normalMap = texN(NRM[key]); m.normalScale.set(0.8, 0.8); } }
       // 内部は太陽光が届かないので、画像そのものを弱く自己発光させて見えるようにする
       m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.35 * (m.color.r || 1);   // 暗くした材質は自己発光も同じ比率で下げる
       if (key === 'pipes') { m.emissiveMap = tex('pipes_emissive'); m.emissiveIntensity = 1.0; }

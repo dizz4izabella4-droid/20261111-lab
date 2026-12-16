@@ -92,6 +92,7 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 効果音・無線の声：ブラウザ生成／Web Speech（声の素材は未導入）。
 - `textures/tex_hull_dent_n|r.webp`（ambientCG Concrete034）・`textures/tex_tread_plate*.webp`（ambientCG MetalPlates006）：CC0、利用者がGoogleドライブに集めた素材（2026-12-15）。
 - 効果音5つ（2026-12-16）：`sfx/ui_error_01`・`ui_success_01`・`switch_click_01`・`door_slide_01`・`machine_cogs_01`。Googleドライブの無料素材ライブラリ（uisfx・code4fukui・yd、CC0／パブリックドメイン）から。鳴らす所は `js/audio.js` の `denied()`・`success()`・`switchClick()`・`catapult()`、LONG LINE の扉は `js/stage/tether/tether_actors.js`（ステージの音は ctx.sfx＝AudioSys を TetherGame から渡す）。出典は `sfx/CREDITS.md`。耳での確認はまだ。
+- テクスチャ2つ（2026-12-16、Googleドライブの無料素材ライブラリ、ambientCG・CC0）：`textures/tex_asteroid_rock.webp` を Rock004 の色画像に差し替え（明るさ・色味の平均とばらつきを元の画像に合わせた。小惑星のデブリとコース「小惑星帯」「隕石群」が使う。元の Gemini 製は git の履歴 bd4e94f にある）。`textures/tex_hangar_plates.webp`＋`_n`（法線）＝MetalPlates016B をコース「母艦の格納庫」の床に（`js/course.js` の MAP の hangar、法線は NRM の表で貼る。元の hangar_floor の画像は残してある）。Metal032 は凹凸がほぼ無い無地の金属だったので使っていない。
 
 ## 確認の状況
 ヘッドレスブラウザ（SwiftShader）での数値・画面確認のみ。実機の操作感・音・スマホ操作は未確認。
