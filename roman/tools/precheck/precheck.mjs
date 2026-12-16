@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+// precheck（公開前の点検、2026-12-16）
+// 公開（push）の前に 1 回走らせて、食い違いをまとめて見る。中で次を順に動かす。
+//   1. 操作表      … tools/controls_check（操作表 js/controls_table.js と js/input.js）
+//   2. 台詞台帳    … tools/voice_ledger（声が見つからない・台詞が変わったのに声が古い・並べ替えでずれた疑い・項目が足りない・番号の重複）
+//   3. 各話一覧    … js/episodes.js（id・コード名の重複、start が main.js の入口か行き先にあるか、その話の台詞ファイル）
+//   4. 隠しURL     … tools/code_map が見つけた隠しスイッチが、開発者メニューの「場面へ飛ぶ」に載っているか
+// 使い方（roman/ で）：node tools/precheck/precheck.mjs [roman フォルダー]
+// 直すべき所が 1 つでもあれば終了コード 1。「お知らせ」は止めない（知っておくだけでよいもの）。
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(process.argv[2] || path.join(here, '..', '..'));
+const tools = path.join(root, 'tools');
+const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+const results = [];   // { name, problems: [], notes: [] }
+
+function run(script, args) {
+  const r = spawnSync(process.execPath, [path.join(tools, script), ...args], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return { code: r.status, out: r.stdout || '', err: r.stderr || '' };
+}
+/** Markdown の「### 見出し」の下の「- 」行を集める（「なし」なら空） */
+function section(md, title) {
+  const i = md.indexOf(`### ${title}\n`); if (i < 0) return null;
+  const rest = md.slice(i + title.length + 5); const end = rest.search(/\n#{2,3} /);
+  return (end < 0 ? rest : rest.slice(0, end)).split('\n').filter((l) => l.startsWith('- ') || l.startsWith('  - ')).map((l) => l.trim().slice(2));
+}
+
+// 1. 操作表
+{
+  const r = run('controls_check/controls_check.mjs', [root]);
+  const bad = r.out.split('\n').filter((l) => l.startsWith('|') && l.includes('**'));
+  results.push({ name: '操作表（操作表と input.js）', problems: r.code === 0 ? [] : (bad.length ? bad : [r.err.trim() || '点検が動かなかった']), notes: [] });
+}
+
+// 2. 台詞台帳
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'precheck_'));
+  const out = path.join(tmp, 'ledger.md');
+  const cfg = path.join(tools, 'voice_ledger', 'ledger_config.orbital.json');
+  const rec = path.join(tools, 'voice_ledger', 'voice_record.json');
+  const r = run('voice_ledger/voice_ledger.mjs', [cfg, ...(fs.existsSync(rec) ? ['--record', rec] : []), '--out', out]);
+  const md = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
+  fs.rmSync(tmp, { recursive: true, force: true });
+  const problems = [], notes = [];
+  if (r.code !== 0 || !md) problems.push(r.err.trim() || '台帳が作れなかった');
+  for (const t of ['声が見つからない', '台詞が変わったのに声が古い', '項目が足りない行', '番号の重複']) {
+    const items = section(md, t) || [];
+    for (const it of items) problems.push(`${t}：${it}`);
+  }
+  for (const it of section(md, '並び順で番号が決まる置き場所') || []) if (it.includes('ずれた疑い')) problems.push(it);
+  const unused = section(md, '使われていない音声') || [];
+  if (unused.length) notes.push(`使われていない音声 ${unused.length} 本（台帳の「使われていない音声」）`);
+  results.push({ name: '台詞台帳（台詞と声）', problems, notes });
+}
+
+// 3. 各話一覧
+{
+  const problems = [], notes = [];
+  const epSrc = read('js/episodes.js');
+  const body = epSrc.slice(epSrc.indexOf('export const EPISODES = ['), epSrc.indexOf('];', epSrc.indexOf('export const EPISODES = [')));
+  const eps = [...body.matchAll(/\{\s*id:\s*'([^']+)',\s*code:\s*'([^']+)'[^\n]*?start:\s*'([^']+)'/g)].map((m) => ({ id: m[1], code: m[2], start: m[3] }));
+  if (!eps.length) problems.push('js/episodes.js から話を読めなかった');
+  const main = read('js/main.js');
+  const handled = new Set([...main.matchAll(/st === '([^']+)'/g)].map((m) => m[1]));
+  handled.add('free');   // main.js の epGo：どれにも当たらない start は母艦から発進（startFree）
+  const warp = read('js/warp.js');
+  const dests = new Set([...warp.slice(warp.indexOf('export const DESTS = [')).matchAll(/\{\s*id:\s*'([^']+)'/g)].map((m) => m[1]));
+  const seenId = new Set(), seenCode = new Set();
+  for (const e of eps) {
+    if (seenId.has(e.id)) problems.push(`id の重複：${e.id}`); seenId.add(e.id);
+    if (seenCode.has(e.code)) problems.push(`コード名の重複：${e.code}`); seenCode.add(e.code);
+    if (!handled.has(e.start)) problems.push(`${e.code}：start「${e.start}」を main.js の各話の入口（epGo）が扱っていない`);
+    const stageStart = handled.has(e.start) && main.includes(`st === '${e.start}' ||`) || main.includes(`|| st === '${e.start}'`);
+    if (stageStart && !dests.has(e.start)) problems.push(`${e.code}：start「${e.start}」が行き先（js/warp.js の DESTS）にない`);
+    if (stageStart && !fs.existsSync(path.join(root, 'conversation', `stage_${e.start}_lines.json`))) notes.push(`${e.code}：台詞ファイル conversation/stage_${e.start}_lines.json がない`);
+  }
+  notes.unshift(`話 ${eps.length} 本`);
+  results.push({ name: '各話一覧（episodes.js）', problems, notes });
+}
+
+// 4. 隠しURL と開発者メニュー
+{
+  const problems = [], notes = [];
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'precheck_'));
+  const out = path.join(tmp, 'map.md');
+  const r = run('code_map/code_map.mjs', [root, '--out', out]);
+  const md = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
+  fs.rmSync(tmp, { recursive: true, force: true });
+  if (r.code !== 0 || !md) problems.push(r.err.trim() || 'コードの地図が作れなかった');
+  const i = md.indexOf('## 隠しスイッチ（URL）');
+  const tbl = i < 0 ? '' : md.slice(i, md.indexOf('\n## ', i + 5));
+  const sw = [...tbl.matchAll(/^\| ([a-z0-9_]+) \|/gm)].map((m) => m[1]);
+  const menuPath = path.join(root, 'js', 'devtools', 'dev_menu.js');
+  const menu = fs.existsSync(menuPath) ? fs.readFileSync(menuPath, 'utf8') : '';
+  for (const s of sw) if (!new RegExp(`['"\`&]${s}(=|['"])`).test(menu)) problems.push(`隠しスイッチ「${s}」が開発者メニューの「場面へ飛ぶ」にない（js/devtools/dev_menu.js）`);
+  notes.push(`隠しスイッチ ${sw.length} 個`);
+  results.push({ name: '隠しURLと開発者メニュー', problems, notes });
+}
+
+let bad = 0;
+console.log('# 公開前の点検\n');
+for (const r of results) {
+  bad += r.problems.length;
+  console.log(`## ${r.name}：${r.problems.length ? `直す所 ${r.problems.length}` : '合格'}\n`);
+  for (const p of r.problems) console.log(`- ${p}`);
+  for (const n of r.notes) console.log(`- お知らせ：${n}`);
+  console.log('');
+}
+console.log(bad ? `直す所が ${bad} あります。` : '全部合格です。');
+process.exitCode = bad ? 1 : 0;
