@@ -110,9 +110,16 @@ function faceName(line) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
+// [2026-12-16] 本人「イベントの間が短すぎる。次々と会話がとめどなく流れる」：台詞と台詞の間を空ける（秒）。
+// line＝同じ会話（同じきっかけで一緒に入った行）の次の行まで、talk＝別の会話・別のイベントの台詞まで。
+// 警告など急ぎの行（say の優先度3で任務の台本でないもの・urgent の external）は line だけ待つ／待たない。台詞そのものは変えない
+export const RADIO_GAP = { line: 0.9, talk: 3.2 };
+const grpOf = (l) => l.grp || l.key || (l.ep ? 'ep:' + l.ep : null) || 'b:' + l._b;
+
 export class Radio {
   constructor(audio) {
     this.audio = audio; this.queue = []; this.cur = null; this.cool = {}; this.gap = 0;
+    this.sinceEnd = 99; this.lastGrp = null; this._batch = 0; this._xn = 0;   // [2026-12-16] 台詞の間（RADIO_GAP）
     this.voices = {}; this.voiceOn = true; this.onLine = null;   // onLine：[2026-12-15] 字幕に出した台詞を無線ログへ渡す（main.js が設定）
     // [2026-12-14] 本人「僚機のセリフカット機能も、字幕選択のところにつけて。…音声も字幕も出ない。ただ、それだけ。」
     this.wingCut = false; try { this.wingCut = localStorage.getItem(WING_CUT_KEY) === '1'; } catch (_) { /* */ }
@@ -220,6 +227,7 @@ export class Radio {
     this.showFace(line);
     this.el.classList.add('on');
     this._log(line, sp, line.file || null);   // [2026-12-15] 無線ログ（声は届いた mp3 があるときだけ）
+    this.lastGrp = line.grp || 'x:' + (++this._xn);   // [2026-12-16] 台詞の間：どの会話の行か
     const cur = this.cur = { t: 0, dur: line.dur ? line.dur + 0.4 : Math.max(1.6, line.ja.length * 0.15), speaking: true, ended: false, ext: true };
     if (done && this.voiceOn) { cur.dur = 30; done.then(() => { cur.ended = true; }); } else cur.speaking = false;
     return true;
@@ -308,20 +316,27 @@ export class Radio {
     const t = document.createElement('i'); t.className = 'devLineId'; t.textContent = `  ［${id}］`; t.style.cssText = 'opacity:.75;font-style:normal;color:#ffd27a'; this.who.appendChild(t);
   }
   textOnly() { if (this._cutText) return; const t = document.createElement('i'); t.textContent = '  ［文字のみ］'; t.style.cssText = 'opacity:.6;font-style:normal'; this.who.appendChild(t); }
-  busy() { return !!this.cur || this.queue.length > 0; }
+  busy() { return !!this.cur || this.queue.length > 0 || this.sinceEnd < RADIO_GAP.line; }   // [2026-12-16] 言い終えてすぐ（RADIO_GAP.line 秒）も話し中とみなす
+  talking() { return this.busy(); }   // [2026-12-16] ステージ（stage_host.js）が見る名前
+  /** [2026-12-16] 外から1行ずつ流す側（EMBER LINE・ステージ・救援）用：grp（きっかけの名前）の行を今出してよいか。前の行と同じ会話なら line、別なら talk 秒あける */
+  ready(grp) { return !this.cur && !this.queue.length && this.sinceEnd >= (grp && grp === this.lastGrp ? RADIO_GAP.line : RADIO_GAP.talk); }
   /** [2026-12-11] 声が実際に鳴っているか（字幕だけの行は false）。BGM を下げるのはこのときだけ */
   speaking() { return !!(this.cur && this.cur.speaking && !this.cur.ended); }
 
   update(dt) {
+    this._batch++; for (const l of this.queue) if (l._b === undefined) l._b = this._batch;   // [2026-12-16] 同じ時に入った行＝同じ会話
     if (this.cur) {
       this.cur.t += dt;
       const done = this.cur.ended || (!this.cur.speaking && this.cur.t > this.cur.dur) || this.cur.t > this.cur.dur + 6;
-      if (done) { if (this.cur.mid && this.onEnd) this.onEnd(this.cur.mid); if (this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } this.audio.static(false); if (this.cur.ep && !this.queue.some(l => l.ep)) this.epId = null; this.cur = null; this.gap = 0.35; this.hideT = 1.4; }
+      if (done) { if (this.cur.mid && this.onEnd) this.onEnd(this.cur.mid); if (this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } this.audio.static(false); if (this.cur.ep && !this.queue.some(l => l.ep)) this.epId = null; this.cur = null; this.gap = 0.35; this.hideT = 1.4; this.sinceEnd = 0; }
       return;
     }
+    this.sinceEnd += dt;
     if (this.hideT > 0) { this.hideT -= dt; if (this.hideT <= 0 && !this.queue.length) this.el.classList.remove('on'); }
     if (this.gap > 0) { this.gap -= dt; return; }
     if (this.blocked && this.blocked()) return;   // 機体AIが話している間は待つ
+    { const nx = this.queue[0];   // [2026-12-16] 台詞の間：同じ会話なら line、別の会話なら talk 秒あける（任務の台本でない警告は line だけ）
+      if (nx && this.sinceEnd < (grpOf(nx) === this.lastGrp || (nx.pri >= 3 && !nx.mid) ? RADIO_GAP.line : RADIO_GAP.talk)) return; }
     let line = this.queue.shift();
     while (line && this.wingCut && isWingLine(line)) {   // [2026-12-14] 僚機のセリフを切る：声も字幕も出さずに飛ばす（初回任務の進行は止めない）
       if (line.mid) { if (this.onStart) this.onStart(line.mid); if (this.onEnd) this.onEnd(line.mid); }
@@ -329,6 +344,7 @@ export class Radio {
       line = this.queue.shift();
     }
     if (!line) return;
+    this.lastGrp = grpOf(line);   // [2026-12-16]
     this._cutText = false;
     const sp = SPK[line.s];
     // [2026-12-10] 僚機（L2・L3）は声だけ出して字幕は出さない（発射シークエンスの字幕が僚機の雑談で上書きされるため）

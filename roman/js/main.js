@@ -958,7 +958,7 @@ async function boot() {
       if (AIV) AIV.volume = 1;                              // チュートリアル中は機体AIの実況を止める（僚機とミオの台本だけ）
       const urgent = m.pri <= 1 || m.interrupt;
       if (weapons.locked() && m.pri > 0) return;                 // 発射シークエンス中は、最優先の警告だけ
-      if (!urgent && (radio.cur || radio.queue.length)) return;   // 無線が話している間・順番待ちがある間、急がない話は流す [2026-12-09 待ちも追加]
+      if (!urgent && (radio.cur || radio.queue.length || !radio.ready())) return;   // 無線が話している間・順番待ちがある間、急がない話は流す [2026-12-09 待ちも追加]　[2026-12-16] 前の台詞から RADIO_GAP.talk 秒たつまでも流す（台詞の間）
       let en = '';
       if (AIV) { const pc = AIV.compose(m.topic, m.lvl, m.idx, m.ctx || {}); if (pc && !AIV.missing(pc).length) en = enText(m, pc); }
       let done = null;

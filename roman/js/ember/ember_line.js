@@ -66,9 +66,9 @@ export class EmberLine {
   }
   _talk() {
     const r = this.c.radio;
-    if (!this.q.length || r.busy()) return;
+    if (!this.q.length || (r.ready ? !r.ready(this.q[0].trigger) : r.busy())) return;   // [2026-12-16] 台詞の間：同じきっかけの行どうしは短く、別のきっかけの行は長くあける（radio.js の RADIO_GAP）
     const l = this.q.shift();
-    if (r.external({ s: l.s, ja: l.ja, en: '' }, null, false) && r.textOnly) r.textOnly();
+    if (r.external({ s: l.s, ja: l.ja, en: '', grp: 'ember:' + l.trigger }, null, false) && r.textOnly) r.textOnly();
   }
   // ---------------------------------------------------------------- 入口（main.js から）
   begin() {

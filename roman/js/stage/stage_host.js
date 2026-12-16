@@ -403,12 +403,13 @@ export class StageHost {
   _pumpRadio() {
     const r = this.deps.radio;
     if (!r || this._radioQueue.length === 0) return;
-    const busy = typeof r.talking === 'function' ? r.talking() : !!r.showing;
+    const nx = this._radioQueue[0];   // [2026-12-16] 台詞の間：同じきっかけの行どうしは短く、別のきっかけの行は長くあける（radio.js の RADIO_GAP）
+    const busy = typeof r.ready === 'function' ? !r.ready(nx && nx.trigger ? 'stage:' + nx.trigger : null) : typeof r.talking === 'function' ? r.talking() : !!r.showing;
     if (busy) return;
     const ln = this._radioQueue.shift();
     if (!ln) return;
     if (typeof r.external === 'function') {
-      r.external({ s: ln.s || 'MIO', ja: ln.ja || '', en: ln.en || '' }, null, true, true);
+      r.external({ s: ln.s || 'MIO', ja: ln.ja || '', en: ln.en || '', grp: ln.trigger ? 'stage:' + ln.trigger : undefined }, null, true, true);
     } else {
       r.external = true;
       r.textOnly = true;

@@ -633,12 +633,13 @@ export class RescueDirector {
     if (this._radioBusy()) return;
     const r = this.c.radio;
     if (!r || typeof r.external !== 'function') return;
+    { const nx = this._q[this._qHead]; if (typeof r.ready === 'function' && !r.ready('rescue:' + nx.event + ':' + nx.trigger)) return; }   // [2026-12-16] 台詞の間（radio.js の RADIO_GAP）
     const l = this._q[this._qHead++];
     if (this._qHead >= this._q.length) {
       this._q.length = 0;
       this._qHead = 0;
     }
-    const ok = r.external(l.payload, null, false);
+    const ok = r.external(Object.assign({ grp: 'rescue:' + l.event + ':' + l.trigger }, l.payload), null, false);
     if (ok !== false) {
       this._playingOwnLine = true;
       if (typeof r.textOnly === 'function') r.textOnly();
