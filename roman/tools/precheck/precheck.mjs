@@ -7,6 +7,7 @@
 //   4. 隠しURL     … tools/code_map が見つけた隠しスイッチが、開発者メニューの「場面へ飛ぶ」に載っているか
 //   7. ストーリーボード … storyboards/*.json（tools/storyboard/check_board.mjs）
 //   8. 書き間違い  … js/ の全ファイルを node --check（1つでも書き間違いがあるとゲームがローディングから進まない）[2026-12-16]
+//   9. 起動の通し  … tests/boot/t_boot.mjs（偽ブラウザで main.js を動かす。node_modules/three が無いと飛ばす）[2026-12-17]
 // 使い方（roman/ で）：node tools/precheck/precheck.mjs [roman フォルダー]
 // 直すべき所が 1 つでもあれば終了コード 1。「お知らせ」は止めない（知っておくだけでよいもの）。
 import { spawnSync } from 'node:child_process';
@@ -180,6 +181,19 @@ function section(md, title) {
   }
   notes.push(`js ${list.length} 個`);
   results.push({ name: '書き間違い（js/ の全ファイル）', problems, notes });
+}
+
+// 9. 起動の通し（tests/boot/t_boot.mjs：偽ブラウザで main.js を動かし READY と最初の話まで）  [2026-12-17]
+//    resize() が const S より前で S を読み、ローディングが ERROR で止まった。node --check では見つからないので本当に動かす
+{
+  const problems = [], notes = [];
+  if (!fs.existsSync(path.join(root, 'node_modules/three/build/three.module.js'))) notes.push('node_modules/three が無いので飛ばした（npm i three@0.187.0 で入る）');
+  else {
+    const r = spawnSync(process.execPath, [path.join(root, 'tests/boot/t_boot.mjs'), root], { cwd: root, encoding: 'utf8', timeout: 900000, maxBuffer: 64 * 1024 * 1024 });
+    for (const l of (r.stdout || '').split('\n')) { if (l.startsWith('FAIL')) problems.push(l.slice(5)); else if (l.startsWith('ok ')) notes.push(l.slice(4).trim()); }
+    if (r.status !== 0 && !problems.length) problems.push((r.stderr || '').trim().split('\n').slice(-3).join(' ') || '起動の通しが動かなかった');
+  }
+  results.push({ name: '起動の通し（tests/boot）', problems, notes });
 }
 
 let bad = 0;

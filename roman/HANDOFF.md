@@ -791,3 +791,9 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - `PAINTED_PUFFS.on = false` のあいだは今のまま。絵が届いたら `python3 tools/bands/make_puffs.py G45_C_puffs.png textures/stage/ocean/cloud_puffs.webp`（大きさ・マスの外周が黒・白黒だけを確かめる）→ on: true → 試験 → Mac で見る。
 - 試験：`tests/stage/ocean/t_puff_paint.mjs`。
 - 自動試遊（`tools/autoplay/autoplay.mjs`）に `--shots N`（1場面で写真 N 枚）と `--phone`（スマホ横向き）を足した。
+
+
+## 起動の通し（tests/boot/、2026-12-17）
+- 2026-12-16、`resize()` が撮影ツール用の `S.shootSize` を読み、`const S` より前に呼ばれてローディングが「ERROR: Cannot access 'S' before initialization」で止まった。大きさは `resize()` の手前の `let shootSize` に持ち、`S.shootSize` は S を作った直後に getter/setter でつないだ（shoot_game.js は今まで通り `S.shootSize = …` と書ける）。
+- `tests/boot/t_boot.mjs <roman>`：偽ブラウザ（fake_browser.mjs）と画面を描かない WebGLRenderer（three_stub.mjs）で main.js を本当に動かし、PC 低・PC 自動・スマホで READY まで進み 200 フレーム以上回るか、タイトル→最初の話に入れるかを見る。node_modules/three が要る。
+- precheck の 9 番目に入れた（node_modules/three が無ければ飛ばしてお知らせ）。

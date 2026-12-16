@@ -558,8 +558,10 @@ async function boot() {
   composer.addPass(bgPass); composer.addPass(spaceLookPass); composer.addPass(stagePass); composer.addPass(mainPass); composer.addPass(cockPass); composer.addPass(scrubPass); // [STAGE G18]
   composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(finalPass);
 
+  // [2026-12-17] 撮影ツールの書き出しの大きさ。resize() は S より先に呼ばれるので、ここで持つ（S.shootSize は下で S につなぐ）
+  let shootSize = null;
   function resize() {
-    const innerWidth = S.shootSize ? S.shootSize.w : window.innerWidth, innerHeight = S.shootSize ? S.shootSize.h : window.innerHeight;   // [2026-12-16] 撮影ツールの書き出し中は決まった大きさ（1920×1080 など）で描く
+    const innerWidth = shootSize ? shootSize.w : window.innerWidth, innerHeight = shootSize ? shootSize.h : window.innerHeight;   // [2026-12-16] 撮影ツールの書き出し中は決まった大きさ（1920×1080 など）で描く
     renderer.setSize(innerWidth, innerHeight, false);
     composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -590,6 +592,7 @@ async function boot() {
     stageHost: null, // [STAGE G14]
     surfN: null, // [STAGE G18]
   };
+  Object.defineProperty(S, 'shootSize', { get: () => shootSize, set: (v) => { shootSize = v; }, enumerable: true });   // [2026-12-17] 撮影ツール（shoot_game.js）がここに書く
   const chase = { q: new THREE.Quaternion(), pos: V(0, 0, 0) };
   const _lkQ = new THREE.Quaternion(), _lkE = new THREE.Euler();   // [2026-12-15] 右スティックの見回し
   const fadeEl = $('fade');
