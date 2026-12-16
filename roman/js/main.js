@@ -561,6 +561,7 @@ async function boot() {
     composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     cockpit.camera.aspect = camera.aspect; cockpit.camera.updateProjectionMatrix();
+    if (cockpit.hud360) cockpit.hud360.fit(camera.aspect);   // [2026-12-16] 操縦席の左右の表示を画面の縦横比に合わせて収める（monitor.js）
     finalPass.uniforms.aspect.value = camera.aspect;
     { const pr = renderer.getPixelRatio(); finalPass.uniforms.texel.value.set(1 / Math.max(1, innerWidth * pr), 1 / Math.max(1, innerHeight * pr)); }
     space.setPixelRatio(renderer.getPixelRatio());

@@ -18,11 +18,25 @@ function makePanel(scene, w, h, yawDeg, pitchDeg, angW, scale = 1) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.92 }));
   m.renderOrder = 0;
   const y = yawDeg * D2R, p = pitchDeg * D2R;
+  scene.add(m);
+  const P = { c, ctx: c.getContext('2d'), tex, w, h, mesh: m, yaw: yawDeg, pitch: pitchDeg };
+  placePanel(P, 1, 1);
+  return P;
+}
+
+// [2026-12-16] 本人「操縦席の表示左右の表示　欠けてるよね」。パネルは真横 ±33°（外側の端は ±43°）に固定で、
+//   横の見える範囲がそれより狭い画面（縦横比が 1.3 より縦長：小さめの窓・タブレット・スマホの縦持ち）では左右の端が切れていた。
+//   画面の縦横比に合わせ、全部のパネルの向きと大きさを同じ割合 k で中央へ寄せて縮める（16:9 などの横長では k=1 で今までどおり）。
+function placePanel(P, k, s) {
+  const m = P.mesh, y = P.yaw * k * D2R, p = P.pitch * D2R;
   m.position.set(Math.sin(y) * Math.cos(p) * R, Math.sin(p) * R, -Math.cos(y) * Math.cos(p) * R);
   m.lookAt(0, 0, 0); // 前面が中心（頭）を向く
-  scene.add(m);
-  return { c, ctx: c.getContext('2d'), tex, w, h, mesh: m };
+  m.scale.setScalar(k * s);
+  m.updateMatrixWorld(true);
 }
+const FIT_FOV = 66;      // 操縦席の視野のいちばん狭いとき（72°、アサルトフォームで −6°）。加速で広がる分は余裕になる
+const FIT_MARGIN = 0.94; // 画面の端から 3% 内側に収める（頭の揺れの分）
+const _c = new THREE.Vector3();
 
 const pad = (v, n, d = 0) => (v < 0 ? '-' : ' ') + Math.abs(v).toFixed(d).padStart(n, '0');
 const hexs = () => Math.floor(Math.random() * 65535).toString(16).toUpperCase().padStart(4, '0');
@@ -41,8 +55,35 @@ export class MonitorHud {
   }
   // 最小UI: 飛行データ・推進系は小さく薄く、TLM・LOGは隠す
   setMinimal(on) {
-    for (const p of [this.tl, this.tr]) { p.mesh.scale.setScalar(on ? 0.7 : 1); p.mesh.material.opacity = on ? 0.5 : 0.92; }
+    this.minimal = !!on;
+    for (const p of [this.tl, this.tr]) p.mesh.material.opacity = on ? 0.5 : 0.92;
     for (const p of [this.left, this.right]) p.mesh.visible = !on;
+    this.layout();
+  }
+  get panels() { return [this.tl, this.tr, this.tape, this.left, this.right]; }
+  layout() {
+    const k = this.fitK || 1;
+    for (const P of this.panels) placePanel(P, k, this.minimal && (P === this.tl || P === this.tr) ? 0.7 : 1);
+  }
+  /** [2026-12-16] 画面の縦横比（main.js が画面の大きさが変わるたびに渡す）に合わせて、左右のパネルが画面の外へはみ出さない割合 k を決める */
+  fit(aspect) {
+    if (!(aspect > 0)) return this.fitK || 1;
+    const tanH = Math.tan(FIT_FOV * D2R / 2) * aspect * FIT_MARGIN;   // 縦は縦横比で変わらず、元の配置で収まっている（上の帯で 31°）ので、横だけ見る
+    const fits = (k) => {
+      for (const P of this.panels) {
+        placePanel(P, k, 1);
+        const g = P.mesh.geometry.parameters;
+        for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+          _c.set(sx * g.width / 2, sy * g.height / 2, 0).applyMatrix4(P.mesh.matrixWorld);
+          if (_c.z >= 0 || Math.abs(_c.x / -_c.z) > tanH) return false;
+        }
+      }
+      return true;
+    };
+    let k = 1;
+    if (!fits(1)) { let lo = 0.2, hi = 1; for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; } k = lo; }
+    this.fitK = k; this.layout();
+    return k;
   }
   log(text, kind = 'i') { this.logs.push({ t: this.t, text, kind }); if (this.logs.length > 40) this.logs.shift(); }
 
