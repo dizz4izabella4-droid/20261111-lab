@@ -73,7 +73,7 @@ import { PadMap } from './padmap.js';
 import { isDevMode, setDevMode } from './devmode.js';   // [2026-12-16] 開発者モードの判定を1か所に
 import { createDevMenu } from './devtools/dev_menu.js';   // [2026-12-16] 開発者メニュー（一時停止画面の「開発者：」の行）
 import { TUNE_GROUPS } from './tuning.js';   // [2026-12-16] 調整値の表（開発者メニューのスライダー）
-import { EP_ENTRY } from './episodes/index.js'; import * as EP_SPEARPOINT from './episodes/spearpoint.js'; import { carrierEnter } from './episodes/carrier_entry.js';   // [2026-12-16] 各話の入口を話ごとのファイルに
+import { EP_ENTRY } from './episodes/index.js'; import * as EP_SPEARPOINT from './episodes/spearpoint.js'; import * as EP_EMBER from './episodes/ember_line.js'; import { carrierEnter } from './episodes/carrier_entry.js';   // [2026-12-16] 各話の入口を話ごとのファイルに
 import { KeyConfig } from './keycfg.js';
 import { Tutorial } from './tutorial.js';
 import { RadioEpisodes, RADIO_EP } from './radio_ep.js';
@@ -1873,14 +1873,7 @@ async function boot() {
         if (S.flightT > 60 && S.time > S.offerT) { S.offerT = S.time + 120; radio.say('rtb_offer', 1); }
       } else if (inp.land) { audio.beep(400, 0.15); S.farT = 1.6; }
       if (S.farT > 0) { S.farT -= dt; prompt = '母艦から遠すぎます（3km以内で着艦できます）'; }
-      if (descent && descent.active) {   // [2026-12-13] EMBER LINE：降下の案内 → 大気圏突入 → 街の空へ
-        if (S.dscFail && descent.phase === 'burn') descent.stop();
-        const r = descent.update(dt, player, !!S.dscInfo && (!ember || ember.burnReady()));   // [EMBER 骨組み] 炎の会話が終わるまで炎を続ける
-        if (r.prompt) prompt = r.prompt;
-        if (r.go && !descentArrive()) descent.stop();
-        if (r.burn > 0) dscBurnFx(dt, r.burn);
-        if (descent.updateFx) descent.updateFx(dt, player, wing, camera, S.dest); // [EMBER G7]
-      }
+      if (descent && descent.active) prompt = EP_EMBER.descentStep(EPG, dt, prompt);   // [2026-12-13] EMBER LINE：降下の案内 → 大気圏突入 → 街の空へ（[2026-12-16] 中身は js/episodes/ember_line.js）
       if (ember && ember.active) prompt = ember.update(dt, prompt);   // [EMBER 骨組み]
       wing[0].calm = !!(ember && ember.active && (ember.phase === 'discover' || ember.phase === 'return'));   // [2026-12-15] 雲を抜けた後のしっとりした場面では、ハルの曲芸を止める
       // boundary
