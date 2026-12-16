@@ -73,7 +73,7 @@ import { PadMap } from './padmap.js';
 import { isDevMode, setDevMode } from './devmode.js';   // [2026-12-16] 開発者モードの判定を1か所に
 import { createDevMenu } from './devtools/dev_menu.js';   // [2026-12-16] 開発者メニュー（一時停止画面の「開発者：」の行）
 import { TUNE_GROUPS } from './tuning.js';   // [2026-12-16] 調整値の表（開発者メニューのスライダー）
-import { EP_ENTRY } from './episodes/index.js'; import { carrierEnter } from './episodes/carrier_entry.js';   // [2026-12-16] 各話の入口を話ごとのファイルに
+import { EP_ENTRY } from './episodes/index.js'; import * as EP_SPEARPOINT from './episodes/spearpoint.js'; import { carrierEnter } from './episodes/carrier_entry.js';   // [2026-12-16] 各話の入口を話ごとのファイルに
 import { KeyConfig } from './keycfg.js';
 import { Tutorial } from './tutorial.js';
 import { RadioEpisodes, RADIO_EP } from './radio_ep.js';
@@ -1219,11 +1219,7 @@ async function boot() {
       const cand = thin ? world.boxes : world.beamBoxes(P, D, L, R, (bb, r) => beamHitsBox(P, D, 0, L, r, bb));   // 極太は 3.5km の外の構造物にも届く
       for (const bx of cand) { if (thin) { const pn = world.partOf.get(bx); if (world.isMother(bx) || (pn && pn.name === 'colony_wings')) continue; } const t = hitsBox(bx.b); if (t < Infinity) hits.push([bx, t]); }
       // [2026-12-11] 初回任務：極太でコロニーを撃つとゲームオーバー。[試遊の手直し] 砲は、見えているビームがどこかに当たれば崩れる（核に限らない）。敵基地も射線上なら壊れる
-      if (inM1()) for (let i = hits.length - 1; i >= 0; i--) {
-        const [bx, t] = hits[i], pn = world.partOf.get(bx);
-        if (pn && pn.name === 'orbital_cannon') { if (!thin && !mission.cannonDown) mission.coreHit(P.clone().addScaledVector(D, t)); if (!thin && mission.cannonDown) continue; hits.splice(i, 1); continue; }
-        if (!thin && pn && pn.name === 'colony_wings') { gameOver('colony', P.clone().addScaledVector(D, t)); return; }
-      }
+      if (inM1() && EP_SPEARPOINT.beamHits(EPG, hits, P, D, thin)) return;   // [2026-12-16] 中身は js/episodes/spearpoint.js（砲・コロニーに当たったとき）
       if (inM1() && !thin) n += mission.beamRocks(P, D, L, R);   // 道中の岩
       for (const [bx, t] of hits) {
         const b = bx.b; _v2.copy(P).addScaledVector(D, t); _cp.set(clamp(_v2.x, b[0], b[3]), clamp(_v2.y, b[1], b[4]), clamp(_v2.z, b[2], b[5]));
@@ -2505,7 +2501,9 @@ async function boot() {
   if (DEST_Q) startBtn.textContent = `START (warp: ${DESTS.find(d => d.id === DEST_Q).id})`;
   // [2026-12-16] 各話の入口（js/episodes/）に渡す共有の道具。中身は index.js の説明のとおり
   const EPG = { S, $, audio, bgm, input, hud, fade, epOpen, enterOnce, setupLaunch, setupRange, startDest, dscPreload,
-    get tut() { return tut; }, get mission() { return mission; }, get DEST_Q() { return DEST_Q; } };
+    get tut() { return tut; }, get mission() { return mission; }, get DEST_Q() { return DEST_Q; },
+    // [2026-12-16] 話の途中の処理（spearpoint.js・ember_line.js）が使う道具
+    get world() { return world; }, gameOver, player, wing, camera, descentArrive, dscBurnFx, get ember() { return ember; }, get descent() { return descent; } };
   $('bgmbox').addEventListener('click', (e) => e.stopPropagation());   // 触っても再開しない
   addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; } });
 
