@@ -5,7 +5,7 @@
 #   8枚が別々の PNG（512×512）で届いたときは、並べる順に8つ渡す：make_puffs.py c1.png … c8.png 出力.webp
 # 確かめ（どれか不合格なら作らない）：
 #   大きさ 2048×1024（8枚なら各 512×512）／各マスの外周 24 画素がほぼ黒（最大 16 以下）／
-#   各マスに雲がある（白っぽい所 128 以上が 8% 以上）／色が付いていない（R・G・B の差が平均 6 以下）
+#   各マスに雲がある（白っぽい所 128 以上が 5% 以上。G45 の小さい丸い雲は 7% ほど）／色が付いていない（R・G・B の差が平均 6 以下）
 import sys
 import numpy as np
 from PIL import Image
@@ -25,7 +25,7 @@ def check(a):
         cy, cx = divmod(k, 4); c = g[cy * 512:(cy + 1) * 512, cx * 512:(cx + 1) * 512]
         rim = np.concatenate([c[:24].ravel(), c[-24:].ravel(), c[:, :24].ravel(), c[:, -24:].ravel()])
         cov = float((c >= 128).mean())
-        r(rim.max() <= 16 and cov >= 0.08, f'マス{k + 1}：外周の最大 {rim.max():.0f}（16 以下）・雲 {cov * 100:.1f}%（8% 以上）')
+        r(rim.max() <= 16 and cov >= 0.05, f'マス{k + 1}：外周の最大 {rim.max():.0f}（16 以下）・雲 {cov * 100:.1f}%（5% 以上）')
     return ok, out
 
 def main(args):

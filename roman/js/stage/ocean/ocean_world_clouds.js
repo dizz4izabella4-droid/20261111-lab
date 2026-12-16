@@ -5,7 +5,7 @@
 import { CONFIG, TIER } from './ocean_config.js';
 import { SUN_DIR, CIRCLE_C } from './ocean_math.js';
 import { STAGE_FOG_UNIFORM_DECL, STAGE_FOG_FRAG_CHUNK } from '../stage_fog.js';
-import { applyPaintedPuffs } from './ocean_puff_paint.js';   // [2026-12-16] 描いた雲のかたまり（G45、届くまで off）
+import { applyPaintedPuffs, PAINTED_PUFFS } from './ocean_puff_paint.js';   // [2026-12-16] 描いた雲のかたまり（G45 の C）
 
 function makeRng(seed) {
   let s = seed >>> 0;
@@ -280,7 +280,7 @@ export function createOceanClouds(THREE, opts = {}) {
       const py = baseY + hFrac * (topY - baseY);
       const sz = tierCfg.cloudPuffMin + tierCfg.cloudPuffRange * rng();
       const cell = (rng() * cfg.atlasCells) | 0;
-      const rot = (rng() - 0.5) * cfg.rotRange;
+      const rot = (rng() - 0.5) * (PAINTED_PUFFS.on ? PAINTED_PUFFS.rotRange : cfg.rotRange);   // 描いた雲は少しだけ傾ける
       puffs.push({ x: px, y: py, z: pz, sz, cell, hFrac, rot });
     }
     puffs.sort((u, v) => u.y - v.y);

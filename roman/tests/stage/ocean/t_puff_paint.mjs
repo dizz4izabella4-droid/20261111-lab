@@ -33,7 +33,15 @@ for (const [tn, T] of [['PC', TIER.pc], ['スマホ', TIER.phone]]) {
   pass(`${tn}：画像の上の縁は上向き・下の縁は下向き（行0が下のテクスチャ）`, norm[iT + 1] > 160 && norm[iB + 1] < 96, `${norm[iT + 1]} / ${norm[iB + 1]}`);
   pass(`${tn}：上下を入れ替えて置く（画像の上がテクスチャの上）`, col[at(cx, 1) + 3] === 0 && col[iT + 3] > 0);
 }
-pass('絵が届くまでは使わない（on: false）', P.PAINTED_PUFFS.on === false);
+pass('絵があるので使う（on: true）・絵のファイルがある', P.PAINTED_PUFFS.on === true && fs.existsSync(path.join(root, P.PAINTED_PUFFS.src)));
+{
+  // 覆い：陰の明るさ 0.5 でも濃く（透けない）、色は陰の分だけ暗い
+  const w = 8, h = 4, d = new Float32Array(w * h).fill(0.5);
+  const { col } = P.puffFromDensity(d, w, h, { ...cfg, atlasCols: 1, atlasRows: 1, edgeFade: 100 });
+  const i = ((h - 1 - 2) * w + 4) * 4;
+  pass('陰（明るさ 0.5）でも透けず、色に陰が残る', col[i + 3] > 240 && col[i] < cfg.lumBase + cfg.lumRange - 20, `a ${col[i + 3]} lum ${col[i]}`);
+}
+pass('描いた雲は少しだけ傾ける', P.PAINTED_PUFFS.rotRange < cfg.rotRange && /PAINTED_PUFFS\.on \? PAINTED_PUFFS\.rotRange : cfg\.rotRange/.test(fs.readFileSync(path.join(root, 'js/stage/ocean/ocean_world_clouds.js'), 'utf8')));
 pass('ブラウザでないときは何もしない', P.applyPaintedPuffs({ image: { width: 4, height: 4 } }, {}, cfg, { ...P.PAINTED_PUFFS, on: true }) === false);
 const src = fs.readFileSync(path.join(root, 'js/stage/ocean/ocean_world_clouds.js'), 'utf8');
 pass('洋上の雲がつないである', /applyPaintedPuffs\(colTex, normTex, CONFIG\.clouds\)/.test(src));

@@ -1,13 +1,16 @@
 // [2026-12-16] AZURE SPAN の積雲のかたまり（puff）を、Gemini に描かせた濃さの絵（G45 の C 組）で差し替える。
 //   今の puff は ocean_world_clouds.js が手続きで作る（丸い玉を重ねた形）。絵が届くまでは今のまま（PAINTED_PUFFS.on = false）。
 //   絵：横4×縦2マスの濃さの図（白＝濃い雲、黒＝何もない）。PC 用 2048×1024 を元に、読み込むときに今のアトラスの大きさへ縮める。
-//   色（明るさ）と透明度は濃さから、陰影に使う向き（法線）は濃さをぼかした坂から作る。今の puff と同じ並び・同じ色の決まりにする。
+//   透明度は明るさから作る覆い（cov）、色は明るさの陰を shade だけ残す。陰影に使う向き（法線）は濃さをぼかした坂から作る。今の puff と同じ並び・同じ色の決まりにする。
 //   読めなかったときは今の puff のまま（何も変えない）。
 
 export const PAINTED_PUFFS = Object.freeze({
-  on: false,
+  on: true,         // 2026-12-16：G45 の C（塔の形2・横長3・丸3）が届いたので使う
   src: 'textures/stage/ocean/cloud_puffs.webp',   // 2048×1024 のグレー（作り方は HANDOFF「洋上の雲のかたまり」）
-  gain: 1.25,       // 濃さ → 透明度の強さ
+  gain: 1.25,       // 覆い → 透明度の強さ
+  cov: Object.freeze([0.04, 0.35]),   // 絵の明るさ → 覆い（0〜1）。この幅で 0→1。雲の中の陰（0.5 ほど）でも透けない
+  shade: 70,        // 絵の明るさの陰を色に残す強さ（明るさ 1 で lumBase+lumRange、0.5 で 35 暗い）
+  rotRange: 0.12,   // 描いた雲は底が平らで塔は縦なので、傾けるのは少しだけ（手続きの玉は CONFIG.clouds.rotRange）
   slope: 5.0,       // 坂 → 法線の傾きの強さ
   blur: 2,          // 法線を作る前のぼかし（画素、半径）
 });
@@ -41,9 +44,11 @@ export function puffFromDensity(dens, w, h, cfg, opt = PAINTED_PUFFS) {
       const nx = ((px + 0.5) / cw) * 2 - 1;
       const d = Math.max(0, Math.min(1, dens[y * w + x]));
       const edge = 1 - Math.min(1, Math.hypot(nx, ny));
-      const a = Math.max(0, Math.min(1, d * opt.gain * Math.min(1, edge * cfg.edgeFade)));
+      const c0 = opt.cov ? opt.cov[0] : 0, c1 = opt.cov ? opt.cov[1] : 1;
+      const cov = Math.max(0, Math.min(1, (d - c0) / (c1 - c0)));
+      const a = Math.max(0, Math.min(1, cov * opt.gain * Math.min(1, edge * cfg.edgeFade)));
       const i = (out * w + x) * 4;
-      const lum = Math.round(cfg.lumBase + cfg.lumRange * Math.min(1, d));
+      const lum = Math.max(0, Math.round(opt.shade != null ? cfg.lumBase + cfg.lumRange - opt.shade * (1 - d) : cfg.lumBase + cfg.lumRange * d));
       col[i] = lum; col[i + 1] = lum; col[i + 2] = Math.min(255, lum + cfg.lumBlueAdd); col[i + 3] = Math.round(a * 255);
       // 坂（画像の下向きを +）。外向きの法線は濃さが減る向き
       const L = sm[y * w + Math.max(cx0, x - 1)], R = sm[y * w + Math.min(cx0 + cw - 1, x + 1)];

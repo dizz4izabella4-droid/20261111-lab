@@ -39,6 +39,7 @@
 | band_g45_o1 | 洋上（AZURE SPAN）の地平の積雲の壁（Gemini G45） | G45_O1_cumulus_wall.png ＋ _mask |
 | band_g45_o2 | 洋上の遠い島影（PC のみ、Gemini G45） | G45_O2_far_islands.png ＋ _mask |
 | band_g45_o3 | 洋上の高い空の薄い雲（Gemini G45） | G45_O3_high_thin.png ＋ _mask |
+| ocean/cloud_puffs.webp | 洋上の積雲のかたまり8つ（塔の形2・横長3・丸3、Gemini G45 の C） | G45_C_puffs.png（2048×1024 のグレー） |
 
 - 作り方：`tools/bands/make_bands.py`。元の絵（4096×1024、地平線 y=717、左右の端は一致）とマスク（白黒2値）を確かめ、マスクの縁を 0.8 画素ぼかし、マスクの白の一番上の少し上〜地平線の少し下（30 画素）を切り出した。pc は元の幅、sp は半分。
 - 雪原の2枚：雪と空の色が近いので、マスクを 2 画素細らせて縁の空の色を消した（erode 5）。S1 のマスクは上の縁に細いとげと四角い欠け・はみ出しがあったので、列ごとの縁を横 61 画素の中央値でならし、横 241 画素の中央値から 10 画素より外れた所を置きかえた（contour・outlier）。S2 は横 25 画素でならした（崖の角を残す）。
