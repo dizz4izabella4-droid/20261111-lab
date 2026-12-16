@@ -4,6 +4,7 @@
 import { CONFIG, TIER } from './drydock_config.js';
 import { buildWorld } from './drydock_world.js';
 import { DrydockGame } from './drydock_game.js';
+import { applySurfaceDetail } from '../stage_surface.js';   // [2026-12-17] 鋼材の細かい凹みと艶のムラ
 
 function countSceneStats(group) {
   let calls = 0;
@@ -37,6 +38,7 @@ export async function build(THREE, opts = {}) {
   const pc = opts.pc != null ? !!opts.pc : !opts.phone;
   const tier = pc ? TIER.pc : TIER.phone;
   const world = buildWorld(THREE, { pc, phone: !pc });
+  applySurfaceDetail(THREE, world.group, { phone: !pc });   // [2026-12-17]
 
   let activeGame = null;
 

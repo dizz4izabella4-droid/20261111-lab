@@ -6,6 +6,7 @@ import { CONFIG } from './tether_config.js';
 import { buildWorld } from './tether_world.js';
 import { buildActorMeshes } from './tether_actors_mesh.js';
 import { TetherGame } from './tether_game.js';
+import { applySurfaceDetail } from '../stage_surface.js';   // [2026-12-17] 鋼材の細かい凹みと艶のムラ
 
 export const SPAWN_POS = CONFIG.spawn.pos;
 export const SPAWN_YAW = CONFIG.spawn.yaw;
@@ -26,6 +27,7 @@ export async function build(THREE, opts = {}) {
     world.group.add(actorMeshes.cutters[i].group);
   }
   world.group.add(actorMeshes.drill.root);
+  applySurfaceDetail(THREE, world.group, { phone: !pc });   // [2026-12-17] 作業車・カッター・ドリルも含めて
 
   const parts = {
     group: world.group,

@@ -801,3 +801,9 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 ## 軽量化（2026-12-17）
 - `js/tex_shared.js` の `loadShared(url, cb)`：同じ画像は 1 回だけ読み、呼んだ側には clone を渡す（画像を共有するのでデコードも GPU 転送も 1 回）。repeat などは clone ごとに変えてよい。母艦の凹み・艶ムラ（models.js detail）と溜めの輪（weapons.js swapMap）で使用。起動時に 2 回ずつ読んでいた 4 枚が 1 回になった（mission_m1.js の弾の型紙の読み込みは画面に出ないので外した）。
 - スマホ（IS_PHONE または PHONE_TUNE）は地球の球を 256×128、大気の殻を 256×128 に（PC は 384×192・512×256 のまま）。色はどちらも画素ごとの計算なので見た目は同じ。起動直後の 1 フレームの三角形は約 88 万→約 62 万。
+
+## 宇宙の舞台の鋼材の細部（js/stage/stage_surface.js、2026-12-17）
+- DRYDOCK・MILLSTONE・LONG LINE の色だけの鋼材（MeshStandardMaterial で模様・法線の画像なし、半透明・光る板は除く）に、母艦と同じ ambientCG Concrete034 の凹み（法線）と艶のムラ（粗さ）を弱く足す。色・形は変えない。
+- 部品の多くが 1m の箱を伸ばした InstancedMesh なので UV を使わず、部品ごとの座標（instanceMatrix の後・modelMatrix の前）で三面投影。ワールド座標は舞台の基点が遠く模様が揺れるので使わない。
+- PC は三方向を混ぜる、スマホは面の向きに一番近い 1 方向（#define SD_ONE）。画像が 2 枚とも読めてから onBeforeCompile をつなぐ（前の onBeforeCompile も呼ぶ、customProgramCacheKey に |sd1 / |sd3）。強さは SURFACE_DETAIL（tile 6m、k 0.35、rk 0.35）。個別に外すときは material.userData.noSurfaceDetail = true。
+- 試験 tests/stage/kit/t_stage_surface.mjs：差し込み先、3 舞台の対象材質、画像が読めたときの差し替え、glslangValidator があれば PC・スマホ・インスタンス有無で GLSL ES 3.0 の文法チェック（コンテナでは apt の glslang-tools で入れた）。実機の見た目は未確認。
