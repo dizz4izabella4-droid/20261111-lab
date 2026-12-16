@@ -145,7 +145,7 @@ export function createDevMenu({ row, dests = [], tlog = null, radio = null, getP
     const list = loadNotes().slice().reverse();
     let h = `<h2>ここが気になる</h2><div>場面：${esc(t.scene)}<br>位置：${esc(t.pos)}<br>最後の台詞：${esc(t.line)}</div>` +
       '<h3>ひとこと</h3><textarea rows="3" data-a="txt" placeholder="何が気になったか"></textarea><button type="button" data-a="add">不具合の控えに書く</button><span data-a="done" class="dv-note"></span>' +
-      `<h3>これまでの控え（${list.length}件・新しい順）</h3><button type="button" data-a="copy">全部コピー</button><button type="button" data-a="clear">全部消す</button>` +
+      `<h3>これまでの控え（${list.length}件・新しい順）</h3><button type="button" data-a="copy">全部コピー</button><button type="button" data-a="save">ファイルに書き出す</button><button type="button" data-a="clear">全部消す</button>` +
       `<textarea readonly rows="8" data-a="all">${esc(list.map((n) => `${n.at}  ${n.scene} ／ 位置 ${n.pos} ／ 台詞 ${n.line}${n.text ? ' ／ ' + n.text : ''}`).join('\n'))}</textarea>`;
     show(h, (b) => {
       b.querySelector('[data-a=add]').addEventListener('click', () => {
@@ -157,6 +157,17 @@ export function createDevMenu({ row, dests = [], tlog = null, radio = null, getP
       });
       b.querySelector('[data-a=copy]').addEventListener('click', (e) => { const ta = b.querySelector('[data-a=all]'); ta.select(); try { navigator.clipboard.writeText(ta.value); } catch (err) { document.execCommand('copy'); } e.target.textContent = 'コピーしました'; });
       b.querySelector('[data-a=clear]').addEventListener('click', () => { saveNotes([]); showNote(); });
+      // [2026-12-16] 「ここが気になる」をファイルに書き出す（場面・時刻・位置・最後の台詞つきの Markdown。AI にそのまま渡せば場所がわかる）
+      b.querySelector('[data-a=save]').addEventListener('click', (e) => {
+        const cell = (v) => String(v == null ? '' : v).replace(/\|/g, '／').replace(/\n/g, ' ');
+        const rows = loadNotes().map((n) => `| ${cell(n.at)} | ${cell(n.scene)} | ${cell(n.pos)} | ${cell(n.line)} | ${cell(n.text)} |`);
+        const md = `# オービタル「ここが気になる」の控え（${new Date().toLocaleString('ja-JP')}、${rows.length}件・古い順）\n\n` +
+          '場面＝話・行き先・場面・形態、位置＝自機の位置（x, y, z）、最後の台詞＝字幕に出た台詞番号（台詞台帳の id）。\n\n' +
+          '| 時刻 | 場面 | 位置 | 最後の台詞 | ひとこと |\n|---|---|---|---|---|\n' + rows.join('\n') + '\n';
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' }));
+        a.download = `orbital_kininaru_${new Date().toISOString().slice(0, 10)}.md`; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000); e.target.textContent = '書き出しました';
+      });
     });
   }
 
