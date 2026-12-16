@@ -1,0 +1,2826 @@
+{
+  "boot_a_0": {
+    "mark": "6eb28d4a",
+    "file": "ai_voice/conv/boot_a_0.mp3"
+  },
+  "boot_b_0": {
+    "mark": "0917a6cc",
+    "file": "ai_voice/conv/boot_b_0.mp3"
+  },
+  "boot_c_0": {
+    "mark": "37fa42ce",
+    "file": "ai_voice/conv/boot_c_0.mp3"
+  },
+  "boot_d_0": {
+    "mark": "f9afcf60",
+    "file": "ai_voice/conv/boot_d_0.mp3"
+  },
+  "boot_d_1": {
+    "mark": "15d10c39",
+    "file": "ai_voice/conv/boot_d_1.mp3"
+  },
+  "brief_a_0": {
+    "mark": "c0e95df7",
+    "file": "conversation/audio/CTRL/brief_a_0.mp3"
+  },
+  "brief_a_1": {
+    "mark": "2fb3ebca",
+    "file": "conversation/audio/L2/brief_a_1.mp3"
+  },
+  "brief_a_2": {
+    "mark": "31702785",
+    "file": "conversation/audio/L3/brief_a_2.mp3"
+  },
+  "brief_a_3": {
+    "mark": "e05ad6dc",
+    "file": "conversation/audio/CTRL/brief_a_3.mp3"
+  },
+  "brief_a_4": {
+    "mark": "986f1c78",
+    "file": "conversation/audio/L2/brief_a_4.mp3"
+  },
+  "brief_a_5": {
+    "mark": "57f97547",
+    "file": "conversation/audio/CTRL/brief_a_5.mp3"
+  },
+  "brief_b_0": {
+    "mark": "d98a1130",
+    "file": "conversation/audio/CTRL/brief_b_0.mp3"
+  },
+  "brief_b_1": {
+    "mark": "c4b3a2b8",
+    "file": "conversation/audio/L3/brief_b_1.mp3"
+  },
+  "brief_b_2": {
+    "mark": "8564aaac",
+    "file": "conversation/audio/L2/brief_b_2.mp3"
+  },
+  "brief_b_3": {
+    "mark": "4816e700",
+    "file": "conversation/audio/CTRL/brief_b_3.mp3"
+  },
+  "brief_c_0": {
+    "mark": "974f74ec",
+    "file": "conversation/audio/CTRL/brief_c_0.mp3"
+  },
+  "brief_c_1": {
+    "mark": "1ae25e35",
+    "file": "conversation/audio/L2/brief_c_1.mp3"
+  },
+  "brief_c_2": {
+    "mark": "9639cba6",
+    "file": "conversation/audio/L3/brief_c_2.mp3"
+  },
+  "brief_c_3": {
+    "mark": "580475c2",
+    "file": "conversation/audio/CTRL/brief_c_3.mp3"
+  },
+  "chain_a_0": {
+    "mark": "61e1c2d8",
+    "file": "conversation/audio/L2/chain_a_0.mp3"
+  },
+  "chain_b_0": {
+    "mark": "1aad3dba",
+    "file": "conversation/audio/L3/chain_b_0.mp3"
+  },
+  "chain_c_0": {
+    "mark": "4fc38f3c",
+    "file": "conversation/audio/L2/chain_c_0.mp3"
+  },
+  "chain_d_0": {
+    "mark": "0c4923a0",
+    "file": "conversation/audio/L3/chain_d_0.mp3"
+  },
+  "chain_e_0": {
+    "mark": "db6925c1",
+    "file": "conversation/audio/L2/chain_e_0.mp3"
+  },
+  "chatter_a_0": {
+    "mark": "ca53fa6b",
+    "file": "conversation/audio/L2/chatter_a_0.mp3"
+  },
+  "chatter_aa_0": {
+    "mark": "0211bac1",
+    "file": "conversation/audio/L2/chatter_aa_0.mp3"
+  },
+  "chatter_aa_1": {
+    "mark": "46d50796",
+    "file": "conversation/audio/L3/chatter_aa_1.mp3"
+  },
+  "chatter_aa_2": {
+    "mark": "7b46859c",
+    "file": "conversation/audio/L2/chatter_aa_2.mp3"
+  },
+  "chatter_aa_3": {
+    "mark": "e50deb81",
+    "file": "conversation/audio/L3/chatter_aa_3.mp3"
+  },
+  "chatter_ab_0": {
+    "mark": "17e0b6f4",
+    "file": "ai_voice/conv/chatter_ab_0.mp3"
+  },
+  "chatter_ab_1": {
+    "mark": "dd31f6ba",
+    "file": "conversation/audio/L3/chatter_ab_1.mp3"
+  },
+  "chatter_ab_2": {
+    "mark": "9415eeb2",
+    "file": "ai_voice/conv/chatter_ab_2.mp3"
+  },
+  "chatter_ac_0": {
+    "mark": "6e196191",
+    "file": "conversation/audio/CTRL/chatter_ac_0.mp3"
+  },
+  "chatter_ac_1": {
+    "mark": "9fad72f7",
+    "file": "conversation/audio/L2/chatter_ac_1.mp3"
+  },
+  "chatter_ad_0": {
+    "mark": "70c4dfc8",
+    "file": "conversation/audio/L2/chatter_ad_0.mp3"
+  },
+  "chatter_ad_1": {
+    "mark": "a950a02b",
+    "file": "conversation/audio/L3/chatter_ad_1.mp3"
+  },
+  "chatter_ad_2": {
+    "mark": "cf4d0d32",
+    "file": "conversation/audio/L2/chatter_ad_2.mp3"
+  },
+  "chatter_ae_0": {
+    "mark": "9842403e",
+    "file": "conversation/audio/L3/chatter_ae_0.mp3"
+  },
+  "chatter_ae_1": {
+    "mark": "37dc7345",
+    "file": "conversation/audio/L2/chatter_ae_1.mp3"
+  },
+  "chatter_ae_2": {
+    "mark": "c1179ae6",
+    "file": "conversation/audio/L3/chatter_ae_2.mp3"
+  },
+  "chatter_af_0": {
+    "mark": "dcdfd209",
+    "file": "ai_voice/conv/chatter_af_0.mp3"
+  },
+  "chatter_af_1": {
+    "mark": "5b839dec",
+    "file": "conversation/audio/CTRL/chatter_af_1.mp3"
+  },
+  "chatter_af_2": {
+    "mark": "53db41ad",
+    "file": "ai_voice/conv/chatter_af_2.mp3"
+  },
+  "chatter_ag_0": {
+    "mark": "2dfbeeae",
+    "file": "conversation/audio/L2/chatter_ag_0.mp3"
+  },
+  "chatter_ag_1": {
+    "mark": "e1477b58",
+    "file": "conversation/audio/L3/chatter_ag_1.mp3"
+  },
+  "chatter_ag_2": {
+    "mark": "7d651ded",
+    "file": "conversation/audio/L2/chatter_ag_2.mp3"
+  },
+  "chatter_ah_0": {
+    "mark": "93407490",
+    "file": "conversation/audio/CTRL/chatter_ah_0.mp3"
+  },
+  "chatter_ah_1": {
+    "mark": "041409b1",
+    "file": "conversation/audio/L3/chatter_ah_1.mp3"
+  },
+  "chatter_ah_2": {
+    "mark": "6a715ba6",
+    "file": "conversation/audio/L2/chatter_ah_2.mp3"
+  },
+  "chatter_ah_3": {
+    "mark": "4c1e1471",
+    "file": "conversation/audio/CTRL/chatter_ah_3.mp3"
+  },
+  "chatter_ai_0": {
+    "mark": "bb1fcdd2",
+    "file": "conversation/audio/L2/chatter_ai_0.mp3"
+  },
+  "chatter_ai_1": {
+    "mark": "5ca57ce3",
+    "file": "conversation/audio/L3/chatter_ai_1.mp3"
+  },
+  "chatter_ai_2": {
+    "mark": "c5a22601",
+    "file": "conversation/audio/L2/chatter_ai_2.mp3"
+  },
+  "chatter_aj_0": {
+    "mark": "60380855",
+    "file": "conversation/audio/CTRL/chatter_aj_0.mp3"
+  },
+  "chatter_ak_0": {
+    "mark": "01fe6fb5",
+    "file": "conversation/audio/L2/chatter_ak_0.mp3"
+  },
+  "chatter_ak_1": {
+    "mark": "64b977f5",
+    "file": "conversation/audio/L3/chatter_ak_1.mp3"
+  },
+  "chatter_ak_2": {
+    "mark": "b78cd764",
+    "file": "conversation/audio/L2/chatter_ak_2.mp3"
+  },
+  "chatter_al_0": {
+    "mark": "6f82b6e4",
+    "file": "conversation/audio/L3/chatter_al_0.mp3"
+  },
+  "chatter_al_1": {
+    "mark": "388cdf44",
+    "file": "conversation/audio/L2/chatter_al_1.mp3"
+  },
+  "chatter_al_2": {
+    "mark": "9b67eda4",
+    "file": "conversation/audio/L3/chatter_al_2.mp3"
+  },
+  "chatter_am_0": {
+    "mark": "d9fd5c2b",
+    "file": "ai_voice/conv/chatter_am_0.mp3"
+  },
+  "chatter_am_1": {
+    "mark": "660fb44e",
+    "file": "conversation/audio/CTRL/chatter_am_1.mp3"
+  },
+  "chatter_an_0": {
+    "mark": "9438b4d1",
+    "file": "conversation/audio/L2/chatter_an_0.mp3"
+  },
+  "chatter_an_1": {
+    "mark": "f0bf78c1",
+    "file": "conversation/audio/L3/chatter_an_1.mp3"
+  },
+  "chatter_an_2": {
+    "mark": "a346ac4f",
+    "file": "conversation/audio/L2/chatter_an_2.mp3"
+  },
+  "chatter_an_3": {
+    "mark": "cf628a4c",
+    "file": "conversation/audio/L3/chatter_an_3.mp3"
+  },
+  "chatter_b_0": {
+    "mark": "a817ace3",
+    "file": "conversation/audio/L3/chatter_b_0.mp3"
+  },
+  "chatter_b_1": {
+    "mark": "50f6c426",
+    "file": "conversation/audio/L2/chatter_b_1.mp3"
+  },
+  "chatter_b_2": {
+    "mark": "ddbb33f0",
+    "file": "conversation/audio/L3/chatter_b_2.mp3"
+  },
+  "chatter_c_0": {
+    "mark": "304c629a",
+    "file": "conversation/audio/CTRL/chatter_c_0.mp3"
+  },
+  "chatter_c_1": {
+    "mark": "9aa1b2ac",
+    "file": "conversation/audio/L2/chatter_c_1.mp3"
+  },
+  "chatter_e_0": {
+    "mark": "d15f3593",
+    "file": "conversation/audio/CTRL/chatter_e_0.mp3"
+  },
+  "chatter_e_1": {
+    "mark": "0803aff9",
+    "file": "conversation/audio/L3/chatter_e_1.mp3"
+  },
+  "chatter_e_2": {
+    "mark": "44fcc20d",
+    "file": "conversation/audio/CTRL/chatter_e_2.mp3"
+  },
+  "chatter_f_0": {
+    "mark": "c382d8b7",
+    "file": "conversation/audio/L2/chatter_f_0.mp3"
+  },
+  "chatter_g_0": {
+    "mark": "d59d6c10",
+    "file": "conversation/audio/L3/chatter_g_0.mp3"
+  },
+  "chatter_g_1": {
+    "mark": "fc9d9956",
+    "file": "conversation/audio/L2/chatter_g_1.mp3"
+  },
+  "chatter_i_0": {
+    "mark": "38937625",
+    "file": "conversation/audio/CTRL/chatter_i_0.mp3"
+  },
+  "chatter_j_0": {
+    "mark": "9a769cfc",
+    "file": "conversation/audio/L2/chatter_j_0.mp3"
+  },
+  "chatter_j_1": {
+    "mark": "d13f8ada",
+    "file": "conversation/audio/L3/chatter_j_1.mp3"
+  },
+  "chatter_j_2": {
+    "mark": "d5bbc60b",
+    "file": "conversation/audio/L2/chatter_j_2.mp3"
+  },
+  "chatter_k_0": {
+    "mark": "211202c7",
+    "file": "conversation/audio/L2/chatter_k_0.mp3"
+  },
+  "chatter_k_1": {
+    "mark": "0f73fd0b",
+    "file": "conversation/audio/L3/chatter_k_1.mp3"
+  },
+  "chatter_k_2": {
+    "mark": "5b88788a",
+    "file": "conversation/audio/L2/chatter_k_2.mp3"
+  },
+  "chatter_l_0": {
+    "mark": "82378bb5",
+    "file": "ai_voice/conv/chatter_l_0.mp3"
+  },
+  "chatter_l_1": {
+    "mark": "ea625da7",
+    "file": "conversation/audio/CTRL/chatter_l_1.mp3"
+  },
+  "chatter_l_2": {
+    "mark": "e5aa1812",
+    "file": "ai_voice/conv/chatter_l_2.mp3"
+  },
+  "chatter_l_3": {
+    "mark": "f38e4426",
+    "file": "conversation/audio/CTRL/chatter_l_3.mp3"
+  },
+  "chatter_m_0": {
+    "mark": "da0283ea",
+    "file": "conversation/audio/CTRL/chatter_m_0.mp3"
+  },
+  "chatter_n_0": {
+    "mark": "119816e9",
+    "file": "conversation/audio/L2/chatter_n_0.mp3"
+  },
+  "chatter_n_1": {
+    "mark": "12d2e8be",
+    "file": "conversation/audio/L3/chatter_n_1.mp3"
+  },
+  "chatter_n_2": {
+    "mark": "e2a5f777",
+    "file": "conversation/audio/L2/chatter_n_2.mp3"
+  },
+  "chatter_p_0": {
+    "mark": "643f4f0c",
+    "file": "conversation/audio/L3/chatter_p_0.mp3"
+  },
+  "chatter_p_1": {
+    "mark": "c3cd7fe2",
+    "file": "conversation/audio/L2/chatter_p_1.mp3"
+  },
+  "chatter_q_0": {
+    "mark": "1846b987",
+    "file": "conversation/audio/CTRL/chatter_q_0.mp3"
+  },
+  "chatter_q_1": {
+    "mark": "c1426e03",
+    "file": "conversation/audio/L2/chatter_q_1.mp3"
+  },
+  "chatter_q_2": {
+    "mark": "5f1b3522",
+    "file": "conversation/audio/CTRL/chatter_q_2.mp3"
+  },
+  "chatter_r_0": {
+    "mark": "19f5b914",
+    "file": "conversation/audio/L2/chatter_r_0.mp3"
+  },
+  "chatter_r_1": {
+    "mark": "884f3c75",
+    "file": "conversation/audio/L3/chatter_r_1.mp3"
+  },
+  "chatter_t_0": {
+    "mark": "83744b92",
+    "file": "conversation/audio/CTRL/chatter_t_0.mp3"
+  },
+  "chatter_t_1": {
+    "mark": "880ac3e1",
+    "file": "conversation/audio/L3/chatter_t_1.mp3"
+  },
+  "chatter_t_2": {
+    "mark": "702478bf",
+    "file": "conversation/audio/CTRL/chatter_t_2.mp3"
+  },
+  "chatter_u_0": {
+    "mark": "39ce4f3d",
+    "file": "conversation/audio/L2/chatter_u_0.mp3"
+  },
+  "chatter_u_1": {
+    "mark": "46662cc9",
+    "file": "conversation/audio/L3/chatter_u_1.mp3"
+  },
+  "chatter_u_2": {
+    "mark": "362ab1c6",
+    "file": "conversation/audio/L2/chatter_u_2.mp3"
+  },
+  "chatter_u_3": {
+    "mark": "8350d433",
+    "file": "conversation/audio/L3/chatter_u_3.mp3"
+  },
+  "chatter_v_0": {
+    "mark": "d497bada",
+    "file": "conversation/audio/L2/chatter_v_0.mp3"
+  },
+  "chatter_v_1": {
+    "mark": "e1d0299c",
+    "file": "conversation/audio/L3/chatter_v_1.mp3"
+  },
+  "chatter_v_2": {
+    "mark": "34365af5",
+    "file": "conversation/audio/L2/chatter_v_2.mp3"
+  },
+  "chatter_w_0": {
+    "mark": "7632c1eb",
+    "file": "conversation/audio/L3/chatter_w_0.mp3"
+  },
+  "chatter_w_1": {
+    "mark": "d0bb001e",
+    "file": "conversation/audio/L2/chatter_w_1.mp3"
+  },
+  "chatter_w_2": {
+    "mark": "293c1ea7",
+    "file": "conversation/audio/L3/chatter_w_2.mp3"
+  },
+  "chatter_x_0": {
+    "mark": "988588ed",
+    "file": "conversation/audio/L2/chatter_x_0.mp3"
+  },
+  "chatter_x_1": {
+    "mark": "336b78e9",
+    "file": "conversation/audio/L3/chatter_x_1.mp3"
+  },
+  "chatter_x_2": {
+    "mark": "6743499d",
+    "file": "conversation/audio/L2/chatter_x_2.mp3"
+  },
+  "chatter_y_0": {
+    "mark": "0dd3c9c3",
+    "file": "conversation/audio/CTRL/chatter_y_0.mp3"
+  },
+  "chatter_y_1": {
+    "mark": "83e34740",
+    "file": "conversation/audio/L2/chatter_y_1.mp3"
+  },
+  "chatter_y_2": {
+    "mark": "7415b8a7",
+    "file": "conversation/audio/CTRL/chatter_y_2.mp3"
+  },
+  "chatter_y_3": {
+    "mark": "04e45663",
+    "file": "conversation/audio/L3/chatter_y_3.mp3"
+  },
+  "chatter_z_0": {
+    "mark": "c8bde4de",
+    "file": "conversation/audio/L3/chatter_z_0.mp3"
+  },
+  "chatter_z_1": {
+    "mark": "96c2fe88",
+    "file": "conversation/audio/L2/chatter_z_1.mp3"
+  },
+  "chatter_z_2": {
+    "mark": "338653ad",
+    "file": "conversation/audio/L3/chatter_z_2.mp3"
+  },
+  "down_a_0": {
+    "mark": "762d947a",
+    "file": "conversation/audio/L2/down_a_0.mp3"
+  },
+  "down_a_1": {
+    "mark": "ae7f1194",
+    "file": "conversation/audio/CTRL/down_a_1.mp3"
+  },
+  "down_b_0": {
+    "mark": "393a74ee",
+    "file": "conversation/audio/L3/down_b_0.mp3"
+  },
+  "down_b_1": {
+    "mark": "8f9c5499",
+    "file": "conversation/audio/CTRL/down_b_1.mp3"
+  },
+  "down_c_0": {
+    "mark": "6819e241",
+    "file": "conversation/audio/L2/down_c_0.mp3"
+  },
+  "down_c_1": {
+    "mark": "65e2eb08",
+    "file": "conversation/audio/L3/down_c_1.mp3"
+  },
+  "formation_a_0": {
+    "mark": "64f05490",
+    "file": "conversation/audio/L3/formation_a_0.mp3"
+  },
+  "formation_a_1": {
+    "mark": "91242241",
+    "file": "conversation/audio/L2/formation_a_1.mp3"
+  },
+  "formation_b_0": {
+    "mark": "5be4880a",
+    "file": "conversation/audio/L2/formation_b_0.mp3"
+  },
+  "formation_b_1": {
+    "mark": "aded918e",
+    "file": "conversation/audio/L3/formation_b_1.mp3"
+  },
+  "formation_c_0": {
+    "mark": "64b40af1",
+    "file": "conversation/audio/L3/formation_c_0.mp3"
+  },
+  "formation_c_1": {
+    "mark": "7fc21382",
+    "file": "conversation/audio/L2/formation_c_1.mp3"
+  },
+  "hulk_a_0": {
+    "mark": "34fef148",
+    "file": "conversation/audio/CTRL/hulk_a_0.mp3"
+  },
+  "hulk_b_0": {
+    "mark": "a1d9d9e5",
+    "file": "conversation/audio/CTRL/hulk_b_0.mp3"
+  },
+  "hulk_c_0": {
+    "mark": "f8d7e17f",
+    "file": "conversation/audio/CTRL/hulk_c_0.mp3"
+  },
+  "landed_a_0": {
+    "mark": "1ff93f4f",
+    "file": "conversation/audio/CTRL/landed_a_0.mp3"
+  },
+  "landed_a_1": {
+    "mark": "c52fbd37",
+    "file": "conversation/audio/L2/landed_a_1.mp3"
+  },
+  "landed_b_0": {
+    "mark": "43f54038",
+    "file": "conversation/audio/CTRL/landed_b_0.mp3"
+  },
+  "landed_b_1": {
+    "mark": "fce0a891",
+    "file": "conversation/audio/L3/landed_b_1.mp3"
+  },
+  "landed_c_0": {
+    "mark": "10a0d7c9",
+    "file": "conversation/audio/L2/landed_c_0.mp3"
+  },
+  "landed_c_1": {
+    "mark": "a0729cba",
+    "file": "conversation/audio/CTRL/landed_c_1.mp3"
+  },
+  "laser_after_a_0": {
+    "mark": "4569b82e",
+    "file": "conversation/audio/L2/laser_after_a_0.mp3"
+  },
+  "laser_after_b_0": {
+    "mark": "cbf8126b",
+    "file": "conversation/audio/L3/laser_after_b_0.mp3"
+  },
+  "laser_after_c_0": {
+    "mark": "eef6b0e7",
+    "file": "conversation/audio/L2/laser_after_c_0.mp3"
+  },
+  "laser_after_c_1": {
+    "mark": "01b03345",
+    "file": "conversation/audio/CTRL/laser_after_c_1.mp3"
+  },
+  "laser_after_d_0": {
+    "mark": "2d0d1899",
+    "file": "conversation/audio/L3/laser_after_d_0.mp3"
+  },
+  "laser_after_e_0": {
+    "mark": "e6730ed6",
+    "file": "conversation/audio/CTRL/laser_after_e_0.mp3"
+  },
+  "laser_after_f_0": {
+    "mark": "812c72b6",
+    "file": "conversation/audio/L2/laser_after_f_0.mp3"
+  },
+  "laser_after_f_1": {
+    "mark": "a1f25cc9",
+    "file": "conversation/audio/L3/laser_after_f_1.mp3"
+  },
+  "laser_clear_a_0": {
+    "mark": "3590eca9",
+    "file": "conversation/audio/CTRL/laser_clear_a_0.mp3"
+  },
+  "laser_clear_a_1": {
+    "mark": "0e478408",
+    "file": "conversation/audio/L2/laser_clear_a_1.mp3"
+  },
+  "laser_clear_b_0": {
+    "mark": "f8840066",
+    "file": "conversation/audio/L2/laser_clear_b_0.mp3"
+  },
+  "laser_clear_b_1": {
+    "mark": "949ded8f",
+    "file": "conversation/audio/L3/laser_clear_b_1.mp3"
+  },
+  "laser_clear_c_0": {
+    "mark": "6ac4f378",
+    "file": "conversation/audio/L3/laser_clear_c_0.mp3"
+  },
+  "laser_clear_c_1": {
+    "mark": "0506d78b",
+    "file": "conversation/audio/L2/laser_clear_c_1.mp3"
+  },
+  "laser_clear_d_0": {
+    "mark": "6e200d8d",
+    "file": "conversation/audio/CTRL/laser_clear_d_0.mp3"
+  },
+  "laser_clear_d_1": {
+    "mark": "a87c1d0c",
+    "file": "conversation/audio/L3/laser_clear_d_1.mp3"
+  },
+  "laser_clear_e_0": {
+    "mark": "6c98de55",
+    "file": "conversation/audio/L2/laser_clear_e_0.mp3"
+  },
+  "laser_clear_e_1": {
+    "mark": "e5e5a047",
+    "file": "conversation/audio/L3/laser_clear_e_1.mp3"
+  },
+  "laser_clear_f_0": {
+    "mark": "3883ddde",
+    "file": "conversation/audio/L3/laser_clear_f_0.mp3"
+  },
+  "laser_clear_g_0": {
+    "mark": "2b749880",
+    "file": "conversation/audio/L2/laser_clear_g_0.mp3"
+  },
+  "laser_clear_g_1": {
+    "mark": "e7b2f3ac",
+    "file": "conversation/audio/L3/laser_clear_g_1.mp3"
+  },
+  "laser_clear_h_0": {
+    "mark": "f862f63f",
+    "file": "conversation/audio/CTRL/laser_clear_h_0.mp3"
+  },
+  "laser_clear_h_1": {
+    "mark": "e9bc8894",
+    "file": "conversation/audio/L2/laser_clear_h_1.mp3"
+  },
+  "laser_clear_h_2": {
+    "mark": "83ab8c39",
+    "file": "conversation/audio/L3/laser_clear_h_2.mp3"
+  },
+  "laser_clear_i_0": {
+    "mark": "c3d9142c",
+    "file": "conversation/audio/L2/laser_clear_i_0.mp3"
+  },
+  "laser_clear_i_1": {
+    "mark": "f47771fe",
+    "file": "conversation/audio/L3/laser_clear_i_1.mp3"
+  },
+  "laser_clear_j_0": {
+    "mark": "69ce7efb",
+    "file": "conversation/audio/L3/laser_clear_j_0.mp3"
+  },
+  "laser_clear_k_0": {
+    "mark": "09b16f1f",
+    "file": "conversation/audio/L2/laser_clear_k_0.mp3"
+  },
+  "laser_clear_k_1": {
+    "mark": "985aaf62",
+    "file": "conversation/audio/L3/laser_clear_k_1.mp3"
+  },
+  "laser_clear_l_0": {
+    "mark": "9295c548",
+    "file": "conversation/audio/CTRL/laser_clear_l_0.mp3"
+  },
+  "laser_clear_l_1": {
+    "mark": "351d057e",
+    "file": "conversation/audio/L2/laser_clear_l_1.mp3"
+  },
+  "launch_go_a_0": {
+    "mark": "734e05f2",
+    "file": "ai_voice/conv/launch_go_a_0.mp3"
+  },
+  "launch_go_a_1": {
+    "mark": "737d6a4c",
+    "file": "conversation/audio/CTRL/launch_go_a_1.mp3"
+  },
+  "launch_go_b_0": {
+    "mark": "d2721ca3",
+    "file": "ai_voice/conv/launch_go_b_0.mp3"
+  },
+  "launch_go_b_1": {
+    "mark": "e67acdbb",
+    "file": "conversation/audio/CTRL/launch_go_b_1.mp3"
+  },
+  "launch_go_c_0": {
+    "mark": "0fc3c11f",
+    "file": "ai_voice/conv/launch_go_c_0.mp3"
+  },
+  "launch_go_c_1": {
+    "mark": "7d3d82d4",
+    "file": "conversation/audio/CTRL/launch_go_c_1.mp3"
+  },
+  "launch_ready_a_0": {
+    "mark": "0c8a30c9",
+    "file": "conversation/audio/CTRL/launch_ready_a_0.mp3"
+  },
+  "launch_ready_b_0": {
+    "mark": "4940a9f8",
+    "file": "conversation/audio/CTRL/launch_ready_b_0.mp3"
+  },
+  "launch_ready_c_0": {
+    "mark": "68eb9052",
+    "file": "conversation/audio/CTRL/launch_ready_c_0.mp3"
+  },
+  "m1_1": {
+    "mark": "c689c777",
+    "file": "conversation/audio/m1/m1_01_b_takamori.mp3"
+  },
+  "m1_10": {
+    "mark": "b4e03078",
+    "file": "conversation/audio/m1/m1_10_p2_mio.mp3"
+  },
+  "m1_11": {
+    "mark": "d0b8baf4",
+    "file": "conversation/audio/m1/m1_11_p2_haru.mp3"
+  },
+  "m1_12": {
+    "mark": "0051caa3",
+    "file": "conversation/audio/m1/m1_12_p2_rin.mp3"
+  },
+  "m1_13": {
+    "mark": "aed7ea6f",
+    "file": "conversation/audio/m1/m1_13_p2_haru.mp3"
+  },
+  "m1_14": {
+    "mark": "dd2431c3",
+    "file": "conversation/audio/m1/m1_14_p2_rin.mp3"
+  },
+  "m1_15": {
+    "mark": "03af5d64",
+    "file": "conversation/audio/m1/m1_15_p3_rin.mp3"
+  },
+  "m1_16": {
+    "mark": "11c03414",
+    "file": "conversation/audio/m1/m1_16_p3_mio.mp3"
+  },
+  "m1_17": {
+    "mark": "2aeddf56",
+    "file": "conversation/audio/m1/m1_17_p3k_mio.mp3"
+  },
+  "m1_18": {
+    "mark": "de4dd061",
+    "file": "conversation/audio/m1/m1_18_p3k_takamori.mp3"
+  },
+  "m1_19": {
+    "mark": "1e926544",
+    "file": "conversation/audio/m1/m1_19_p4_haru.mp3"
+  },
+  "m1_2": {
+    "mark": "25dd4110",
+    "file": "conversation/audio/m1/m1_02_b_takamori.mp3"
+  },
+  "m1_20": {
+    "mark": "24a2daf8",
+    "file": "conversation/audio/m1/m1_20_p4_rin.mp3"
+  },
+  "m1_21": {
+    "mark": "da599ba0",
+    "file": "conversation/audio/m1/m1_21_p4_haru.mp3"
+  },
+  "m1_22": {
+    "mark": "b8c00398",
+    "file": "conversation/audio/m1/m1_22_p4_rin.mp3"
+  },
+  "m1_23": {
+    "mark": "758e48ca",
+    "file": "conversation/audio/m1/m1_23_p4_haru.mp3"
+  },
+  "m1_24": {
+    "mark": "a467f721",
+    "file": "conversation/audio/m1/m1_24_p4_rin.mp3"
+  },
+  "m1_25": {
+    "mark": "49a03afb",
+    "file": "conversation/audio/m1/m1_25_p4_haru.mp3"
+  },
+  "m1_26": {
+    "mark": "c9131ef2",
+    "file": "conversation/audio/m1/m1_26_p4_rin.mp3"
+  },
+  "m1_27": {
+    "mark": "e111d733",
+    "file": "conversation/audio/m1/m1_27_p4_haru.mp3"
+  },
+  "m1_28": {
+    "mark": "6bb55d57",
+    "file": "conversation/audio/m1/m1_28_p4_rin.mp3"
+  },
+  "m1_29": {
+    "mark": "9e0bfbbc",
+    "file": "conversation/audio/m1/m1_29_p4_haru.mp3"
+  },
+  "m1_3": {
+    "mark": "9df0827b",
+    "file": "conversation/audio/m1/m1_03_b_takamori.mp3"
+  },
+  "m1_4": {
+    "mark": "7d226463",
+    "file": "conversation/audio/m1/m1_04_b_takamori.mp3"
+  },
+  "m1_5": {
+    "mark": "0e715996",
+    "file": "conversation/audio/m1/m1_05_p1_haru.mp3"
+  },
+  "m1_6": {
+    "mark": "3afce087",
+    "file": "conversation/audio/m1/m1_06_p1_rin.mp3"
+  },
+  "m1_7": {
+    "mark": "e24a6a11",
+    "file": "conversation/audio/m1/m1_07_p1_haru.mp3"
+  },
+  "m1_8": {
+    "mark": "56c66eb6",
+    "file": "conversation/audio/m1/m1_08_p2_haru.mp3"
+  },
+  "m1_9": {
+    "mark": "0c9a1800",
+    "file": "conversation/audio/m1/m1_09_p2_rin.mp3"
+  },
+  "near_a_0": {
+    "mark": "59f54349",
+    "file": "conversation/audio/L2/near_a_0.mp3"
+  },
+  "near_b_0": {
+    "mark": "1b5bc2ae",
+    "file": "conversation/audio/L3/near_b_0.mp3"
+  },
+  "near_c_0": {
+    "mark": "8313c3f9",
+    "file": "conversation/audio/L2/near_c_0.mp3"
+  },
+  "near_e_0": {
+    "mark": "4e788bc2",
+    "file": "conversation/audio/L2/near_e_0.mp3"
+  },
+  "near_f_0": {
+    "mark": "f75353a8",
+    "file": "conversation/audio/L3/near_f_0.mp3"
+  },
+  "near_g_0": {
+    "mark": "4d863b67",
+    "file": "conversation/audio/L2/near_g_0.mp3"
+  },
+  "radio_01_1": {
+    "mark": "3fcd00ff",
+    "file": "conversation/audio/L2/radio_01_1.mp3"
+  },
+  "radio_01_2": {
+    "mark": "864b20ac",
+    "file": "conversation/audio/L3/radio_01_2.mp3"
+  },
+  "radio_01_3": {
+    "mark": "082ce3a4",
+    "file": "conversation/audio/L2/radio_01_3.mp3"
+  },
+  "radio_01_4": {
+    "mark": "799dbfb9",
+    "file": "conversation/audio/L3/radio_01_4.mp3"
+  },
+  "radio_02_1": {
+    "mark": "0dd4cd5f",
+    "file": "conversation/audio/L3/radio_02_1.mp3"
+  },
+  "radio_02_2": {
+    "mark": "ce9f9e6a",
+    "file": "conversation/audio/L2/radio_02_2.mp3"
+  },
+  "radio_02_3": {
+    "mark": "41c17335",
+    "file": "conversation/audio/L3/radio_02_3.mp3"
+  },
+  "radio_02_4": {
+    "mark": "0f89aef0",
+    "file": "conversation/audio/L2/radio_02_4.mp3"
+  },
+  "radio_03_1": {
+    "mark": "6c35a4d9",
+    "file": "conversation/audio/CTRL/radio_03_1.mp3"
+  },
+  "radio_03_2": {
+    "mark": "44b6db5c",
+    "file": "conversation/audio/L2/radio_03_2.mp3"
+  },
+  "radio_03_3": {
+    "mark": "e44d12a7",
+    "file": "conversation/audio/L3/radio_03_3.mp3"
+  },
+  "radio_03_4": {
+    "mark": "2e230366",
+    "file": "conversation/audio/L2/radio_03_4.mp3"
+  },
+  "radio_04_1": {
+    "mark": "dd252891",
+    "file": "conversation/audio/L2/radio_04_1.mp3"
+  },
+  "radio_04_2": {
+    "mark": "2243e73c",
+    "file": "conversation/audio/L3/radio_04_2.mp3"
+  },
+  "radio_04_3": {
+    "mark": "17b6f71e",
+    "file": "conversation/audio/L2/radio_04_3.mp3"
+  },
+  "radio_04_4": {
+    "mark": "478b9173",
+    "file": "conversation/audio/L3/radio_04_4.mp3"
+  },
+  "radio_05_1": {
+    "mark": "bc23863c",
+    "file": "conversation/audio/AI/radio_05_1.mp3"
+  },
+  "radio_05_2": {
+    "mark": "94ed4cbb",
+    "file": "conversation/audio/L3/radio_05_2.mp3"
+  },
+  "radio_05_3": {
+    "mark": "23664cab",
+    "file": "conversation/audio/L2/radio_05_3.mp3"
+  },
+  "radio_05_4": {
+    "mark": "7b5c965f",
+    "file": "conversation/audio/L3/radio_05_4.mp3"
+  },
+  "radio_06_1": {
+    "mark": "99f90c9e",
+    "file": "conversation/audio/L2/radio_06_1.mp3"
+  },
+  "radio_06_2": {
+    "mark": "3e769ad6",
+    "file": "conversation/audio/L3/radio_06_2.mp3"
+  },
+  "radio_06_3": {
+    "mark": "421db99b",
+    "file": "conversation/audio/L2/radio_06_3.mp3"
+  },
+  "radio_06_4": {
+    "mark": "b8238fb9",
+    "file": "conversation/audio/L3/radio_06_4.mp3"
+  },
+  "radio_07_1": {
+    "mark": "667a93fd",
+    "file": "conversation/audio/L2/radio_07_1.mp3"
+  },
+  "radio_07_2": {
+    "mark": "f738083a",
+    "file": "conversation/audio/L3/radio_07_2.mp3"
+  },
+  "radio_07_3": {
+    "mark": "15e5738c",
+    "file": "conversation/audio/L2/radio_07_3.mp3"
+  },
+  "radio_07_4": {
+    "mark": "1fe34d41",
+    "file": "conversation/audio/L3/radio_07_4.mp3"
+  },
+  "radio_08_1": {
+    "mark": "bc5ecea8",
+    "file": "conversation/audio/L2/radio_08_1.mp3"
+  },
+  "radio_08_2": {
+    "mark": "74acc0c2",
+    "file": "conversation/audio/L3/radio_08_2.mp3"
+  },
+  "radio_08_3": {
+    "mark": "90ac3083",
+    "file": "conversation/audio/L2/radio_08_3.mp3"
+  },
+  "radio_08_4": {
+    "mark": "e0c6c0f5",
+    "file": "conversation/audio/L3/radio_08_4.mp3"
+  },
+  "radio_09_1": {
+    "mark": "ce138cd2",
+    "file": "conversation/audio/L2/radio_09_1.mp3"
+  },
+  "radio_09_2": {
+    "mark": "d055735f",
+    "file": "conversation/audio/L3/radio_09_2.mp3"
+  },
+  "radio_09_3": {
+    "mark": "2625f2a2",
+    "file": "conversation/audio/L2/radio_09_3.mp3"
+  },
+  "radio_09_4": {
+    "mark": "20acc7d7",
+    "file": "conversation/audio/L3/radio_09_4.mp3"
+  },
+  "radio_10_1": {
+    "mark": "aed4c1eb",
+    "file": "conversation/audio/L3/radio_10_1.mp3"
+  },
+  "radio_10_2": {
+    "mark": "2d45af22",
+    "file": "conversation/audio/L2/radio_10_2.mp3"
+  },
+  "radio_10_3": {
+    "mark": "f1a814d6",
+    "file": "conversation/audio/L3/radio_10_3.mp3"
+  },
+  "radio_10_4": {
+    "mark": "21f07bef",
+    "file": "conversation/audio/L2/radio_10_4.mp3"
+  },
+  "radio_11_1": {
+    "mark": "1645e8ff",
+    "file": "conversation/audio/L2/radio_11_1.mp3"
+  },
+  "radio_11_2": {
+    "mark": "3d1201d6",
+    "file": "conversation/audio/L3/radio_11_2.mp3"
+  },
+  "radio_11_3": {
+    "mark": "26261e9b",
+    "file": "conversation/audio/L2/radio_11_3.mp3"
+  },
+  "radio_11_4": {
+    "mark": "22af2354",
+    "file": "conversation/audio/L3/radio_11_4.mp3"
+  },
+  "radio_12_1": {
+    "mark": "ac4acd0e",
+    "file": "conversation/audio/L2/radio_12_1.mp3"
+  },
+  "radio_12_2": {
+    "mark": "edceff17",
+    "file": "conversation/audio/L3/radio_12_2.mp3"
+  },
+  "radio_12_3": {
+    "mark": "9b27c078",
+    "file": "conversation/audio/L2/radio_12_3.mp3"
+  },
+  "radio_12_4": {
+    "mark": "d094411b",
+    "file": "conversation/audio/L3/radio_12_4.mp3"
+  },
+  "radio_13_1": {
+    "mark": "527c7954",
+    "file": "conversation/audio/L2/radio_13_1.mp3"
+  },
+  "radio_13_2": {
+    "mark": "940b70aa",
+    "file": "conversation/audio/L3/radio_13_2.mp3"
+  },
+  "radio_13_3": {
+    "mark": "ed6294e4",
+    "file": "conversation/audio/L2/radio_13_3.mp3"
+  },
+  "radio_13_4": {
+    "mark": "22eb51d7",
+    "file": "conversation/audio/L3/radio_13_4.mp3"
+  },
+  "radio_14_1": {
+    "mark": "3e4e8391",
+    "file": "conversation/audio/CTRL/radio_14_1.mp3"
+  },
+  "radio_14_2": {
+    "mark": "08db2707",
+    "file": "conversation/audio/L3/radio_14_2.mp3"
+  },
+  "radio_14_3": {
+    "mark": "be503415",
+    "file": "conversation/audio/L2/radio_14_3.mp3"
+  },
+  "radio_14_4": {
+    "mark": "ac755e1a",
+    "file": "conversation/audio/L3/radio_14_4.mp3"
+  },
+  "radio_15_1": {
+    "mark": "3e891be9",
+    "file": "conversation/audio/L3/radio_15_1.mp3"
+  },
+  "radio_15_2": {
+    "mark": "47a3426f",
+    "file": "conversation/audio/L2/radio_15_2.mp3"
+  },
+  "radio_15_3": {
+    "mark": "a3ae0221",
+    "file": "conversation/audio/L3/radio_15_3.mp3"
+  },
+  "radio_15_4": {
+    "mark": "e9707142",
+    "file": "conversation/audio/L2/radio_15_4.mp3"
+  },
+  "radio_16_1": {
+    "mark": "636228ff",
+    "file": "conversation/audio/AI/radio_16_1.mp3"
+  },
+  "radio_16_2": {
+    "mark": "140dcc66",
+    "file": "conversation/audio/L2/radio_16_2.mp3"
+  },
+  "radio_16_3": {
+    "mark": "58ef4532",
+    "file": "conversation/audio/L3/radio_16_3.mp3"
+  },
+  "radio_16_4": {
+    "mark": "32f57a65",
+    "file": "conversation/audio/L2/radio_16_4.mp3"
+  },
+  "radio_17_1": {
+    "mark": "acdb8a46",
+    "file": "conversation/audio/L2/radio_17_1.mp3"
+  },
+  "radio_17_2": {
+    "mark": "472bcaf9",
+    "file": "conversation/audio/L3/radio_17_2.mp3"
+  },
+  "radio_17_3": {
+    "mark": "2879bacd",
+    "file": "conversation/audio/L2/radio_17_3.mp3"
+  },
+  "radio_17_4": {
+    "mark": "7ec06481",
+    "file": "conversation/audio/L3/radio_17_4.mp3"
+  },
+  "radio_18_1": {
+    "mark": "dbe4ede3",
+    "file": "conversation/audio/L2/radio_18_1.mp3"
+  },
+  "radio_18_2": {
+    "mark": "4f770105",
+    "file": "conversation/audio/L3/radio_18_2.mp3"
+  },
+  "radio_18_3": {
+    "mark": "93c8cd3b",
+    "file": "conversation/audio/L2/radio_18_3.mp3"
+  },
+  "radio_18_4": {
+    "mark": "dea31311",
+    "file": "conversation/audio/L3/radio_18_4.mp3"
+  },
+  "radio_19_1": {
+    "mark": "5cafd9be",
+    "file": "conversation/audio/L3/radio_19_1.mp3"
+  },
+  "radio_19_2": {
+    "mark": "90e87e5b",
+    "file": "conversation/audio/L2/radio_19_2.mp3"
+  },
+  "radio_19_3": {
+    "mark": "5935c890",
+    "file": "conversation/audio/L3/radio_19_3.mp3"
+  },
+  "radio_19_4": {
+    "mark": "5f9e5e0d",
+    "file": "conversation/audio/L2/radio_19_4.mp3"
+  },
+  "radio_20_1": {
+    "mark": "b78faf01",
+    "file": "conversation/audio/L2/radio_20_1.mp3"
+  },
+  "radio_20_2": {
+    "mark": "2157b0f1",
+    "file": "conversation/audio/L3/radio_20_2.mp3"
+  },
+  "radio_20_3": {
+    "mark": "6c9a7566",
+    "file": "conversation/audio/L2/radio_20_3.mp3"
+  },
+  "radio_20_4": {
+    "mark": "3c425b7d",
+    "file": "conversation/audio/L3/radio_20_4.mp3"
+  },
+  "radio_21_1": {
+    "mark": "69311098",
+    "file": "conversation/audio/AI/radio_21_1.mp3"
+  },
+  "radio_21_2": {
+    "mark": "f742b3d8",
+    "file": "conversation/audio/L2/radio_21_2.mp3"
+  },
+  "radio_21_3": {
+    "mark": "84e2aa1a",
+    "file": "conversation/audio/L3/radio_21_3.mp3"
+  },
+  "radio_21_4": {
+    "mark": "422ef213",
+    "file": "conversation/audio/L2/radio_21_4.mp3"
+  },
+  "radio_22_1": {
+    "mark": "559f84ca",
+    "file": "conversation/audio/L3/radio_22_1.mp3"
+  },
+  "radio_22_2": {
+    "mark": "3952dbe6",
+    "file": "conversation/audio/L2/radio_22_2.mp3"
+  },
+  "radio_22_3": {
+    "mark": "c8b2bff6",
+    "file": "conversation/audio/L3/radio_22_3.mp3"
+  },
+  "radio_22_4": {
+    "mark": "e71b8200",
+    "file": "conversation/audio/L2/radio_22_4.mp3"
+  },
+  "radio_23_1": {
+    "mark": "9fdd6b87",
+    "file": "conversation/audio/L2/radio_23_1.mp3"
+  },
+  "radio_23_2": {
+    "mark": "3ebffae7",
+    "file": "conversation/audio/L3/radio_23_2.mp3"
+  },
+  "radio_23_3": {
+    "mark": "e1b91664",
+    "file": "conversation/audio/L2/radio_23_3.mp3"
+  },
+  "radio_23_4": {
+    "mark": "ca6224aa",
+    "file": "conversation/audio/L3/radio_23_4.mp3"
+  },
+  "radio_24_1": {
+    "mark": "eb758af9",
+    "file": "conversation/audio/L3/radio_24_1.mp3"
+  },
+  "radio_24_2": {
+    "mark": "ef01c4d5",
+    "file": "conversation/audio/L2/radio_24_2.mp3"
+  },
+  "radio_24_3": {
+    "mark": "88e346ce",
+    "file": "conversation/audio/L3/radio_24_3.mp3"
+  },
+  "radio_24_4": {
+    "mark": "77929910",
+    "file": "conversation/audio/L2/radio_24_4.mp3"
+  },
+  "radio_25_1": {
+    "mark": "84ca63da",
+    "file": "conversation/audio/AI/radio_25_1.mp3"
+  },
+  "radio_25_2": {
+    "mark": "47deb215",
+    "file": "conversation/audio/L2/radio_25_2.mp3"
+  },
+  "radio_25_3": {
+    "mark": "f074e317",
+    "file": "conversation/audio/L3/radio_25_3.mp3"
+  },
+  "radio_25_4": {
+    "mark": "a404553d",
+    "file": "conversation/audio/L2/radio_25_4.mp3"
+  },
+  "radio_26_1": {
+    "mark": "709e9632",
+    "file": "conversation/audio/L2/radio_26_1.mp3"
+  },
+  "radio_26_2": {
+    "mark": "2e9a0285",
+    "file": "conversation/audio/AI/radio_26_2.mp3"
+  },
+  "radio_26_3": {
+    "mark": "965e25c6",
+    "file": "conversation/audio/L2/radio_26_3.mp3"
+  },
+  "radio_26_4": {
+    "mark": "f8a45339",
+    "file": "conversation/audio/L3/radio_26_4.mp3"
+  },
+  "radio_27_1": {
+    "mark": "fd21c076",
+    "file": "conversation/audio/AI/radio_27_1.mp3"
+  },
+  "radio_27_2": {
+    "mark": "45d07f0f",
+    "file": "conversation/audio/L3/radio_27_2.mp3"
+  },
+  "radio_27_3": {
+    "mark": "97801b39",
+    "file": "conversation/audio/L2/radio_27_3.mp3"
+  },
+  "radio_27_4": {
+    "mark": "ea06e620",
+    "file": "conversation/audio/L3/radio_27_4.mp3"
+  },
+  "radio_28_1": {
+    "mark": "96acdf2f",
+    "file": "conversation/audio/AI/radio_28_1.mp3"
+  },
+  "radio_28_2": {
+    "mark": "3f7ce775",
+    "file": "conversation/audio/L3/radio_28_2.mp3"
+  },
+  "radio_28_3": {
+    "mark": "e1faca66",
+    "file": "conversation/audio/L2/radio_28_3.mp3"
+  },
+  "radio_28_4": {
+    "mark": "bdb7bc13",
+    "file": "conversation/audio/L3/radio_28_4.mp3"
+  },
+  "radio_29_1": {
+    "mark": "0cb8831d",
+    "file": "conversation/audio/L2/radio_29_1.mp3"
+  },
+  "radio_29_2": {
+    "mark": "213b1501",
+    "file": "conversation/audio/AI/radio_29_2.mp3"
+  },
+  "radio_29_3": {
+    "mark": "914a5cb1",
+    "file": "conversation/audio/L3/radio_29_3.mp3"
+  },
+  "radio_29_4": {
+    "mark": "776db23d",
+    "file": "conversation/audio/L2/radio_29_4.mp3"
+  },
+  "radio_30_1": {
+    "mark": "4ad8641a",
+    "file": "conversation/audio/AI/radio_30_1.mp3"
+  },
+  "radio_30_2": {
+    "mark": "83ab8c39",
+    "file": "conversation/audio/L3/radio_30_2.mp3"
+  },
+  "radio_30_3": {
+    "mark": "7b92af2c",
+    "file": "conversation/audio/L2/radio_30_3.mp3"
+  },
+  "radio_30_4": {
+    "mark": "eec41c99",
+    "file": "conversation/audio/L3/radio_30_4.mp3"
+  },
+  "radio_31_1": {
+    "mark": "07d01eda",
+    "file": "conversation/audio/AI/radio_31_1.mp3"
+  },
+  "radio_31_2": {
+    "mark": "cff0c3ca",
+    "file": "conversation/audio/L2/radio_31_2.mp3"
+  },
+  "radio_31_3": {
+    "mark": "7a9c7db8",
+    "file": "conversation/audio/L3/radio_31_3.mp3"
+  },
+  "radio_31_4": {
+    "mark": "183b64ce",
+    "file": "conversation/audio/L2/radio_31_4.mp3"
+  },
+  "radio_32_1": {
+    "mark": "742944f9",
+    "file": "conversation/audio/AI/radio_32_1.mp3"
+  },
+  "radio_32_2": {
+    "mark": "f3e0aaa8",
+    "file": "conversation/audio/L2/radio_32_2.mp3"
+  },
+  "radio_32_3": {
+    "mark": "b53535d4",
+    "file": "conversation/audio/L3/radio_32_3.mp3"
+  },
+  "radio_32_4": {
+    "mark": "031c140e",
+    "file": "conversation/audio/AI/radio_32_4.mp3"
+  },
+  "radio_33_1": {
+    "mark": "0a4e2c9b",
+    "file": "conversation/audio/CTRL/radio_33_1.mp3"
+  },
+  "radio_33_2": {
+    "mark": "d9bc1cb9",
+    "file": "conversation/audio/L3/radio_33_2.mp3"
+  },
+  "radio_33_3": {
+    "mark": "bb96b0b4",
+    "file": "conversation/audio/L2/radio_33_3.mp3"
+  },
+  "radio_33_4": {
+    "mark": "b512d0c6",
+    "file": "conversation/audio/L3/radio_33_4.mp3"
+  },
+  "radio_34_1": {
+    "mark": "f40c4da1",
+    "file": "conversation/audio/L2/radio_34_1.mp3"
+  },
+  "radio_34_2": {
+    "mark": "be300fd9",
+    "file": "conversation/audio/CTRL/radio_34_2.mp3"
+  },
+  "radio_34_3": {
+    "mark": "d789358c",
+    "file": "conversation/audio/L2/radio_34_3.mp3"
+  },
+  "radio_34_4": {
+    "mark": "f48eea12",
+    "file": "conversation/audio/L3/radio_34_4.mp3"
+  },
+  "radio_35_1": {
+    "mark": "d0f7f66f",
+    "file": "conversation/audio/CTRL/radio_35_1.mp3"
+  },
+  "radio_35_2": {
+    "mark": "c2414ec0",
+    "file": "conversation/audio/L2/radio_35_2.mp3"
+  },
+  "radio_35_3": {
+    "mark": "86edeee9",
+    "file": "conversation/audio/L3/radio_35_3.mp3"
+  },
+  "radio_35_4": {
+    "mark": "3183e0ab",
+    "file": "conversation/audio/L2/radio_35_4.mp3"
+  },
+  "radio_36_1": {
+    "mark": "7011af42",
+    "file": "conversation/audio/L3/radio_36_1.mp3"
+  },
+  "radio_36_2": {
+    "mark": "91e76609",
+    "file": "conversation/audio/CTRL/radio_36_2.mp3"
+  },
+  "radio_36_3": {
+    "mark": "1ce440be",
+    "file": "conversation/audio/L2/radio_36_3.mp3"
+  },
+  "radio_36_4": {
+    "mark": "48379269",
+    "file": "conversation/audio/L3/radio_36_4.mp3"
+  },
+  "radio_37_1": {
+    "mark": "fe56620e",
+    "file": "conversation/audio/CTRL/radio_37_1.mp3"
+  },
+  "radio_37_2": {
+    "mark": "fa7f9f68",
+    "file": "conversation/audio/L2/radio_37_2.mp3"
+  },
+  "radio_37_3": {
+    "mark": "f73c8244",
+    "file": "conversation/audio/L3/radio_37_3.mp3"
+  },
+  "radio_37_4": {
+    "mark": "84596743",
+    "file": "conversation/audio/L2/radio_37_4.mp3"
+  },
+  "radio_38_1": {
+    "mark": "0ac2893d",
+    "file": "conversation/audio/L2/radio_38_1.mp3"
+  },
+  "radio_38_2": {
+    "mark": "c1a2a82a",
+    "file": "conversation/audio/CTRL/radio_38_2.mp3"
+  },
+  "radio_38_3": {
+    "mark": "eaf80e8b",
+    "file": "conversation/audio/L3/radio_38_3.mp3"
+  },
+  "radio_38_4": {
+    "mark": "51a80938",
+    "file": "conversation/audio/L2/radio_38_4.mp3"
+  },
+  "radio_39_1": {
+    "mark": "dbe55d81",
+    "file": "conversation/audio/CTRL/radio_39_1.mp3"
+  },
+  "radio_39_2": {
+    "mark": "7e729a17",
+    "file": "conversation/audio/L2/radio_39_2.mp3"
+  },
+  "radio_39_3": {
+    "mark": "70c69c85",
+    "file": "conversation/audio/L3/radio_39_3.mp3"
+  },
+  "radio_39_4": {
+    "mark": "c2dac764",
+    "file": "conversation/audio/L2/radio_39_4.mp3"
+  },
+  "radio_40_1": {
+    "mark": "534896b6",
+    "file": "conversation/audio/CTRL/radio_40_1.mp3"
+  },
+  "radio_40_2": {
+    "mark": "5f03532d",
+    "file": "conversation/audio/L2/radio_40_2.mp3"
+  },
+  "radio_40_3": {
+    "mark": "f073781c",
+    "file": "conversation/audio/L3/radio_40_3.mp3"
+  },
+  "radio_40_4": {
+    "mark": "7643b354",
+    "file": "conversation/audio/L2/radio_40_4.mp3"
+  },
+  "radio_41_1": {
+    "mark": "a1fe1b0c",
+    "file": "conversation/audio/L3/radio_41_1.mp3"
+  },
+  "radio_41_2": {
+    "mark": "06d5d0b5",
+    "file": "conversation/audio/L2/radio_41_2.mp3"
+  },
+  "radio_41_3": {
+    "mark": "8f416ad8",
+    "file": "conversation/audio/L3/radio_41_3.mp3"
+  },
+  "radio_41_4": {
+    "mark": "d97fb04e",
+    "file": "conversation/audio/L2/radio_41_4.mp3"
+  },
+  "radio_42_1": {
+    "mark": "ab943bde",
+    "file": "conversation/audio/L2/radio_42_1.mp3"
+  },
+  "radio_42_2": {
+    "mark": "fdef316e",
+    "file": "conversation/audio/L3/radio_42_2.mp3"
+  },
+  "radio_42_3": {
+    "mark": "2adf8564",
+    "file": "conversation/audio/L2/radio_42_3.mp3"
+  },
+  "radio_42_4": {
+    "mark": "fad4f42f",
+    "file": "conversation/audio/L3/radio_42_4.mp3"
+  },
+  "radio_43_1": {
+    "mark": "ae7ea3ae",
+    "file": "conversation/audio/L2/radio_43_1.mp3"
+  },
+  "radio_43_2": {
+    "mark": "624fda72",
+    "file": "conversation/audio/L3/radio_43_2.mp3"
+  },
+  "radio_43_3": {
+    "mark": "23542ee9",
+    "file": "conversation/audio/L2/radio_43_3.mp3"
+  },
+  "radio_43_4": {
+    "mark": "80e7a4af",
+    "file": "conversation/audio/L3/radio_43_4.mp3"
+  },
+  "radio_44_1": {
+    "mark": "f2d6086b",
+    "file": "conversation/audio/L2/radio_44_1.mp3"
+  },
+  "radio_44_2": {
+    "mark": "9a4e20f1",
+    "file": "conversation/audio/L3/radio_44_2.mp3"
+  },
+  "radio_44_3": {
+    "mark": "b6240039",
+    "file": "conversation/audio/L2/radio_44_3.mp3"
+  },
+  "radio_44_4": {
+    "mark": "21458b27",
+    "file": "conversation/audio/L3/radio_44_4.mp3"
+  },
+  "radio_45_1": {
+    "mark": "bf1ef532",
+    "file": "conversation/audio/L3/radio_45_1.mp3"
+  },
+  "radio_45_2": {
+    "mark": "0d3c4aef",
+    "file": "conversation/audio/L2/radio_45_2.mp3"
+  },
+  "radio_45_3": {
+    "mark": "809d2252",
+    "file": "conversation/audio/L3/radio_45_3.mp3"
+  },
+  "radio_45_4": {
+    "mark": "7719e683",
+    "file": "conversation/audio/L2/radio_45_4.mp3"
+  },
+  "radio_46_1": {
+    "mark": "fbd8d3b6",
+    "file": "conversation/audio/L2/radio_46_1.mp3"
+  },
+  "radio_46_2": {
+    "mark": "94c0c71b",
+    "file": "conversation/audio/L3/radio_46_2.mp3"
+  },
+  "radio_46_3": {
+    "mark": "bf018704",
+    "file": "conversation/audio/L2/radio_46_3.mp3"
+  },
+  "radio_46_4": {
+    "mark": "a9498d45",
+    "file": "conversation/audio/L3/radio_46_4.mp3"
+  },
+  "radio_47_1": {
+    "mark": "97d8f932",
+    "file": "conversation/audio/L3/radio_47_1.mp3"
+  },
+  "radio_47_2": {
+    "mark": "8f33e540",
+    "file": "conversation/audio/L2/radio_47_2.mp3"
+  },
+  "radio_47_3": {
+    "mark": "c25814bf",
+    "file": "conversation/audio/L3/radio_47_3.mp3"
+  },
+  "radio_47_4": {
+    "mark": "b6d9b904",
+    "file": "conversation/audio/L2/radio_47_4.mp3"
+  },
+  "radio_48_1": {
+    "mark": "fd5d3753",
+    "file": "conversation/audio/L2/radio_48_1.mp3"
+  },
+  "radio_48_2": {
+    "mark": "fbda5fef",
+    "file": "conversation/audio/L3/radio_48_2.mp3"
+  },
+  "radio_48_3": {
+    "mark": "704e183e",
+    "file": "conversation/audio/L2/radio_48_3.mp3"
+  },
+  "radio_48_4": {
+    "mark": "046de297",
+    "file": "conversation/audio/L3/radio_48_4.mp3"
+  },
+  "radio_49_1": {
+    "mark": "c7793414",
+    "file": "conversation/audio/L2/radio_49_1.mp3"
+  },
+  "radio_49_2": {
+    "mark": "a166e961",
+    "file": "conversation/audio/L3/radio_49_2.mp3"
+  },
+  "radio_49_3": {
+    "mark": "6bed6364",
+    "file": "conversation/audio/L2/radio_49_3.mp3"
+  },
+  "radio_49_4": {
+    "mark": "e529e3c5",
+    "file": "conversation/audio/L3/radio_49_4.mp3"
+  },
+  "radio_50_1": {
+    "mark": "64a2caa4",
+    "file": "conversation/audio/L3/radio_50_1.mp3"
+  },
+  "radio_50_2": {
+    "mark": "2cd2882e",
+    "file": "conversation/audio/L2/radio_50_2.mp3"
+  },
+  "radio_50_3": {
+    "mark": "3e3eb37d",
+    "file": "conversation/audio/L3/radio_50_3.mp3"
+  },
+  "radio_50_4": {
+    "mark": "ba1d71f8",
+    "file": "conversation/audio/L2/radio_50_4.mp3"
+  },
+  "radio_51_1": {
+    "mark": "c97da61c",
+    "file": "conversation/audio/AI/radio_51_1.mp3"
+  },
+  "radio_51_2": {
+    "mark": "595ffeb0",
+    "file": "conversation/audio/L2/radio_51_2.mp3"
+  },
+  "radio_51_3": {
+    "mark": "bd449e73",
+    "file": "conversation/audio/L3/radio_51_3.mp3"
+  },
+  "radio_51_4": {
+    "mark": "fefc86cd",
+    "file": "conversation/audio/L2/radio_51_4.mp3"
+  },
+  "radio_52_1": {
+    "mark": "caf01b27",
+    "file": "conversation/audio/L2/radio_52_1.mp3"
+  },
+  "radio_52_2": {
+    "mark": "4e7ed3c6",
+    "file": "conversation/audio/L3/radio_52_2.mp3"
+  },
+  "radio_52_3": {
+    "mark": "962cc820",
+    "file": "conversation/audio/L2/radio_52_3.mp3"
+  },
+  "radio_52_4": {
+    "mark": "33b94d21",
+    "file": "conversation/audio/L3/radio_52_4.mp3"
+  },
+  "radio_53_1": {
+    "mark": "05523b42",
+    "file": "conversation/audio/L2/radio_53_1.mp3"
+  },
+  "radio_53_2": {
+    "mark": "3c28c556",
+    "file": "conversation/audio/L3/radio_53_2.mp3"
+  },
+  "radio_53_3": {
+    "mark": "7672c472",
+    "file": "conversation/audio/L2/radio_53_3.mp3"
+  },
+  "radio_53_4": {
+    "mark": "bcf2a39f",
+    "file": "conversation/audio/L3/radio_53_4.mp3"
+  },
+  "radio_54_1": {
+    "mark": "a5e03f94",
+    "file": "conversation/audio/CTRL/radio_54_1.mp3"
+  },
+  "radio_54_2": {
+    "mark": "9f2083ba",
+    "file": "conversation/audio/L3/radio_54_2.mp3"
+  },
+  "radio_54_3": {
+    "mark": "ecdd0441",
+    "file": "conversation/audio/L2/radio_54_3.mp3"
+  },
+  "radio_54_4": {
+    "mark": "62a51093",
+    "file": "conversation/audio/L3/radio_54_4.mp3"
+  },
+  "radio_55_1": {
+    "mark": "29d49dbc",
+    "file": "conversation/audio/L2/radio_55_1.mp3"
+  },
+  "radio_55_2": {
+    "mark": "0bc53ca9",
+    "file": "conversation/audio/L3/radio_55_2.mp3"
+  },
+  "radio_55_3": {
+    "mark": "0dd9e49f",
+    "file": "conversation/audio/L2/radio_55_3.mp3"
+  },
+  "radio_55_4": {
+    "mark": "5fe7e173",
+    "file": "conversation/audio/L3/radio_55_4.mp3"
+  },
+  "radio_56_1": {
+    "mark": "f5131c7a",
+    "file": "conversation/audio/L3/radio_56_1.mp3"
+  },
+  "radio_56_2": {
+    "mark": "94fdb7d6",
+    "file": "conversation/audio/L2/radio_56_2.mp3"
+  },
+  "radio_56_3": {
+    "mark": "8568e7ad",
+    "file": "conversation/audio/L3/radio_56_3.mp3"
+  },
+  "radio_56_4": {
+    "mark": "ce6e2a22",
+    "file": "conversation/audio/L2/radio_56_4.mp3"
+  },
+  "radio_57_1": {
+    "mark": "b1d0c1f0",
+    "file": "conversation/audio/L2/radio_57_1.mp3"
+  },
+  "radio_57_2": {
+    "mark": "088c8c19",
+    "file": "conversation/audio/L3/radio_57_2.mp3"
+  },
+  "radio_57_3": {
+    "mark": "e5b5660c",
+    "file": "conversation/audio/L2/radio_57_3.mp3"
+  },
+  "radio_57_4": {
+    "mark": "d159771d",
+    "file": "conversation/audio/L3/radio_57_4.mp3"
+  },
+  "radio_58_1": {
+    "mark": "139a4fd3",
+    "file": "conversation/audio/L3/radio_58_1.mp3"
+  },
+  "radio_58_2": {
+    "mark": "efc0f16c",
+    "file": "conversation/audio/L2/radio_58_2.mp3"
+  },
+  "radio_58_3": {
+    "mark": "3dc781f6",
+    "file": "conversation/audio/L3/radio_58_3.mp3"
+  },
+  "radio_58_4": {
+    "mark": "15dcc22f",
+    "file": "conversation/audio/L2/radio_58_4.mp3"
+  },
+  "radio_59_1": {
+    "mark": "c1a991f4",
+    "file": "conversation/audio/L2/radio_59_1.mp3"
+  },
+  "radio_59_2": {
+    "mark": "e85f7a32",
+    "file": "conversation/audio/L3/radio_59_2.mp3"
+  },
+  "radio_59_3": {
+    "mark": "bc977f92",
+    "file": "conversation/audio/L2/radio_59_3.mp3"
+  },
+  "radio_59_4": {
+    "mark": "2adbd686",
+    "file": "conversation/audio/L3/radio_59_4.mp3"
+  },
+  "radio_60_1": {
+    "mark": "45951b09",
+    "file": "conversation/audio/L2/radio_60_1.mp3"
+  },
+  "radio_60_2": {
+    "mark": "497662fb",
+    "file": "conversation/audio/L3/radio_60_2.mp3"
+  },
+  "radio_60_3": {
+    "mark": "64a2a0e2",
+    "file": "conversation/audio/L2/radio_60_3.mp3"
+  },
+  "radio_60_4": {
+    "mark": "ee6e30cb",
+    "file": "conversation/audio/L3/radio_60_4.mp3"
+  },
+  "radio_61_1": {
+    "mark": "cca17b90",
+    "file": "conversation/audio/L3/radio_61_1.mp3"
+  },
+  "radio_61_2": {
+    "mark": "53d74829",
+    "file": "conversation/audio/L2/radio_61_2.mp3"
+  },
+  "radio_61_3": {
+    "mark": "37664e3c",
+    "file": "conversation/audio/L3/radio_61_3.mp3"
+  },
+  "radio_61_4": {
+    "mark": "72dd6852",
+    "file": "conversation/audio/L2/radio_61_4.mp3"
+  },
+  "radio_62_1": {
+    "mark": "03711a21",
+    "file": "conversation/audio/L2/radio_62_1.mp3"
+  },
+  "radio_62_2": {
+    "mark": "8736cdd9",
+    "file": "conversation/audio/L3/radio_62_2.mp3"
+  },
+  "radio_62_3": {
+    "mark": "ea97da1b",
+    "file": "conversation/audio/L2/radio_62_3.mp3"
+  },
+  "radio_62_4": {
+    "mark": "7ac70852",
+    "file": "conversation/audio/L3/radio_62_4.mp3"
+  },
+  "radio_63_1": {
+    "mark": "925b064b",
+    "file": "conversation/audio/L2/radio_63_1.mp3"
+  },
+  "radio_63_2": {
+    "mark": "599ac5b8",
+    "file": "conversation/audio/L3/radio_63_2.mp3"
+  },
+  "radio_63_3": {
+    "mark": "8e6e3136",
+    "file": "conversation/audio/L2/radio_63_3.mp3"
+  },
+  "radio_63_4": {
+    "mark": "c921c547",
+    "file": "conversation/audio/L3/radio_63_4.mp3"
+  },
+  "radio_64_1": {
+    "mark": "cfd098c2",
+    "file": "conversation/audio/L2/radio_64_1.mp3"
+  },
+  "radio_64_2": {
+    "mark": "de928398",
+    "file": "conversation/audio/L3/radio_64_2.mp3"
+  },
+  "radio_64_3": {
+    "mark": "1dd8e8a2",
+    "file": "conversation/audio/L2/radio_64_3.mp3"
+  },
+  "radio_64_4": {
+    "mark": "11a3bc5c",
+    "file": "conversation/audio/L3/radio_64_4.mp3"
+  },
+  "radio_65_1": {
+    "mark": "9b10b783",
+    "file": "conversation/audio/L2/radio_65_1.mp3"
+  },
+  "radio_65_2": {
+    "mark": "e2c27065",
+    "file": "conversation/audio/L3/radio_65_2.mp3"
+  },
+  "radio_65_3": {
+    "mark": "0d031ff5",
+    "file": "conversation/audio/L2/radio_65_3.mp3"
+  },
+  "radio_65_4": {
+    "mark": "a6d9635b",
+    "file": "conversation/audio/L3/radio_65_4.mp3"
+  },
+  "radio_66_1": {
+    "mark": "aca0fa78",
+    "file": "conversation/audio/L3/radio_66_1.mp3"
+  },
+  "radio_66_2": {
+    "mark": "3ede629d",
+    "file": "conversation/audio/L2/radio_66_2.mp3"
+  },
+  "radio_66_3": {
+    "mark": "02a87c6a",
+    "file": "conversation/audio/L3/radio_66_3.mp3"
+  },
+  "radio_66_4": {
+    "mark": "8033a9c7",
+    "file": "conversation/audio/L2/radio_66_4.mp3"
+  },
+  "radio_67_1": {
+    "mark": "ce0c719a",
+    "file": "conversation/audio/L2/radio_67_1.mp3"
+  },
+  "radio_67_2": {
+    "mark": "686fb7c7",
+    "file": "conversation/audio/L3/radio_67_2.mp3"
+  },
+  "radio_67_3": {
+    "mark": "c42a5b22",
+    "file": "conversation/audio/L2/radio_67_3.mp3"
+  },
+  "radio_67_4": {
+    "mark": "78786681",
+    "file": "conversation/audio/L3/radio_67_4.mp3"
+  },
+  "radio_68_1": {
+    "mark": "14a3d49f",
+    "file": "conversation/audio/L3/radio_68_1.mp3"
+  },
+  "radio_68_2": {
+    "mark": "28304742",
+    "file": "conversation/audio/L2/radio_68_2.mp3"
+  },
+  "radio_68_3": {
+    "mark": "8b4fe643",
+    "file": "conversation/audio/L3/radio_68_3.mp3"
+  },
+  "radio_68_4": {
+    "mark": "ec86be7d",
+    "file": "conversation/audio/L2/radio_68_4.mp3"
+  },
+  "radio_69_1": {
+    "mark": "d00f60c1",
+    "file": "conversation/audio/L2/radio_69_1.mp3"
+  },
+  "radio_69_2": {
+    "mark": "24e4c8b3",
+    "file": "conversation/audio/CTRL/radio_69_2.mp3"
+  },
+  "radio_69_3": {
+    "mark": "8d22ed35",
+    "file": "conversation/audio/L3/radio_69_3.mp3"
+  },
+  "radio_69_4": {
+    "mark": "bc8f3b77",
+    "file": "conversation/audio/L2/radio_69_4.mp3"
+  },
+  "radio_70_1": {
+    "mark": "2208f5e4",
+    "file": "conversation/audio/L2/radio_70_1.mp3"
+  },
+  "radio_70_2": {
+    "mark": "6d9a6517",
+    "file": "conversation/audio/L3/radio_70_2.mp3"
+  },
+  "radio_70_3": {
+    "mark": "359bb52b",
+    "file": "conversation/audio/L2/radio_70_3.mp3"
+  },
+  "radio_70_4": {
+    "mark": "8d0847b8",
+    "file": "conversation/audio/L3/radio_70_4.mp3"
+  },
+  "radio_71_1": {
+    "mark": "54e24f08",
+    "file": "conversation/audio/L2/radio_71_1.mp3"
+  },
+  "radio_71_2": {
+    "mark": "14e6e199",
+    "file": "conversation/audio/L3/radio_71_2.mp3"
+  },
+  "radio_71_3": {
+    "mark": "67ec44dc",
+    "file": "conversation/audio/L2/radio_71_3.mp3"
+  },
+  "radio_71_4": {
+    "mark": "f606cec6",
+    "file": "conversation/audio/L3/radio_71_4.mp3"
+  },
+  "radio_72_1": {
+    "mark": "7a116f1e",
+    "file": "conversation/audio/AI/radio_72_1.mp3"
+  },
+  "radio_72_2": {
+    "mark": "75fd6456",
+    "file": "conversation/audio/L2/radio_72_2.mp3"
+  },
+  "radio_72_3": {
+    "mark": "55a916a3",
+    "file": "conversation/audio/L3/radio_72_3.mp3"
+  },
+  "radio_72_4": {
+    "mark": "95e24622",
+    "file": "conversation/audio/L2/radio_72_4.mp3"
+  },
+  "radio_73_1": {
+    "mark": "842eaea3",
+    "file": "conversation/audio/L3/radio_73_1.mp3"
+  },
+  "radio_73_2": {
+    "mark": "8956aa5b",
+    "file": "conversation/audio/L2/radio_73_2.mp3"
+  },
+  "radio_73_3": {
+    "mark": "f7c3a6bb",
+    "file": "conversation/audio/L3/radio_73_3.mp3"
+  },
+  "radio_73_4": {
+    "mark": "84bb3e43",
+    "file": "conversation/audio/L2/radio_73_4.mp3"
+  },
+  "radio_74_1": {
+    "mark": "d312c45a",
+    "file": "conversation/audio/L2/radio_74_1.mp3"
+  },
+  "radio_74_2": {
+    "mark": "d8caf3d2",
+    "file": "conversation/audio/L3/radio_74_2.mp3"
+  },
+  "radio_74_3": {
+    "mark": "ff7c5a04",
+    "file": "conversation/audio/L2/radio_74_3.mp3"
+  },
+  "radio_74_4": {
+    "mark": "0bf49893",
+    "file": "conversation/audio/L3/radio_74_4.mp3"
+  },
+  "razor_a_0": {
+    "mark": "7e007dca",
+    "file": "conversation/audio/L2/razor_a_0.mp3"
+  },
+  "razor_b_0": {
+    "mark": "c22648f4",
+    "file": "conversation/audio/L3/razor_b_0.mp3"
+  },
+  "razor_c_0": {
+    "mark": "5134a430",
+    "file": "conversation/audio/L2/razor_c_0.mp3"
+  },
+  "razor_d_0": {
+    "mark": "1116ddfa",
+    "file": "conversation/audio/L3/razor_d_0.mp3"
+  },
+  "razor_e_0": {
+    "mark": "9d4949b2",
+    "file": "conversation/audio/L2/razor_e_0.mp3"
+  },
+  "roll_a_0": {
+    "mark": "6f41a0cb",
+    "file": "conversation/audio/L2/roll_a_0.mp3"
+  },
+  "roll_b_0": {
+    "mark": "21204dcc",
+    "file": "conversation/audio/L3/roll_b_0.mp3"
+  },
+  "roll_c_0": {
+    "mark": "b958aa58",
+    "file": "conversation/audio/L2/roll_c_0.mp3"
+  },
+  "roll_d_0": {
+    "mark": "346b7288",
+    "file": "conversation/audio/L3/roll_d_0.mp3"
+  },
+  "roll_e_0": {
+    "mark": "d52867cc",
+    "file": "conversation/audio/L2/roll_e_0.mp3"
+  },
+  "rtb_manual_a_0": {
+    "mark": "4d367f19",
+    "file": "conversation/audio/CTRL/rtb_manual_a_0.mp3"
+  },
+  "rtb_manual_c_0": {
+    "mark": "dbebec0e",
+    "file": "conversation/audio/CTRL/rtb_manual_c_0.mp3"
+  },
+  "rtb_offer_a_0": {
+    "mark": "25a57d73",
+    "file": "conversation/audio/CTRL/rtb_offer_a_0.mp3"
+  },
+  "rtb_offer_c_0": {
+    "mark": "ea0852e6",
+    "file": "conversation/audio/CTRL/rtb_offer_c_0.mp3"
+  },
+  "rtb_start_b_0": {
+    "mark": "11817095",
+    "file": "conversation/audio/CTRL/rtb_start_b_0.mp3"
+  },
+  "seq_abort_a": {
+    "mark": "a135f256",
+    "file": "ai_voice/seq/seq_abort_a.mp3"
+  },
+  "seq_abort_b": {
+    "mark": "e7bd0da4",
+    "file": "ai_voice/seq/seq_abort_b.mp3"
+  },
+  "seq_after": {
+    "mark": "59823233",
+    "file": "ai_voice/seq/seq_after.mp3"
+  },
+  "seq_charge": {
+    "mark": "5a7f6e86",
+    "file": "ai_voice/seq/seq_charge.mp3"
+  },
+  "seq_convergence": {
+    "mark": "89710963",
+    "file": "ai_voice/seq/seq_convergence.mp3"
+  },
+  "seq_count": {
+    "mark": "85978ab4",
+    "file": "ai_voice/seq/seq_count.mp3"
+  },
+  "seq_fifty": {
+    "mark": "3e1af096",
+    "file": "ai_voice/seq/seq_fifty.mp3"
+  },
+  "seq_fire": {
+    "mark": "2c58b28d",
+    "file": "ai_voice/seq/seq_fire.mp3"
+  },
+  "seq_full": {
+    "mark": "f9ae98a3",
+    "file": "ai_voice/seq/seq_full.mp3"
+  },
+  "seq_generator": {
+    "mark": "42e3ad41",
+    "file": "ai_voice/seq/seq_generator.mp3"
+  },
+  "seq_lock": {
+    "mark": "e0888388",
+    "file": "ai_voice/seq/seq_lock.mp3"
+  },
+  "seq_ready": {
+    "mark": "92161353",
+    "file": "ai_voice/seq/seq_ready.mp3"
+  },
+  "seq_safety": {
+    "mark": "94990f35",
+    "file": "ai_voice/seq/seq_safety.mp3"
+  },
+  "seq_solution": {
+    "mark": "4bfd549c",
+    "file": "ai_voice/seq/seq_solution.mp3"
+  },
+  "seq_start_a": {
+    "mark": "35bcc2af",
+    "file": "ai_voice/seq/seq_start_a.mp3"
+  },
+  "seq_start_b": {
+    "mark": "2dff9654",
+    "file": "ai_voice/seq/seq_start_b.mp3"
+  },
+  "taf_blade_v3": {
+    "mark": "94a7012f",
+    "file": "conversation/audio/L2/taf_blade_v3.mp3"
+  },
+  "taf_end_v3": {
+    "mark": "5c4c6961",
+    "file": "conversation/audio/L3/taf_end_v3.mp3"
+  },
+  "taf_kick_v3": {
+    "mark": "ebd44313",
+    "file": "conversation/audio/L2/taf_kick_v3.mp3"
+  },
+  "taf_land_v3": {
+    "mark": "828fc419",
+    "file": "conversation/audio/L3/taf_land_v3.mp3"
+  },
+  "taf_move_v3": {
+    "mark": "4fde1d1d",
+    "file": "conversation/audio/L2/taf_move_v3.mp3"
+  },
+  "taf_needle_v3": {
+    "mark": "639be4b7",
+    "file": "conversation/audio/L2/taf_needle_v3.mp3"
+  },
+  "taf_orb_v3": {
+    "mark": "ac288e09",
+    "file": "conversation/audio/L3/taf_orb_v3.mp3"
+  },
+  "taf_qb_v3": {
+    "mark": "09f05dd1",
+    "file": "conversation/audio/L3/taf_qb_v3.mp3"
+  },
+  "taf_turn_v3": {
+    "mark": "a02f4b98",
+    "file": "conversation/audio/L2/taf_turn_v3.mp3"
+  },
+  "tof_boost_v3": {
+    "mark": "9c7eda5f",
+    "file": "conversation/audio/L2/tof_boost_v3.mp3"
+  },
+  "tof_end_v3": {
+    "mark": "c6b91d8d",
+    "file": "conversation/audio/L2/tof_end_v3.mp3"
+  },
+  "tof_evade_v3": {
+    "mark": "4b4dc8e8",
+    "file": "conversation/audio/L2/tof_evade_v3.mp3"
+  },
+  "tof_fly_v3": {
+    "mark": "9f0447c3",
+    "file": "conversation/audio/L2/tof_fly_v3.mp3"
+  },
+  "tof_lz_thick_v3": {
+    "mark": "05ff885b",
+    "file": "conversation/audio/L2/tof_lz_thick_v3.mp3"
+  },
+  "tof_lz_thin_v3": {
+    "mark": "f445f031",
+    "file": "conversation/audio/L3/tof_lz_thin_v3.mp3"
+  },
+  "tof_msl_v3_1": {
+    "mark": "6f848b6a",
+    "file": "conversation/audio/L3/tof_msl_v3_1.mp3"
+  },
+  "tof_msl_v3_2": {
+    "mark": "22683999",
+    "file": "ai_voice/tut/tof_msl_v3_2.mp3"
+  },
+  "tut_boost": {
+    "mark": "69b210aa",
+    "file": "conversation/audio/L2/tut_boost.mp3"
+  },
+  "tut_cruise": {
+    "mark": "5fa029d0",
+    "file": "conversation/audio/L3/tut_cruise.mp3"
+  },
+  "tut_end_v3_1": {
+    "mark": "d55e61fe",
+    "file": "conversation/audio/L2/tut_end_v3_1.mp3"
+  },
+  "tut_end_v3_2": {
+    "mark": "a7fd1df8",
+    "file": "conversation/audio/L3/tut_end_v3_2.mp3"
+  },
+  "tut_intro_v3_1": {
+    "mark": "4594318d",
+    "file": "conversation/audio/L2/tut_intro_v3_1.mp3"
+  },
+  "tut_intro_v3_2": {
+    "mark": "cef8f8b7",
+    "file": "conversation/audio/L3/tut_intro_v3_2.mp3"
+  },
+  "tut_intro_v3_3": {
+    "mark": "27de0eec",
+    "file": "ai_voice/tut/tut_intro_v3_3.mp3"
+  },
+  "tut_kick": {
+    "mark": "c411ff36",
+    "file": "conversation/audio/L2/tut_kick.mp3"
+  },
+  "tut_land": {
+    "mark": "493afb99",
+    "file": "conversation/audio/L3/tut_land.mp3"
+  },
+  "tut_laser": {
+    "mark": "2054725d",
+    "file": "conversation/audio/L3/tut_laser.mp3"
+  },
+  "tut_ms": {
+    "mark": "977b14ed",
+    "file": "conversation/audio/L2/tut_ms.mp3"
+  },
+  "tut_msl": {
+    "mark": "404162c3",
+    "file": "conversation/audio/L2/tut_msl.mp3"
+  },
+  "tut_ok_v3_1": {
+    "mark": "b5e82278",
+    "file": "conversation/audio/L2/tut_ok_v3_1.mp3"
+  },
+  "tut_ok_v3_2": {
+    "mark": "8f2508b4",
+    "file": "conversation/audio/L3/tut_ok_v3_2.mp3"
+  },
+  "tut_ok_v3_3": {
+    "mark": "c75e0efc",
+    "file": "conversation/audio/L2/tut_ok_v3_3.mp3"
+  },
+  "tut_ok_v3_4": {
+    "mark": "8e5099cb",
+    "file": "conversation/audio/L3/tut_ok_v3_4.mp3"
+  },
+  "tut_ok_v3_5": {
+    "mark": "18364d21",
+    "file": "conversation/audio/L2/tut_ok_v3_5.mp3"
+  },
+  "tut_ok_v3_6": {
+    "mark": "abb08036",
+    "file": "conversation/audio/L3/tut_ok_v3_6.mp3"
+  },
+  "tut_pick_v3": {
+    "mark": "d0d8dad9",
+    "file": "ai_voice/tut/tut_pick_v3.mp3"
+  },
+  "tut_qb": {
+    "mark": "6e6ce7bd",
+    "file": "conversation/audio/L3/tut_qb.mp3"
+  },
+  "tut_xform_v3": {
+    "mark": "c3959b49",
+    "file": "conversation/audio/L3/tut_xform_v3.mp3"
+  },
+  "tut_you_v3_1": {
+    "mark": "526943f1",
+    "file": "conversation/audio/L2/tut_you_v3_1.mp3"
+  },
+  "tut_you_v3_2": {
+    "mark": "615f9397",
+    "file": "conversation/audio/L3/tut_you_v3_2.mp3"
+  },
+  "tut_you_v3_3": {
+    "mark": "f889d854",
+    "file": "conversation/audio/L2/tut_you_v3_3.mp3"
+  },
+  "tut_you_v3_4": {
+    "mark": "f51c2c2f",
+    "file": "conversation/audio/L3/tut_you_v3_4.mp3"
+  },
+  "w_chain_1_1": {
+    "mark": "5b441bd4",
+    "file": "conversation/audio/L2/w_chain_1_1.mp3"
+  },
+  "w_chain_2_1": {
+    "mark": "2b616971",
+    "file": "conversation/audio/L3/w_chain_2_1.mp3"
+  },
+  "w_chain_3_1": {
+    "mark": "6056c677",
+    "file": "conversation/audio/L2/w_chain_3_1.mp3"
+  },
+  "w_dense_1_1": {
+    "mark": "36a62321",
+    "file": "conversation/audio/L3/w_dense_1_1.mp3"
+  },
+  "w_dense_2_1": {
+    "mark": "53d975d0",
+    "file": "conversation/audio/L2/w_dense_2_1.mp3"
+  },
+  "w_dense_3_1": {
+    "mark": "5a1a3888",
+    "file": "conversation/audio/L3/w_dense_3_1.mp3"
+  },
+  "w_dense_4_1": {
+    "mark": "0f712f13",
+    "file": "conversation/audio/L2/w_dense_4_1.mp3"
+  },
+  "w_down_1_1": {
+    "mark": "66bf3b4e",
+    "file": "conversation/audio/L2/w_down_1_1.mp3"
+  },
+  "w_down_2_1": {
+    "mark": "c34a3582",
+    "file": "conversation/audio/L3/w_down_2_1.mp3"
+  },
+  "w_down_3_1": {
+    "mark": "67a49d8d",
+    "file": "conversation/audio/CTRL/w_down_3_1.mp3"
+  },
+  "w_drone_ram_1_1": {
+    "mark": "4a022c90",
+    "file": "conversation/audio/L2/w_drone_ram_1_1.mp3"
+  },
+  "w_drone_ram_2_1": {
+    "mark": "90c0f975",
+    "file": "conversation/audio/L3/w_drone_ram_2_1.mp3"
+  },
+  "w_drone_ram_3_1": {
+    "mark": "85443b32",
+    "file": "conversation/audio/L2/w_drone_ram_3_1.mp3"
+  },
+  "w_drone_ram_4_1": {
+    "mark": "3b4ccce6",
+    "file": "conversation/audio/L3/w_drone_ram_4_1.mp3"
+  },
+  "w_enemy_launch_1_1": {
+    "mark": "c3ec66a6",
+    "file": "conversation/audio/L2/w_enemy_launch_1_1.mp3"
+  },
+  "w_enemy_launch_2_1": {
+    "mark": "534b774b",
+    "file": "conversation/audio/L3/w_enemy_launch_2_1.mp3"
+  },
+  "w_enemy_launch_3_1": {
+    "mark": "ef575590",
+    "file": "conversation/audio/L2/w_enemy_launch_3_1.mp3"
+  },
+  "w_enemy_launch_4_1": {
+    "mark": "d206dbc2",
+    "file": "conversation/audio/L3/w_enemy_launch_4_1.mp3"
+  },
+  "w_enemy_launch_5_1": {
+    "mark": "fca0f099",
+    "file": "conversation/audio/L2/w_enemy_launch_5_1.mp3"
+  },
+  "w_enemy_launch_6_1": {
+    "mark": "a1bc4066",
+    "file": "conversation/audio/L3/w_enemy_launch_6_1.mp3"
+  },
+  "w_enemy_pass_1_1": {
+    "mark": "4ed9b2ca",
+    "file": "conversation/audio/L2/w_enemy_pass_1_1.mp3"
+  },
+  "w_enemy_pass_2_1": {
+    "mark": "4307a3db",
+    "file": "conversation/audio/L3/w_enemy_pass_2_1.mp3"
+  },
+  "w_enemy_pass_3_1": {
+    "mark": "2601c062",
+    "file": "conversation/audio/L2/w_enemy_pass_3_1.mp3"
+  },
+  "w_enemy_pass_4_1": {
+    "mark": "fac399cf",
+    "file": "conversation/audio/L3/w_enemy_pass_4_1.mp3"
+  },
+  "w_enemy_pass_5_1": {
+    "mark": "a4974ef6",
+    "file": "conversation/audio/L2/w_enemy_pass_5_1.mp3"
+  },
+  "w_enemy_pass_6_1": {
+    "mark": "d0f086f8",
+    "file": "conversation/audio/L3/w_enemy_pass_6_1.mp3"
+  },
+  "w_haru_acro_1_1": {
+    "mark": "8498bea6",
+    "file": "conversation/audio/L2/w_haru_acro_1_1.mp3"
+  },
+  "w_haru_acro_2_1": {
+    "mark": "36272ed6",
+    "file": "conversation/audio/L2/w_haru_acro_2_1.mp3"
+  },
+  "w_haru_acro_3_1": {
+    "mark": "ccaf0331",
+    "file": "conversation/audio/L2/w_haru_acro_3_1.mp3"
+  },
+  "w_haru_acro_4_1": {
+    "mark": "af0855e6",
+    "file": "conversation/audio/L2/w_haru_acro_4_1.mp3"
+  },
+  "w_haru_acro_4_2": {
+    "mark": "16fc8b10",
+    "file": "conversation/audio/L3/w_haru_acro_4_2.mp3"
+  },
+  "w_haru_acro_5_1": {
+    "mark": "257d30ff",
+    "file": "conversation/audio/L2/w_haru_acro_5_1.mp3"
+  },
+  "w_haru_acro_5_2": {
+    "mark": "6e91c638",
+    "file": "conversation/audio/L3/w_haru_acro_5_2.mp3"
+  },
+  "w_haru_acro_6_1": {
+    "mark": "8e787394",
+    "file": "conversation/audio/L2/w_haru_acro_6_1.mp3"
+  },
+  "w_haru_acro_6_2": {
+    "mark": "f9a84222",
+    "file": "conversation/audio/L3/w_haru_acro_6_2.mp3"
+  },
+  "w_haru_acro_7_1": {
+    "mark": "c8d20ed6",
+    "file": "conversation/audio/L2/w_haru_acro_7_1.mp3"
+  },
+  "w_haru_acro_8_1": {
+    "mark": "b2310abd",
+    "file": "conversation/audio/L2/w_haru_acro_8_1.mp3"
+  },
+  "w_haru_dodge_1_1": {
+    "mark": "012c5f04",
+    "file": "conversation/audio/L2/w_haru_dodge_1_1.mp3"
+  },
+  "w_haru_dodge_2_1": {
+    "mark": "06ba0989",
+    "file": "conversation/audio/L2/w_haru_dodge_2_1.mp3"
+  },
+  "w_haru_dodge_3_1": {
+    "mark": "8da62abe",
+    "file": "conversation/audio/L2/w_haru_dodge_3_1.mp3"
+  },
+  "w_haru_dodge_4_1": {
+    "mark": "099ff1a5",
+    "file": "conversation/audio/L2/w_haru_dodge_4_1.mp3"
+  },
+  "w_haru_dodge_5_1": {
+    "mark": "e5efdbbb",
+    "file": "conversation/audio/L2/w_haru_dodge_5_1.mp3"
+  },
+  "w_haru_dodge_6_1": {
+    "mark": "2e09308c",
+    "file": "conversation/audio/L2/w_haru_dodge_6_1.mp3"
+  },
+  "w_haru_dodge_6_2": {
+    "mark": "3b3c9011",
+    "file": "conversation/audio/L3/w_haru_dodge_6_2.mp3"
+  },
+  "w_hull_low_1_1": {
+    "mark": "c975f196",
+    "file": "conversation/audio/L2/w_hull_low_1_1.mp3"
+  },
+  "w_hull_low_2_1": {
+    "mark": "919e9c1e",
+    "file": "conversation/audio/L3/w_hull_low_2_1.mp3"
+  },
+  "w_hull_low_3_1": {
+    "mark": "5ad16b27",
+    "file": "conversation/audio/L2/w_hull_low_3_1.mp3"
+  },
+  "w_hull_low_4_1": {
+    "mark": "9260007b",
+    "file": "conversation/audio/L3/w_hull_low_4_1.mp3"
+  },
+  "w_landed_1_1": {
+    "mark": "2c8e8d44",
+    "file": "conversation/audio/L2/w_landed_1_1.mp3"
+  },
+  "w_landed_2_1": {
+    "mark": "074a8100",
+    "file": "conversation/audio/L3/w_landed_2_1.mp3"
+  },
+  "w_landed_3_1": {
+    "mark": "9711f790",
+    "file": "conversation/audio/L2/w_landed_3_1.mp3"
+  },
+  "w_laser_after_1_1": {
+    "mark": "34f495cc",
+    "file": "conversation/audio/L2/w_laser_after_1_1.mp3"
+  },
+  "w_laser_after_2_1": {
+    "mark": "d914d73a",
+    "file": "conversation/audio/L3/w_laser_after_2_1.mp3"
+  },
+  "w_laser_after_3_1": {
+    "mark": "7f7ef56a",
+    "file": "conversation/audio/L2/w_laser_after_3_1.mp3"
+  },
+  "w_laser_after_4_1": {
+    "mark": "5e930dfa",
+    "file": "conversation/audio/L3/w_laser_after_4_1.mp3"
+  },
+  "w_laser_after_5_1": {
+    "mark": "a9c1890c",
+    "file": "conversation/audio/L2/w_laser_after_5_1.mp3"
+  },
+  "w_laser_after_6_1": {
+    "mark": "312bbed8",
+    "file": "conversation/audio/L3/w_laser_after_6_1.mp3"
+  },
+  "w_laser_clear_1_1": {
+    "mark": "d03f3945",
+    "file": "conversation/audio/L2/w_laser_clear_1_1.mp3"
+  },
+  "w_laser_clear_2_1": {
+    "mark": "64d3e420",
+    "file": "conversation/audio/L3/w_laser_clear_2_1.mp3"
+  },
+  "w_laser_clear_3_1": {
+    "mark": "1fb04ab0",
+    "file": "conversation/audio/L2/w_laser_clear_3_1.mp3"
+  },
+  "w_laser_clear_4_1": {
+    "mark": "78b9fecc",
+    "file": "conversation/audio/L3/w_laser_clear_4_1.mp3"
+  },
+  "w_laser_clear_5_1": {
+    "mark": "d91ec5ac",
+    "file": "conversation/audio/L2/w_laser_clear_5_1.mp3"
+  },
+  "w_laser_clear_6_1": {
+    "mark": "92fdcefc",
+    "file": "conversation/audio/L3/w_laser_clear_6_1.mp3"
+  },
+  "w_near_1_1": {
+    "mark": "03a14b09",
+    "file": "conversation/audio/L2/w_near_1_1.mp3"
+  },
+  "w_near_2_1": {
+    "mark": "51d00cd0",
+    "file": "conversation/audio/L3/w_near_2_1.mp3"
+  },
+  "w_near_3_1": {
+    "mark": "4ce3becd",
+    "file": "conversation/audio/L2/w_near_3_1.mp3"
+  },
+  "w_near_4_1": {
+    "mark": "e813adbb",
+    "file": "conversation/audio/L3/w_near_4_1.mp3"
+  },
+  "w_player_dodge_1_1": {
+    "mark": "99cc151b",
+    "file": "conversation/audio/L2/w_player_dodge_1_1.mp3"
+  },
+  "w_player_dodge_2_1": {
+    "mark": "db96cf73",
+    "file": "conversation/audio/L3/w_player_dodge_2_1.mp3"
+  },
+  "w_player_dodge_3_1": {
+    "mark": "974ccb6d",
+    "file": "conversation/audio/L2/w_player_dodge_3_1.mp3"
+  },
+  "w_player_dodge_4_1": {
+    "mark": "334286de",
+    "file": "conversation/audio/L3/w_player_dodge_4_1.mp3"
+  },
+  "w_player_dodge_5_1": {
+    "mark": "2a85367b",
+    "file": "conversation/audio/L2/w_player_dodge_5_1.mp3"
+  },
+  "w_player_dodge_6_1": {
+    "mark": "5223b5e2",
+    "file": "conversation/audio/L3/w_player_dodge_6_1.mp3"
+  },
+  "w_player_hit_1_1": {
+    "mark": "0b110068",
+    "file": "conversation/audio/L2/w_player_hit_1_1.mp3"
+  },
+  "w_player_hit_2_1": {
+    "mark": "3e3632ea",
+    "file": "conversation/audio/L3/w_player_hit_2_1.mp3"
+  },
+  "w_player_hit_3_1": {
+    "mark": "b43346b7",
+    "file": "conversation/audio/L2/w_player_hit_3_1.mp3"
+  },
+  "w_player_hit_4_1": {
+    "mark": "4f582355",
+    "file": "conversation/audio/L3/w_player_hit_4_1.mp3"
+  },
+  "w_player_hit_5_1": {
+    "mark": "9b8505b5",
+    "file": "conversation/audio/L2/w_player_hit_5_1.mp3"
+  },
+  "w_player_hit_6_1": {
+    "mark": "4c636e8e",
+    "file": "conversation/audio/L3/w_player_hit_6_1.mp3"
+  },
+  "w_player_kill_1_1": {
+    "mark": "d53b07c7",
+    "file": "conversation/audio/L2/w_player_kill_1_1.mp3"
+  },
+  "w_player_kill_2_1": {
+    "mark": "6676fde4",
+    "file": "conversation/audio/L3/w_player_kill_2_1.mp3"
+  },
+  "w_player_kill_3_1": {
+    "mark": "117c0cdc",
+    "file": "conversation/audio/L2/w_player_kill_3_1.mp3"
+  },
+  "w_player_kill_4_1": {
+    "mark": "d423ab33",
+    "file": "conversation/audio/L3/w_player_kill_4_1.mp3"
+  },
+  "w_player_kill_5_1": {
+    "mark": "ceca6d85",
+    "file": "conversation/audio/L2/w_player_kill_5_1.mp3"
+  },
+  "w_player_kill_6_1": {
+    "mark": "e0c63b6c",
+    "file": "conversation/audio/L3/w_player_kill_6_1.mp3"
+  },
+  "w_player_kill_7_1": {
+    "mark": "33bdea1f",
+    "file": "conversation/audio/L2/w_player_kill_7_1.mp3"
+  },
+  "w_player_kill_8_1": {
+    "mark": "c59786f1",
+    "file": "conversation/audio/L3/w_player_kill_8_1.mp3"
+  },
+  "w_razor_1_1": {
+    "mark": "8c370898",
+    "file": "conversation/audio/L2/w_razor_1_1.mp3"
+  },
+  "w_razor_2_1": {
+    "mark": "361852f7",
+    "file": "conversation/audio/L3/w_razor_2_1.mp3"
+  },
+  "w_razor_3_1": {
+    "mark": "da8fe047",
+    "file": "conversation/audio/L2/w_razor_3_1.mp3"
+  },
+  "w_roll_1_1": {
+    "mark": "9f473604",
+    "file": "conversation/audio/L2/w_roll_1_1.mp3"
+  },
+  "w_roll_2_1": {
+    "mark": "4d3e89e5",
+    "file": "conversation/audio/L3/w_roll_2_1.mp3"
+  },
+  "w_roll_3_1": {
+    "mark": "a2a29d53",
+    "file": "conversation/audio/L2/w_roll_3_1.mp3"
+  },
+  "w_travel_start_1_1": {
+    "mark": "28c36bd8",
+    "file": "conversation/audio/L2/w_travel_start_1_1.mp3"
+  },
+  "w_travel_start_1_2": {
+    "mark": "83d618ee",
+    "file": "conversation/audio/L3/w_travel_start_1_2.mp3"
+  },
+  "w_travel_start_2_1": {
+    "mark": "921613f6",
+    "file": "conversation/audio/L2/w_travel_start_2_1.mp3"
+  },
+  "w_travel_start_2_2": {
+    "mark": "f631dc57",
+    "file": "conversation/audio/L3/w_travel_start_2_2.mp3"
+  },
+  "w_travel_start_3_1": {
+    "mark": "2e8c0b71",
+    "file": "conversation/audio/L3/w_travel_start_3_1.mp3"
+  },
+  "w_travel_start_3_2": {
+    "mark": "844e85dc",
+    "file": "conversation/audio/L2/w_travel_start_3_2.mp3"
+  },
+  "w_travel_start_4_1": {
+    "mark": "6112143b",
+    "file": "conversation/audio/L2/w_travel_start_4_1.mp3"
+  },
+  "w_travel_start_4_2": {
+    "mark": "317a6248",
+    "file": "conversation/audio/L3/w_travel_start_4_2.mp3"
+  },
+  "w_wing_kill_haru_1_1": {
+    "mark": "3b9253f7",
+    "file": "conversation/audio/L2/w_wing_kill_haru_1_1.mp3"
+  },
+  "w_wing_kill_haru_2_1": {
+    "mark": "edb2b954",
+    "file": "conversation/audio/L2/w_wing_kill_haru_2_1.mp3"
+  },
+  "w_wing_kill_haru_3_1": {
+    "mark": "9bb29d7d",
+    "file": "conversation/audio/L2/w_wing_kill_haru_3_1.mp3"
+  },
+  "w_wing_kill_haru_4_1": {
+    "mark": "6f8eeba4",
+    "file": "conversation/audio/L2/w_wing_kill_haru_4_1.mp3"
+  },
+  "w_wing_kill_haru_5_1": {
+    "mark": "3a5734a9",
+    "file": "conversation/audio/L2/w_wing_kill_haru_5_1.mp3"
+  },
+  "w_wing_kill_haru_6_1": {
+    "mark": "ca12224b",
+    "file": "conversation/audio/L2/w_wing_kill_haru_6_1.mp3"
+  },
+  "w_wing_kill_rin_1_1": {
+    "mark": "6a1061e3",
+    "file": "conversation/audio/L3/w_wing_kill_rin_1_1.mp3"
+  },
+  "w_wing_kill_rin_2_1": {
+    "mark": "eb3c94b6",
+    "file": "conversation/audio/L3/w_wing_kill_rin_2_1.mp3"
+  },
+  "w_wing_kill_rin_3_1": {
+    "mark": "75d93019",
+    "file": "conversation/audio/L3/w_wing_kill_rin_3_1.mp3"
+  },
+  "w_wing_kill_rin_4_1": {
+    "mark": "aaf5d430",
+    "file": "conversation/audio/L3/w_wing_kill_rin_4_1.mp3"
+  },
+  "w_wing_kill_rin_5_1": {
+    "mark": "3880ccc7",
+    "file": "conversation/audio/L3/w_wing_kill_rin_5_1.mp3"
+  },
+  "w_wing_kill_rin_6_1": {
+    "mark": "559f8122",
+    "file": "conversation/audio/L3/w_wing_kill_rin_6_1.mp3"
+  },
+  "wing_launch_a_0": {
+    "mark": "cd94ef5a",
+    "file": "conversation/audio/L2/wing_launch_a_0.mp3"
+  },
+  "wing_launch_a_1": {
+    "mark": "8bb5ab27",
+    "file": "conversation/audio/L3/wing_launch_a_1.mp3"
+  },
+  "wing_launch_b_0": {
+    "mark": "a3f2ed61",
+    "file": "conversation/audio/L3/wing_launch_b_0.mp3"
+  },
+  "wing_launch_b_1": {
+    "mark": "5108d43e",
+    "file": "conversation/audio/L2/wing_launch_b_1.mp3"
+  },
+  "wing_launch_c_0": {
+    "mark": "00cb9bb4",
+    "file": "conversation/audio/L2/wing_launch_c_0.mp3"
+  },
+  "wing_launch_c_1": {
+    "mark": "5b24a21c",
+    "file": "conversation/audio/L3/wing_launch_c_1.mp3"
+  }
+}

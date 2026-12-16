@@ -11,6 +11,17 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - Gemini に構造物を作らせる／受け取るときは、先に `docs/gemini_kit/gemini_notes.md`（扱い方・注意書き）と `docs/gemini_kit/README.md` を読む。
 - 保存名：`roman.tune`（調整パネル）、`roman.bgmVol`・`roman.bgmOn`（BGM）、`roman.quality`（画質）、`roman.touchSize`（スマホのボタンの大きさ）。
 
+## AI 向け：直す前に使う道具（2026-12-16）
+
+ファイルを 1 つずつ開いて探す前に、次の 2 つを使う。どちらも Node.js 18 以上、`roman/` で実行。
+
+- **コードを探すとき**：`node tools/code_map/code_map.mjs . --out /tmp/codemap.md` で地図を作り、ファイルの役割・つながり・調整値・隠しスイッチ・開発者モード・読み込むデータを見てから該当ファイルを開く。地図はその都度作り直す（保存しない）。
+- **台詞を直すとき**：
+  1. 直す前に `node tools/voice_ledger/voice_ledger.mjs tools/voice_ledger/ledger_config.orbital.json --record tools/voice_ledger/voice_record.json --out /tmp/ledger.md` で台帳を見て、直す行の id・声のファイル・出どころを確かめる。
+  2. 直したら同じ命令に `--request /tmp/request.md` を足して実行する。「台詞が変わったのに声が古い」「並べ替え・挿入で声がずれた疑い」に出た行が、声の録り直し・付け替えが要る行。依頼書はノラへの声の依頼に使う。
+  3. 新しい声を入れたあとだけ `--write-record tools/voice_ledger/voice_record.json` で記録を更新する。
+- 台詞の置き場所を増やしたら `ledger_config.orbital.json` に 1 行足す（書き方は `tools/voice_ledger/README.md`）。
+
 ## 素材・出典
 - BGM `audio/bgm_distant_sun.mp3`「Beneath A Distant Sun」：Gemini生成（利用者提供）。
 - `js/structures.js`：Gemini製の構造物（グレーボックス）。コロニー・リングの当たり判定は Claude が修正。
