@@ -6,6 +6,7 @@
 //   3. 各話一覧    … js/episodes.js（id・コード名の重複、start が main.js の入口か行き先にあるか、その話の台詞ファイル）
 //   4. 隠しURL     … tools/code_map が見つけた隠しスイッチが、開発者メニューの「場面へ飛ぶ」に載っているか
 //   7. ストーリーボード … storyboards/*.json（tools/storyboard/check_board.mjs）
+//   8. 書き間違い  … js/ の全ファイルを node --check（1つでも書き間違いがあるとゲームがローディングから進まない）[2026-12-16]
 // 使い方（roman/ で）：node tools/precheck/precheck.mjs [roman フォルダー]
 // 直すべき所が 1 つでもあれば終了コード 1。「お知らせ」は止めない（知っておくだけでよいもの）。
 import { spawnSync } from 'node:child_process';
@@ -165,6 +166,20 @@ function section(md, title) {
   for (const f of files) { const r = await checkBoard(path.join(dir, f), root); for (const p of r.problems) problems.push(`${f}：${p}`); }
   notes.push(`ストーリーボード ${files.length} 個`);
   results.push({ name: 'ストーリーボード（storyboards/）', problems, notes });
+}
+
+// 8. 書き間違い（js/ の全ファイルを node --check）  [2026-12-16] weapons.js の閉じかっこがコメントに入り、ローディングから進まなくなったため
+{
+  const problems = [], notes = [];
+  const list = [];
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (e.name.endsWith('.js')) list.push(f); } };
+  walk(path.join(root, 'js'));
+  for (const f of list) {
+    const r = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: fs.readFileSync(f), encoding: 'utf8' });
+    if (r.status !== 0) { const m = (r.stderr || '').split('\n').find((l) => /Error/.test(l)) || ''; problems.push(`${path.relative(root, f)}：${m.trim()}`); }
+  }
+  notes.push(`js ${list.length} 個`);
+  results.push({ name: '書き間違い（js/ の全ファイル）', problems, notes });
 }
 
 let bad = 0;
