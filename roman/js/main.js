@@ -2379,7 +2379,6 @@ async function boot() {
     const run = () => { epGoing = false; S.episode = id; wingShots.resetEpisode(); // [CINE G24][CINE G25]
       const st = curStart();
       if (EP_ENTRY[st]) return EP_ENTRY[st].enter(EPG);   // [2026-12-16] 話ごとのファイルへ移した入口（js/episodes/）
-      if (st === 'drydock') return startStageEp(st); // [STAGE G14][STAGE G19][STAGE G20]
       if (st === 'descent') dscPreload();   // 暗転の間から街を読み込み始める（甲板でも続ける）
       return startFree();   // descent・free：母艦から発進
     }; // [CINE G24]
@@ -2406,13 +2405,6 @@ async function boot() {
     else if (e.code === 'Escape') epOpen(false);
   });
   startBtn.addEventListener('click', () => { if (DEST_Q) { S.episode = epByStart(DEST_Q === 'icarus' ? 'icarus' : 'free').id; return startFree(); } epOpen(true); });
-  const startStageEp = (id) => { // [STAGE G14] G15〜G17地上ステージへの共通入口
-    if (!enterOnce()) return;
-    audio.init(); bgm.set('launch'); input.requestLock(); fade(true);
-    setTimeout(() => { epOpen(false); $('title').classList.add('hidden'); S.title = false;
-      if (!startDest(id)) { setupLaunch(); fade(false); } else bgm.set(id === 'canyon' ? 'canyon' : 'flight');   // [2026-12-14] 同上。[2026-12-15] 氷の峡谷は Hjärta av stål
-      hud.show(true); }, 650);
-  };
   function startFree() {
     if (!enterOnce()) return;
     audio.init(); bgm.set('launch');   // [2026-12-13] 出撃準備の間は「Steel Before The Launch」（以前は無音）
