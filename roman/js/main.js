@@ -26,14 +26,14 @@ import { HeadLook, headLookButtons } from './headlook.js';   // [2026-12-13] 首
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
 import { Radio, LINES as RADIO_LINES } from './radio.js';
-import { Weapons, rayAABB, LASER, MISSILE, visR, AMMO } from './weapons.js';
+import { Weapons, rayAABB, LASER, MISSILE, visR, AMMO, LASER_NORMAL } from './weapons.js';
 import { indexVisuals, destroyBox, restoreAll, beamHitsBox, breakHooks } from './destruct.js';
 import { Collapse } from './collapse.js';
 import { Drones } from './drones.js';
-import { EnemyFleet, WingGuns, CB, ENEMY_MARK } from './enemies.js';   // [2026-12-12] 待機する敵艦隊から3機編隊が発艦／僚機のライフル
+import { EnemyFleet, WingGuns, CB, ENEMY_MARK, E as ENEMY } from './enemies.js';   // [2026-12-12] 待機する敵艦隊から3機編隊が発艦／僚機のライフル
 import { RinSniper } from './rin_sniper.js'; // [G8]
 import { MON } from './monitor.js';   // [2026-12-13] 軽い画質で計器の文字を太く
-import { PlayerArms } from './playerarms.js';
+import { PlayerArms, NEEDLE, ORB, BLADE } from './playerarms.js';
 import { EdgeArrows } from './edgearrows.js';   // [2026-12-12] 画面外の敵の方向   // [2026-12-12] 自機の追加武器
 import { Targets } from './targets.js';
 import { TutTargets } from './tut_targets.js'; // [G41]
@@ -70,6 +70,8 @@ import { createTroublePanel } from './troublelog/trouble_panel.js';   // [2026-1
 import { Wingman } from './wingmen.js';
 import { HUD } from './hud.js';
 import { PadMap } from './padmap.js';
+import { isDevMode, setDevMode } from './devmode.js';   // [2026-12-16] 開発者モードの判定を1か所に
+import { createDevMenu } from './devtools/dev_menu.js';   // [2026-12-16] 開発者メニュー（一時停止画面の「開発者：」の行）
 import { KeyConfig } from './keycfg.js';
 import { Tutorial } from './tutorial.js';
 import { RadioEpisodes, RADIO_EP } from './radio_ep.js';
@@ -917,10 +919,10 @@ async function boot() {
   let descent = null, ember = null;   // [2026-12-13] EMBER LINE の降下（下で作る）   // [EMBER 骨組み] ember：第二話の進行役（下で作る）
   const curStart = () => { const e = epById(S.episode); return e ? e.start : null; };   // [2026-12-13] 今の話の始め方（episodes.js の start）
   // [2026-12-13] 開発者モード：タイトル画面右下の ⚙ で切り替え。オンの間は初回任務のクリア前でも全部解放（クリアの記録 roman.m1Cleared は書き換えない）
-  const devMode = () => { try { return localStorage.getItem('roman.devMode') === '1'; } catch (e) { return false; } };
+  const devMode = isDevMode;   // [2026-12-16] オン判定は devmode.js の1か所に
   { const b = document.getElementById('devBtn');
     const sync = () => { const on = devMode(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); };
-    if (b) { sync(); b.addEventListener('click', (e) => { e.stopPropagation(); try { localStorage.setItem('roman.devMode', devMode() ? '0' : '1'); } catch (err) { /* */ } sync(); }); } }
+    if (b) { sync(); b.addEventListener('click', (e) => { e.stopPropagation(); setDevMode(!devMode()); sync(); }); } }
   // [2026-12-14] 本人「とりあえず極太レーザー 一般開放する 各話作ったら制限かけよう」。true＝誰でも極太を撃てる。false に戻すと元の解放条件（初回任務のクリア）
   const THICK_OPEN = true;
   const m1Cleared = () => { if (devMode()) return true; try { return localStorage.getItem('roman.m1Cleared') === '1'; } catch (e) { return false; } };   // [2026-12-11] 初回任務をクリアした（自機が改修され、極太を単独で撃てる）
@@ -992,7 +994,7 @@ async function boot() {
     seqBusyUntil = S.time + (line.dur || 1);
     if (radio.voiceOn) { const a = seqAudio = audio.voice(line.file); a.onended = () => { if (seqAudio === a) seqAudio = null; }; a.play().catch(() => {}); }
     // [2026-12-11] セリフ最優先：声が出る台詞は、必ず字幕欄にも出す（待っている無線の台詞は消さない）。発射画面の表示は従来どおり
-    radio.external({ s: 'AI', ja: line.ja, en: line.en, dur: line.dur, file: line.file }, null, true, true);   // file：[2026-12-15] 無線ログで聞き返すため
+    radio.external({ s: 'AI', ja: line.ja, en: line.en, dur: line.dur, file: line.file, id: line.id }, null, true, true);   // file：[2026-12-15] 無線ログで聞き返すため
     if (!toSubs) weapons.seqSay(`${line.ja}　${line.en}`);
   }
   const withWing = () => !S.range && wing.some(w => w.state === 'formation');
@@ -2084,7 +2086,8 @@ async function boot() {
     $('hud').classList.toggle('hint', hintT > 0);
     padMenus();
     if (!S.paused) { if (rlogPanel.isOpen) rlogPanel.hide(); if (cmfPanel.isOpen) cmfPanel.hide(); if (tlogPanel.isOpen) tlogPanel.hide(); }   // [2026-12-15] 一時停止が解けたら、一時停止画面から開いた部品の画面も閉じる
-    if (S.paused && S.syncCloudRow) S.syncCloudRow();   // [2026-12-15] 開発者モードの雲の切り替えは一時停止中だけ出す
+    if (S.paused && S.syncCloudRow) S.syncCloudRow();
+    if (S.paused && S.devMenu) S.devMenu.sync(); if (!S.paused && S.devMenu) S.devMenu.hide();   // [2026-12-16] 開発者メニュー   // [2026-12-15] 開発者モードの雲の切り替えは一時停止中だけ出す
     if (S.paused || window.__hold) dt = 0;
     cine.update(Math.min(0.1, raw), S.paused || !!window.__hold); dt *= cine.timeScale; // [CINE G21]
     epFrame.update(S.paused ? 0 : Math.min(0.1, raw)); if (epFrame.holding) dt = 0; // [CINE G24]
@@ -2102,7 +2105,7 @@ async function boot() {
   }
   // パッドでのタイトル・一時停止・調整パネル操作
   const padNav = new PadNav();
-  const MOD_ROOTS = '.flog-overlay, .tlog-root, .cmf-overlay, .rlog-backdrop';   // [2026-12-15] 追加部品の画面（Ⓑ・Ⓐで「閉じる」を押せる）
+  const MOD_ROOTS = '.flog-overlay, .tlog-root, .cmf-overlay, .rlog-backdrop, .dev-overlay';   // [2026-12-15] 追加部品の画面（Ⓑ・Ⓐで「閉じる」を押せる）
   function padMenus() {
     const g = input.gpHit;
     // [2026-12-14] 本人「メニューも全部コントローラーで選べるように」：手前に開いている画面から順に、十字キーで選んでⒶで押す・Ⓑで戻る（js/padnav.js）
@@ -2472,6 +2475,12 @@ async function boot() {
     row.querySelectorAll('button').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); S.setDevCloud(b.dataset.v); }));
     S.setDevCloud('now');
     S.syncCloudRow = () => { const dv = devMode(); row.style.display = dv ? '' : 'none'; if (!dv && S.devCloud !== 'now') S.setDevCloud('now'); }; }
+  // [2026-12-16] 開発者メニュー：開発者モードの間だけ、一時停止画面に「開発者：」の行（場面へ飛ぶ・武器と敵の調整・ここが気になる）
+  const devMenu = createDevMenu({ row: $('devPause'), dests: DESTS, tlog, radio,
+    getPlace: () => ({ episode: S.episode || null, dest: S.dest && S.dest.gate ? S.dest.gate.d.id : null, mode: S.mode, form: player.form, pos: [player.pos.x, player.pos.y, player.pos.z] }),
+    tuneGroups: [['自機：ミサイル（MISSILE）', MISSILE], ['自機：レーザー（LASER）', LASER], ['自機：細いレーザー（LASER_NORMAL）', LASER_NORMAL], ['自機：拡散レーザー（NEEDLE）', NEEDLE], ['自機：ホーミング（ORB）', ORB], ['自機：光刃（BLADE）', BLADE],
+      ['敵の編隊（E）', ENEMY], ['敵の戦い方（CB）', CB], ['群れ・番機（HOSTILE）', HOSTILE]] });
+  S.devMenu = devMenu;
   headLookButtons($('lookPause'), headLook); headLookButtons($('lookTitle'), headLook, true); subsButtons($('subsPause'), $('pause'), radio);   // [2026-12-13] 首の動き：オン・オフ
   // [2026-12-15] 一時停止画面の「記録・設定」の行（今日の追加部品を開く）。触っても再開しない
   const modsRow = $('modsPause');

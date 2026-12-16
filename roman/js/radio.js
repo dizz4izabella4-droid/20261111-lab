@@ -1,3 +1,4 @@
+import { isDevMode } from './devmode.js';   // [2026-12-16] 開発者モードで字幕の横に台詞番号
 // Radio chatter: English speech (Web Speech API) + Japanese subtitles. The player never speaks.
 export const SPK = {
   CTRL: { tag: 'ALBATROSS / TAKAMORI', ja: '艦長 高森', color: '#ffd27a', voice: 'm', pitch: 0.7, rate: 0.95 },
@@ -215,6 +216,7 @@ export class Radio {
     const sp = SPK[line.s] || SPK.AI;
     this.who.textContent = `${sp.tag}  ·  ${sp.ja}`; this.who.style.color = sp.color;
     this.ja.textContent = line.ja; this.en.textContent = line.en || '';
+    this._devTag(line);
     this.showFace(line);
     this.el.classList.add('on');
     this._log(line, sp, line.file || null);   // [2026-12-15] 無線ログ（声は届いた mp3 があるときだけ）
@@ -225,7 +227,7 @@ export class Radio {
   /** [2026-12-11] 追加無線（4発言ひとまとまり）を流す。字幕のみ。無線が空いていなければ流さない */
   episode(ep) {
     if (this.busy()) return false;
-    ep.lines.forEach((l, i) => this.queue.push({ s: l.s, ja: l.ja, en: l.en || '', ep: ep.id, pri: 0, epVoice: l.v ? `${this.base || 'conversation/'}audio/${l.s}/${ep.id}_${i + 1}.mp3` : null, dur: l.dur }));   // [2026-12-12] 声あり（v）の行は mp3 を流す
+    ep.lines.forEach((l, i) => this.queue.push({ s: l.s, ja: l.ja, en: l.en || '', ep: ep.id, epN: i + 1, pri: 0, epVoice: l.v ? `${this.base || 'conversation/'}audio/${l.s}/${ep.id}_${i + 1}.mp3` : null, dur: l.dur }));   // [2026-12-12] 声あり（v）の行は mp3 を流す
     this.epId = ep.id; return true;
   }
   /** 追加無線の残りを捨てる（話している途中なら字幕もすぐ消す） */
@@ -298,6 +300,13 @@ export class Radio {
     this._dropEnd = setTimeout(() => this._stopDropout(), Math.max(0, sec) * 1000);
   }
   /** [2026-12-12] 今の字幕は声の無い行（追加無線・会話の中の機体AI）：名前の欄に「文字のみ」を足す */
+  /** [2026-12-16] 台詞の番号（台詞台帳 voice_ledger の id と同じ形）。lastLine は開発者メニューの「ここが気になる」が使う。開発者モードの間だけ字幕の名前の横に出す */
+  _devTag(line) {
+    const id = line.id || (line.ep ? `${line.ep}_${line.epN || '?'}` : null) || (line.file ? String(line.file).split('/').pop().replace(/\.[a-z0-9]+$/i, '') : null) || (line.key ? `${line.key}（コード内）` : null) || '番号なし';
+    this.lastLine = { id, ja: line.ja || '' };
+    if (!isDevMode()) return;
+    const t = document.createElement('i'); t.className = 'devLineId'; t.textContent = `  ［${id}］`; t.style.cssText = 'opacity:.75;font-style:normal;color:#ffd27a'; this.who.appendChild(t);
+  }
   textOnly() { if (this._cutText) return; const t = document.createElement('i'); t.textContent = '  ［文字のみ］'; t.style.cssText = 'opacity:.6;font-style:normal'; this.who.appendChild(t); }
   busy() { return !!this.cur || this.queue.length > 0; }
   /** [2026-12-11] 声が実際に鳴っているか（字幕だけの行は false）。BGM を下げるのはこのときだけ */
@@ -328,6 +337,7 @@ export class Radio {
     {
     this.who.textContent = `${sp.tag}  ·  ${sp.ja}`; this.who.style.color = sp.color;
     this.ja.textContent = line.ja; this.en.textContent = line.en;
+    this._devTag(line);
     this.showFace(line);
     this.el.classList.add('on');
     this._log(line, sp, line.ep ? line.epVoice || null : (this.data && line.id && line.voiced) ? (line.file || `${this.base}audio/${line.s}/${line.id}.mp3`) : null);   // [2026-12-15] 無線ログ

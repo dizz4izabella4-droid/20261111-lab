@@ -3,6 +3,7 @@
 
 import { EndCard } from '../ember/endcard.js';
 import { createSpaceLook } from './stage_space.js';
+import { isDevMode as isDevModeShared } from '../devmode.js';
 
 const ACTIVE_R = 3500;
 const EMPTY_ARR = Object.freeze([]);
@@ -25,11 +26,7 @@ function readUrlParam(name) {
 
 function isDevMode(deps) {
   if (deps && typeof deps.devMode === 'function') return !!deps.devMode();
-  try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem('roman.devMode') === '1';
-  } catch {
-    return false;
-  }
+  return isDevModeShared();   // [2026-12-16] オン判定は devmode.js の1か所に
 }
 
 export class StageHost {
