@@ -50,3 +50,4 @@
   - `shiji38_code_map.md`：指示書38 コードの地図（`roman/tools/code_map/`）。今ある `code_outline` を土台に、ファイルごとの役割・つながり・調整値・隠しスイッチ・開発者モード・読み込むデータを1枚の Markdown に出す道具。Gemini に渡すのは指示書と `orbital-dev/code_outline/orbital_code_outline.zip`。2026-12-16 作成（未発注）。
   - `shiji39_voice_ledger.md`：指示書39 台詞台帳と点検（`roman/tools/voice_ledger/`）。今ある `voice_check` を土台に、全台詞の表・出来事の場所・声の抜けやずれの点検・声の依頼書の書き出しをする道具。Gemini に渡すのは指示書と `orbital-dev/voice_check/orbital_voice_check.zip`。2026-12-16 作成（未発注）。
 - `animation_formats.md`：ゲーム向けアニメーション形式のまとめ（利用者提供、2026-12-09）。Gemini はテクスチャのほか、スプライトシート・シェーダー・パーティクル設定なども作れる。次の指示書の題材を選ぶときの参考。
+  - `shiji40_code_map_roles.md`：指示書40 コードの地図の役割の空欄（44ファイル）を埋める JSON → `tools/code_map/roles.json`。Gemini に渡すのは指示書と `shiji40_material.md`（材料。作り直すときは Claude が code_map の出力から作る）。受け取ったら `node docs/gemini_kit/check_roles40.mjs <roles.json>` で検査（Claude 用）。2026-12-16 発注準備。
