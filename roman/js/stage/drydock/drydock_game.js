@@ -171,7 +171,7 @@ export class DrydockGame {
     // 3. Check mooring arm actuators / shields
     const armHit = this.arms.rayHit(P, D, clippedL + 4);
     if (armHit) {
-      const dmg = thin ? 2 : 10;
+      const dmg = thin ? 2 : CONFIG.arms.actuatorHp;   // [2026-12-16] 極太は基本一発（本人）。盾が開いている時だけ当たる仕組みはそのまま（旧 10＝2フレームで破壊）
       const res = this.arms.hitActuator(armHit.arm, dmg);
       if (res === 'shielded') {
         this.burst.emit(armHit.arm.actLocalPos, 'fire', 8, 0.55);

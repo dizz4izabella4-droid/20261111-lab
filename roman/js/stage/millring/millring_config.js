@@ -338,7 +338,7 @@ export const CONFIG = Object.freeze({
     beamRadiusThin: 8,
     beamRadiusThick: 22,
     driveDmgThin: 8,
-    driveDmgThick: 20,
+    driveDmgThick: 40,   // [2026-12-16] 極太は基本一発（本人）＝ drives.maxHp と同じ。コアの開閉の仕組みはそのまま（旧 20）
     foeDmgThin: 6,
     foeDmgThick: 24,
     turretHp: 12,
