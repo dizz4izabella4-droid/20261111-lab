@@ -2379,7 +2379,6 @@ async function boot() {
     const run = () => { epGoing = false; S.episode = id; wingShots.resetEpisode(); // [CINE G24][CINE G25]
       const st = curStart();
       if (EP_ENTRY[st]) return EP_ENTRY[st].enter(EPG);   // [2026-12-16] 話ごとのファイルへ移した入口（js/episodes/）
-      if (st === 'm1') return startM1();
       if (st === 'icarus') return startIcarusEp();
       if (st === 'canyon' || st === 'landship' || st === 'ocean' || st === 'millring' || st === 'tether' || st === 'comet' || st === 'drydock') return startStageEp(st); // [STAGE G14][STAGE G19][STAGE G20]
       if (st === 'descent') dscPreload();   // 暗転の間から街を読み込み始める（甲板でも続ける）
@@ -2517,11 +2516,6 @@ async function boot() {
       eligible: () => S.mode === 'flight' && !S.title && !S.paused && !S.range && !S.dest && curStart() !== 'tut' && (!inM1() || (mission.phase === 'P1' && mission.said(7))) && (!(ember && ember.active) || (ember.phase === 'space' && !ember.said.has('space_dive'))) });   // [RESCUE G10]
     propMux.add(rescue.propSet);   // [RESCUE G10]
   } catch (e) { console.error('[RESCUE] 作れませんでした', e); rescue = null; }
-  function startM1() {   // SPEARPOINT＝初回任務
-    if (!enterOnce()) return;
-    audio.init(); bgm.set('launch'); input.requestLock(); fade(true);   // [2026-12-13] 初回任務のブリーフィング・出撃準備の曲
-    setTimeout(() => { epOpen(false); $('title').classList.add('hidden'); S.title = false; mission.enter(); setupLaunch(); hud.show(true); fade(false); }, 650);
-  }
   const goLaunch = () => {
     if (!S.range || S.title) return;
     if (tune) tune.show(false);

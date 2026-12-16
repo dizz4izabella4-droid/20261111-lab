@@ -5,7 +5,9 @@
 // ・g：main.js が渡す共有の道具。S、$、audio、bgm、input、hud、fade、epOpen、enterOnce、setupLaunch、setupRange、startDest、dscPreload、
 //   tut・mission（作られた後のものを返す）、DEST_Q（?dest= の行き先）。
 import * as firstFeather from './first_feather.js';
+import * as spearpoint from './spearpoint.js';
 
 export const EP_ENTRY = {
   tut: firstFeather,
+  m1: spearpoint,
 };
