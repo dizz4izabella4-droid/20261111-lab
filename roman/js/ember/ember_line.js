@@ -29,6 +29,8 @@ export const EMBER = {
   returnSpeedDestroyed: 104,           // [EMBER G9] 帰還飛行の巡航速度（リング破壊）
   calmWatchMax: 20,
   cityGapMin: 8, cityGapMax: 12,       // [2026-12-15] 街の台詞と台詞の間（秒）：街 → 雲 → 緑の光 → 降下の台詞。順番は同じ
+  // [2026-12-16] 本人「このミッションでは、攻撃ドローンなし」：襲撃の群れ・雲の入口の番機・修復機を撃ったときの増援を出さない。true で元に戻る
+  attackDrones: false,
   freeMax: 60, freeNear: 800,          // [2026-12-15] 降下の台詞のあとは自由に飛べる。群れの中心に 800m まで近づくか 60 秒で襲撃
 };
 const loadOr = async (p, fb) => { try { return await import(p); } catch (_) { return fb; } };
@@ -187,7 +189,10 @@ export class EmberLine {
     else if (idle) {   // 降下の台詞のあと：自由に飛べる時間。群れに近づくか 60 秒で襲撃
       this.freeT = (this.freeT || 0) + dt;
       const a = EMBER.assaultAt, dx = pl.x - a[0], dy = pl.y - a[1], dz = pl.z - a[2];
-      if (this.freeT >= EMBER.freeMax || dx * dx + dy * dy + dz * dz < EMBER.freeNear * EMBER.freeNear) this._startAssault();
+      if (this.freeT >= EMBER.freeMax || dx * dx + dy * dy + dz * dz < EMBER.freeNear * EMBER.freeNear) {
+        if (EMBER.attackDrones) this._startAssault();
+        else { this.phase = 'calm'; this.t = 0; this._spawnRepair(); }   // [2026-12-16] 襲撃なしで、そのまま修復ドローンの場面へ
+      }
     }
     if (this.glimpseT > 0) { this.glimpseT -= dt; if (this.glimpseT <= 0) this.drones.moveTo('glimpse', EMBER.glimpseTo, 120); }
     return prompt;
@@ -261,6 +266,7 @@ export class EmberLine {
     }
   }
   _cityHostile() {
+    if (!EMBER.attackDrones) return;   // [2026-12-16] 攻撃ドローンなし：増援も来ない
     if (this.said.has('shot_repair_2')) return;
     this.say('shot_repair_2');
     const h = this.c.hostiles;   // 番機が起き、残りの群れも来る（失敗にはしない）
@@ -325,7 +331,7 @@ export class EmberLine {
     if (st === 'hidden' || st === 'gone' || st === 'out') {
       const w = st === 'out' ? this.wall.whiteness(pl) * this.wallF : 0; this.white.style.opacity = (w * 0.92).toFixed(3);
       if (st !== 'hidden') this.wall.update(dt, pl);
-      const hh = st !== 'hidden' ? this.wall.hole : null; this.c.audio.urgentBeep?.(hh && hh.state === 'open' && this.phase === 'wall' ? hh.urgency : null);
+      this.c.audio.urgentBeep?.(null);   // [2026-12-16] 雲を晴らしたあとは穴がふさがらないので、急かす音も鳴らさない
       return;
     }
     this.wall.update(dt, pl);
@@ -337,14 +343,14 @@ export class EmberLine {
     }
     const w = this.wall.whiteness(pl); this.white.style.opacity = (w * 0.92).toFixed(3);
     const h = this.wall.hole;
-    this.c.audio.urgentBeep?.(h && (h.state === 'open') ? h.urgency : null);
+    this.c.audio.urgentBeep?.(null);   // [2026-12-16] 穴がふさがる急かし音は鳴らさない（補修はしない）
   }
   _wallPhase(dt, pl, prompt) {
     const c = this.c, h = this.wall.hole;
     const g = this.drones.list.find(x => x.id === 'mend');
     if (g && this.wall.whiteness(g.pos) > 0) { this.say('wall_drones_in'); this.drones.setVisible(true); }
     if (g && this.drones.progress('mend') >= 1) { if (this.drones.remove) this.drones.remove('mend'); else if (g.obj) g.obj.visible = false; }
-    if (!this.guard && pl.distanceTo(this._f.set(...EMBER.guardAt)) < 1600) {
+    if (EMBER.attackDrones && !this.guard && pl.distanceTo(this._f.set(...EMBER.guardAt)) < 1600) {
       this.guard = c.hostiles.wardens[2]; this._place([this.guard], EMBER.guardAt, 0);
       Object.assign(this.guard, { alive: true, hp: this.guard.hpMax, t: 0, aware: false }); this.guard.obj.visible = true; this.say('wall_guard');
     }
@@ -353,8 +359,7 @@ export class EmberLine {
     if (this.said.has('wall_consult') && this.idle() && !this.said.has('wall_ready')) { this.say('wall_ready'); this.thickOk = true; c.weapons.setNarrow?.(true); }
     if (h && h.state !== 'closed') {
       this.say('wall_open');
-      if (h.urgency > 0.08) { if (this.say('wall_hurry')) this._holeMenders(h); }
-      if (h.age > 4) this.say('wall_shrink');
+      // [2026-12-16] 本人「雲をクリアーにしたあと、雲が補修される描写が残ってしまっている。補修はしないので、除去」：穴をふさぐ修復機・穴が縮む台詞（wall_hurry・wall_shrink）は出さない
       if (h.pos.distanceTo(pl) < 600) this.say('wall_near_hole');
     }
     if (this.wallState === 'shown' && this.wall.whiteness(pl) > 0.3) this.say('wall_inside');   // [2026-12-15] 雲が消えたあとは白くならないので言わない
