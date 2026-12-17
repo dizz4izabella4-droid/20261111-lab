@@ -75,5 +75,28 @@ function rig(dev) {
   check('main.js：入力の後に読み、描いた直後に取る', a > b && d > c && main.includes('createDevShot({'));
   const cmd = path.join(R, 'tools/devshot/start_mac.command'); const st = fs.statSync(cmd); const t = fs.readFileSync(cmd, 'utf8');
   check('ダブルクリックで起動するファイル（実行できる・stage/base に合わせる・ブラウザで開く）', (st.mode & 0o111) !== 0 && t.startsWith('#!/bin/bash') && t.includes('stage/base') && t.includes('server.mjs --open')); }
+// 6. 本人「R3を撮影専用に」：開発者モードの間（r3Shot）は R3 でクイックターンしない。オフなら今まで通り
+{ const { pathToFileURL } = await import('node:url');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 't_devshot_in_'));
+  fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
+  for (const f of ['input.js', 'util.js', 'keys.js', 'controls_table.js']) fs.copyFileSync(path.join(R, 'js', f), path.join(tmp, f));
+  const th = path.join(tmp, 'node_modules', 'three'); fs.mkdirSync(th, { recursive: true });
+  fs.writeFileSync(path.join(th, 'package.json'), '{"name":"three","type":"module","main":"index.js"}'); fs.writeFileSync(path.join(th, 'index.js'), 'export {};\n');
+  const keep = { addEventListener: globalThis.addEventListener, document: globalThis.document, localStorage: globalThis.localStorage, navigator: Object.getOwnPropertyDescriptor(globalThis, 'navigator') };
+  let pads = [];
+  globalThis.addEventListener = () => {}; globalThis.document = { addEventListener() {}, pointerLockElement: null };
+  const store = {}; globalThis.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+  Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => pads }, configurable: true });
+  const { Input } = await import(pathToFileURL(path.join(tmp, 'input.js')).href);
+  const flipWith = (shot, form) => { const inp = new Input({ addEventListener() {} }); inp.r3Shot = shot;
+    const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })); pads = [{ connected: true, axes: [0, 0, 0, 0], buttons, id: 'pad', mapping: 'standard', index: 0 }];
+    inp.poll(form); inp.endFrame(); buttons[11] = { pressed: true, value: 1 }; const o = inp.poll(form); return { flip: !!o.flip, r3: !!inp.gpHit.r3 }; };
+  const off = flipWith(false, 'ms'), on = flipWith(true, 'ms');
+  check('R3：開発者モードの間は撮るだけ（回らない）、オフなら今まで通りクイックターン', off.flip && off.r3 && !on.flip && on.r3, JSON.stringify({ off, on }));
+  globalThis.addEventListener = keep.addEventListener; globalThis.document = keep.document; globalThis.localStorage = keep.localStorage;
+  if (keep.navigator) Object.defineProperty(globalThis, 'navigator', keep.navigator); else delete globalThis.navigator;
+  fs.rmSync(tmp, { recursive: true, force: true });
+  const main = fs.readFileSync(path.join(R, 'js/main.js'), 'utf8');
+  check('main.js：開発者モードで r3Shot、テスト場のやり直しも R3 では起きない', main.indexOf('input.r3Shot = devMode();') >= 0 && main.indexOf('input.r3Shot = devMode();') < main.indexOf('input.poll(player.form)') && main.includes("(input.gpHit.r3 && !input.r3Shot)")); }
 console.log('ALL_PASSED=' + ok);
 process.exit(ok ? 0 : 1);

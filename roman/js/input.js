@@ -222,7 +222,7 @@ export class Input {
       if (boost) { if (!this.bOn) this.bOn = now; this.bDir = [dx, dy]; }
       else if (this.bOn) { const [x, y] = this.bDir || [0, 0]; if ((now - this.bOn) / 1000 < (this.dodgeTap || 0.22) && Math.hypot(x, y) > (this.dodgeTilt || 0.45)) o.dodge = { x, y }; this.bOn = 0; }
     } else this.bOn = 0;
-    flip = flip || ha('turn') || !!(P && this.gpHit.r3 && !this.rangeMode);   // [2026-12-12] クイックターン：右スティック押し込み／Y キー（テスト場の R3 はやり直しのまま）
+    flip = flip || ha('turn') || !!(P && this.gpHit.r3 && !this.rangeMode && !this.r3Shot);   // [2026-12-17] 本人「R3を撮影専用に」：開発者モードの間（main.js が r3Shot を立てる）は R3 で回らない   // [2026-12-12] クイックターン：右スティック押し込み／Y キー（テスト場の R3 はやり直しのまま）
     o.mainThr = mainThr; o.jump = jump;
     o.nitro = !ms && nitro; o.qb = qb; o.flip = flip; o.barrel = barrel; o.xform = xform; o.drift = drift; o.view = view; o.land = land;
     return o;

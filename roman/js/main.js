@@ -1901,7 +1901,7 @@ async function boot() {
       }
     } else if (S.mode === 'flight' && S.range) {
       S.flightT += dt;
-      if (input.hit('KeyR') || input.gpHit.r3) { setupRange(false); audio.beep(800, 0.1); }
+      if (input.hit('KeyR') || (input.gpHit.r3 && !input.r3Shot)) { setupRange(false); audio.beep(800, 0.1); }
       // 箱庭：近くの構造物だけ当たり判定に入れる／F4 でグリッド柄に切り替え（[Claude追記] 2026-12-09）
       if (range.update) range.update(player.pos);
       if (range.toggleGridSkin && input.hit('F4')) { const on = range.toggleGridSkin(); audio.beep(on ? 1300 : 700, 0.08); mlog(on ? 'GRID SKIN ON' : 'GRID SKIN OFF', 'i'); }
@@ -2163,6 +2163,7 @@ async function boot() {
     renderer.info.reset();
     if (input.hit('F3')) $('perf').classList.toggle('hidden');
     if (S._inr !== !!S.range) { S._inr = !!S.range; document.body.classList.toggle('inrange', S._inr); }   // 一時停止の「発艦へ」を出すか
+    input.r3Shot = devMode();   // [2026-12-17] 開発者モードの間は R3＝試し撮りだけ（クイックターン・テスト場のやり直しはしない）
     input.poll(player.form);
     if (tut && !S.paused) tut.override(input.out);
     if (shoot) shoot.override(input.out);   // [2026-12-16] 撮影：お手本の自動操縦・記録の再生の入力
