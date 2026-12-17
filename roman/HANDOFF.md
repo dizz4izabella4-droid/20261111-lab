@@ -932,3 +932,9 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
   js/stage/ocean/ocean_sky_clouds.js で空のすぐ後に重ねた（EMBER LINE の薄雲と同じしくみ。高さ約12度より上だけ、高度 6〜9 km で消える）。
   色は洋上の空の色から作るので、海面と全体の色合いは変えていない。PC 1024 画素・陰の濃淡と銀の縁あり、スマホ 512 画素。出どころは textures/stage/ocean/CREDITS.md。
   同じフォルダにある CC0 の雲の板（OpenGameArt「Clouds with Transparency」）は、今の雲のかたまりと役が重なるので見送り。
+
+## 2026-12-17 G48 の大岩と吹き溜まり（ローポリ）
+- 方針（ノラ）：「ローポリ調で全部」「背景本気　近くの物質は軽さ重視」。手前の物は画像なしのローポリ（flatShading＋頂点色）、まとめて描画1回。
+- **砂漠の大岩**（`js/stage/landship/desert_monoliths.js`、G48 I1/I2）：丸い赤い砂岩の一枚岩5つを道（z≒0）から3km以上離して置く（`MONOLITHS`）。高さ170〜320m。色は高さで #8E3B24〜#C9743E の縞、角度ごとに半径を揺らして縦の溝。PC 1650・スマホ 585 三角形。当たり判定は岩ごとに箱2つ（下の太い箱＋上の細い箱）を `staticBoxes` に足した。試験 `tests/stage/landship/t_monoliths.test.mjs`。
+- **雪原の吹き溜まり**（`js/stage/canyon/canyon_drifts.js`、G48 W1/W2）：壁の根元に雪の土手を PC 39・スマホ 24 個（PC 1872・スマホ 576 三角形）。長さ18〜40m・高さ3〜6m、海の波に見えないよう巻き込みは付けない。ダムのまわり（s 8350〜8900）は置かない。低いので当たり判定なし。試験 `tests/stage/canyon/t_drifts.test.mjs`。
+- 残り（G48）：ワーム型・サソリ型・重戦車・もくもく煙は Gemini G49（paste/G49_lowpoly_models_paste.txt）の納品待ち。砂嵐・ブリザード、陸上艦の雪上への移動はまだ。

@@ -8,6 +8,8 @@ import { Clipmap } from '../stage_terrain.js';
 import { loadImage, loadSet } from '../stage_tex.js';
 import { CONFIG, TIER } from './landship_config.js';
 import { makeMaterials } from './landship_world_materials.js';
+import { buildDesertMonoliths } from './desert_monoliths.js';   // [2026-12-17] G48 の大岩
+import { applyStageFog } from '../stage_fog.js';
 import {
   DECK_Y_ABOVE,
   groundH,
@@ -457,7 +459,11 @@ export async function buildWorld(THREE, opts = {}) {
   stage.add(furrows.mesh);
   stage.add(stormWall.group);
 
-  const staticBoxes = [...wrecks.boxes, ...rocks.boxes];
+  // 5b. [2026-12-17] 大岩5つ（G48 I1/I2、ローポリ・描画1回）
+  const monoliths = buildDesertMonoliths(THREE, { pc, fogU: stage.fogU, applyFog: applyStageFog });
+  stage.add(monoliths.mesh);
+
+  const staticBoxes = [...wrecks.boxes, ...rocks.boxes, ...monoliths.boxes];
 
   // 6. Desert FX: wind streaks, track dust plume, shared burst pool, PC heat haze, phone blob shadow
   const windStreaks = new Streaks(THREE, {
@@ -524,6 +530,7 @@ export async function buildWorld(THREE, opts = {}) {
     boxes: staticBoxes,
     clipmap,
     rocks,
+    monoliths,
     wrecks,
     furrows,
     stormWall,
@@ -536,6 +543,8 @@ export async function buildWorld(THREE, opts = {}) {
     dispose() {
       clipmap.dispose();
       rocks.geo.dispose();
+      monoliths.geo.dispose();
+      monoliths.mat.dispose();
       wrecks.geo.dispose();
       furrows.geo.dispose();
       stormWall.dispose();

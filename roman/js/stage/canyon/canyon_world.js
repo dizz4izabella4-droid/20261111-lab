@@ -31,6 +31,7 @@ import {
 import { makeMaterials } from './canyon_world_materials.js';
 import { Clipmap } from '../stage_terrain.js';
 import { applyStageFog } from '../stage_fog.js';
+import { buildSnowDrifts } from './canyon_drifts.js';   // [2026-12-17] G48 の吹き溜まり
 
 export { mergeGeometries };
 
@@ -505,6 +506,12 @@ export function buildCanyon(THREE, mats, q = {}) {
     group.add(curtainMesh); ownedGeos.push(cg);
   }
 
+  // ---- [2026-12-17] 雪の吹き溜まり（G48 W1/W2、ローポリ・描画1回、当たりなし） ----
+  const drifts = buildSnowDrifts(THREE, { pc, fogU: q.fogU, applyFog: applyStageFog });
+  group.add(drifts.mesh);
+  ownedGeos.push(drifts.geo);
+  ownedMats.push(drifts.mat);
+
   // ---- S2 Ice Shelves (6 ledges) & Ice Caves (3 mouths) ----
   const shelves = [];
   const shelfGeos = [];
@@ -849,6 +856,7 @@ export function buildCanyon(THREE, mats, q = {}) {
     segments,
     arches,
     shelves,
+    drifts,
     caves,
     dam: {
       s: damS,
