@@ -45,6 +45,9 @@ function rig(dev) {
 { const r = rig(true); const m = r.shot._meta('r3'); const e = new THREE.Euler().setFromQuaternion(r.player.quat, 'YXZ'); const d = 180 / Math.PI;
   check('控え：場面・位置・向き（YXZ）', m.stage === 'ocean' && m.episode === 'azure-span' && m.mode === 'flight' && m.pos.join() === '10,20,30'
     && Math.abs(m.yaw - e.y * d) < 0.02 && Math.abs(m.pitch - e.x * d) < 0.02 && Math.abs(m.roll - e.z * d) < 0.02 && m.cam && m.cam.pos.join() === '1,2,3' && m.size.join() === '1280,720' && m.time === '2026-12-17T13:00:00.000Z', JSON.stringify([m.yaw, m.pitch, m.roll])); }
+// 3b [2026-12-17] 行き先の外（母艦・宇宙）の写真は stage が space になる（試遊で16枚が空欄だった）
+{ const src = fs.readFileSync(path.join(R, 'js/devtools/devshot.js'), 'utf8');
+  check('行き先の外は stage=space', /S\.title \? 'title' : 'space'/.test(src)); }
 // 4
 { const { createServer } = await import(path.join(R, 'tools/devshot/server.mjs'));
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'devshot_'));

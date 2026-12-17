@@ -26,7 +26,7 @@ export function createDevShot(o) {
     fetchFn('/__devshot/ping').then((r) => r.ok ? r.json() : null).then((j) => { server = !!(j && j.ok); if (server) toast('試し撮り：デスクトップへ保存します'); }).catch(() => { server = false; });
   }
   function playing() { return !S.title && !S.paused && !S.warping; }
-  function stageName() { return (S.dest && S.dest.gate && S.dest.gate.d && S.dest.gate.d.id) || (S.dest && S.dest.id) || null; }
+  function stageName() { return (S.dest && S.dest.gate && S.dest.gate.d && S.dest.gate.d.id) || (S.dest && S.dest.id) || (S.title ? 'title' : 'space'); }   // [2026-12-17] 行き先の外（母艦・発艦・宇宙）は space
 
   /** 毎コマ、入力を読んだ後に呼ぶ */
   function frame(raw) {
