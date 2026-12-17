@@ -818,3 +818,11 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - スマホにコントローラーがつながっている間は画面ボタンを隠す（input.realPad、main.js）。
 - 点検：tests/touch/t_touch_map.mjs（precheck 10番目）。名前の案内は controls_table.js の TUTORIAL.touch。
 
+
+## 各話選択のスマホのスライドとタップ（css/style.css・js/main.js・js/touch.js、2026-12-17）
+- 本人「ステージ選ぶ画面をスライドできなかったり、選択して行く先が違う」（iPhone 横向きのスクショ：上の EMBER LINE が見切れ、後ろにタイトルが見える）。
+- 原因1：#episodes が中央寄せ（align-items:center）で、一覧が画面より高いと上がはみ出して上までスライドできなかった → 上寄せ＋ .epbox の margin:auto 0。
+- 原因2：一覧の端までスライドすると後ろの #title（overflow-y:auto）までスライドし、iPhone では中の fixed の一覧のタッチ位置がずれて別の行が反応する → 開いている間は #title.epopen（overflow:hidden、scrollTop=0）、#episodes に overscroll-behavior:contain。
+- 原因3（小）：ダブルタップ拡大止めが、スライドを止めた直後のタップも消していた → メニューのボタン・各話選択の上では止めない（拡大は touch-action:manipulation で止まる）。
+- AZURE SPAN の説明は「雲の上の明るい空で、巨大な空中母艦と戦う」に変えた（海は出さない）。
+- 点検：tests/touch/t_episode_menu.mjs。

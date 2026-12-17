@@ -491,7 +491,7 @@ body.lowvis #subs .face .nz{display:none}
 #title #devBtn.on::after{content:' DEV';font-size:11px;letter-spacing:.08em}
 
 /* [2026-12-13] 各話選択（タイトルの「スタート」の先）。画質選択（#qsel）と同じ形 */
-#episodes{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(0,4,10,.82);overflow-y:auto;padding:3vh 4vw;font-family:'Hiragino Sans',system-ui,sans-serif;color:#cde}
+#episodes{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-start;justify-content:center;background:rgba(0,4,10,.82);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:3vh 4vw;font-family:'Hiragino Sans',system-ui,sans-serif;color:#cde}
 #episodes.hidden{display:none}
 #episodes .epbox{width:min(520px,100%);display:flex;flex-direction:column;gap:8px}
 #episodes .eph{font-size:22px;letter-spacing:.12em;color:#fff;text-align:center;margin-bottom:4px}
@@ -556,6 +556,12 @@ body.touchmode #subs .who{font-size:9px;letter-spacing:.1em;padding:1px 5px;max-
 #episodes .epbtn.epsub span{font-size:10.5px}
 #episodes .epbtn.epsub.sel,#episodes .epbtn.epsub:hover{border-style:solid}
 @media (max-height:480px){ #title #episodes .epbtn.epsub{padding:4px 10px!important} }
+/* [2026-12-17] 本人「ステージ選ぶ画面をスライドできなかったり、選択して行く先が違う」（iPhone 横向き）：
+   ①中央寄せ（align-items:center）だと、一覧が画面より高いとき上がはみ出して上までスライドできなかった → 上寄せ＋margin:auto で短いときだけ真ん中
+   ②一覧の端までスライドすると後ろのタイトル（#title、overflow-y:auto）までスライドし、iPhone では中の fixed の一覧のタッチ位置がずれて別の行が反応した
+     → 開いている間はタイトルをスライドさせない（#title.epopen）＋一覧の外へスライドを伝えない（overscroll-behavior:contain） */
+#episodes .epbox{margin:auto 0}
+#title.epopen{overflow:hidden!important}
 /* [2026-12-16] すれすれ通過のコンボ（js/graze.js）。画面上の中央。段で色が変わる（--gc） */
 #grazeCombo{position:absolute;left:50%;top:13vh;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;--gc:#8dffd6;
   font-family:var(--disp);color:var(--gc);text-shadow:0 0 12px var(--gc),0 0 2px #000;min-width:220px}

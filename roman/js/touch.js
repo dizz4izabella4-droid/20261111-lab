@@ -102,7 +102,8 @@ export class TouchControls {
     }
     // ブラウザ標準のタッチ動作（拡大・長押しメニュー・引っ張って更新・選択）を止める
     // iOSはviewportのuser-scalable=noを無視するため、0.3秒以内の2回目のタップ（ダブルタップ拡大）を止める
-    let lastEnd = 0; document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - lastEnd < 350 && e.cancelable) e.preventDefault(); lastEnd = n; }, { passive: false });
+    // [2026-12-17] メニューのボタンの上では止めない（スライドを止めた直後のタップが効かなかった。メニューの拡大は css の touch-action:manipulation で止まる）
+    let lastEnd = 0; document.addEventListener('touchend', (e) => { const n = Date.now(); const menu = !this.active && e.target && e.target.closest && e.target.closest('button, #episodes'); if (!menu && n - lastEnd < 350 && e.cancelable) e.preventDefault(); lastEnd = n; }, { passive: false });
     for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'contextmenu', 'selectstart', 'dblclick', 'dragstart']) document.addEventListener(ev, (e) => e.preventDefault());
     document.addEventListener('touchmove', (e) => { if ((this.active || e.touches.length > 1) && e.cancelable) e.preventDefault(); }, { passive: false });   // [2026-12-14] メニュー画面でも2本指（つまんで拡大）は止める
     this.setForm('cruise');

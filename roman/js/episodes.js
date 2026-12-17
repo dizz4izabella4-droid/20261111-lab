@@ -15,7 +15,7 @@ export const EPISODES = [
   { id: 'white-vein', code: 'WHITE VEIN', kana: 'ホワイト・ヴェイン', desc: '氷の峡谷を飛ぶ地上ステージ', start: 'canyon', thick: 'open', dev: true }, // [STAGE G14]
   { id: 'cold-wake', code: 'COLD WAKE', kana: 'コールド・ウェイク', desc: '彗星の尾の霧の中で、核に打ち込まれた装置を止める宇宙ステージ', start: 'comet', thick: 'open', dev: true },
   { id: 'iron-tide', code: 'IRON TIDE', kana: 'アイアン・タイド', desc: '砂漠の巨大陸上艦を攻略する地上ステージ', start: 'landship', thick: 'open', dev: true }, // [STAGE G14]
-  { id: 'azure-span', code: 'AZURE SPAN', kana: 'アズール・スパン', desc: '明るい洋上の空で、巨大な空中母艦と戦う', start: 'ocean', thick: 'open', dev: true }, // [STAGE G17]
+  { id: 'azure-span', code: 'AZURE SPAN', kana: 'アズール・スパン', desc: '雲の上の明るい空で、巨大な空中母艦と戦う', start: 'ocean', thick: 'open', dev: true }, // [STAGE G17]
   { id: 'long-line', code: 'LONG LINE', kana: 'ロング・ライン', desc: '軌道エレベーターのリボンを守りながら地球へ下る宇宙ステージ', start: 'tether', thick: 'open', dev: true }, // [STAGE G20]
   { id: 'drydock', code: 'DRYDOCK', kana: 'ドライドック', desc: '月を背にした建造ドックで、乗っ取られた建造中の巨大艦を止める宇宙ステージ', start: 'drydock', thick: 'open', dev: true },
   { id: 'no-orders', code: 'NO ORDERS', kana: 'ノー・オーダーズ', desc: 'フリーフライト。母艦から発進して自由に飛ぶ', start: 'free', thick: 'cleared' },

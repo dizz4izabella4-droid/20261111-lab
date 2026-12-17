@@ -2461,6 +2461,7 @@ async function boot() {
   S.epSel = 0;
   const epMark = () => epBtns.forEach((b, i) => b.classList.toggle('sel', i === S.epSel));
   const epOpen = (on) => { epBox.classList.toggle('hidden', !on); S.epOpen = on;
+    const tEl = $('title'); tEl.classList.toggle('epopen', on); if (on) { tEl.scrollTop = 0; epBox.scrollTop = 0; }   // [2026-12-17] 開いている間は後ろのタイトルをスライドさせない（iPhone で選んだ行と違う話へ行った）
     if (on) { const dev = devMode(); epAll.forEach(b => { b.style.display = (b.dataset.dev && !dev) ? 'none' : ''; });
       epBtns = epAll.filter(b => b.style.display !== 'none'); if (S.epSel >= epBtns.length) S.epSel = 0; epMark(); } };
   const epGo = (id) => { // [CINE G24]
