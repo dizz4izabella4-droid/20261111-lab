@@ -938,3 +938,10 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - **砂漠の大岩**（`js/stage/landship/desert_monoliths.js`、G48 I1/I2）：丸い赤い砂岩の一枚岩5つを道（z≒0）から3km以上離して置く（`MONOLITHS`）。高さ170〜320m。色は高さで #8E3B24〜#C9743E の縞、角度ごとに半径を揺らして縦の溝。PC 1650・スマホ 585 三角形。当たり判定は岩ごとに箱2つ（下の太い箱＋上の細い箱）を `staticBoxes` に足した。試験 `tests/stage/landship/t_monoliths.test.mjs`。
 - **雪原の吹き溜まり**（`js/stage/canyon/canyon_drifts.js`、G48 W1/W2）：壁の根元に雪の土手を PC 39・スマホ 24 個（PC 1872・スマホ 576 三角形）。長さ18〜40m・高さ3〜6m、海の波に見えないよう巻き込みは付けない。ダムのまわり（s 8350〜8900）は置かない。低いので当たり判定なし。試験 `tests/stage/canyon/t_drifts.test.mjs`。
 - 残り（G48）：ワーム型・サソリ型・重戦車・もくもく煙は Gemini G49（paste/G49_lowpoly_models_paste.txt）の納品待ち。砂嵐・ブリザード、陸上艦の雪上への移動はまだ。
+
+## 2026-12-17 時々のブリザード（WHITE VEIN）と砂嵐（IRON TIDE）
+
+- `js/stage/canyon/canyon_blizzard.js` の `CanyonBlizzard` が、出発からの時間で霧の濃さ・霧の色・風の筋の濃さを上げ下げする。粒子もメッシュも増やさないので軽い。
+- 強さは `blizzardAmount(t, tune)`（なめらかな山）。調整値は `BLIZ`（雪：35秒後から75秒ごとに20秒、霧 PC×3.2／スマホ×2.6、筋×2.2、白青）と `SANDSTORM`（砂：50秒後から90秒ごとに22秒、霧 PC×3.0／スマホ×2.4、筋×2.4、黄土色）。
+- 雪は `canyon_dest.js` で作り `fx.blizzard`、`canyon_cine.js` の update／dispose で動かし片付ける。砂は `landship_world.js` で `windStreaks` を使って作り、`stage.update` の包みの中で動かし、dispose で戻す。
+- dispose で霧の濃さ・色・筋の濃さを元の値に戻す。試験 `tests/stage/canyon/t_blizzard.test.mjs`。

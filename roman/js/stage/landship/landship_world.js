@@ -8,7 +8,8 @@ import { Clipmap } from '../stage_terrain.js';
 import { loadImage, loadSet } from '../stage_tex.js';
 import { CONFIG, TIER } from './landship_config.js';
 import { makeMaterials } from './landship_world_materials.js';
-import { buildDesertMonoliths } from './desert_monoliths.js';   // [2026-12-17] G48 の大岩
+import { buildDesertMonoliths } from './desert_monoliths.js';
+import { CanyonBlizzard, SANDSTORM } from '../canyon/canyon_blizzard.js';   // [2026-12-17] 時々の砂嵐   // [2026-12-17] G48 の大岩
 import { applyStageFog } from '../stage_fog.js';
 import {
   DECK_Y_ABOVE,
@@ -511,12 +512,15 @@ export async function buildWorld(THREE, opts = {}) {
   group.add(mainSun, mainHemi);
 
   // Wrap stage.update so clipmap, sandstorm, and wind streaks update with the stage camera
+  // [2026-12-17] 時々の砂嵐（霧を黄土色に濃く、風の筋を濃く。G48 I3）
+  const sandstorm = new CanyonBlizzard(THREE, { fogU: stage.fogU, streaks: windStreaks, pc, tune: SANDSTORM });
   const origStageUpdate = stage.update.bind(stage);
   stage.update = (dt, camera, base, h) => {
     origStageUpdate(dt, camera, base, h);
     clipmap.update(stage.cam.position);
     stormWall.update(dt);
     windStreaks.update(dt, stage.cam.position);
+    sandstorm.update(dt);
   };
 
   const perfPoints = getPerfPoints();
@@ -531,6 +535,7 @@ export async function buildWorld(THREE, opts = {}) {
     clipmap,
     rocks,
     monoliths,
+    sandstorm,
     wrecks,
     furrows,
     stormWall,
@@ -548,6 +553,7 @@ export async function buildWorld(THREE, opts = {}) {
       wrecks.geo.dispose();
       furrows.geo.dispose();
       stormWall.dispose();
+      sandstorm.dispose();
       windStreaks.dispose();
       trackPlume.dispose();
       burst.dispose();

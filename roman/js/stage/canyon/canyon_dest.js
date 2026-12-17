@@ -29,6 +29,7 @@ import { stageBandsFor } from '../stage_bands.js';   // [2026-12-16] 地平の�
 import { loadImage, plainSet } from '../stage_tex.js';
 import { applyStageFog } from '../stage_fog.js';
 import { Streaks, Curtains, Burst, Sparkles, BlobShadow } from '../stage_fx.js';
+import { CanyonBlizzard } from './canyon_blizzard.js';
 import { build as hakuroBuild } from '../../dest/hakuro.js';
 
 export { transformHakuroPoint, transformHakuroBox, buildPerfPoints };
@@ -203,6 +204,8 @@ export async function build(THREE, opts = {}) {
 
   stage.add(curtains.mesh);
   stage.add(streaks.mesh);
+  // [2026-12-17] 時々のブリザード（霧と雪の筋を強める）
+  const blizzard = new CanyonBlizzard(THREE, { fogU: stage.fogU, streaks, pc });
   stage.add(burst.mesh);
   if (pc) stage.add(sparkles.mesh);
   stage.add(blob.mesh);
@@ -266,7 +269,7 @@ export async function build(THREE, opts = {}) {
     mats,
     hakuro,
     portPodPositions: W.portPodPositions,
-    fx: { curtains, streaks, burst, sparkles, blob },
+    fx: { curtains, streaks, burst, sparkles, blob, blizzard },
     groundFn: ground,
     perfPoints,
   };
