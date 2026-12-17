@@ -1256,11 +1256,9 @@ async function boot() {
         boomAt(_cp, clamp(Math.cbrt((b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2])) / 4, 3, 28));
       }
     } else {
-      if (!thin) for (const w of wing) {
-        if (w.state === 'docked' || w.state === 'lost') continue;
-        _v2.copy(w.pos).sub(P); const s = _v2.dot(D); if (s < 0 || s > L) continue;
-        if (_v2.addScaledVector(D, -s).length() < (s < BEAM_NEAR ? NR : R) + 8) { gameOver('wing', w.pos.clone(), w); return; }
-      }
+      // [2026-12-17] 本人「僚機が自機の前にいるから、極太レーザーを撃つと当たってゲームオーバーになる」「あ、すり抜けて当たらないのは全ステージ同じで」：
+      //   極太は僚機をすり抜ける（当たり判定なし・ゲームオーバーにならない）。そのうえで初回任務以外は、僚機がチャージ中に射線から離れる
+      //   （本人「他は正面から離れる設定を活かして」。wingmen.js の brk と weapons.laserLine の R）。僚機への誤射のゲームオーバー（gameOver の kind wing）の仕組み自体は残してある
       if (!thin && carrier.group.visible) for (const b of CARRIER.boxes) { const t = hitsBox(b); if (t < Infinity) { gameOver('mother', P.clone().addScaledVector(D, t)); return; } }
       // 箱庭の構造物
       const hits = [];

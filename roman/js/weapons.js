@@ -220,7 +220,7 @@ export class Weapons {
   /** 照射体制（チャージ中・照射中）か。機体を止めるのに使う */
   locked() { return this.lz.state === 'charge' || (this.lz.state === 'fire' && !this.lz.thin); }
   /** 射線（チャージ中・照射中）。僚機の退避に使う。無ければ null */
-  laserLine() { const s = this.lz.state; return s === 'charge' || s === 'fire' ? { P: this.lzP, D: this.lzD, R: LASER.width, firing: s === 'fire' } : null; }
+  laserLine() { const s = this.lz.state; return s === 'charge' || s === 'fire' ? { P: this.lzP, D: this.lzD, R: LASER.width * LASER.visScale, firing: s === 'fire' } : null; }
 
   /** 発射位置・向き（ワールド）。MS形態：右手の銃の先／飛行形態：機体の中央（真ん中）から [2026-12-09] */
   _nose(player, outP, outD) {

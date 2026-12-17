@@ -95,7 +95,7 @@ export class Wingman {
       this.snipeK = this.role === 'rin' ? damp(this.snipeK, hasSnipeFoe && !A ? 1 : 0, RIN.hangBackRate, dt) : 0; // [G8]
       _sl.copy(this.slot); if (ts && this.travelK > 0.001) _sl.lerp(_v2.fromArray(ts), this.travelK);
       if (this.snipeK > 0.001) _sl.lerp(_v2.fromArray(RIN.hangBack), this.snipeK); // [G8]
-      _sl.x *= 1 + 1.8 * this.brk; _sl.y += 25 * this.brk * Math.sign(this.slot.x || 1); _sl.z += 60 * this.brk;
+      _sl.x *= 1 + 3.0 * this.brk;   /* [2026-12-17] 見えている極太（半径90m）の外まで開く。元 1.8 */ _sl.y += 25 * this.brk * Math.sign(this.slot.x || 1); _sl.z += 60 * this.brk;
       // [2026-12-13] ハルの曲芸：位置のずれを隊形の位置に足す（姿勢は下で重ねる）
       const haru = this.role === 'haru';
       // [2026-12-15] 本人「ハルのアクロバットは、雲を貫いた後のイベント。しっとりのシーンなのに動くのはちょい微妙」：calm（main.js が雲を抜けた後の発見・帰還で立てる）の間は自分から曲芸を始めない
