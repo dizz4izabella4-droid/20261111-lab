@@ -402,8 +402,11 @@ export function buildCanyon(THREE, mats, q = {}) {
   if (cutMask) ownedTex.push(cutMask);
 
   // ---- 4c. Arches (4 in S1 + 2 unstable in S2) ----
+  // [2026-12-17] 本人「アーチなしでいいんじゃない？　破壊して楽しいとかもないし」→ アーチは作らない（ARCHES_ON を true に戻せば元通り）。
+  //   アーチの数を使う所（当たり判定・崩落・ハルの曲芸・ミオの印・セリフ）は数 0 で何もしない
+  const ARCHES_ON = false;
   const arches = [];
-  for (let i = 0; i < ARC.specs.length; i++) {
+  for (let i = 0; ARCHES_ON && i < ARC.specs.length; i++) {
     const sp = ARC.specs[i];
     const thickness = sp.thickSpan > 0 ? sp.thickBase + sp.thickSpan * hash1(sp.seed) : sp.thickBase;
     const arch = buildArch(THREE, { s: sp.s, height: sp.height, thickness, unstable: sp.unstable }, i, mats.iceClear, pc);
@@ -414,7 +417,8 @@ export function buildCanyon(THREE, mats, q = {}) {
 
   // ---- 4d. Icicles (1 InstancedMesh: 12 clusters x 30 PC / 12 phone) ----
   const conesPerCluster = tier.conesPerCluster;
-  const clusterCount = ICI.clusterCount;
+  // [2026-12-17] アーチを外した分、アーチに下がるつららの房も作らない（張り出しの下の房だけ）
+  const clusterCount = Math.min(ICI.clusterCount, arches.length + ICI.overhangS.length);
   const totalIcicles = clusterCount * conesPerCluster;
   const icicleGeo = new THREE.ConeGeometry(ICI.coneRadius, 1, ICI.coneSegs);
   icicleGeo.rotateX(Math.PI);

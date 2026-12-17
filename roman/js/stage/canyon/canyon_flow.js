@@ -225,7 +225,7 @@ export class CanyonFlow {
         this.ctx.say('canyon_enter');
       }
     } else if (this._phase === 1) {
-      if (!this._archFirstSaid && s >= FLW.archFirstS) {
+      if (!this._archFirstSaid && this.canyon.arches.length > 0 && s >= FLW.archFirstS) {   // [2026-12-17] アーチが無ければ言わない
         this._archFirstSaid = true;
         this.ctx.say('arch_first');
       }
@@ -285,7 +285,7 @@ export class CanyonFlow {
       const haru = wUnits && wUnits[0];
       if (haru && haru.pos && typeof haru.startAcro === 'function') {
         const hz = haru.pos.z - this.ctx.base.z;
-        for (let i = 0; i < WNG.haruAcroCount; i++) {
+        for (let i = 0; i < Math.min(WNG.haruAcroCount, this.canyon.arches.length); i++) {   // [2026-12-17] アーチが無ければ回らない
           const arch = this.canyon.arches[i];
           if (!this._haruArchDone[i] && !arch.broken && Math.abs(hz - arch.z) < WNG.haruAcroDistZ) {
             this._haruArchDone[i] = 1;

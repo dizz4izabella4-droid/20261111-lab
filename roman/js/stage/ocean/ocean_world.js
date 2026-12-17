@@ -8,6 +8,7 @@ import { createStageRenderer } from '../stage_kit.js';
 import { stageBandsFor } from '../stage_bands.js';   // [2026-12-16] 地平の帯（G45 洋上、届くまで off）
 import { createOceanSea } from './ocean_world_sea.js';
 import { createOceanClouds } from './ocean_world_clouds.js';
+import { createOceanHighClouds } from './ocean_sky_clouds.js';   // [2026-12-17] 空の高い雲（Poly Haven CC0）
 
 /**
  * Compute initial yaw (radians) so the player at SPAWN faces the carrier at t = 0.
@@ -143,6 +144,8 @@ export function buildWorld(THREE, tier = 'pc', opts = {}) {
 
   stage.add(sea.mesh);
   stage.add(clouds.group);
+  const highClouds = createOceanHighClouds(THREE, { pc, sunDir: new THREE.Vector3(SUN_DIR.x, SUN_DIR.y, SUN_DIR.z) });
+  stage.add(highClouds.mesh);
 
   const perfPoints = buildPerfPoints(THREE, clouds);
   const yaw = initialYaw(THREE);
@@ -151,12 +154,13 @@ export function buildWorld(THREE, tier = 'pc', opts = {}) {
     stage,
     sea,
     clouds,
+    highClouds,
     colliders: [],
     ground: () => FLOOR,
     baseFogDensity: fogCfg.baseDensity,
     perfPoints,
     yaw,
-    texBytes: (sea.texBytes || 0) + (clouds.texBytes || 0),
+    texBytes: (sea.texBytes || 0) + (clouds.texBytes || 0) + (highClouds.texBytes || 0),
     update(dt, cam, altKm, sfx) {
       if (stage && stage.sky && stage.sky.setAltitudeKm) {
         stage.sky.setAltitudeKm(altKm);
@@ -167,10 +171,13 @@ export function buildWorld(THREE, tier = 'pc', opts = {}) {
       if (clouds) {
         clouds.update(dt, cam, stage ? stage.fogU : null, fogCfg.baseDensity, sfx);
       }
+      highClouds.update(dt, altKm);
     },
     dispose() {
       stage.remove(sea.mesh);
       stage.remove(clouds.group);
+      stage.remove(highClouds.mesh);
+      highClouds.dispose();
       sea.dispose();
       clouds.dispose();
       stage.dispose();

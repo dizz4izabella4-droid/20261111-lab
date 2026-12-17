@@ -85,30 +85,12 @@ function makeHarness() {
 // 3. hitBeam: thin breaks unstable arch (not normal) and kills drone below; thick breaks dam
 {
   const h = makeHarness();
-  const normalArch = h.world.arches[0];
-  h.actors.hitBeam(
-    new THREE.Vector3(normalArch.center.x, normalArch.center.y, normalArch.center.z + 100),
-    new THREE.Vector3(0, 0, -1),
-    200,
-    8,
-    true,
-  );
-  const normalIntact = !normalArch.broken;
-
-  const unstable = h.world.arches[4];
-  const drone = h.actors.rinFoes[0];
-  drone.alive = true;
-  drone.hp = 1;
-  drone.localPos.set(unstable.center.x, unstable.center.y - 40, unstable.center.z);
-  const res1 = h.actors.hitBeam(
-    new THREE.Vector3(unstable.center.x, unstable.center.y, unstable.center.z + 100),
-    new THREE.Vector3(0, 0, -1),
-    200,
-    8,
-    true,
-  );
-  const unstableOk = unstable.broken && res1.unstableArchDropped && res1.killed >= 1 && !drone.alive;
-
+  // [2026-12-17] 氷のアーチは外した：アーチが無く、細いビームを撃っても崩落が起きないこと
+  const noArches = h.world.arches.length === 0;
+  const z0 = h.world.dam.z + 2000;
+  const res1 = h.actors.hitBeam(new THREE.Vector3(h.world.dam.x, h.world.dam.floor + 120, z0), new THREE.Vector3(0, 0, -1), 200, 8, true);
+  const normalIntact = noArches;
+  const unstableOk = !res1.unstableArchDropped;
   const dam = h.world.dam;
   const res2 = h.actors.hitBeam(
     new THREE.Vector3(dam.x, dam.floor + 120, dam.z + 100),
@@ -119,7 +101,7 @@ function makeHarness() {
   );
   const damOk = res2.damBroken && h.actors.passageOpen;
   h.dispose();
-  report('hitBeam handles normal/unstable arches and thick-beam dam breach', normalIntact && unstableOk && damOk);
+  report('hitBeam: no arches (removed), thick-beam dam breach', normalIntact && unstableOk && damOk);
 }
 
 // 4. Serac drop clearance, landing in 2.5s, and gate lift +70m over 2s

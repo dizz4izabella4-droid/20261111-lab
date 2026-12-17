@@ -7,7 +7,7 @@ import { FINISH_Z, cx, sOfZ, zOfS, canyonFloor } from './canyon_world_shape.js';
 const FLW = CONFIG.flow, SPN = CONFIG.coords.spawn;
 const SPOTS = [
   { s: 0, name: '峡谷の入口', text: 'ハルが先に谷へ飛び込む。ここから壁すれすれの低空飛行が始まる。' },
-  { s: FLW.archFirstS, name: '最初の氷のアーチ', text: '前方に天然の氷のアーチ。レーザーで撃ち崩せる。' },
+  // [2026-12-17] 氷のアーチは外した（本人「アーチなしでいいんじゃない？」）
   { s: FLW.s2StartS, name: '狭い谷（砲台とドローン）', text: '壁の砲台が起動し、壁からドローンの群れが出る。リンの狙撃、ミオが印を付けたアーチを落として下の敵を埋めるのが見どころ。' },
   { s: FLW.s3StartS, name: '盆地と氷の尖塔', text: '谷が開けて盆地へ。氷の尖塔の群れが並ぶ。' },
   { s: FLW.s3bStartS, name: '氷河のダム', text: 'アサルトフォームで操作台（PAD）に降りて持ちこたえると水門が開く。ダムを撃ち壊す道もある。' },

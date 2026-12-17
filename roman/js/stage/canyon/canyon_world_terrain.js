@@ -176,6 +176,14 @@ export function computeGridNormals(positions, normals, rows, cols, flipSign = 1)
   }
 }
 
+// [2026-12-17] 本人「ポリゴン剥き出し」→ 壁の頂点を少しだけ前後にずらし、面ごとの向きの違い（ローポリの面）を見せる。
+//   s と t だけで決まるので、隣り合う区画の境目の頂点は同じ位置になり隙間はできない。当たり判定（solveWallHalf）は変えない
+const FACET_JITTER_M = 0.45;   // 当たり判定との差は 0.5m 以内（canyon.test (2)）
+function facetJitter(s, t, side) {
+  const v = Math.sin(Math.round(s * 10) * 12.9898 + Math.round(t * 10) * 78.233 + side * 37.719) * 43758.5453;
+  return (v - Math.floor(v) - 0.5) * 2 * FACET_JITTER_M;
+}
+
 export function solveWallHalf(s, t) {
   return Math.max(WL.minHalf, halfOpen(s, t));
 }
@@ -225,7 +233,7 @@ export function buildWallSegment(THREE, segIdx, lodIndices, mat, pc) {
         t = H * (1 - u);
         y = fl + t;
         const h = solveWallHalf(s, t);
-        x = cX - h;
+        x = cX - h - facetJitter(s, t, 1);
         if (isInStrataBand(t)) dark = W.strataDark;
       } else if (c <= SEG.floorEndCol) {
         const u = (c - SEG.leftWallEndCol) / SEG.floorIntervals;
@@ -237,7 +245,7 @@ export function buildWallSegment(THREE, segIdx, lodIndices, mat, pc) {
         t = H * u;
         y = fl + t;
         const h = solveWallHalf(s, t);
-        x = cX + h;
+        x = cX + h + facetJitter(s, t, 2);
         if (isInStrataBand(t)) dark = W.strataDark;
       } else {
         const f = (c - SEG.rightWallEndCol) / SEG.rimLipCols;

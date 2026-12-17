@@ -129,78 +129,40 @@ export function makeMaterials(THREE, tex = {}, pc = true, opts = {}) {
   const lSnow = getLayer(tex, 'snow');
   const ownedTextures = [];
 
-  // 1. Canyon walls & glacier icefall: 3-layer TerrainMaterial (blue ice 12m, rock 6m on steep/strata, snow 8m on flat tops)
-  const ice = TerrainMaterial(THREE, [
-    { ...lIce, scale: M.iceScale },
-    { ...lRock, scale: M.rockScale, slope0: M.rockSlope0 },
-    { ...lSnow, scale: M.snowScale, heightMin: M.snowHeightMin, heightMax: M.snowHeightMax },
-  ], {
-    pc,
-    fogU: null, // applied after custom subsurface & flat-top snow hook
-    sunDir,
-    snowSparkle: false,
+  // 1. Canyon walls & glacier icefall
+  // [2026-12-17] 本人「なしでいい　ポリゴン剥き出し」→ 氷の壁は画像を一切使わない。面ごとに色が分かれるローポリ調
+  //   （flatShading で三角形ごとに陰影、面の向きから決めた明るさの揺らぎで面の区切りを見せる）。
+  //   色はこれまでの氷の色（blueIce）、平らな上面は雪、縞（strata）は頂点色の暗さのまま。PC・スマホ同じ材質
+  const ice = new THREE.MeshStandardMaterial({
+    color: CANYON_PALETTE.blueIce,
+    roughness: 0.55,
+    metalness: 0.0,
+    flatShading: true,
+    vertexColors: true,
   });
-  ice.vertexColors = true;
-
+  ice.name = 'canyon_ice_lowpoly';
   {
-    const prevCompile = ice.onBeforeCompile;
-    const prevKey = ice.customProgramCacheKey;
     const uSubSun = { value: sunDir };
-    const uStrataTex = { value: (tex && tex.strata) || null };
-    const hasStrata = !!(tex && tex.strata);
-
-    ice.customProgramCacheKey = () => {
-      const base = typeof prevKey === 'function' ? prevKey.call(ice) : '';
-      return `${base}|canyon_ice_${pc ? 'pc' : 'sp'}_${hasStrata ? 1 : 0}`;
-    };
-
-    ice.onBeforeCompile = (sh, renderer) => {
-      if (typeof prevCompile === 'function') prevCompile.call(ice, sh, renderer);
+    const uSnow = { value: new THREE.Color(CANYON_PALETTE.freshSnow) };
+    ice.customProgramCacheKey = () => `canyon_ice_lowpoly_${pc ? 'pc' : 'sp'}`;
+    ice.onBeforeCompile = (sh) => {
       sh.uniforms.uCanyonSunDir = uSubSun;
-      if (hasStrata) sh.uniforms.uCanyonStrata = uStrataTex;
-
-      const decl = /* glsl */ `
-uniform vec3 uCanyonSunDir;
-${hasStrata ? 'uniform sampler2D uCanyonStrata;' : ''}
-`;
-      sh.fragmentShader = `${decl}\n${sh.fragmentShader}`;
-
-      // Flat tops (normal.y > 0.8) receive snow; steep strata bands pull dark rock
-      const flatSnowChunk = /* glsl */ `
-        {
-          float _cFlat = smoothstep(0.76, 0.88, _twn.y);
-          if (_cFlat > 0.001) {
-            vec3 _cSnowC = _samplePlanar(uCol2, _twp, _tw, 1.0 / 8.0);
-            diffuseColor.rgb = mix(diffuseColor.rgb, _cSnowC * vec3(0.96, 0.98, 1.0), _cFlat * 0.85);
-            _tRough = mix(_tRough, 0.88, _cFlat);
-          }
-          ${hasStrata ? `
-          float _cSteep = smoothstep(0.35, 0.85, 1.0 - clamp(_twn.y, 0.0, 1.0));
-          if (_cSteep > 0.01) {
-            vec3 _cSt = texture2D(uCanyonStrata, vec2(_twp.z * 0.006, _twp.y * 0.012)).rgb;
-            diffuseColor.rgb *= mix(vec3(1.0), 0.78 + 0.42 * _cSt, _cSteep * 0.35);
-          }` : ''}
+      sh.uniforms.uCanyonSnow = uSnow;
+      sh.fragmentShader = `uniform vec3 uCanyonSunDir;\nuniform vec3 uCanyonSnow;\n${sh.fragmentShader}`;
+      // 面の法線（flatShading では三角形ごとに一定）→ 面ごとの明るさの揺らぎと、上向きの面の雪
+      sh.fragmentShader = sh.fragmentShader.replace(
+        '#include <lights_fragment_begin>',
+        `{
+          vec3 _lpW = normalize(inverseTransformDirection(normal, viewMatrix));
+          float _lpH = fract(sin(dot(floor(_lpW * 40.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+          float _lpSnow = smoothstep(0.74, 0.86, _lpW.y);
+          diffuseColor.rgb = mix(diffuseColor.rgb, uCanyonSnow, _lpSnow * 0.9);
+          diffuseColor.rgb *= 0.86 + 0.24 * _lpH;
+          ${pc ? `float _iceLit = clamp(dot(_lpW, normalize(uCanyonSunDir)), 0.0, 1.0);
+          totalEmissiveRadiance += vec3(0.03, 0.07, 0.12) * (1.0 - smoothstep(0.0, 0.45, _iceLit)) * (1.0 - _lpSnow);` : ''}
         }
-      `;
-      if (sh.fragmentShader.includes('float _tMetal = _tOrm.b;')) {
-        sh.fragmentShader = sh.fragmentShader.replace(
-          'float _tMetal = _tOrm.b;',
-          `float _tMetal = _tOrm.b;\n${flatSnowChunk}`,
-        );
-      }
-
-      // PC-only subsurface scattering fake in shadowed ice
-      if (pc && sh.fragmentShader.includes('#include <dithering_fragment>')) {
-        sh.fragmentShader = sh.fragmentShader.replace(
-          '#include <dithering_fragment>',
-          `{
-            float _iceLit = clamp(dot(normalize(vTerrainWN), normalize(uCanyonSunDir)), 0.0, 1.0);
-            float _iceShadow = smoothstep(0.0, 0.45, _iceLit);
-            gl_FragColor.rgb += vec3(0.05, 0.12, 0.2) * (1.0 - _iceShadow) * 0.6;
-          }
-          #include <dithering_fragment>`,
-        );
-      }
+        #include <lights_fragment_begin>`,
+      );
     };
     if (fogU) applyStageFog(ice, fogU);
   }

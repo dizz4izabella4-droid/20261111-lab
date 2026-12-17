@@ -47,8 +47,8 @@ function report(name, ok, detail = '') {
   const w = buildWorld(THREE, 'pc');
   const unstableCount = w.arches.filter((a) => a.unstable).length;
   const ok = w.segments.length === 48
-    && w.arches.length === 6
-    && unstableCount === 2
+    && w.arches.length === 0   // [2026-12-17] 氷のアーチは外した
+    && unstableCount === 0
     && w.shelves.length === 6
     && w.caves.length === 3
     && w.colliders === w.staticBoxes

@@ -400,7 +400,7 @@ async function test5_phaseMachine() {
     start: 0,
     haru_dive: 0,
     canyon_enter: 1,
-    arch_first: 1,
+    // arch_first: アーチを外したので言わない（[2026-12-17]）
     pods_awake: 2,
     narrows_clear: 2,
     serac_first: 3,
@@ -481,34 +481,17 @@ async function test7_unstableArchDrop() {
   const game = built.game(ctx);
   game.start();
 
-  // Thin beam on normal arch (index 0) must NOT break it
-  const normalArch = built.canyon.arches[0];
-  const P0 = new THREE.Vector3(normalArch.center.x, normalArch.center.y, normalArch.center.z + 100);
-  const D0 = new THREE.Vector3(0, 0, -1);
-  game.beam(P0, D0, 200, 8, true, null);
-  const normalIntact = !normalArch.broken;
-
-  // Place a living swarm drone 40 m below unstable arch (index 4)
-  const unstableArch = built.canyon.arches[4];
-  const drone = game.rinFoes[0];
-  drone.alive = true;
-  drone.hp = 1;
-  drone.localPos.set(unstableArch.center.x, unstableArch.center.y - 40, unstableArch.center.z);
-  drone.pos.copy(drone.localPos).add(ctx.base);
-
-  const P1 = new THREE.Vector3(unstableArch.center.x, unstableArch.center.y, unstableArch.center.z + 120);
-  const D1 = new THREE.Vector3(0, 0, -1);
-  const kills = game.beam(P1, D1, 240, 8, true, null);
-
-  const archFell = unstableArch.broken && !unstableArch.mesh.visible;
-  const foeKilled = !drone.alive && kills >= 1;
-  const dropSaid = ctx.said.includes('arch_drop');
-
+  // [2026-12-17] 氷のアーチは外した：アーチは0個、最初のアーチの地点を過ぎても arch_first を言わない
+  const noArches = built.canyon.arches.length === 0;
+  const z = zOfS(900);
+  ctx.player.pos.set(cx(z), canyonFloor(900) + 50, z).add(ctx.base);
+  for (let i = 0; i < 5; i++) game.update(0.1);
+  const notSaid = !ctx.said.includes('arch_first');
   game.dispose();
   report(
-    '(7) Unstable arch hit by thin beam falls & kills foe 40m below',
-    normalIntact && archFell && foeKilled && dropSaid,
-    `normalIntact=${normalIntact} archFell=${archFell} kills=${kills} dropSaid=${dropSaid}`,
+    '(7) Ice arches removed: none built, arch_first not said',
+    noArches && notSaid,
+    `arches=${built.canyon.arches.length} notSaid=${notSaid}`,
   );
 }
 
