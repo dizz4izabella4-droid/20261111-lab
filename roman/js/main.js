@@ -72,6 +72,7 @@ import { HUD } from './hud.js';
 import { PadMap } from './padmap.js';
 import { isDevMode, setDevMode } from './devmode.js';   // [2026-12-16] 開発者モードの判定を1か所に
 import { createDevMenu } from './devtools/dev_menu.js';
+import { createDevShot } from './devtools/devshot.js';   // [2026-12-17] 試し撮り（開発者モードだけ。自動撮影と R3／F8）
 import { createShoot } from './shoot/shoot_game.js';   // [2026-12-16] 撮影モード（操作記録・お手本の自動操縦・撮影ツールの再生役）。開発者モードか ?shoot= のときだけ動く   // [2026-12-16] 開発者メニュー（一時停止画面の「開発者：」の行）
 import { StoryRunner } from './story/story_runner.js';   // [2026-12-16] ストーリーボード（開発者モードの ?board= だけ）
 import { createStoryPanel } from './story/story_panel.js';
@@ -379,6 +380,7 @@ async function boot() {
   // [2026-12-13] 首の動き。オンのときだけ視線が旋回の先・着艦の甲板へ向く（headlook.js）
   const headLook = new HeadLook();
   let shoot = null;   // [2026-12-16] 撮影モード（下の開発者メニューのあとで作る）
+  let devShot = null;   // [2026-12-17] 試し撮り（開発者メニューのあとで作る）
   const emberLook = () => (ember && ember.forcedOn && S.mode === 'flight' && ember.lookTarget) ? ember.lookTarget() : null;   // [2026-12-16] EMBER：強制移動中に見せたいもの
   const _nose = { x: 0, y: 0 }, _noseV = new THREE.Vector3();
   const syncLookClass = () => document.body.classList.toggle('headlook', headLook.on);
@@ -2164,6 +2166,7 @@ async function boot() {
     input.poll(player.form);
     if (tut && !S.paused) tut.override(input.out);
     if (shoot) shoot.override(input.out);   // [2026-12-16] 撮影：お手本の自動操縦・記録の再生の入力
+    if (devShot) devShot.frame(raw);   // [2026-12-17] 試し撮り（開発者モードだけ）
     if (input.hit('KeyB') || input.gpHit.left) { padmap.toggle(); hintT = 10; }
     if (input.hit('F2')) toggleUi();
     if (S.title) hintT = 12; else if (hintT > 0) hintT -= raw;
@@ -2188,6 +2191,7 @@ async function boot() {
       if (st && !window.__noRender) st.update(dt, camera, S.dest.base, renderer.getDrawingBufferSize(_dbs).y); }
     if (!window.__noRender) composer.render();
     if (shoot) shoot.afterRender(dt);   // [2026-12-16] 撮影ツールの書き出し：描いた直後のコマを渡す
+    if (devShot) devShot.afterRender();   // [2026-12-17] 試し撮り：描いた直後のコマを取る
     S.perf.calls = renderer.info.render.calls; S.perf.tris = renderer.info.render.triangles;
     S.perfT = (S.perfT || 0) + raw; if (S.perfT > 0.5) { S.perfT = 0; $('perf').textContent = `FPS ${S.perf.fps.toFixed(0)}  ${S.perf.ms.toFixed(1)}ms  draw ${S.perf.calls}  tri ${(S.perf.tris / 1000).toFixed(0)}k  px×${renderer.getPixelRatio()}   [F3]`; }
   }
@@ -2542,6 +2546,7 @@ async function boot() {
     getPlace: () => ({ episode: S.episode || null, dest: S.dest && S.dest.gate ? S.dest.gate.d.id : null, mode: S.mode, form: player.form, pos: [player.pos.x, player.pos.y, player.pos.z] }),
     tuneGroups: TUNE_GROUPS });   // [2026-12-16] 並べる表は js/tuning.js の TUNE_GROUPS
   S.devMenu = devMenu;
+  devShot = createDevShot({ canvas, isDevMode, S, player, camera, input, quality });   // [2026-12-17] 試し撮り
   // [2026-12-16] 撮影モード。本人「オービタルでは操作記録を保存。別ツールで、操作記録から動画に録画」（js/shoot/、撮影ツールは shoot.html）
   shoot = createShoot({ THREE, S, player, input, cockpit, wing, field, world, weapons, renderer, canvas, audio, rayObstacle, resize, quality, isDevMode, mlog,
     phone: IS_PHONE, DEST_R, get destQ() { return DEST_Q; }, curStart,
