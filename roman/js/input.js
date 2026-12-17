@@ -10,9 +10,8 @@ import { loadKeys } from './keys.js';
 //                 A=メインスラスター（地上はジャンプ）。前＋A＝クイックブースト・押し続けでブースト、後＋A＝後ろを向く / LB・RB=ロール   [2026-12-13]
 //       巡航    : A＋左スティック＝その向きへ回避（RT を短く押す回避も残す）  [2026-12-13]
 //       攻撃    : X=攻撃①・B=攻撃②。武装は形態で決まる：巡航＝ミサイル・レーザー、MS＝拡散・ホーミング（十字下の切替はなし）  [2026-12-13]
-//       スマホの画面ボタン（仮想パッド）はこれまでどおり：B＝QB（長押しでブースト）、A＝攻撃②
-//                 セットA：①拡散レーザー（ニードル）②ホーミングレーザー（光弾）／ セットB：①ミサイル ②極太レーザー
-//                 （巡航のバレルロール・MS の AMBAC 反転は廃止。MS の旧 QB ボタン A は攻撃②に）
+//       スマホの画面ボタン（仮想パッド）[2026-12-17 見直し]：ボタンの意味は Xbox と同じ（X＝攻撃①・B＝攻撃②・A＝ニトロ／上昇・LB/RB＝横へ／ロール・
+//                 アサルトの LT/RT＝ミサイル／レーザー）。違うのは、巡航の左スティック＝倒した方へ曲がる・右側の上下＝速さ、RT＝ブースト（押すだけ）の3つ
 //       共通    : Y=変形 / 左スティック押し込み=慣性ドリフト / 十字上=着艦 / 十字下=（視点は廃止）
 //                 メニュー=一時停止 / ビュー=調整パネル（テスト場）
 const BTN = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, view: 8, menu: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 };
@@ -104,7 +103,7 @@ export class Input {
     const ms = form === 'ms';
     const P = this._readPad();
     // [2026-12-14] 本人「コントローラー接続中はマウス操作弾いて」：本物のコントローラーがつながっている間はマウス（操縦桿・ボタン・ホイール）を読まない。スマホの仮想パッドは従来どおり
-    const realPad = !!(P && !P.virtual);
+    const realPad = !!(P && !P.virtual); this.realPad = realPad;   // [2026-12-17] main.js が画面ボタンを隠すのに使う
     const useMouse = !(P && this.padActive) && !realPad;
     if (realPad) { this.stick.x = 0; this.stick.y = 0; this.wheel = 0; this.mouseL = this.mouseM = this.mouseR = false; }
     // ---- keyboard / mouse
@@ -143,12 +142,9 @@ export class Input {
         if (P.ly < 0) fwd = Math.max(fwd, curve(-P.ly)); else if (P.ly > 0) rev = Math.max(rev, curve(P.ly));
         const tr = P.val(BTN.rt), tl = P.val(BTN.lt);
         // [2026-12-15] 本人「Lトリガーはミサイル。Rトリガーはレーザー」：横移動は左スティックで足りるので、アサルトのトリガーは武器（スマホの画面ボタンは元のまま）
-        if (P.virtual) { if (tr > 0.05 || tl > 0.05) dash = tr - tl; } else { msLT = tl > 0.5; msRT = tr > 0.5; }
+        msLT = tl > 0.5; msRT = tr > 0.5;   // [2026-12-17] スマホの画面ボタンも同じ（旧：左右スラスター）
         if (P.bt(BTN.lb)) roll = 1; if (P.bt(BTN.rb)) roll = -1;
-        if (P.virtual) {   // スマホの画面ボタンはこれまでどおり（B＝タップでQB・長押しでブースト、A＝攻撃②）
-          if (P.bt(BTN.b)) boost = true;
-          if (g.b) qb = true;
-        } else {
+        {   // [2026-12-17] スマホの画面ボタンも Xbox と同じ（旧：B＝QB・A＝攻撃②）
           // [2026-12-13] Xbox の A＝メインスラスター。押した瞬間の左スティックで役目を決め、離すまで続ける
           //   前に倒して A：その向きへの強いメインスラスター（押した瞬間＝クイックブースト、押し続け＝ブースト）
           //   後ろに倒して A：後ろを向く（クイックターン）
@@ -170,27 +166,27 @@ export class Input {
           steer = true; steerX = curve(P.lx); pitch = -curve(P.ly); roll = 0;   // 上へ倒す＝機首上げ（倒した方向へ行く）
           if (P.ry) thrStick = -P.ry;
         } else if (P.lx || P.ly) { pitch = curve(P.ly); roll = -curve(P.lx); } // 巡航は飛行機式: 手前に引くと機首上げ
+        // [2026-12-17] スマホの画面ボタンも LB/RB＝ロールオーバー・横滑り（旧：ヨー）
+        if (g.lb) barrel = 1; else if (g.rb) barrel = -1;
+        side = (P.bt(BTN.rb) ? 1 : 0) - (P.bt(BTN.lb) ? 1 : 0);
         if (P.virtual) {
-          if (P.bt(BTN.lb)) yaw = 1; if (P.bt(BTN.rb)) yaw = -1;
-          if (P.bt(BTN.rt)) boost = true;
+          if (P.bt(BTN.rt)) boost = true;   // 画面ボタンは押すだけ（速さは右側の上下）
         } else {
           // [2026-12-15] 本人「オービットフォームも左右に避けられない。ヨーの代わりに、前進しつつ左右に移動できるように変更、ロールオーバーを採用」：
           //   LB／RB を押した瞬間＝くるっと回りつつ一つ横へ（ロールオーバー）、押し続け＝前進したまま横へ滑る（ヨーはなし）
-          if (g.lb) barrel = 1; else if (g.rb) barrel = -1;
-          side = (P.bt(BTN.rb) ? 1 : 0) - (P.bt(BTN.lb) ? 1 : 0);
           // [2026-12-15] 本人「推力は現在のブースト Rトリガーで速さを変える、マックス引くとブースト。右スティックは視点移動、アサルトと違って移動はしない、視点だけ移動」
           const rt = P.val(BTN.rt); if (this.padActive) thrSet = clamp(rt / 0.9, 0, 1); if (rt >= 0.9) boost = true;   // 引いた量＝速さ、いっぱいまで引く＝ブースト
           lookX = curve(P.rx); lookY = curve(P.ry);
         }
         if (P.bt(BTN.lt)) brake = true;
-        if (!P.virtual && g.a) nitro = true;   // [2026-12-15] 本人「オービットのAボタンは、スーパーブースト（ニトロ）」：A＋左スティックの回避は外し、A＝ニトロ（一時的な急加速）
+        if (g.a) nitro = true;   // [2026-12-17] スマホの画面ボタンも A＝ニトロ   // [2026-12-15] 本人「オービットのAボタンは、スーパーブースト（ニトロ）」：A＋左スティックの回避は外し、A＝ニトロ（一時的な急加速）
       }
       if (P.bt(BTN.x)) atk = true; if (P.bt(BTN.down)) mod = true;
       // [2026-12-12] A＝攻撃②。[2026-12-13] Xbox の MS 形態は A がメインスラスターになったので、攻撃②は B（巡航は A・B どちらでも）
       // [2026-12-13] 巡航の A は回避になったので、攻撃②は実物のパッドでは両形態とも B（スマホの画面ボタンは A のまま）
-      if (P.virtual ? P.bt(BTN.a) : P.bt(BTN.b)) atk2 = true;
+      if (P.bt(BTN.b)) atk2 = true;   // [2026-12-17] スマホの画面ボタンも B（旧：A）
       if (g.y) xform = true; if (g.up) land = true;
-      if (g.l3 && P.virtual) drift = true;   // [2026-12-13] Xbox の L3（ドリフト切替）はなくした。スマホの画面の「ドリフト」ボタンは残す
+      // [2026-12-13] Xbox の L3（ドリフト切替）はなくした。[2026-12-17] スマホの画面の「ドリフト」ボタンもなくした
     }
     o.pitch = clamp(pitch, -1, 1); o.yaw = clamp(yaw, -1, 1); o.roll = clamp(roll, -1, 1);
     o.steer = steer && !ms; o.steerX = steerX; o.thrStick = ms ? null : thrStick;   // [2026-12-14 試遊]

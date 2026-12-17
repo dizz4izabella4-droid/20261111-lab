@@ -2157,7 +2157,7 @@ async function boot() {
     const sf = shoot ? shoot.frameBegin(raw) : null;   // [2026-12-16] 撮影ツールの再生・書き出し：時間の進め方を決める（skip＝このコマは描かない）
     if (sf && sf.skip) return;
     bgm.update(Math.min(0.1, raw), radio.speaking() && !S.title && !S.paused);   // [2026-12-11 試遊] 声が鳴っているときだけ下げる
-    if (touch) { touch.show(!S.title && !S.paused); touch.setForm(player.form, S.mode); touch.setSet(input.wset || "A"); }
+    if (touch) { touch.show(!S.title && !S.paused && !input.realPad); touch.setForm(player.form, S.mode); touch.setSet(input.wset || "A"); }
     if (raw > 0 && raw < 1) { const P = S.perf; P.fps += (1 / raw - P.fps) * 0.1; P.ms += (raw * 1000 - P.ms) * 0.1; }
     if (!S.paused && !TEST && !(shoot && shoot.fixedQuality)) quality.adapt(raw);   // [2026-12-13] スマホ：重さに合わせて解像度を自動で上下
     renderer.info.reset();

@@ -1,18 +1,21 @@
 // スマホ操作（2026-12-09 作り直し）: 画面タッチを「仮想ゲームパッド」に変換して、既存のパッド操作（巡航/MS）をそのまま使う。
 //   左側 = 移動スティック（触った所に出る。指が外へ出たら台座がついてくる）
 //   右側 = 向きスティック（ボタン以外の所を触ると出る）＋ 右下に親指で届くボタンの束
-//   上の帯 = 着艦・一時停止・ドリフト・変形（たまに使うもの。視点は 2026-12-09 に廃止）
+//   上の帯 = 着艦・一時停止・変形（たまに使うもの。視点は 2026-12-09、ドリフトは 2026-12-17 に廃止）
 // ボタンの名前は形態で変わる（setForm）。押す中身はパッドのボタン番号のまま（input.js の読み替えに乗る）。
-//   巡航: 左=ピッチ/ロール、右の上下=スロットル、右の左右=ヨー（LB/RB に変換）、大ボタン=ブースト、ブレーキ、ロール回避（A）
-//   MS  : 右=向き、左=前後・左右、大ボタン=右スラスター（RT）、その左=左スラスター（LT）、QB（A。長押しでブースト）、反転（B）、ロール左右（LB/RB）  [2026-12-11 パッドの組み替えに合わせた]
+// [2026-12-17] 今のパッドの操作（controls_table.js）に合わせて見直し。意味は Xbox と同じボタン番号：
+//   オービット（巡航）: 左=倒した方へ曲がる、右の上下=速さ、大ボタン=ブースト（RT）、ブレーキ（LT）、ニトロ（A）、
+//                       ミサイル（X）、レーザー（B・1秒長押し→離す＝極太）、横へ（LB/RB：押す＝ロールオーバー・押し続け＝横滑り）
+//   アサルト（MS）    : 右=向き、左=前後・左右（前にいっぱい＝クイックブースト→ブースト）、大ボタン=レーザー（RT）、ミサイル（LT）、
+//                       上昇（A。左を後ろへ倒して押す＝後ろを向く）、拡散（X）、ホーミング（B）、ロール左右（LB/RB）
 // 保存名: roman.touchSize（ボタンの大きさ 0.85 / 1 / 1.18）
 const BTN = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, l3: 10, up: 12, down: 13, right: 15 };
 const LABEL = {
-  cruise: { rt: 'ブースト', lt: 'ブレーキ', b: '', lb: '◀ヨー', rb: 'ヨー▶' },
-  ms:     { rt: '右▶<br>噴射', lt: '◀左<br>噴射', b: 'QB', lb: '⟲ロール', rb: 'ロール⟳' },   // [2026-12-12] 反転（B）→ QB、旧QB（A）→ 攻撃②
+  cruise: { rt: 'ブースト', lt: 'ブレーキ', a: 'ニトロ', lb: '◀横へ', rb: '横へ▶' },
+  ms:     { rt: 'レーザー', lt: 'ミサ<br>イル', a: '上昇', lb: '⟲ロール', rb: 'ロール⟳' },
 };
-// [2026-12-12] 攻撃①（X）・攻撃②（A）の名前は武装セットで変わる（setSet）
-const WLABEL = { A: { x: '拡散', a: 'ホー<br>ミング' }, B: { x: 'ミサ<br>イル', a: '極太' } };
+// 攻撃①（X）・攻撃②（B）の名前は武装セットで変わる（setSet。ふだんは形態で決まる：巡航＝B、MS＝A）
+const WLABEL = { A: { x: '拡散', b: 'ホー<br>ミング' }, B: { x: 'ミサ<br>イル', b: 'レー<br>ザー' } };
 const SIZES = [['小', 0.85], ['中', 1], ['大', 1.18]];
 const SKEY = 'roman.touchSize';
 
@@ -26,13 +29,13 @@ export class TouchControls {
       <div class="tz tzL"><i class="tghost"></i></div><div class="tz tzR"></div>
       <div class="tbar tbarL"><b data-b="up" class="sm">着艦</b></div>
       <b id="tPause">Ⅱ</b>
-      <div class="tbar tbarR"><b data-b="l3" class="sm">ドリフト</b><b data-b="y" class="sm xf">変形</b></div>
+      <div class="tbar tbarR"><b data-b="y" class="sm xf">変形</b></div>
       <div class="troll"><b data-b="lb" class="sm" data-k="lb"></b><b data-b="rb" class="sm" data-k="rb"></b></div>
       <div class="tclu">
         <b data-b="rt" class="k main" data-k="rt"></b>
         <b data-b="lt" class="k s1" data-k="lt"></b>
-        <b data-b="a" class="k s2 w2" data-w="a"></b>
-        <b data-b="b" class="k s3" data-k="b"></b>
+        <b data-b="a" class="k s2" data-k="a"></b>
+        <b data-b="b" class="k s3 w2" data-w="b"></b>
         <b class="k wl" id="tMod">切替</b>
         <b data-b="x" class="k wm" data-w="x">攻撃</b>
       </div>`;

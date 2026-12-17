@@ -230,10 +230,10 @@ export class MissionM1 {
   _tgtLabel(t) { const sp = this.tgt.querySelector('span'); if (sp && sp.textContent !== t) sp.textContent = t;
   }
 
-  /** [2026-12-14] 攻撃②（極太）のボタン名。PC＝キー設定のキー／マウス中、コントローラー＝B、スマホ＝「極太」ボタン */
+  /** [2026-12-14] 攻撃②（極太）のボタン名。PC＝キー設定のキー／マウス中、コントローラー＝B、スマホ＝「レーザー」ボタン（2026-12-17 名前を変えた） */
   atk2Key() {
     const inp = this.d.input;
-    if (inp && inp.pad && inp.padActive) return inp.pad.virtual ? '「極太」ボタン' : 'Bボタン';
+    if (inp && inp.pad && inp.padActive) return inp.pad.virtual ? '「レーザー」ボタン' : 'Bボタン';
     return `${keysLabel(inp ? inp.km : {}, 'attack2')}／マウス中ボタン`;
   }
 

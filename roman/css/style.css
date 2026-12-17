@@ -215,13 +215,13 @@ body.ms #padmap .pi.hit{background:rgba(255,193,90,.3)}
 #touch .s1{right:calc(var(--u) * 1.85);bottom:calc(var(--u) * .1)}
 #touch .s2{right:calc(var(--u) * .35);bottom:calc(var(--u) * 1.85)}
 #touch .s3{right:calc(var(--u) * 1.6);bottom:calc(var(--u) * 1.35)}
-#touch.cruise .s3{display:none}
 #touch .wl{right:calc(var(--u) * .25);bottom:calc(var(--u) * 3.05);width:calc(var(--u) * 1.15);height:calc(var(--u) * 1.15);border-color:rgba(255,130,235,.8);color:#ffc4f4;background:rgba(60,10,55,.42)}
 #touch .wm{right:calc(var(--u) * 1.6);bottom:calc(var(--u) * 2.6);border-color:rgba(255,150,130,.75);color:#ffd0c4;background:rgba(60,20,10,.4)}
 #touch .tbase{position:absolute;width:calc(var(--u) * 2);height:calc(var(--u) * 2);margin:calc(var(--u) * -1) 0 0 calc(var(--u) * -1);border-radius:50%;border:2px solid rgba(120,220,255,.45);background:rgba(10,30,40,.25);pointer-events:none}
 #touch .tknob{position:absolute;left:calc(var(--u) * .6);top:calc(var(--u) * .6);width:calc(var(--u) * .8);height:calc(var(--u) * .8);border-radius:50%;background:rgba(120,220,255,.5);border:1px solid rgba(200,240,255,.8)}
 /* 発艦前・着艦中など、飛んでいない間は武器を薄く */
-#touch:not([data-mode="flight"]) .wl,#touch:not([data-mode="flight"]) .wm{opacity:.35}
+#touch .w2{border-color:rgba(255,150,130,.75);color:#ffd0c4;background:rgba(60,20,10,.4)}
+#touch:not([data-mode="flight"]) .wl,#touch:not([data-mode="flight"]) .wm,#touch:not([data-mode="flight"]) .w2{opacity:.35}
 body.touchmode #padmap,body.touchmode #perf,body.touchmode #edge{display:none!important}
 /* スマホではボタンと重なる右上の得点を下げる */
 body.touchmode #score{top:52px}

@@ -8,6 +8,7 @@
 //   7. ストーリーボード … storyboards/*.json（tools/storyboard/check_board.mjs）
 //   8. 書き間違い  … js/ の全ファイルを node --check（1つでも書き間違いがあるとゲームがローディングから進まない）[2026-12-16]
 //   9. 起動の通し  … tests/boot/t_boot.mjs（偽ブラウザで main.js を動かす。node_modules/three が無いと飛ばす）[2026-12-17]
+//  10. スマホの画面ボタン … tests/touch/t_touch_map.mjs（画面ボタンの意味が今のパッドの操作とそろっているか）[2026-12-17]
 // 使い方（roman/ で）：node tools/precheck/precheck.mjs [roman フォルダー]
 // 直すべき所が 1 つでもあれば終了コード 1。「お知らせ」は止めない（知っておくだけでよいもの）。
 import { spawnSync } from 'node:child_process';
@@ -194,6 +195,16 @@ function section(md, title) {
     if (r.status !== 0 && !problems.length) problems.push((r.stderr || '').trim().split('\n').slice(-3).join(' ') || '起動の通しが動かなかった');
   }
   results.push({ name: '起動の通し（tests/boot）', problems, notes });
+}
+
+// 10. スマホの画面ボタン（tests/touch/t_touch_map.mjs：画面ボタンの意味が今のパッドの操作とそろっているか）  [2026-12-17]
+{
+  const problems = [], notes = [];
+  const r = spawnSync(process.execPath, [path.join(root, 'tests/touch/t_touch_map.mjs'), root], { cwd: root, encoding: 'utf8', timeout: 120000 });
+  for (const l of (r.stdout || '').split('\n')) if (l.startsWith('FAIL')) problems.push(l.slice(7));
+  if (r.status !== 0 && !problems.length) problems.push((r.stderr || '').trim().split('\n').slice(-3).join(' ') || '画面ボタンの点検が動かなかった');
+  if (!problems.length) notes.push('オービット・アサルトのボタンとコントローラー接続時');
+  results.push({ name: 'スマホの画面ボタン（tests/touch）', problems, notes });
 }
 
 let bad = 0;
