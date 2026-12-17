@@ -824,5 +824,5 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 原因1：#episodes が中央寄せ（align-items:center）で、一覧が画面より高いと上がはみ出して上までスライドできなかった → 上寄せ＋ .epbox の margin:auto 0。
 - 原因2：一覧の端までスライドすると後ろの #title（overflow-y:auto）までスライドし、iPhone では中の fixed の一覧のタッチ位置がずれて別の行が反応する → 開いている間は #title.epopen（overflow:hidden、scrollTop=0）、#episodes に overscroll-behavior:contain。
 - 原因3（小）：ダブルタップ拡大止めが、スライドを止めた直後のタップも消していた → メニューのボタン・各話選択の上では止めない（拡大は touch-action:manipulation で止まる）。
-- AZURE SPAN の説明は「雲の上の明るい空で、巨大な空中母艦と戦う」に変えた（海は出さない）。
+- AZURE SPAN の説明は本人の訂正で「明るい洋上の空で、巨大な空中母艦と戦う」のまま（本人「上から見える分は大歓迎」、水中に入れないことだけ守る）。
 - 点検：tests/touch/t_episode_menu.mjs。
