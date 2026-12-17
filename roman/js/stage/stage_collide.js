@@ -90,6 +90,8 @@ export class Collider {
     return {
       shape,
       setEnabled(v) { shape.enabled = !!v; },
+      /** [2026-12-17] 遠くて当たり判定を休ませるだけ（壊れて消えたのではない）。自動操縦の目（ray の far）には見える */
+      setCulled(v) { shape.culled = !!v; shape.enabled = !v; },
       remove() {
         const i = list.indexOf(shape);
         if (i >= 0) list.splice(i, 1);
@@ -632,8 +634,9 @@ export class Collider {
   /**
    * Raycast P + D * t for t in [0, L].
    * Returns distance to first hit (< L), or L if no hit. Sets `out.normal` (and `out.point` if present).
+   * far = true: 遠くて休ませている形（setCulled）も見る（自動操縦が先を見るため）
    */
-  ray(P, D, L, out) {
+  ray(P, D, L, out, far) {
     let found = false;
     let bestT = L;
     const shapes = this._shapes;
@@ -642,7 +645,7 @@ export class Collider {
 
     for (let i = 0; i < shapes.length; i++) {
       const s = shapes[i];
-      if (!s.enabled || !s.inited) continue;
+      if ((!s.enabled && !(far && s.culled)) || !s.inited) continue;
 
       // Broadphase ray-sphere check
       this._v3.copy(s.worldCenter).sub(P);

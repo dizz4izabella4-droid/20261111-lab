@@ -6,7 +6,8 @@ import { CONFIG } from './canyon_config.js';
 import { CanyonActors, computeSeracDropX } from './canyon_actors.js';
 import { CanyonCine } from './canyon_cine.js';
 import { CanyonFlow } from './canyon_flow.js';
-import { CanyonDevGuide } from './canyon_devguide.js';   // [2026-12-15] 開発者モードだけ：想定ルートと見どころ
+import { CanyonDevGuide } from './canyon_devguide.js';
+import { cx as aiCx, sOfZ as aiSOfZ, zOfS as aiZOfS, canyonFloor as aiFloor } from './canyon_world_shape.js';   // [2026-12-17] 自動操縦の道しるべ   // [2026-12-15] 開発者モードだけ：想定ルートと見どころ
 
 export { computeSeracDropX };
 
@@ -117,6 +118,13 @@ export class CanyonGame {
 
   groundAt(lx, lz, ly) {
     return this.actors.groundAt(lx, lz, ly);
+  }
+
+  /** [2026-12-17] 自動操縦（撮影モードのお手本）の道しるべ：今いる所から ahead m 先の、谷の中の点（行き先の中の座標）。谷を抜けたら null */
+  aiRoute(lx, ly, lz, ahead, out) {
+    const s = Math.max(0, aiSOfZ(lz)) + ahead, z = aiZOfS(s);
+    if (z < CONFIG.coords.finishZ) return null;
+    return out.set(aiCx(z), aiFloor(s) + 70, z);
   }
 
   update(dt, playerOverride) {

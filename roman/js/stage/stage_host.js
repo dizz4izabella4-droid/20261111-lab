@@ -1022,6 +1022,40 @@ export class StageHost {
     return this.game.beam(this._v0, D, L, R, thin, hit) || 0;
   }
 
+  /** [2026-12-17] 自動操縦の目：ステージの当たり（ビームの止まる所＋各ステージの Collider）までの距離。当たらなければ L。
+   *  ビームの clip だけだと、多くのステージ（ドック・リング・リボン）の構造物が見えず、自動操縦が突っ込んでいた */
+  aiRay(P, D, L) {
+    const g = this.game; if (!g) return L;
+    this._v1.copy(P).sub(this.base);
+    let r = L;
+    if (typeof g.beamClip === 'function') { const c = g.beamClip(this._v1, D, r); if (typeof c === 'number' && c < r) r = Math.max(0, c); }
+    // 各ステージの当たり（Collider・岩の群れ）。ステージで置き場所が違うので、あるものを全部見る
+    if (!this._aiList || this._aiGame !== g) {
+      this._aiGame = g; const seen = new Set(), list = [];
+      const add = (c) => { if (c && typeof c.ray === 'function' && !seen.has(c)) { seen.add(c); list.push({ c, world: null }); } };
+      try { add(g.collider); } catch (e) { /* getter が無い時期 */ }
+      for (const o of [g.world, g.actors, g._actors]) if (o) { try { add(o.collider); add(o.colliders); add(o.chunks); add(o.rocks); } catch (e) { /* 無い */ } }
+      try { add(g.chunks); add(g.rocks); } catch (e) { /* 無い */ }
+      this._aiList = list;
+    }
+    const o = this._aiOut || (this._aiOut = { normal: new this.THREE.Vector3(), point: new this.THREE.Vector3() });
+    for (const e of this._aiList) {
+      // 形が世界の座標のもの（リング）と、行き先の中の座標のもの（ドック）がある。最初の形の中心がどちらに近いかで決める（形の無い岩の群れは行き先の中）
+      if (e.world === null) { const sh = e.c._shapes && e.c._shapes.find((x) => x && x.worldCenter); e.world = sh ? sh.worldCenter.distanceToSquared(this.base) < sh.worldCenter.lengthSq() : false; if (!sh && e.c._shapes) e.world = null; }
+      const c = e.c.ray(e.world ? P : this._v1, D, r, o, true); if (typeof c === 'number' && c >= 0 && c < r) r = c;
+    }
+    return r;
+  }
+
+  /** [2026-12-17] 自動操縦の道しるべ（ステージが持っていれば）：P（世界）から ahead m 先の通り道の点（世界）。無ければ null */
+  aiRoute(P, ahead) {
+    const g = this.game; if (!g || typeof g.aiRoute !== 'function') return null;
+    this._v1.copy(P).sub(this.base);
+    const o = this._aiRt || (this._aiRt = new this.THREE.Vector3());
+    const r = g.aiRoute(this._v1.x, this._v1.y, this._v1.z, ahead, o);
+    return r ? o.add(this.base) : null;
+  }
+
   clip(P, D, L) {
     if (!this.game || typeof this.game.beamClip !== 'function') return L;
     this._v0.copy(P).sub(this.base);

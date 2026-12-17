@@ -44,17 +44,25 @@ export function createShoot(G) {
   const env = {
     probe(o, d, L) {
       let r = G.rayObstacle(o, d, L);
-      const sh = S.stageHost; if (sh && sh.clip) r = Math.min(r, sh.clip(o, d, L));
-      if (S.dest) { for (const k of [0.3, 0.6, 1]) { _v2.copy(o).addScaledVector(d, Math.min(r, L) * k); const g = G.groundY(_v2); if (_v2.y < g + 10) { r = Math.min(r, Math.min(r, L) * k * 0.85); break; } } }
+      const sh = S.stageHost; if (sh && sh.aiRay) r = Math.min(r, sh.aiRay(o, d, Math.min(r, L))); else if (sh && sh.clip) r = Math.min(r, sh.clip(o, d, L));   // [2026-12-17] ステージの構造物も見る
+      if (S.dest) {   // 地面（峡谷の壁・起伏）：粗く刻んで、最初に潜った区間を二分して詰める（壁沿いに飛ぶとき距離が正確に要る）
+        const Lr = Math.min(r, L); let k0 = 0;
+        for (const k of [0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 1]) {
+          _v2.copy(o).addScaledVector(d, Lr * k);
+          if (_v2.y < G.groundY(_v2) + 2) { let a = k0, b = k; for (let it = 0; it < 5; it++) { const m = (a + b) / 2; _v2.copy(o).addScaledVector(d, Lr * m); if (_v2.y < G.groundY(_v2) + 2) b = m; else a = m; } r = Math.min(r, Lr * a); break; }
+          k0 = k;
+        }
+      }
       return r;
     },
     obstacles(pos, Rr) {
       const out = [], R2 = Rr * Rr;
-      for (const it of G.field.items || []) { if (it.dead || !(it.r > 0)) continue; const dx = it.pos.x - pos.x, dy = it.pos.y - pos.y, dz = it.pos.z - pos.z; if (dx * dx + dy * dy + dz * dz > R2) continue; const e = it.r + (it.h || 0); out.push({ c: [it.pos.x, it.pos.y, it.pos.z], h: [e, e, e] }); }
+      for (const it of G.field.items || []) { if (it.dead || !(it.r > 0)) continue; const dx = it.pos.x - pos.x, dy = it.pos.y - pos.y, dz = it.pos.z - pos.z; if (dx * dx + dy * dy + dz * dz > R2) continue; const e = it.r + (it.h || 0); out.push({ c: [it.pos.x, it.pos.y, it.pos.z], h: [e, e, e], s: !(it.h > 0) }); }   // s：球（脇の距離は半径そのまま）
       for (const bx of G.world.boxes || []) { const b = bx.b; const cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, cz = (b[2] + b[5]) / 2; const dx = cx - pos.x, dy = cy - pos.y, dz = cz - pos.z; if (dx * dx + dy * dy + dz * dz > R2) continue; out.push({ c: [cx, cy, cz], h: [(b[3] - b[0]) / 2, (b[4] - b[1]) / 2, (b[5] - b[2]) / 2] }); }
       return out;
     },
     ground: (p) => G.groundY(p),
+    route: (p, ahead) => { const sh = S.stageHost; return sh && sh.aiRoute ? sh.aiRoute(p, ahead) : null; },   // [2026-12-17] ステージの通り道（谷など）
     foes() { const out = []; for (const t of G.weapons.targets && G.weapons.targets.list ? G.weapons.targets.list : []) if (t.alive && t.pos) out.push(t); return out; },
     get bounds() { const D = S.dest; if (D && D.base) return { c: [D.base.x, D.base.y, D.base.z], r: D.radius || G.DEST_R }; return G.field && G.field.radius ? { c: [0, 0, 0], r: G.field.radius } : null; },   // 宇宙：岩の広がり（半径8.5km）の外へ出ない
     weapons: { lzState: () => G.weapons.lz.state, lzFull: () => !!G.weapons.lz.full },
@@ -62,7 +70,8 @@ export function createShoot(G) {
   const apState = () => ({ pos: player.pos, quat: player.quat, vel: player.vel, form: player.form, xf: player.xf, mode: S.mode, taxiHold: !!S.taxiHold });
 
   function startAP(scene) {
-    apScene = scene || (player.form === 'ms' ? 'ace_af' : 'ace_of');
+    const city = G.curStart && G.curStart() === 'icarus';   // [2026-12-17] イカロスの街なら街の飛び方（低く・ビルの合間）
+    apScene = scene || (player.form === 'ms' ? (city ? 'city_af' : 'ace_af') : (city ? 'city_of' : 'ace_of'));
     ap = createAutopilot({ THREE, scene: apScene, phone: !!G.phone });
     G.weapons.unlimited = true; rec.note(0, 'autopilot', apScene); rec.unlimited = true;
     msg(`お手本の自動操縦：${ap.label}（F6 で止める）`);
@@ -216,7 +225,7 @@ export function createShoot(G) {
     /** 準備ができたとき（READY）。お手本・再生ならここで場面へ */
     ready() {
       if (MODE === 'play') { window.__shoot = api; notifyTool('ready'); }
-      if (MODE === 'demo' && SCENE) { const s = AP_SCENES[SCENE] ? SCENE : 'ace_of'; const a = createAutopilot({ THREE, scene: s }); msg(`お手本：${a.label} の場面へ入ります`); G.enter(a.start); }
+      if (MODE === 'demo' && SCENE) { const s = AP_SCENES[SCENE] ? SCENE : 'ace_of'; const a = createAutopilot({ THREE, scene: s }); const at = Q.get('at'); msg(`お手本：${a.label} の場面へ入ります`); G.enter(at && /^[a-z0-9_]+$/.test(at) ? at : a.start); }   // [2026-12-17] &at=<入り方>：その場面の飛び方を、別のステージで試す（自動操縦の通し試験）
     },
     /** フレームの始め。{ skip, dt, noRender } を返す（null＝ふだんどおり） */
     frameBegin(raw) {

@@ -10,6 +10,7 @@
 //   9. 起動の通し  … tests/boot/t_boot.mjs（偽ブラウザで main.js を動かす。node_modules/three が無いと飛ばす）[2026-12-17]
 //  10. スマホの画面ボタン … tests/touch/t_touch_map.mjs（画面ボタンの意味が今のパッドの操作とそろっているか）[2026-12-17]
 //  11. 僚機と極太 … tests/wing/t_wing_beam.mjs（極太が僚機をすり抜ける・チャージ中に僚機が射線の外へ出る）[2026-12-17]
+//  12. 自動操縦 … tests/shoot/t_autopilot_real.mjs（本物のゲームを9場面×5回自動で飛ばし、接触・すれすれ・技の切り替えを数える。約2分）[2026-12-17]
 // 使い方（roman/ で）：node tools/precheck/precheck.mjs [roman フォルダー]
 // 直すべき所が 1 つでもあれば終了コード 1。「お知らせ」は止めない（知っておくだけでよいもの）。
 import { spawnSync } from 'node:child_process';
@@ -219,6 +220,19 @@ function section(md, title) {
     if (!problems.length) notes.push('すり抜け・ハルとリンの退避（正面・左右・高速）');
   }
   results.push({ name: '僚機と極太（tests/wing）', problems, notes });
+}
+
+// 12. 自動操縦（tests/shoot/t_autopilot_real.mjs：接触・すれすれ・技の切り替え）  [2026-12-17]
+{
+  const problems = [], notes = [];
+  if (!fs.existsSync(path.join(root, 'node_modules/three/build/three.module.js'))) notes.push('node_modules/three が無いので飛ばした');
+  else {
+    const r = spawnSync(process.execPath, [path.join(root, 'tests/shoot/t_autopilot_real.mjs'), root], { cwd: root, encoding: 'utf8', timeout: 900000 });
+    for (const l of (r.stdout || '').split('\n')) if (l.startsWith('FAIL')) problems.push(l.slice(5));
+    if (r.status !== 0 && !problems.length) problems.push((r.stderr || '').trim().split('\n').slice(-3).join(' ') || '自動操縦の点検が動かなかった');
+    if (!problems.length) notes.push('9場面×5回：接触・すれすれ・技の切り替え');
+  }
+  results.push({ name: '自動操縦（tests/shoot/t_autopilot_real）', problems, notes });
 }
 
 let bad = 0;

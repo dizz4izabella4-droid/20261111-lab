@@ -922,7 +922,7 @@ async function boot() {
     if (wingShots.shielding) return; // [CINE G25]
     flog.event({ type: 'hit', source: src });   // [2026-12-15] 出撃記録
     // [2026-12-09] 接触しても損傷しない（すれすれを攻める遊びのため）。手応え（音・揺れ・画面）だけ
-    mlog('CONTACT', 'w'); dmg = Math.min(dmg, 30); S.hitT = S.time;
+    mlog('CONTACT', 'w'); dmg = Math.min(dmg, 30); S.hitT = S.time; S.hitN = (S.hitN || 0) + 1; S.hitSrc = src;   // [2026-12-17] 何に当たったかの数（自動操縦の通し試験が数える）
     // [2026-12-16] ぶつかったらすれすれのコンボは途切れる
     if (src === 'collision' && S.time - S.score.lastT < GRAZE.window) { const n = graze.broken(); S.score.chain = 0; S.score.lastT = -99; if (n > 1) { audio.grazeBreak?.(); grazeSay('gz_broken'); } }
     // [2026-12-14 試遊] 建物・岩への接触（collision）は画面を乱さない程度にする（街で何度も当たると前が見えなくなっていた）。敵の攻撃は従来どおり
@@ -2640,7 +2640,7 @@ async function boot() {
   startBtn.disabled = false;
   if (shoot) shoot.ready();   // [2026-12-16] 撮影：?shoot=demo（お手本）・?shoot=play（撮影ツールの再生役）ならここで場面へ
   try { if (sessionStorage.getItem('roman.openEp')) { sessionStorage.removeItem('roman.openEp'); epOpen(true); } } catch (_) {}   // [2026-12-13] 「各話選択へ」で戻ってきたとき
-  window.__game = { get mission() { return mission; }, arms, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
+  window.__game = { get shoot() { return shoot; }, get mission() { return mission; }, arms, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
 boot().catch((e) => { console.error(e); tlog.note('boot', e && e.message); loadMsg.textContent = 'ERROR: ' + e.message; });

@@ -111,6 +111,7 @@ export class Hakoniwa {
    */
   addPart(name, own, c, f = {}) {
     const sc = own;
+    if (!sc.group) sc.group = new THREE.Group();   // [2026-12-17] ステージが途中で足す当たりの箱（stage_host の addBoxes・mover）は見た目を持たない。group が無いと止まっていた（氷の峡谷のアーチ）
     if (sc.group.parent !== this.group) this.group.add(sc.group);
     const bb = bounds(sc.boxes), off = c.origin ? new THREE.Vector3(...c.origin)
       : new THREE.Vector3(c[0] - (bb[0] + bb[3]) / 2, c[1] - (bb[1] + bb[4]) / 2, c[2] - (bb[2] + bb[5]) / 2);

@@ -113,7 +113,8 @@ function fly(scene, obs, secs, { city = false, seed = 5 } = {}) {
   for (const [sc, form] of [['city_of', 'オービット'], ['city_af', 'アサルト']]) {
     const rs = [3, 11, 19, 23, 29, 31, 37, 41].map((sd) => fly(sc, makeWorld(sd, 500, true), 45, { city: true, seed: sd }));
     const clean = rs.filter((r) => r.hits < 40 && r.minY > 3).length, gz = rs.map((r) => r.grazes).sort((a, b) => a - b)[4];
-    ok(clean >= 5 && gz >= 4, `ビルの合間（${form}）：8つの街のうちきれいに飛べた ${clean}・すれすれ（中央値）${gz} 回・ぶつかったコマ ${rs.map((r) => r.hits).join('/')}`);
+    // [2026-12-17] すれすれの回数は本物のゲームで測る t_autopilot_real.mjs が主。ここ（箱だけの街）は 3 回以上で見る（間合いを取る守りを足して中央値が 4→3）
+    ok(clean >= 5 && gz >= 3, `ビルの合間（${form}）：8つの街のうちきれいに飛べた ${clean}・すれすれ（中央値）${gz} 回・ぶつかったコマ ${rs.map((r) => r.hits).join('/')}`);
   }
   for (const k of Object.keys(AP_SCENES)) ok(!!AP_START[k], `場面 ${k} の入り方（${AP_START[k]}）`);
 }

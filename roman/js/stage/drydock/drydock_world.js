@@ -561,7 +561,7 @@ export function buildWorld(THREE, opts = {}) {
       const dy = sc.y - playerLocal.y;
       const dz = sc.z - playerLocal.z;
       const lim = range + sc.r;
-      sc.handle.setEnabled(dx * dx + dy * dy + dz * dz <= lim * lim);
+      sc.handle.setCulled(dx * dx + dy * dy + dz * dz > lim * lim);
     }
   };
 
