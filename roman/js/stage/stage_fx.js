@@ -236,6 +236,30 @@ function paintAtlasCell(ctx, cellIdx, size, rich = false) {
   ctx.restore();
 }
 
+// [2026-12-17] G47 の煙（S4）・砂煙（S1）・破片（S3）を、アトラスの煙の 9 マス（2・8〜15）と破片のマス（6）に描き込む。
+// 画像は tools/g47/bake_fx_cells.py で焼いた textures/g47/fx_cells_{pc 512, sp 256}.webp（アトラスと同じ大きさで、差し替えるマスだけ描いてある）。
+// 読めなければ手描きのマスのまま。node（Image が無い）では何もしない。
+export const G47_FX_CELLS = [2, 6, 8, 9, 10, 11, 12, 13, 14, 15];
+function g47CellsUrl(pc) {
+  const f = `fx_cells_${pc ? 'pc' : 'sp'}.webp`;
+  try { return new URL(`../../textures/g47/${f}`, import.meta.url).href; } catch { return `textures/g47/${f}`; }
+}
+function applyG47Cells(ctx, tex, dim, pc) {
+  if (typeof Image === 'undefined' || !ctx || typeof ctx.drawImage !== 'function') return;
+  const img = new Image();
+  img.onload = () => {
+    if (img.width !== dim || img.height !== dim) return;   // 大きさが違えば使わない（マスがずれるので）
+    const c = dim / ATLAS_CELLS;
+    for (const i of G47_FX_CELLS) {
+      const x = (i % ATLAS_CELLS) * c, y = Math.floor(i / ATLAS_CELLS) * c;
+      ctx.clearRect(x, y, c, c);
+      ctx.drawImage(img, x, y, c, c, x, y, c, c);
+    }
+    tex.needsUpdate = true;
+  };
+  img.src = g47CellsUrl(pc);
+}
+
 /**
  * Get or create the shared procedural 4x4 soft-sprite atlas texture.
  */
@@ -262,6 +286,7 @@ export function getSharedAtlas(THREE, pc = true) {
       ctx.clearRect(0, 0, dim, dim);
       for (let i = 0; i < 16; i++) paintAtlasCell(ctx, i, cellPx, rich);
       tex = new THREE.CanvasTexture(canvas);
+      applyG47Cells(ctx, tex, dim, pc);   // [2026-12-17] 煙と破片のマスを G47 の絵に差し替え（届くまでは手描きのまま）
     }
   }
   if (!tex) {

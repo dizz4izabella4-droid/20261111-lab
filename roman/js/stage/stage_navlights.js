@@ -103,11 +103,12 @@ export function addNavLights(THREE, root, o = {}) {
   const pts = new THREE.Points(geo, mat);
   pts.name = 'g47_nav_lights'; pts.frustumCulled = false; pts.renderOrder = 5;
   pts.userData.noNavLight = true; pts.userData.noSurfaceDetail = true;
+  const _v2 = new THREE.Vector2();
   const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
   pts.onBeforeRender = (renderer) => {
     const t = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000 - t0;
     writeNavColors(spots, t, col); cAttr.needsUpdate = true;
-    const h = renderer && renderer.getDrawingBufferSize ? renderer.getDrawingBufferSize(new THREE.Vector2()).y : 1200;
+    const h = renderer && renderer.getDrawingBufferSize ? renderer.getDrawingBufferSize(_v2).y : 1200;   // [2026-12-17] 毎フレーム新しく作らない
     mat.uniforms.uScale.value = h * 0.8;   // 画面の高さに合わせて、同じ距離なら同じ見た目の大きさ
   };
   root.add(pts);

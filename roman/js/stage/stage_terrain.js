@@ -155,14 +155,14 @@ export class Clipmap {
       sh.uniforms.uHeightTexel = u.uHeightTexel;
       sh.uniforms.uHeightStep = u.uHeightStep;
 
+      // [2026-12-17] 地面の材質（下の TerrainMaterial）が先に vTerrainWP/WN を宣言しているときは重ねて宣言しない（二重宣言はシェーダーの文法エラー）
       const header = /* glsl */ `
 uniform sampler2D uHeightTex;
 uniform vec2 uHeightOrigin;
 uniform float uHeightSize;
 uniform float uHeightTexel;
 uniform float uHeightStep;
-varying vec3 vTerrainWP;
-varying vec3 vTerrainWN;
+${sh.vertexShader.includes('varying vec3 vTerrainWP;') ? '' : 'varying vec3 vTerrainWP;\nvarying vec3 vTerrainWN;'}
 
 float _cmSample(vec2 xz) {
   vec2 uv = clamp((xz - uHeightOrigin) / uHeightSize, vec2(0.0005), vec2(0.9995));

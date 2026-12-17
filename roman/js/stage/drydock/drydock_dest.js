@@ -6,6 +6,7 @@ import { buildWorld } from './drydock_world.js';
 import { DrydockGame } from './drydock_game.js';
 import { applySurfaceDetail } from '../stage_surface.js';   // [2026-12-17] 鋼材の細かい凹みと艶のムラ
 import { addNavLights } from '../stage_navlights.js';   // [2026-12-17] G47 航空灯
+import { addWeldSparks } from '../stage_weld.js';   // [2026-12-17] G47 溶接の火花
 
 function countSceneStats(group) {
   let calls = 0;
@@ -41,6 +42,7 @@ export async function build(THREE, opts = {}) {
   const world = buildWorld(THREE, { pc, phone: !pc });
   applySurfaceDetail(THREE, world.group, { phone: !pc });   // [2026-12-17]
   addNavLights(THREE, world.group, { phone: !pc, size: 4, gap: 200 });   // [2026-12-17] G47：一番高い所に赤い明滅、端に白いストロボ（G46 D1）
+  addWeldSparks(THREE, world.group, { phone: !pc, size: 10, count: 6, gap: 150, scale: 3 });   // [2026-12-17] G47：建造中の船体の上で溶接の火花（G46 D1）
 
   let activeGame = null;
 

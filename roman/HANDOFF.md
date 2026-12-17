@@ -852,3 +852,27 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - G47 の greeble_layout.js・spark_burst.js は js/stage/g47/ に置いた（まだどこでも使っていない。火花・小部品で使う予定）。
 - まだ使っていない画像：H6 炭素繊維、C1 氷壁の色、C2 遠くの海、S1〜S8 のスプライト、M1 窓。
 - 試験：tests/stage/kit/t_navlights.mjs・t_g47_ground.mjs・t_stage_surface.mjs（G47 の分を追加）。
+
+## 2026-12-17 G47 その2a：遠い海の色ムラ／シェーダーの文法点検（ブラウザで通っていなかった 3 か所を修正）
+- 遠い海（G47 C2）：`js/stage/ocean/ocean_world_sea.js`。海面の水の色に「C2 の色 ÷ C2 の平均色」を掛け、遠くほど強く（近く 0.2 → 7 km 先 0.65）。
+  3 km と 11 km（90 度回し）の 2 枚を重ねて繰り返しを隠す。色の半分は明るさだけにそろえる。画像は `textures/stage/ocean/{pc 512, sp 256}/g47_sea_far.webp`（`tools/g47/bake_sea.py`）。
+  平均色は `FAR_MEAN`（焼き直したら bake_sea.py の出力に合わせて書き換える）。届くまで・node では今まで通りの海（`uHasFar=0`）。上から見える海面だけで、水の中には入らない。
+- 見つかって直したシェーダーの文法エラー（文法エラーのシェーダーはブラウザでは何も描かれない。画面確認ができないので、以前から出ていた可能性が高い）：
+  1. 洋上の海面：`gl_FragColor_tmp` など gl_ で始まる名前（予約語）を使っていた → 素直に `gl_FragColor` に書くよう変更。
+  2. 洋上の海面と雲：もやの計算（`STAGE_FOG_FRAG_CHUNK`）が読む `vStageWP` を頂点側で宣言・代入していなかった → 両方の頂点シェーダーに追加。
+  3. 砂漠（陸上艦）と白い峡谷の地面：`stage_terrain.js` の地面の材質と高さの読み込み（clipmap）が、両方とも `varying vec3 vTerrainWP/WN` を宣言して二重宣言になっていた → clipmap 側は既にあれば宣言しない。
+- 点検の道具：`tools/glsl_check/fake_gl.mjs`（描かない仮の WebGL を three.js の本物の WebGLRenderer に渡し、onBeforeCompile 込みの最終シェーダー文を取り出す）と `tools/glsl_check/check.mjs`（glslangValidator で頂点・画素を通し、画素側の varying が頂点側にあるかも見る）。
+  - `tests/stage/kit/t_glsl_stages.mjs`：7 ステージ × PC・スマホを組み立てて compile（87 組）。
+  - `tests/boot/t_boot_glsl.mjs`：起動の通し（タイトル→最初の話、PC 自動・低・スマホ）で描いた場面を compile（59 組）。`tests/boot/three_stub.mjs` は `GLSL_OUT` があるときだけ集める。
+  - 公開前の点検 `tools/precheck` の 13 番目に入れた。glslangValidator が無い環境では「省略」。glslang は `average` を組み込み関数とみなすので名前を変えてから調べる。
+  - まだ見ていないもの：最初の話以外の各話（イカロス・EMBER LINE など）の場面、ステージ内で後から作られる材質。
+
+## 2026-12-17 G47 その2b：煙・砂煙・破片の絵、溶接の火花
+- 煙・砂煙・破片（G47 S4・S1・S3）：ステージの粒のアトラス（`js/stage/stage_fx.js` の 4x4）のうち、煙の 9 マス（2・8〜15）を S4 の煙 5 つと S1 の砂煙 4 つに、破片のマス（6）を S3 に差し替える。
+  画像は `textures/g47/fx_cells_{pc 512, sp 256}.webp`（`tools/g47/bake_fx_cells.py`、アトラスと同じ大きさで差し替えるマスだけ描いてある。透明度＝絵の明るさ、煙は左上を少し明るく）。
+  読み込めたら手描きのマスの上に描き込む（`applyG47Cells`、読めなければ手描きのまま）。煙・湯気・すす・破片を使う全ステージ（彗星の噴出・洋上の戦闘機の煙なども）に効く。
+- 溶接の火花（G46 D1・M2・T1、G47 S2 と spark_burst.js）：`js/stage/stage_weld.js` の `addWeldSparks`。建造ドック 6 か所・粉砕リング 6 か所・軌道エレベーター 4 か所（スマホは半分）。
+  中くらいの高さの部品の上面に置き、「溶接 1.1 秒→休み」をくり返す。光は Points 1 つで S2 の火花の束 8 マスを切り替え、火の粉は LineSegments（PC 22 本・スマホ 10 本／か所）。
+  火の粉の向き・速さ・寿命は spark_burst.js の `sparkBurst`（溶接 1 回ごとに 1 度だけ作る）。土台の部品が消えたら止まる。光の絵は `textures/g47/weld_{pc 1024x512, sp 512x256}.webp`。
+- 航空灯（`stage_navlights.js`）：描く直前に毎回 Vector2 を作っていたのをやめた。
+- 試験：`tests/stage/kit/t_weld.mjs`、`tests/stage/kit/t_g47_fx_cells.mjs`。G47 の残り：H6 炭素・C1 氷壁の色・S5 つらら・S6 エンジン・S7 照明の光・S8 飛行機雲・M1 窓・greeble_layout。

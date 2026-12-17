@@ -11,6 +11,8 @@
 //  10. スマホの画面ボタン … tests/touch/t_touch_map.mjs（画面ボタンの意味が今のパッドの操作とそろっているか）[2026-12-17]
 //  11. 僚機と極太 … tests/wing/t_wing_beam.mjs（極太が僚機をすり抜ける・チャージ中に僚機が射線の外へ出る）[2026-12-17]
 //  12. 自動操縦 … tests/shoot/t_autopilot_real.mjs（本物のゲームを9場面×5回自動で飛ばし、接触・すれすれ・技の切り替えを数える。約2分）[2026-12-17]
+//  13. シェーダーの文法 … tests/boot/t_boot_glsl.mjs と tests/stage/kit/t_glsl_stages.mjs（本番と同じ最終シェーダー文を glslangValidator で通す。
+//      文法エラーのシェーダーはブラウザでは何も描かれない。glslangValidator が無いと飛ばす）[2026-12-17]
 // 使い方（roman/ で）：node tools/precheck/precheck.mjs [roman フォルダー]
 // 直すべき所が 1 つでもあれば終了コード 1。「お知らせ」は止めない（知っておくだけでよいもの）。
 import { spawnSync } from 'node:child_process';
@@ -233,6 +235,23 @@ function section(md, title) {
     if (!problems.length) notes.push('9場面×5回：接触・すれすれ・技の切り替え');
   }
   results.push({ name: '自動操縦（tests/shoot/t_autopilot_real）', problems, notes });
+}
+
+// 13. シェーダーの文法（起動の通しで描いた場面＋各ステージ）  [2026-12-17]
+//     洋上の海面・雲（gl_ で始まる名前、もやの varying の書き忘れ）と砂漠・雪原の地面（varying の二重宣言）がブラウザで通っていなかった
+{
+  const problems = [], notes = [];
+  if (!fs.existsSync(path.join(root, 'node_modules/three/build/three.module.js'))) notes.push('node_modules/three が無いので飛ばした');
+  else {
+    for (const t of ['tests/boot/t_boot_glsl.mjs', 'tests/stage/kit/t_glsl_stages.mjs']) {
+      const r = spawnSync(process.execPath, [path.join(root, t), root], { cwd: root, encoding: 'utf8', timeout: 900000, maxBuffer: 64 * 1024 * 1024 });
+      const out = r.stdout || '';
+      for (const l of out.split('\n')) { if (l.startsWith('FAIL')) problems.push(l.slice(7)); else if (l.startsWith('SKIP')) notes.push(l.slice(7)); }
+      const m = out.match(/調べたシェーダー 合計 (\d+) 組|シェーダーを10組以上調べた — (\d+) 組/); if (m) notes.push(`${t}：${m[1] || m[2]} 組`);
+      if (r.status !== 0 && !problems.length) problems.push((r.stderr || '').trim().split('\n').slice(-3).join(' ') || `${t} が動かなかった`);
+    }
+  }
+  results.push({ name: 'シェーダーの文法（tests/boot/t_boot_glsl・tests/stage/kit/t_glsl_stages）', problems, notes });
 }
 
 let bad = 0;

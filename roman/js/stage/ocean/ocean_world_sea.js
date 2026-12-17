@@ -6,6 +6,11 @@
 import { CONFIG, TIER } from './ocean_config.js';
 import { SUN_DIR, CIRCLE_C } from './ocean_math.js';
 import { STAGE_FOG_UNIFORM_DECL, STAGE_FOG_FRAG_CHUNK } from '../stage_fog.js';
+import { loadImage } from '../stage_tex.js';
+
+// [2026-12-17] G47 C2（tools/g47/bake_sea.py で焼いた画像と、その平均色）
+export const FAR_FILE = 'g47_sea_far.webp';
+export const FAR_MEAN = [0.3174, 0.5578, 0.8542];
 
 function makeDetailNormalTex(THREE, tierCfg) {
   const size = tierCfg.seaDetailSize;
@@ -75,6 +80,7 @@ uniform float uMaxDist;
 
 varying vec3 vWorldPos;
 varying float vDist;
+varying vec3 vStageWP;   // [2026-12-17] もやの計算（STAGE_FOG_FRAG_CHUNK）が読む。以前は頂点側で書いていなかった
 
 void main() {
   // position.xy is grid NDC in [-1, 1] with slight overscan so edges stay covered
@@ -109,6 +115,7 @@ void main() {
   wp.y = -(dist * dist) / (2.0 * ${CONFIG.sea.earthRadius.toFixed(1)});
 
   vWorldPos = wp;
+  vStageWP = wp;
   vDist = dist;
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
 }
@@ -128,6 +135,9 @@ uniform sampler2D uCloudMask;
 uniform vec2 uMaskCenter;
 uniform float uMaskHalfSpan;
 uniform float uHasCloudMask;
+uniform sampler2D uFarTex;   // [2026-12-17] G47 C2 遠い海の色ムラ
+uniform vec3 uFarMean;
+uniform float uHasFar;
 ${STAGE_FOG_UNIFORM_DECL}
 
 varying vec3 vWorldPos;
@@ -209,6 +219,16 @@ ${fourWaves ? `
   vec3 deepBlue = vec3(0.055, 0.247, 0.431);
   vec3 turquoise = vec3(0.180, 0.561, 0.706);
   vec3 waterCol = mix(deepBlue, turquoise, sunGlint);
+  // [2026-12-17] G47 C2：遠くの海面に大きな色ムラ（3 km と 11 km の2枚を重ねて繰り返しを隠す）。近くは薄く。
+  if (uHasFar > 0.5) {
+    vec3 fa = texture2D(uFarTex, p * (1.0 / 3000.0) + vec2(uTime * 0.0004, 0.0)).rgb;
+    vec3 fb = texture2D(uFarTex, vec2(p.y, -p.x) * (1.0 / 11000.0) + 0.37).rgb;
+    vec3 fr = (fa * 0.6 + fb * 0.4) / uFarMean;
+    float fl = dot(fr, vec3(0.2126, 0.7152, 0.0722));
+    fr = mix(vec3(fl), fr, 0.5);
+    float fk = (0.2 + 0.45 * smoothstep(800.0, 7000.0, vDist)) * uHasFar;
+    waterCol *= mix(vec3(1.0), fr, fk);
+  }
 
   vec3 skyRefl = evalSkyReflection(R);
   vec3 col = mix(waterCol, skyRefl, clamp(fresnel * 0.92, 0.0, 0.96));
@@ -233,12 +253,9 @@ ${fourWaves ? `
     }
   }
 
-  vec4 gl_FragColor_tmp = vec4(col, 1.0);
-  {
-    vec4 gl_FragColor_in = gl_FragColor_tmp;
-    gl_FragColor = gl_FragColor_in;
-    ${STAGE_FOG_FRAG_CHUNK}
-  }
+  // [2026-12-17] 以前は gl_ で始まる名前の一時変数を使っていて、ブラウザでは海面のシェーダーが通らなかった（gl_ は予約語）。
+  gl_FragColor = vec4(col, 1.0);
+  ${STAGE_FOG_FRAG_CHUNK}
 }
 `;
 }
@@ -283,6 +300,9 @@ export function createOceanSea(THREE, opts = {}) {
     uMaskCenter: { value: new THREE.Vector2(opts.maskCenter ? opts.maskCenter.x : CIRCLE_C.x, opts.maskCenter ? opts.maskCenter.z : CIRCLE_C.z) },
     uMaskHalfSpan: { value: opts.maskHalfSpan || seaCfg.maskHalfSpanDefault },
     uHasCloudMask: { value: (pc && opts.cloudMask) ? 1.0 : 0.0 },
+    uFarTex: { value: dummyMask },
+    uFarMean: { value: new THREE.Vector3(FAR_MEAN[0], FAR_MEAN[1], FAR_MEAN[2]) },
+    uHasFar: { value: 0.0 },
     uStageFogColor: fogU.fogColor || { value: new THREE.Color(fogCfg.color) },
     uStageSunColor: fogU.sunColor || { value: new THREE.Color(CONFIG.sun.color) },
     uStageSunDir: fogU.sunDir || { value: new THREE.Vector3(SUN_DIR.x, SUN_DIR.y, SUN_DIR.z) },
@@ -307,6 +327,19 @@ export function createOceanSea(THREE, opts = {}) {
   mesh.frustumCulled = false;
   mesh.renderOrder = seaCfg.renderOrder;
 
+  // [2026-12-17] G47 C2 の色ムラ。届くまでは今まで通りの海（uHasFar=0）。PC 512px・スマホ 256px。
+  let farTex = null;
+  const farReady = loadImage(THREE, 'ocean', FAR_FILE, pc).then(({ tex }) => {
+    if (!tex) return false;
+    tex.colorSpace = THREE.NoColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.needsUpdate = true;
+    farTex = tex;
+    uniforms.uFarTex.value = tex;
+    uniforms.uHasFar.value = 1.0;
+    return true;
+  });
+
   const _right = new THREE.Vector3();
   const _up = new THREE.Vector3();
   const _fwd = new THREE.Vector3();
@@ -316,6 +349,7 @@ export function createOceanSea(THREE, opts = {}) {
     tris,
     calls: 1,
     texBytes: detailBytes,
+    farReady,
 
     setCloudMask(tex, center, halfSpan) {
       if (!pc) return;
@@ -353,6 +387,7 @@ export function createOceanSea(THREE, opts = {}) {
       mat.dispose();
       detailNorm.dispose();
       dummyMask.dispose();
+      if (farTex) farTex.dispose();
     },
   };
 }

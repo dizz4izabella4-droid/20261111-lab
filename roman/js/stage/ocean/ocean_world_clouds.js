@@ -167,6 +167,7 @@ varying vec2 vUv;
 varying float vHeightFrac;
 varying vec3 vWorldPos;
 varying float vCamDist;
+varying vec3 vStageWP;   // [2026-12-17] もやの計算（STAGE_FOG_FRAG_CHUNK）が読む。以前は頂点側に無く、ブラウザでシェーダーがつながらなかった
 
 void main() {
   float sz = aMeta.x;
@@ -181,6 +182,7 @@ void main() {
   vec3 wp = aCenter + uCamRight * lp.x + uCamUp * lp.y;
 
   vWorldPos = wp;
+  vStageWP = wp;
   vec4 mv = viewMatrix * vec4(wp, 1.0);
   vCamDist = -mv.z;
   gl_Position = projectionMatrix * mv;
