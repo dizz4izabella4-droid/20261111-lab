@@ -18,7 +18,7 @@ const dk = fogU.density.value / 0.0002, sk = streaks.mat.uniforms.uOpacity.value
 b.dispose();
 report('2 霧と筋', Math.abs(dk - BLIZ.fogMulPc) < 1e-6 && sk > 2 && fogU.density.value === 0.0002 && fogU.fogColor.value.getHex() === 0xc8ddee && streaks.mat.uniforms.uOpacity.value === 0.3, `fog×${dk.toFixed(2)} streak×${sk.toFixed(2)}`);
 const d = fs.readFileSync(path.join(R, 'js/stage/canyon/canyon_dest.js'), 'utf8'), c = fs.readFileSync(path.join(R, 'js/stage/canyon/canyon_cine.js'), 'utf8');
-report('3 組み込み', /new CanyonBlizzard\(/.test(d) && /blizzard \}/.test(d) && /fx\.blizzard\.update\(dt\)/.test(c) && /fx\.blizzard\.dispose\(\)/.test(c));
+report('3 組み込み', /new CanyonBlizzard\(/.test(d) && /fx: \{[^}]*\bblizzard\b/.test(d) && /fx\.blizzard\.update\(dt\)/.test(c) && /fx\.blizzard\.dispose\(\)/.test(c));
 // 4. 砂漠の時々の砂嵐（同じ仕組み、黄土色）
 const { SANDSTORM } = await import(path.join(R, 'js/stage/canyon/canyon_blizzard.js'));
 const fu2 = { density: { value: 0.00009 }, fogColor: { value: new THREE.Color(0xd9c7a8) } };

@@ -951,3 +951,12 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - `canyon_drifts.js`：吹き溜まりの外側に氷の小岩を1〜3個（`BOULDER`、径1.5〜4m、PC 20面・スマホ 8面）。吹き溜まりと同じ形にまとめて描画1回のまま。上向きの面は雪色、横は氷の青灰。当たり判定なし（高さ約3m以下）。
 - `desert_monoliths.js`：大岩の根元にがれきを岩1つにつき PC 12個・スマホ 6個（`RUBBLE`、径5〜14m）。上向きの面は砂色、横は岩の縞の明暗。当たり判定なし（道から3km以上離れている）。
 - 試験は `t_drifts.test.mjs` の6と `t_monoliths.test.mjs` の6（面が外向きか、数、高さ、道からの距離）。
+
+## 2026-12-18 G49 の虫型メカと重戦車（Gemini 作、景色として）
+
+- モデル6つは `js/stage/g49/` に Gemini の納品のまま置いた（説明は同じ所の README.md）。
+- 砂漠：`js/stage/landship/desert_mechs.js`。ワーム（PC 2・スマホ 1）は道から離れた所で9秒ごとに出ては潜る。サソリ（PC 3・スマホ 1）は道の脇を x 方向へ 6 m/s で歩き、端で反対へ戻る。`landship_world.js` の stage.update の包みで動かす。
+- 氷原：`js/stage/canyon/canyon_tanks.js`。重戦車（PC 4・スマホ 2）が壁寄りを 2.5 m/s で出発側へ進み、2本の排気管から暗い煙と白い煙を出す（煙は1つの塊、PC 48・スマホ 16 個）。`canyon_dest.js` で作り `fx.tanks`、`canyon_cine.js` で動かして片付ける。
+- どれも撃てない・当たり判定なし（道から500m以上、または谷の壁寄り）。霧は `applyStageFog` を材質ごとに1回。
+- G49 の大岩・吹き溜まりは使わず、当たり判定とがれき・小岩つきで1回にまとめて描く自作を使う。
+- 試験 `tests/stage/g49/t_g49_models.test.mjs`。

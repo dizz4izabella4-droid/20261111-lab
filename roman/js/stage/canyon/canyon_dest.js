@@ -30,6 +30,7 @@ import { loadImage, plainSet } from '../stage_tex.js';
 import { applyStageFog } from '../stage_fog.js';
 import { Streaks, Curtains, Burst, Sparkles, BlobShadow } from '../stage_fx.js';
 import { CanyonBlizzard } from './canyon_blizzard.js';
+import { buildCanyonTanks } from './canyon_tanks.js';   // [2026-12-18] G49 の重戦車と煙
 import { build as hakuroBuild } from '../../dest/hakuro.js';
 
 export { transformHakuroPoint, transformHakuroBox, buildPerfPoints };
@@ -206,6 +207,9 @@ export async function build(THREE, opts = {}) {
   stage.add(streaks.mesh);
   // [2026-12-17] 時々のブリザード（霧と雪の筋を強める）
   const blizzard = new CanyonBlizzard(THREE, { fogU: stage.fogU, streaks, pc });
+  // [2026-12-18] 重戦車ともくもく煙（G49、景色。canyon.group と同じ座標）
+  const tanks = buildCanyonTanks(THREE, { pc, fogU: stage.fogU, applyFog: applyStageFog });
+  stage.add(tanks.group);
   stage.add(burst.mesh);
   if (pc) stage.add(sparkles.mesh);
   stage.add(blob.mesh);
@@ -269,7 +273,7 @@ export async function build(THREE, opts = {}) {
     mats,
     hakuro,
     portPodPositions: W.portPodPositions,
-    fx: { curtains, streaks, burst, sparkles, blob, blizzard },
+    fx: { curtains, streaks, burst, sparkles, blob, blizzard, tanks },
     groundFn: ground,
     perfPoints,
   };

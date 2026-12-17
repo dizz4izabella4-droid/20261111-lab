@@ -111,6 +111,7 @@ export class CanyonCine {
 
     this.fx.streaks.update(dt, camLocal);
     if (this.fx.blizzard) this.fx.blizzard.update(dt);
+    if (this.fx.tanks) this.fx.tanks.update(dt);
     this.fx.curtains.update(dt);
     this.fx.burst.update(dt);
     this.fx.sparkles.update(dt, camLocal, groundFn);
@@ -142,6 +143,7 @@ export class CanyonCine {
     if (this.fx) {
       this.fx.streaks.dispose();
       if (this.fx.blizzard) this.fx.blizzard.dispose();
+      if (this.fx.tanks) this.fx.tanks.dispose();
       this.fx.curtains.dispose();
       this.fx.burst.dispose();
       this.fx.sparkles.dispose();
