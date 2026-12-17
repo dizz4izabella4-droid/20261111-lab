@@ -7,6 +7,7 @@ import { CONFIG, TIER } from './ocean_config.js';
 import { BARRIER, EMITTERS, EMITTER_TOP, FANS, VENT } from './ocean_math.js';
 import { loadSet } from '../stage_tex.js';
 import { applyStageFog } from '../stage_fog.js';
+import { buildGreebles } from '../stage_greeble.js';   // [2026-12-17] G47 greeble
 
 function mergeGeos(THREE, list) {
   let totalVerts = 0;
@@ -376,6 +377,15 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
       mergedCalls++;
       mergedTris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
     }
+  }
+
+  // [2026-12-17] G47 greeble（G46 A2）：中央部の両舷の横腹（x ±190、赤い帯より下）に点検口・配電箱を並べる。甲板は機械が多いので置かない
+  {
+    const hw = hullHalfW(0), top = hullDeckY(0);
+    const y0 = hCfg.botY + 2.5 * ((top - hCfg.botY) / layerCount), y1 = top - hCfg.flankYOff - hCfg.flankH * 0.5 - 3;
+    const side = (sgn, seed) => ({ o: [sgn * hw, (y0 + y1) / 2, 0], u: [0, 0, -sgn], n: [sgn, 0, 0], w: 428, h: y1 - y0, seed, density: 0.25, minSize: 4, maxSize: 14, depthMin: 1.2, depthK: 0.3 });
+    const gm = buildGreebles(THREE, [side(1, 4711), side(-1, 4712)], hullMat, { phone: !pc, name: 'g47_greebles' });
+    if (gm) { gm.castShadow = false; gm.receiveShadow = pc; createdGeos.push(gm.userData.greebleGeo); midGroup.add(gm); mergedCalls++; }
   }
 
   // ---- Instanced red marker lamps ----

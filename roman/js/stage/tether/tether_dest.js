@@ -9,6 +9,7 @@ import { TetherGame } from './tether_game.js';
 import { applySurfaceDetail } from '../stage_surface.js';   // [2026-12-17] 鋼材の細かい凹みと艶のムラ
 import { addNavLights } from '../stage_navlights.js';   // [2026-12-17] G47 航空灯
 import { addWeldSparks } from '../stage_weld.js';   // [2026-12-17] G47 溶接の火花
+import { addCarbonWeave } from '../stage_weave.js';   // [2026-12-17] G47 H6 リボンの炭素テープの織り目
 
 export const SPAWN_POS = CONFIG.spawn.pos;
 export const SPAWN_YAW = CONFIG.spawn.yaw;
@@ -30,6 +31,7 @@ export async function build(THREE, opts = {}) {
   }
   world.group.add(actorMeshes.drill.root);
   applySurfaceDetail(THREE, world.group, { phone: !pc });   // [2026-12-17] 作業車・カッター・ドリルも含めて
+  addCarbonWeave(THREE, world.group, { phone: !pc });   // [2026-12-17] G47 H6（G46 T2）
   addNavLights(THREE, world.group, { phone: !pc, size: 3, gap: 90 });   // [2026-12-17] G47：基地の上に赤い明滅、端に舷灯とストロボ（G46 T1）
   addWeldSparks(THREE, world.group, { phone: !pc, size: 8, count: 4, gap: 80, scale: 2.5 });   // [2026-12-17] G47：基地の上で溶接の火花（G46 T1）
 

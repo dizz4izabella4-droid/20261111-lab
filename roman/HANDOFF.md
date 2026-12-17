@@ -892,3 +892,12 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 洋上（G46 A1/A2）：敵機の尾に `g47_fighter_plumes`（InstancedMesh、機数ぶん、長さ 24、オレンジ）。機体の後ろ端（z +6）から後ろへ。生きている機数だけ描く。洋上の描画数の見積もり `fighters.calls` は 7（飛行機雲の帯・噴射の芯で +2）。
 - 軌道エレベーター（G46 T1/T2）：昇降車の底に `g47_car_jets`（PC 四隅 4 本・スマホ対角 2 本、下向き）。車が動いている間だけ、途切れ途切れに吹く（描く直前に前の高さと比べる）。`buildActorMeshes(THREE, { pc })`。
 - 試験：`tests/stage/kit/t_plume.mjs`（画像・3 ステージの付き方・昇降車の出たり消えたり・文法）。実機では未確認。
+
+## 2026-12-17 G47 その4：リボンの炭素の織り目（H6）・小さな箱（greeble）
+- `js/stage/stage_weave.js`：法線マップを持ち `userData.carbonWeave = { rep: [x, y] }` の付いた材質に、炭素テープの織り目の法線を重ねる（`normal_fragment_maps` の `mapN.xy *= normalScale;` の後ろ、whiteout）。絵は `textures/g47/carbon_n_{pc 512, sp 256}.webp`（`tools/g47/bake_carbon.py`、G47 H6）。読み込み前は 1×1 の平らな絵なので作り直しは起きない。強さ `WEAVE.k` 0.8（スマホ 0.6）。
+- 軌道エレベーター（G46 T2）：近い帯のリボン（PC `ribMat0`、スマホ `phoneMat0`）だけ。絵 1 枚＝幅 30m を 4 回・区間 250m を 33 回（区間の継ぎ目で切れない整数回）。遠い帯は今まで通り。
+- `js/stage/stage_greeble.js`：Gemini の `js/stage/g47/greeble_layout.js` で、平らな面に重ならない小さな箱を並べる。面の組＝InstancedMesh 1 つ（描画 1 回）。スマホは数を 0.45 倍。
+- 陸上艦（G46 I2）：横腹の塗装の 2 本の帯のあいだ（y −42〜−26）、前後の塊に 1 つずつ（壊れて分かれても付いていく）。PC 240 個・スマホ 108 個。
+- 空母（G46 A2）：中央部の両舷（x ±190、赤い帯より下、z −214〜214）。甲板は機械が多いので置かない。PC 200 個・スマホ 90 個。描画の見積もりに +1。
+- DRYDOCK（D2）は作りかけの骨組みの船、粉砕リング（M2）は形が複雑なので、今回は付けていない。
+- 試験：`tests/stage/kit/t_weave.mjs`・`t_greeble.mjs`。実機では未確認。

@@ -4,6 +4,7 @@
 
 import { CONFIG, TIER } from './landship_config.js';
 import { DECK_Y_ABOVE, pathH } from './landship_world_shape.js';
+import { buildGreebles } from '../stage_greeble.js';   // [2026-12-17] G47 greeble
 
 const S = CONFIG.ship;
 const M = CONFIG.world.materials;
@@ -335,6 +336,13 @@ export function buildShip(THREE, mats, q = {}) {
   addMerged(towerGroup, towerPaint, mats.paint);
   addMerged(towerGroup, towerBrass, mats.brass);
   addMerged(towerGroup, towerGlass, mats.glass, false, false);
+
+  // [2026-12-17] G47 greeble（G46 I2）：船体の横腹、塗装の 2 本の帯のあいだ（y −42〜−26）に点検口・配電箱を並べる。前後の塊ごとに 1 つ（壊れて分かれても付いていく）
+  for (const [grp, x0, x1, seed] of [[sternGroup, -354, -6, 4701], [bowGroup, 6, 224, 4702]]) {
+    const side = (sgn, sd) => ({ o: [(x0 + x1) / 2, -34, sgn * 110], u: [sgn, 0, 0], n: [0, 0, sgn], w: x1 - x0, h: 16, seed: sd, density: 0.3, minSize: 2.5, maxSize: 7, depthMin: 0.9, depthK: 0.3 });
+    const gm = buildGreebles(THREE, [side(1, seed), side(-1, seed + 50)], mats.steel, { phone: !pc, name: 'g47_greebles' });
+    if (gm) { gm.castShadow = false; disposables.push(gm.userData.greebleGeo); grp.add(gm); }
+  }
 
   // 2. PC details: rivets & deck railings
   const _m4 = new THREE.Matrix4();

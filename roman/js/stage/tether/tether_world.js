@@ -115,6 +115,9 @@ export function mergeBoxSpecs(THREE, specs) {
   return geo;
 }
 
+// [2026-12-17] G47 H6：織り目の絵 1 枚＝幅 30m を 4 回・区間 250m を 33 回（約 7.5m 四方。区間の継ぎ目で模様が切れないよう整数回）
+const WEAVE_REP = [4, 33];
+
 function makeRibbonNormalTex(THREE, tierCfg) {
   const nt = CONFIG.ribbon.normalTex;
   const w = tierCfg.ribbonTexW;
@@ -302,6 +305,7 @@ function buildRibbonSections(THREE, tierCfg, ribbonNormal, railNormal, disposabl
       normalMap: ribbonNormal,
       normalScale: new THREE.Vector2(rm.pcRib0Norm, rm.pcRib0Norm),
     });
+    ribMat0.userData.carbonWeave = { rep: WEAVE_REP };   // [2026-12-17] G47 H6 炭素テープの織り目（stage_weave.js）
     const ribMat1 = new THREE.MeshStandardMaterial({
       color: CONFIG.palette.carbon,
       roughness: rm.pcRib1Rough,
@@ -411,6 +415,7 @@ function buildRibbonSections(THREE, tierCfg, ribbonNormal, railNormal, disposabl
     normalMap: ribbonNormal,
     normalScale: new THREE.Vector2(rm.phone0Norm, rm.phone0Norm),
   });
+  phoneMat0.userData.carbonWeave = { rep: WEAVE_REP };   // [2026-12-17] G47 H6
   const phoneMat1 = new THREE.MeshStandardMaterial({
     vertexColors: true,
     roughness: rm.phone1Rough,
