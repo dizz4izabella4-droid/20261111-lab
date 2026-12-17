@@ -945,3 +945,9 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 強さは `blizzardAmount(t, tune)`（なめらかな山）。調整値は `BLIZ`（雪：35秒後から75秒ごとに20秒、霧 PC×3.2／スマホ×2.6、筋×2.2、白青）と `SANDSTORM`（砂：50秒後から90秒ごとに22秒、霧 PC×3.0／スマホ×2.4、筋×2.4、黄土色）。
 - 雪は `canyon_dest.js` で作り `fx.blizzard`、`canyon_cine.js` の update／dispose で動かし片付ける。砂は `landship_world.js` で `windStreaks` を使って作り、`stage.update` の包みの中で動かし、dispose で戻す。
 - dispose で霧の濃さ・色・筋の濃さを元の値に戻す。試験 `tests/stage/canyon/t_blizzard.test.mjs`。
+
+## 2026-12-18 氷の小岩と岩のがれき（G48 W1・I1・I6、ローポリ）
+
+- `canyon_drifts.js`：吹き溜まりの外側に氷の小岩を1〜3個（`BOULDER`、径1.5〜4m、PC 20面・スマホ 8面）。吹き溜まりと同じ形にまとめて描画1回のまま。上向きの面は雪色、横は氷の青灰。当たり判定なし（高さ約3m以下）。
+- `desert_monoliths.js`：大岩の根元にがれきを岩1つにつき PC 12個・スマホ 6個（`RUBBLE`、径5〜14m）。上向きの面は砂色、横は岩の縞の明暗。当たり判定なし（道から3km以上離れている）。
+- 試験は `t_drifts.test.mjs` の6と `t_monoliths.test.mjs` の6（面が外向きか、数、高さ、道からの距離）。

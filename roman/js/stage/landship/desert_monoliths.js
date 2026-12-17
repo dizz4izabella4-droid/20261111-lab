@@ -2,7 +2,7 @@
 // ・丸みのある赤い砂岩の一枚岩を5つ、道（z≒0）から離れた所に置く。高さ150〜320m、幅300〜560m。
 // ・画像なしのローポリ：面ごとに1色（flatShading＋頂点色）、色は高さで #8E3B24〜#C9743E の縞。
 // ・縦の溝：角度ごとに半径を揺らし（高さ方向はほぼ同じ）、縦に走る筋にする。
-// ・全部まとめて1つの形（描画1回）。PC 約2600 三角形、スマホ 約1000。
+// ・全部まとめて1つの形（描画1回）。根元のがれき込みで PC 約2850 三角形、スマホ 約830。
 // ・当たり判定は岩と同じ軸平行の箱（下の太い箱と、上の細い箱）。
 import { groundH } from './landship_world_shape.js';
 
@@ -21,6 +21,43 @@ const SINK = 10;
 function rnd(seed) {
   let a = seed | 0;
   return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// [2026-12-18] 岩の根元に転がるがれき（G48 I1・I6）。岩1つにつき PC 12個（20面）・スマホ 6個（8面）、径5〜14m。
+//   上向きの面は砂色、横は岩の縞の明暗。当たり判定は付けない（道から3km以上離れ、高さ約10m以下）。
+export const RUBBLE = Object.freeze({ nPc: 12, nSp: 6, rMin: 5, rSpan: 9, ring0: 0.58, ringSpan: 0.32, squash: 0.6, sink: 0.3 });
+const SAND = [0xd8 / 255, 0xb0 / 255, 0x7c / 255];
+const ICO_T = (1 + Math.sqrt(5)) / 2;
+const ICO_V = [[-1, ICO_T, 0], [1, ICO_T, 0], [-1, -ICO_T, 0], [1, -ICO_T, 0], [0, -1, ICO_T], [0, 1, ICO_T], [0, -1, -ICO_T], [0, 1, -ICO_T], [ICO_T, 0, -1], [ICO_T, 0, 1], [-ICO_T, 0, -1], [-ICO_T, 0, 1]];
+const ICO_F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+const OCT_V = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+const OCT_F = [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [0, 4, 3], [4, 1, 3], [1, 5, 3], [5, 0, 3]];
+
+function addRubble(m, pc, outP, outC, list) {
+  const R = rnd(m.seed * 101 + 7);
+  const n = pc ? RUBBLE.nPc : RUBBLE.nSp, V = pc ? ICO_V : OCT_V, F = pc ? ICO_F : OCT_F;
+  const span = Math.max(m.w, m.d);
+  for (let k = 0; k < n; k++) {
+    const ang = R() * Math.PI * 2, dist = span * (RUBBLE.ring0 + RUBBLE.ringSpan * R());
+    const x = m.x + Math.cos(ang) * dist, z = m.z + Math.sin(ang) * dist;
+    const r = RUBBLE.rMin + RUBBLE.rSpan * R(), y = groundH(x, z);
+    const rot = R() * Math.PI * 2, cr = Math.cos(rot), sr = Math.sin(rot);
+    const pts = V.map((v) => {
+      const k2 = r * (0.75 + 0.5 * R()) / Math.hypot(v[0], v[1], v[2]);
+      const vx = v[0] * k2, vz = v[2] * k2;
+      return [x + vx * cr - vz * sr, y + v[1] * k2 * RUBBLE.squash - r * RUBBLE.sink, z + vx * sr + vz * cr];
+    });
+    for (const f of F) {
+      const a = pts[f[0]], b = pts[f[1]], c = pts[f[2]];
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];
+      const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+      const ky = ny / (Math.hypot(nx, ny, nz) || 1);
+      const cc = ky > 0.75 ? SAND : (nx - nz > 0 ? BAND_HI : BAND_LO);
+      outP.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+      for (let q = 0; q < 3; q++) outC.push(cc[0], cc[1], cc[2]);
+    }
+    list.push({ x, y, z, r });
+  }
 }
 
 /** 1つの岩の面（三角形の頂点の並び、ワールド座標）を out に足す */
@@ -75,8 +112,10 @@ function addMonolith(m, pc, outP, outC) {
  * @returns {{ mesh, geo, mat, boxes, tris }}
  */
 export function buildDesertMonoliths(THREE, { pc = true, fogU = null, applyFog = null } = {}) {
-  const P = [], C = [];
+  const P = [], C = [], rubble = [];
   for (const m of MONOLITHS) addMonolith(m, pc, P, C);
+  const rockTris = P.length / 9;
+  for (const m of MONOLITHS) addRubble(m, pc, P, C, rubble);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
@@ -96,5 +135,5 @@ export function buildDesertMonoliths(THREE, { pc = true, fogU = null, applyFog =
     const hw2 = hw * 0.72;
     boxes.push([m.x - hw2, by + (m.h + SINK) * 0.8, m.z - hw2, m.x + hw2, by + m.h + SINK, m.z + hw2]);
   }
-  return { mesh, geo, mat, boxes, tris: P.length / 9 };
+  return { mesh, geo, mat, boxes, rubble, rockTris, tris: P.length / 9 };
 }
