@@ -289,3 +289,31 @@ export async function loadImage(THREE, stageId, filename, pc = true) {
     }
   });
 }
+
+/**
+ * [2026-12-17] 模様を貼らず色と陰影だけにする地面・壁用の「無地」の組（本人「氷の地面と壁を、色だけに」）。
+ * 4x4 の一色の色・平らな法線・一定の粗さ。loadSet と同じ形 { tex: { name: {col,nrm,orm} }, bytes } を返す。
+ * @param {Record<string, {col:number, rough?:number}>} spec
+ */
+export function plainSet(THREE, spec) {
+  const tex = {};
+  const mk = (r, g, b, isColor) => {
+    const d = new Uint8Array(16 * 4);
+    for (let i = 0; i < 16; i++) { d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = 255; }
+    const t = new THREE.DataTexture(d, 4, 4, THREE.RGBAFormat);
+    t.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
+    t.needsUpdate = true; t.userData.plain = true;
+    return t;
+  };
+  for (const [name, s] of Object.entries(spec || {})) {
+    const c = s.col >>> 0;
+    tex[name] = {
+      col: mk((c >> 16) & 255, (c >> 8) & 255, c & 255, true),
+      nrm: mk(128, 128, 255, false),
+      orm: mk(255, Math.round(255 * (s.rough ?? 0.85)), 0, false),
+    };
+  }
+  return { tex, bytes: Object.keys(tex).length * 3 * 64 };
+}

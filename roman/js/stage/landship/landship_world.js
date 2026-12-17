@@ -387,21 +387,17 @@ export async function buildWorld(THREE, opts = {}) {
   const renderer = opts.renderer || null;
 
   // 1. Load texture sets & standalone D2 cards via stage_tex
-  const [pbr, mesa1, mesa2, mesa3, stormImg, trackC, trackN] = await Promise.all([
+  const [pbr, mesa1, mesa2, mesa3, stormImg] = await Promise.all([
     loadSet(THREE, CONFIG.id, W.textures.pbr, pc),
     loadImage(THREE, CONFIG.id, W.textures.mesas[0], pc),
     loadImage(THREE, CONFIG.id, W.textures.mesas[1], pc),
     loadImage(THREE, CONFIG.id, W.textures.mesas[2], pc),
     loadImage(THREE, CONFIG.id, W.textures.storm, pc),
-    loadImage(THREE, CONFIG.id, 'g47_track_c.webp', pc),   // [2026-12-17] G47 H8 履帯の跡（色）
-    pc ? loadImage(THREE, CONFIG.id, 'g47_track_n.webp', pc) : Promise.resolve({ tex: null, bytes: 0 }),   // 法線は PC だけ（今までと同じ）
   ]);
-  if (trackN.tex) trackN.tex.colorSpace = THREE.NoColorSpace;
-  if (trackC.tex) trackC.tex.colorSpace = THREE.NoColorSpace;   // 明るさの掛け算として使う（平均 0.84）
 
   const horizonCards = [mesa1.tex, mesa2.tex, mesa3.tex].filter(Boolean);
-  const texSet = { ...pbr.tex, stormTex: stormImg.tex, trackC: trackC.tex, trackN: trackN.tex };
-  let totalTexBytes = pbr.bytes + mesa1.bytes + mesa2.bytes + mesa3.bytes + stormImg.bytes + trackC.bytes + trackN.bytes;
+  const texSet = { ...pbr.tex, stormTex: stormImg.tex };   // [2026-12-17] 足元は最初の砂に戻した（G47 の履帯の跡は使わない）
+  let totalTexBytes = pbr.bytes + mesa1.bytes + mesa2.bytes + mesa3.bytes + stormImg.bytes;
 
   // 2. Stage renderer: sun at 68 deg elevation, slightly +Z, D1 desert sky & fog
   const sunElev = W.sun.elevDeg * DEG;

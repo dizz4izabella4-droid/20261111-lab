@@ -27,7 +27,8 @@ function buildGridGeometry(THREE, isRing) {
     const gz = iz - GRID_HALF;
     for (let ix = 0; ix < GRID_N; ix++) {
       const gx = ix - GRID_HALF;
-      if (isRing && gx >= -INNER_HALF && gx < INNER_HALF && gz >= -INNER_HALF && gz < INNER_HALF) {
+      // [2026-12-17] 穴を 1 マス小さくして、細かい段とのずれ（最大 1 マス）でも隙間が開かないようにする。重なった所は下の discard で消す
+      if (isRing && gx >= -INNER_HALF + 1 && gx < INNER_HALF - 1 && gz >= -INNER_HALF + 1 && gz < INNER_HALF - 1) {
         continue;
       }
       const a = iz * stride + ix;
@@ -103,6 +104,9 @@ export class Clipmap {
       uHeightSize: { value: size },
       uHeightTexel: { value: 1 / res },
       uHeightStep: { value: step },
+      // [2026-12-17] 段の継ぎ目：カメラの位置と一番細かい段のマス（粗い段が細かい段の上に重なった所を消すのに使う）
+      uClipCam: { value: new THREE.Vector2(0, 0) },
+      uClipCell0: { value: this.cell },
     };
 
     // 2. Build shared geometries & level meshes (at most 6 draw calls)
@@ -154,6 +158,8 @@ export class Clipmap {
       sh.uniforms.uHeightSize = u.uHeightSize;
       sh.uniforms.uHeightTexel = u.uHeightTexel;
       sh.uniforms.uHeightStep = u.uHeightStep;
+      sh.uniforms.uClipCam = u.uClipCam;
+      sh.uniforms.uClipCell0 = u.uClipCell0;
 
       // [2026-12-17] 地面の材質（下の TerrainMaterial）が先に vTerrainWP/WN を宣言しているときは重ねて宣言しない（二重宣言はシェーダーの文法エラー）
       const header = /* glsl */ `
@@ -162,6 +168,8 @@ uniform vec2 uHeightOrigin;
 uniform float uHeightSize;
 uniform float uHeightTexel;
 uniform float uHeightStep;
+varying vec2 vCmXZ;
+varying float vCmCell;
 ${sh.vertexShader.includes('varying vec3 vTerrainWP;') ? '' : 'varying vec3 vTerrainWP;\nvarying vec3 vTerrainWN;'}
 
 float _cmSample(vec2 xz) {
@@ -207,6 +215,7 @@ float _cmSample(vec2 xz) {
         vec3 transformed = vec3(position.x, _cmH, position.z);
         objectNormal = _cmN;
         vTerrainWP = vec3(_cmXZ.x, _cmH, _cmXZ.y);
+        vCmXZ = _cmXZ; vCmCell = _cmCell;
         vTerrainWN = _cmN;
 `;
       if (sh.vertexShader.includes('#include <begin_vertex>')) {
@@ -228,6 +237,17 @@ float _cmSample(vec2 xz) {
           #endif`,
         );
       }
+      // [2026-12-17] 段の継ぎ目：粗い段のうち、ひとつ細かい段が描いている範囲は捨てる（隙間も二重描きも出ない）
+      if (!sh.fragmentShader.includes('uClipCam')) {
+        sh.fragmentShader = `uniform vec2 uClipCam;\nuniform float uClipCell0;\nvarying vec2 vCmXZ;\nvarying float vCmCell;\n${sh.fragmentShader}`;
+        sh.fragmentShader = sh.fragmentShader.replace('void main() {', `void main() {
+          if (vCmCell > uClipCell0 * 1.5) {
+            float _cfS = vCmCell;   // ひとつ細かい段の中心をずらす刻み（＝その段のマスの 2 倍）
+            vec2 _cfC = floor(uClipCam / _cfS) * _cfS;
+            vec2 _cfD = abs(vCmXZ - _cfC);
+            if (max(_cfD.x, _cfD.y) < ${GRID_HALF.toFixed(1)} * 0.5 * vCmCell - 0.02 * vCmCell) discard;
+          }`);
+      }
     };
 
     mat.needsUpdate = true;
@@ -239,6 +259,7 @@ float _cmSample(vec2 xz) {
    */
   update(camPos) {
     if (!camPos) return;
+    this.uniforms.uClipCam.value.set(camPos.x, camPos.z);
     for (let k = 0; k < this.meshes.length; k++) {
       const m = this.meshes[k];
       const step = 2 * m.userData.cellK;

@@ -26,7 +26,7 @@ import {
 import { CanyonGame } from './canyon_game.js';
 import { createStageRenderer } from '../stage_kit.js';
 import { stageBandsFor } from '../stage_bands.js';   // [2026-12-16] 地平の帯（G44 雪原、届くまで off）
-import { loadSet, loadImage } from '../stage_tex.js';
+import { loadImage, plainSet } from '../stage_tex.js';
 import { applyStageFog } from '../stage_fog.js';
 import { Streaks, Curtains, Burst, Sparkles, BlobShadow } from '../stage_fx.js';
 import { build as hakuroBuild } from '../../dest/hakuro.js';
@@ -78,13 +78,14 @@ export async function build(THREE, opts = {}) {
   });
 
   const [setRes, strataRes, bubblesRes, decalRes, m1Res, m2Res, m3Res, icRes] = await Promise.all([
-    loadSet(THREE, 'canyon', [
-      { name: 'snow', mean: CANYON_PALETTE.freshSnow },
-      { name: 'ice', mean: CANYON_PALETTE.blueIce },
-      { name: 'rock', mean: CANYON_PALETTE.slateRock },
-    ], pc),
-    loadImage(THREE, 'canyon', 'a05_strata.webp', pc),
-    loadImage(THREE, 'canyon', 'a06_bubbles.webp', pc),
+    // [2026-12-17] 本人「いいよ」（氷の地面と壁を色だけに）：雪・氷・岩は模様を貼らず一色＋陰影。縞（strata）と気泡の模様も使わない
+    Promise.resolve(plainSet(THREE, {
+      snow: { col: CANYON_PALETTE.freshSnow, rough: 0.9 },
+      ice: { col: CANYON_PALETTE.blueIce, rough: 0.35 },
+      rock: { col: CANYON_PALETTE.slateRock, rough: 0.85 },
+    })),
+    Promise.resolve({ tex: null, bytes: 0 }),
+    Promise.resolve({ tex: null, bytes: 0 }),
     loadImage(THREE, 'canyon', 'a17_pad_decals.webp', pc),
     loadImage(THREE, 'canyon', 'a07_ice_mountains_1.webp', pc),
     loadImage(THREE, 'canyon', 'a07_ice_mountains_2.webp', pc),
