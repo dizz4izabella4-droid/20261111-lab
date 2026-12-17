@@ -6,14 +6,20 @@
 //   ワールド座標は舞台の基点が数十万 m 先にあり、模様が揺れるので使わない。
 //   PC：三方向を混ぜる（6 回読む）。スマホ：面の向きに一番近い 1 方向だけ（2 回読む）。
 //   画像が読めるまでは材質に手を付けない（読めなければ今まで通り）。node の試験では何もしない。
+// [2026-12-17] G47（G46 のコンセプトアートの D2・M2・A2・I2）：上の凹みに、パネル溝・リベット・細傷を重ねて焼いた画像に替えた。
+//   textures/g47/hull_n_{pc,sp}.webp＝法線（凹み 2x2 回＋G47 H1/H2/H3）、hull_m_{pc,sp}.webp＝R 汚れの筋（H4）・G 艶（凹みの粗さ×汚れ・傷）・B 塗装はがれ（H5、黒＝地金）。
+//   1 枚＝12m（凹みの大きさは今までと同じ）。PC は 2048、スマホは 1024。読む回数は今までと同じ（マスクは粗さと同じ 1 回で 3 つ読む）。
+//   汚れの筋（grime）は全部の舞台で弱く、塗装はがれ（peel）は陸上艦・空中母艦だけ（舞台ごとに opts で渡す）。焼き直しは tools/g47/bake_hull.py。
 import { loadShared } from '../tex_shared.js';
 
 export const SURFACE_DETAIL = Object.freeze({
   on: true,
-  tile: 6,        // 模様 1 枚の大きさ(m)
+  tile: 12,       // 模様 1 枚の大きさ(m)（G47 で 6→12。凹みは 2x2 回入っているので大きさは同じ）
   k: 0.35,        // 凹みの強さ（母艦の normalScale と同じ）
   rk: 0.35,       // 艶のムラの強さ（0＝なし）。画像の平均 0.59 で割り、全体の艶は変えない
   rMean: 0.59,
+  grime: 0.5,     // [2026-12-17] G47 汚れの筋の濃さ（0＝なし）
+  peel: 0,        // [2026-12-17] G47 塗装はがれ（0＝なし、1＝はがれた所は灰色の地金）
 });
 
 /** 頂点：部品の座標と向き（instanceMatrix をかけた後）を渡す */
@@ -28,7 +34,7 @@ export const SD_VERT_BODY = `
 
 /** 断片：三面投影の法線（whiteout）と粗さ。SD_ONE が定義されていれば 1 方向だけ */
 export const SD_FRAG_DECL = `
-uniform sampler2D sdNrm; uniform sampler2D sdRgh; uniform float sdTile; uniform float sdK; uniform float sdRk; uniform float sdRMean;
+uniform sampler2D sdNrm; uniform sampler2D sdRgh; uniform float sdTile; uniform float sdK; uniform float sdRk; uniform float sdRMean; uniform float sdGrime; uniform float sdPeel;
 varying vec3 vSdP; varying vec3 vSdN; varying vec3 vSdMx; varying vec3 vSdMy; varying vec3 vSdMz;
 vec3 sdToView( vec3 v ) { return mat3( vSdMx, vSdMy, vSdMz ) * v; }
 vec3 sdTriW( vec3 n ) {
@@ -45,17 +51,22 @@ vec3 sdTriNormal( vec3 p, vec3 n, vec3 w ) {
   if ( w.z > 0.0 ) { vec3 t = texture2D( sdNrm, p.xy ).xyz * 2.0 - 1.0; t = vec3( t.xy + n.xy, abs( t.z ) * n.z ); r += t * w.z; }
   return normalize( r );
 }
-float sdTriRough( vec3 p, vec3 w ) {
-  float r = 0.0;
-  if ( w.x > 0.0 ) r += texture2D( sdRgh, p.zy ).g * w.x;
-  if ( w.y > 0.0 ) r += texture2D( sdRgh, p.xz ).g * w.y;
-  if ( w.z > 0.0 ) r += texture2D( sdRgh, p.xy ).g * w.z;
+vec3 sdTriMask( vec3 p, vec3 w ) {
+  vec3 r = vec3( 0.0 );
+  if ( w.x > 0.0 ) r += texture2D( sdRgh, p.zy ).rgb * w.x;
+  if ( w.y > 0.0 ) r += texture2D( sdRgh, p.xz ).rgb * w.y;
+  if ( w.z > 0.0 ) r += texture2D( sdRgh, p.xy ).rgb * w.z;
   return r;
 }`;
+/** color_fragment の後（diffuseColor がある）：マスクを 1 回読み、汚れの筋と塗装はがれを色に */
+export const SD_FRAG_COLOR = `
+  vec3 sdPn = vSdP / sdTile; vec3 sdNo = normalize( vSdN ); vec3 sdW = sdTriW( sdNo ); vec3 sdM = sdTriMask( sdPn, sdW );
+  float sdBare = ( 1.0 - smoothstep( 0.35, 0.65, sdM.b ) ) * sdPeel;
+  diffuseColor.rgb *= mix( 1.0, 0.55 + 0.9 * sdM.r, sdGrime );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3333 ) ) * 0.85 + 0.07 ), sdBare );`;
 /** roughnessmap_fragment の後（roughnessFactor がある） */
 export const SD_FRAG_ROUGH = `
-  vec3 sdPn = vSdP / sdTile; vec3 sdNo = normalize( vSdN ); vec3 sdW = sdTriW( sdNo );
-  roughnessFactor = clamp( roughnessFactor * mix( 1.0, sdTriRough( sdPn, sdW ) / sdRMean, sdRk ), 0.04, 1.0 );`;
+  roughnessFactor = clamp( roughnessFactor * mix( 1.0, sdM.g / sdRMean, sdRk ) * ( 1.0 - 0.3 * sdBare ), 0.04, 1.0 );`;
 /** normal_fragment_maps の後（normal は視点の向き）。部品の向きでの差を視点の向きへ */
 export const SD_FRAG_NORMAL = `
   { vec3 sdD = sdTriNormal( sdPn, sdNo, sdW ) - sdNo;
@@ -69,7 +80,7 @@ export function surfaceDetailEligible(m) {
 
 /** シェーダーの差し込み（文字列だけ。試験からも呼ぶ） */
 const SD_ANCHORS_V = ['#include <common>', '#include <project_vertex>'];
-const SD_ANCHORS_F = ['#include <common>', '#include <roughnessmap_fragment>', '#include <normal_fragment_maps>'];
+const SD_ANCHORS_F = ['#include <common>', '#include <color_fragment>', '#include <roughnessmap_fragment>', '#include <normal_fragment_maps>'];
 export function patchSurfaceShader(sh) {
   // 差し込み先が 1 つでも無い・もう入っているときは何もしない（半端に入ると描けなくなるため）
   if (sh.fragmentShader.includes('sdTriNormal') || SD_ANCHORS_V.some((a) => !sh.vertexShader.includes(a)) || SD_ANCHORS_F.some((a) => !sh.fragmentShader.includes(a))) return sh;
@@ -78,6 +89,7 @@ export function patchSurfaceShader(sh) {
     .replace('#include <project_vertex>', '#include <project_vertex>\n' + SD_VERT_BODY);
   sh.fragmentShader = sh.fragmentShader
     .replace('#include <common>', '#include <common>\n' + SD_FRAG_DECL)
+    .replace('#include <color_fragment>', '#include <color_fragment>\n' + SD_FRAG_COLOR)
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + SD_FRAG_ROUGH)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + SD_FRAG_NORMAL);
   return sh;
@@ -95,21 +107,22 @@ export function applySurfaceDetail(THREE, root, opts = {}) {
   if (!mats.size || typeof document === 'undefined') return { materials: mats.size };
   const tex = {};
   const ready = () => {
-    if (!tex.n || !tex.r) return;
+    if (!tex.n || !tex.m) return;
     for (const m of mats) {
       const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
       m.onBeforeCompile = (sh, r) => {
         if (prev) prev.call(m, sh, r);
-        Object.assign(sh.uniforms, { sdNrm: { value: tex.n }, sdRgh: { value: tex.r }, sdTile: { value: cfg.tile }, sdK: { value: cfg.k }, sdRk: { value: cfg.rk }, sdRMean: { value: cfg.rMean } });
+        Object.assign(sh.uniforms, { sdNrm: { value: tex.n }, sdRgh: { value: tex.m }, sdTile: { value: cfg.tile }, sdK: { value: cfg.k }, sdRk: { value: cfg.rk }, sdRMean: { value: cfg.rMean }, sdGrime: { value: cfg.grime }, sdPeel: { value: cfg.peel } });
         if (cfg.phone) sh.fragmentShader = '#define SD_ONE\n' + sh.fragmentShader;
         patchSurfaceShader(sh);
       };
-      m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|sd' + (cfg.phone ? '1' : '3');
+      m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|sd' + (cfg.phone ? '1' : '3');   // 汚れ・はがれの強さは uniform なので鍵は同じでよい
       m.needsUpdate = true;
     }
   };
   const set = (k) => (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = cfg.phone ? 2 : 4; tex[k] = t; ready(); };
-  loadShared('textures/tex_hull_dent_n.webp', set('n'));
-  loadShared('textures/tex_hull_dent_r.webp', set('r'));
+  const q = cfg.phone ? 'sp' : 'pc';   // [2026-12-17] G47
+  loadShared(`textures/g47/hull_n_${q}.webp`, set('n'));
+  loadShared(`textures/g47/hull_m_${q}.webp`, set('m'));
   return { materials: mats.size };
 }

@@ -11,7 +11,12 @@ let ok = true; const check = (name, cond, extra = '') => { console.log(`${cond ?
 // 1
 { const sh = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader }; patchSurfaceShader(sh);
   check('差し込み：頂点', sh.vertexShader.includes('vSdMx') && sh.vertexShader.includes(SD_VERT_BODY.trim().slice(0, 20)));
-  check('差し込み：断片（粗さ・法線）', sh.fragmentShader.includes('sdTriRough( sdPn') && sh.fragmentShader.includes('sdTriNormal( sdPn') && sh.fragmentShader.indexOf('sdTriRough( sdPn') < sh.fragmentShader.indexOf('sdTriNormal( sdPn')); }
+  const f = sh.fragmentShader, iM = f.indexOf('sdTriMask( sdPn'), iC = f.indexOf('diffuseColor.rgb *= mix( 1.0, 0.55'), iR = f.indexOf('sdM.g / sdRMean'), iN = f.indexOf('sdTriNormal( sdPn');
+  check('差し込み：断片（色→粗さ→法線の順）', iM > 0 && iC > iM && iR > iC && iN > iR, `${iM} ${iC} ${iR} ${iN}`);
+  check('差し込み：色は color_fragment の後', iM > f.indexOf('#include <color_fragment>')); }
+// [2026-12-17] G47 の画像（PC 2048・スマホ 1024、マスクの艶の平均が rMean に近い）
+{ let ok2 = true; for (const q of ['pc', 'sp']) for (const k of ['n', 'm']) { const f = path.join(R, `textures/g47/hull_${k}_${q}.webp`); if (!fs.existsSync(f) || fs.statSync(f).size < 50000) ok2 = false; }
+  check('G47 船体の画像 4 枚がある', ok2); }
 { const sh = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader.replace('#include <normal_fragment_maps>', '') }; const f0 = sh.fragmentShader; patchSurfaceShader(sh);
   check('差し込み先が欠けていれば何もしない', sh.fragmentShader === f0 && !sh.vertexShader.includes('vSdMx'));
   const sh2 = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader }; patchSurfaceShader(sh2); const f1 = sh2.fragmentShader; patchSurfaceShader(sh2);
@@ -40,7 +45,10 @@ for (const n of ['drydock', 'millring', 'tether', 'ocean', 'landship']) {
     check('読めたとき：キャッシュの鍵', String(m.customProgramCacheKey()).endsWith('|sd1'));
     const sh = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader }; m.onBeforeCompile(sh, null);
     check('読めたとき：前の onBeforeCompile も動く', prevRan === 1);
-    check('読めたとき：uniform と差し込み', !!(sh.uniforms.sdNrm && sh.uniforms.sdNrm.value && sh.uniforms.sdRgh.value && sh.uniforms.sdTile.value === 6) && sh.fragmentShader.startsWith('#define SD_ONE') && sh.fragmentShader.includes('sdTriNormal( sdPn'));
+    { const g2 = new THREE.Group(); const m2 = new THREE.MeshStandardMaterial({ color: 0x555555 }); g2.add(new THREE.Mesh(new THREE.BoxGeometry(), m2)); applySurfaceDetail(THREE, g2, { phone: false, peel: 0.55 });
+      const sh2 = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader }; m2.onBeforeCompile(sh2, null);
+      check('読めたとき：舞台ごとの塗装はがれ（PC は三方向）', sh2.uniforms.sdPeel.value === 0.55 && !sh2.fragmentShader.startsWith('#define SD_ONE') && String(m2.customProgramCacheKey()).endsWith('|sd3')); }
+    check('読めたとき：uniform と差し込み', !!(sh.uniforms.sdNrm && sh.uniforms.sdNrm.value && sh.uniforms.sdRgh.value && sh.uniforms.sdTile.value === 12 && sh.uniforms.sdGrime.value === 0.5 && sh.uniforms.sdPeel.value === 0) && sh.fragmentShader.startsWith('#define SD_ONE') && sh.fragmentShader.includes('sdTriNormal( sdPn'));
   } finally { THREE.TextureLoader.prototype.load = ld; if (!hadDoc) delete globalThis.document; }
 }
 // 3

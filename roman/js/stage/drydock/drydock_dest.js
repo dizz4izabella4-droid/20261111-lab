@@ -5,6 +5,7 @@ import { CONFIG, TIER } from './drydock_config.js';
 import { buildWorld } from './drydock_world.js';
 import { DrydockGame } from './drydock_game.js';
 import { applySurfaceDetail } from '../stage_surface.js';   // [2026-12-17] 鋼材の細かい凹みと艶のムラ
+import { addNavLights } from '../stage_navlights.js';   // [2026-12-17] G47 航空灯
 
 function countSceneStats(group) {
   let calls = 0;
@@ -39,6 +40,7 @@ export async function build(THREE, opts = {}) {
   const tier = pc ? TIER.pc : TIER.phone;
   const world = buildWorld(THREE, { pc, phone: !pc });
   applySurfaceDetail(THREE, world.group, { phone: !pc });   // [2026-12-17]
+  addNavLights(THREE, world.group, { phone: !pc, size: 4, gap: 200 });   // [2026-12-17] G47：一番高い所に赤い明滅、端に白いストロボ（G46 D1）
 
   let activeGame = null;
 

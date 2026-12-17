@@ -6,6 +6,7 @@ import { CONFIG } from './landship_config.js';
 import { LandshipGame } from './landship_game.js';
 import { buildWorld, getPerfPoints } from './landship_world.js';
 import { applySurfaceDetail } from '../stage_surface.js';   // [2026-12-17]
+import { addNavLights } from '../stage_navlights.js';   // [2026-12-17] G47 航空灯
 import { DECK_Y_ABOVE, groundH, pathH, SHIP_X0 } from './landship_world_shape.js';
 
 export { getPerfPoints };
@@ -21,7 +22,8 @@ export async function build(THREE, opts = {}) {
   const ship = buildShip(THREE, world.mats, { pc: world.pc });
   ship.group.position.set(SHIP_X0, pathH(SHIP_X0) + DECK_Y_ABOVE, 0);
   world.stage.add(ship.group);
-  applySurfaceDetail(THREE, ship.group, { phone: !world.pc });   // [2026-12-17] 陸上艦の鋼材に細かい凹みと艶のムラ（地面は入れない）
+  applySurfaceDetail(THREE, ship.group, { phone: !world.pc, peel: 0.55, grime: 0.7 });   // [2026-12-17] 陸上艦の鋼材に細かい凹みと艶のムラ（地面は入れない）。G47：砂漠の艦なので塗装はがれと汚れを強め（G46 I2）
+  addNavLights(THREE, ship.group, { phone: !world.pc, size: 3, gap: 60, beacons: 4, sides: false });   // [2026-12-17] G47：艦橋の上に赤い明滅だけ（長い艦なので舷灯は付けない）
 
   const _emitPos = new THREE.Vector3();
   const _emitVel = new THREE.Vector3();

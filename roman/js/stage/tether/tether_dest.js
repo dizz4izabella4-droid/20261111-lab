@@ -7,6 +7,7 @@ import { buildWorld } from './tether_world.js';
 import { buildActorMeshes } from './tether_actors_mesh.js';
 import { TetherGame } from './tether_game.js';
 import { applySurfaceDetail } from '../stage_surface.js';   // [2026-12-17] 鋼材の細かい凹みと艶のムラ
+import { addNavLights } from '../stage_navlights.js';   // [2026-12-17] G47 航空灯
 
 export const SPAWN_POS = CONFIG.spawn.pos;
 export const SPAWN_YAW = CONFIG.spawn.yaw;
@@ -28,6 +29,7 @@ export async function build(THREE, opts = {}) {
   }
   world.group.add(actorMeshes.drill.root);
   applySurfaceDetail(THREE, world.group, { phone: !pc });   // [2026-12-17] 作業車・カッター・ドリルも含めて
+  addNavLights(THREE, world.group, { phone: !pc, size: 3, gap: 90 });   // [2026-12-17] G47：基地の上に赤い明滅、端に舷灯とストロボ（G46 T1）
 
   const parts = {
     group: world.group,

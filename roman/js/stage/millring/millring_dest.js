@@ -5,6 +5,7 @@ import { CONFIG, TIER } from './millring_config.js';
 import { buildWorld } from './millring_world.js';
 import { MillringGame } from './millring_game.js';
 import { applySurfaceDetail } from '../stage_surface.js';   // [2026-12-17] 鋼材の細かい凹みと艶のムラ
+import { addNavLights } from '../stage_navlights.js';   // [2026-12-17] G47 航空灯
 
 export const SPAWN_YAW = CONFIG.spawn.yaw;
 export const PERF_POINTS = CONFIG.perfPoints;
@@ -19,6 +20,7 @@ export async function build(THREE, opts = {}) {
 
   const world = buildWorld(THREE, { pc, seed });
   applySurfaceDetail(THREE, world.group, { phone: !pc });   // [2026-12-17]
+  addNavLights(THREE, world.group, { phone: !pc, size: 12, gap: 1700 });   // [2026-12-17] G47：一番高い所に赤い明滅、端に白いストロボ（G46 M1・M2）
   const { group, plant, belt } = world;
   let activeGame = null;
   const sp = CONFIG.spawn.pos;

@@ -6,6 +6,7 @@ import { buildWorld } from './ocean_world.js';
 import { buildCarrier } from './ocean_carrier.js';
 import { OceanGame } from './ocean_game.js';
 import { applySurfaceDetail } from '../stage_surface.js';   // [2026-12-17]
+import { addNavLights } from '../stage_navlights.js';   // [2026-12-17] G47 航空灯
 
 /**
  * Build the `ocean` destination per 60_stage_common.md §4.
@@ -21,7 +22,8 @@ export function build(THREE, opts = {}) {
   const carrier = buildCarrier(THREE, {}, { pc, phone, fogU: world.stage.fogU });
 
   world.stage.add(carrier.group);
-  applySurfaceDetail(THREE, carrier.group, { phone });   // [2026-12-17] 空中母艦の鋼材に細かい凹みと艶のムラ
+  applySurfaceDetail(THREE, carrier.group, { phone, peel: 0.3 });   // [2026-12-17] 空中母艦の鋼材に細かい凹みと艶のムラ。G47：塗装はがれを少し（G46 A2）
+  addNavLights(THREE, carrier.group, { phone, size: 3.5, gap: 150 });   // [2026-12-17] G47：母艦の塔に赤い明滅、左右の端に赤・緑の舷灯、前後に白いストロボ（G46 A1・A2）
   world.stage.setTexBytes((world.texBytes || 0) + (carrier.texBytes || 0));
 
   const sharedParts = {

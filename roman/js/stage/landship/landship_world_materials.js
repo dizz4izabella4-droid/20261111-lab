@@ -10,6 +10,7 @@ import { CONFIG, TIER } from './landship_config.js';
 const M = CONFIG.world.materials;
 const TR = M.tread;
 const ST = CONFIG.storm;
+const W_FURROW = CONFIG.world.furrow;   // [2026-12-17] G47 履帯の跡の長さ合わせ
 
 function makeTreadTexture(THREE, pc) {
   const tier = pc ? TIER.pc : TIER.phone;
@@ -329,12 +330,15 @@ export function makeMaterials(THREE, tex = {}, pc = true, fogU = null) {
   if (fogU) applyStageFog(glass, fogU);
 
   // 8. Darkened, smoothed sand furrow strip behind the tracks
+  // [2026-12-17] G47 H8：履帯の跡の画像があればそれを貼る（帯の幅＝画像の横、長さ 200m で 1 周。画像の平均 0.84 なので色を戻す）
+  const trC = tex.trackC || null, trN = pc ? (tex.trackN || null) : null;
+  for (const t of [trC, trN]) if (t) { t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, (W_FURROW.stepM / W_FURROW.uvStep) / 200); t.needsUpdate = true; }
   const furrow = new THREE.MeshStandardMaterial({
-    color: M.furrow.color,
+    color: trC ? new THREE.Color(M.furrow.color).multiplyScalar(1 / 0.84) : M.furrow.color,
     metalness: M.furrow.metalness,
     roughness: M.furrow.roughness,
-    map: tPacked.col || null,
-    normalMap: pc ? (tPacked.nrm || null) : null,
+    map: trC || tPacked.col || null,
+    normalMap: trN || (pc ? (tPacked.nrm || null) : null),
     polygonOffset: true,
     polygonOffsetFactor: M.furrow.polyFactor,
     polygonOffsetUnits: M.furrow.polyUnits,
