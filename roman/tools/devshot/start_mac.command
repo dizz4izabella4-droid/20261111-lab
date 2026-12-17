@@ -8,7 +8,14 @@ export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"   # Finder から開いた�
 [ -z "$(command -v node)" ] && [ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh" >/dev/null 2>&1
 if ! command -v node >/dev/null 2>&1; then echo "Node が見つかりません。ノラに知らせてください（入れるかどうかは本人の判断）。"; read -r -p "Enter で閉じます"; exit 1; fi
 if [ -z "$(git status --porcelain --untracked-files=no)" ]; then
-  git fetch -q origin stage/base && git checkout -q stage/base 2>/dev/null && git merge -q --ff-only origin/stage/base || echo "（最新への更新はできませんでした。今の版で起動します）"
+  # 浅い clone や main だけの clone でも取れるように、取った先（FETCH_HEAD）へ早送りする
+  if git fetch -q origin stage/base; then
+    { git checkout -q stage/base 2>/dev/null || git checkout -q -b stage/base FETCH_HEAD; } && git merge -q --ff-only FETCH_HEAD \
+      && echo "最新の試験版：$(git rev-parse --short HEAD)" \
+      || echo "（最新への更新はできませんでした。今の版で起動します）"
+  else
+    echo "（最新への更新はできませんでした。今の版で起動します）"
+  fi
 else
   echo "（手元に変更があるので、更新せずに今の版で起動します）"
 fi
