@@ -712,7 +712,7 @@ export const CONFIG = Object.freeze({
       Object.freeze({ w: 0.4, h: 2.4, d: 3.0, x: -2.2, y: 1.1, z: 4.5 }),
       Object.freeze({ w: 0.4, h: 2.4, d: 3.0, x: 2.2, y: 1.1, z: 4.5 }),
     ]),
-    calls: 5,
+    calls: 7,   // [2026-12-17] 飛行機雲の帯・噴射の芯で +2
     fighterTris: 72,
     mslTris: 24,
     boltTris: 12,

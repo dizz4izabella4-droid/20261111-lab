@@ -876,3 +876,19 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
   火の粉の向き・速さ・寿命は spark_burst.js の `sparkBurst`（溶接 1 回ごとに 1 度だけ作る）。土台の部品が消えたら止まる。光の絵は `textures/g47/weld_{pc 1024x512, sp 512x256}.webp`。
 - 航空灯（`stage_navlights.js`）：描く直前に毎回 Vector2 を作っていたのをやめた。
 - 試験：`tests/stage/kit/t_weld.mjs`、`tests/stage/kit/t_g47_fx_cells.mjs`。G47 の残り：H6 炭素・C1 氷壁の色・S5 つらら・S6 エンジン・S7 照明の光・S8 飛行機雲・M1 窓・greeble_layout。
+
+## 2026-12-17 G47 その3a：窓の明かり・照明の光・飛行機雲・つらら・氷の色
+- 窓の明かり（G47 M1、G46 D2・A2）：`js/stage/stage_surface.js` に足した。材質の `userData.sdWin = { k: 強さ, tile: 模様 1 枚の m }` があるときだけ、その材質の横の面（x・z 向き）に暖色の窓が光る（emissivemap_fragment の後、`#define SD_WIN`、キャッシュの鍵に `w`）。塗装はがれの所には出ない。
+  使っている所：建造ドックの艦橋（材質を複製して k 1.1・70m）、空中母艦の船体と艦橋（k 0.9・130m）。画像 `textures/g47/windows_{pc 1024, sp 512}.webp`（`tools/g47/bake_windows.py`：窓 1 つずつ明るさを変え、2 割は消灯）。
+- 照明の光（G47 S7、G46 D1・D2）：`js/stage/stage_lightcone.js` の `makeLightConeMaterial`。円すいの物体に貼る足し算の光で、光源が明るく先へ薄れ、横から見て縁が消える（前は全体が同じ薄さ 0.11）。表 `textures/g47/cone_{pc 64x256, sp 32x128}.webp`（`tools/g47/bake_cone.py`）。建造ドックの塔の照明 24 本。
+- 飛行機雲（G47 S8、G46 A1）：`js/stage/stage_contrail.js` の `Contrails`。点の列をカメラへ向けた帯で描く（25m ごとに点、PC 64 点・3.6 秒、スマホ 32 点・2.6 秒）。洋上の敵機に PC は両翼の先 2 本・スマホは 1 本。ふだん薄く、急旋回ほど濃い。撃墜・出し直しで帯を切る。今までの粒の飛行機雲もそのまま。描く回数は 1 つ増えた（`fighters.calls` 6）。筋の画像 `textures/g47/contrail_{pc,sp}.webp`。
+- つらら（G47 S5、G46 W2）：白い峡谷の張り出し・アーチの下（12 か所）に、切り絵の透明度で形を抜いた板を下げる（PC 6 枚・スマホ 3 枚／か所、1 回で描く、`g47_icicle_curtains`）。今までの円すいのつららもそのまま。画像 `textures/stage/canyon/{pc,sp}/g47_icicles.webp`。画像が読めなければ板は作らない。
+- 氷の色（G47 C1、G46 W1・W2）：C1 は灰色の太い縞と輪郭線が 12m ごとにくり返して見えるので、そのままは使わず、氷の部分の色だけをぼかした色ムラにして、白い峡谷の氷の色 `ice_col.webp` を 4 割だけ白っぽい水色へ寄せた（ひびの模様は元のまま。`tools/g47/bake_ice_col.py`、元の絵は ea4388c の物）。
+- 試験：`tests/stage/kit/t_lightcone.mjs`・`t_contrail.mjs`・`t_g47_canyon.mjs`、`t_stage_surface.mjs`（窓の分を追加）。G47 の残り：H6 炭素・greeble_layout（S6 は次の節）。
+
+## 2026-12-17 G47 その3b：噴射の芯（S6）
+- `js/stage/stage_plume.js`：`plumeGeometry(THREE, len)`（z 方向の板。+len/2 の端がノズル＝uv.x 0）と `makePlumeMaterial(THREE, {color, k, width, phone})`（ShaderMaterial `g47_plume`、軸のまわりでカメラに向く板・加算・芯は白寄り）。絵は `textures/g47/plume_{pc 512×128, sp 256×64}.webp`（`tools/g47/bake_plume.py`）。読み込み前は式で同じ形を描く。`uFlick` で明るさ（0 で消える）。
+- 粉砕リング（G46 M1/M2）：塊の尾（`_streakMesh`）を透明の箱から噴射の芯に。`streakOpacity` は使わなくなった。
+- 洋上（G46 A1/A2）：敵機の尾に `g47_fighter_plumes`（InstancedMesh、機数ぶん、長さ 24、オレンジ）。機体の後ろ端（z +6）から後ろへ。生きている機数だけ描く。洋上の描画数の見積もり `fighters.calls` は 7（飛行機雲の帯・噴射の芯で +2）。
+- 軌道エレベーター（G46 T1/T2）：昇降車の底に `g47_car_jets`（PC 四隅 4 本・スマホ対角 2 本、下向き）。車が動いている間だけ、途切れ途切れに吹く（描く直前に前の高さと比べる）。`buildActorMeshes(THREE, { pc })`。
+- 試験：`tests/stage/kit/t_plume.mjs`（画像・3 ステージの付き方・昇降車の出たり消えたり・文法）。実機では未確認。

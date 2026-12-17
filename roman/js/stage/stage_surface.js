@@ -20,6 +20,9 @@ export const SURFACE_DETAIL = Object.freeze({
   rMean: 0.59,
   grime: 0.5,     // [2026-12-17] G47 汚れの筋の濃さ（0＝なし）
   peel: 0,        // [2026-12-17] G47 塗装はがれ（0＝なし、1＝はがれた所は灰色の地金）
+  // [2026-12-17] G47 M1 窓の明かり：材質の userData.sdWin = { k, tile, color } で、その材質の横の面（x・z 向き）にだけ入る
+  winTile: 80,    // 窓の模様 1 枚の大きさ(m)の既定（窓の列の間がおよそ 3.5m）
+  winColor: [1.0, 0.8, 0.52],
 });
 
 /** 頂点：部品の座標と向き（instanceMatrix をかけた後）を渡す */
@@ -30,12 +33,16 @@ export const SD_VERT_BODY = `
       sdP = instanceMatrix * sdP; sdN = mat3( instanceMatrix ) * sdN;
     #endif
     vSdP = sdP.xyz; vSdN = sdN;
-    vSdMx = normalMatrix * vec3( 1.0, 0.0, 0.0 ); vSdMy = normalMatrix * vec3( 0.0, 1.0, 0.0 ); vSdMz = normalMatrix * vec3( 0.0, 0.0, 1.0 ); }`;   // normalMatrix は断片側に無いので列を渡す
+    vSdMx = normalMatrix * vec3( 1.0, 0.0, 0.0 ); vSdMy = normalMatrix * vec3( 0.0, 1.0, 0.0 ); vSdMz = normalMatrix * vec3( 0.0, 0.0, 1.0 );
+  }`;   // normalMatrix は断片側に無いので列を渡す
 
 /** 断片：三面投影の法線（whiteout）と粗さ。SD_ONE が定義されていれば 1 方向だけ */
 export const SD_FRAG_DECL = `
 uniform sampler2D sdNrm; uniform sampler2D sdRgh; uniform float sdTile; uniform float sdK; uniform float sdRk; uniform float sdRMean; uniform float sdGrime; uniform float sdPeel;
 varying vec3 vSdP; varying vec3 vSdN; varying vec3 vSdMx; varying vec3 vSdMy; varying vec3 vSdMz;
+#ifdef SD_WIN
+uniform sampler2D sdWin; uniform float sdWinTile; uniform float sdWinK; uniform vec3 sdWinCol;
+#endif
 vec3 sdToView( vec3 v ) { return mat3( vSdMx, vSdMy, vSdMz ) * v; }
 vec3 sdTriW( vec3 n ) {
   #ifdef SD_ONE
@@ -72,6 +79,18 @@ export const SD_FRAG_NORMAL = `
   { vec3 sdD = sdTriNormal( sdPn, sdNo, sdW ) - sdNo;
     normal = normalize( normal + normalize( sdToView( sdNo + sdD * sdK ) ) - normalize( sdToView( sdNo ) ) ); }`;
 
+/** emissivemap_fragment の後（totalEmissiveRadiance がある）：横の面に窓の明かり（G47 M1）。はがれた所には無い */
+export const SD_FRAG_WIN = `
+  #ifdef SD_WIN
+  { vec3 sdQ = vSdP / sdWinTile; float sdWm = 0.0;
+    if ( sdW.x > 0.0 ) sdWm += texture2D( sdWin, sdQ.zy ).r * sdW.x;
+    if ( sdW.z > 0.0 ) sdWm += texture2D( sdWin, sdQ.xy ).r * sdW.z;
+    totalEmissiveRadiance += sdWinCol * ( sdWm * sdWinK * ( 1.0 - sdBare ) ); }
+  #endif`;
+
+/** 材質の窓の設定（無ければ null）。強さ 0 以下は無し */
+export function winOf(m) { const w = m && m.userData && m.userData.sdWin; return w && w.k > 0 ? w : null; }
+
 /** 材質に足してよいか：鋼材（MeshStandardMaterial）で、模様・法線の画像がなく、半透明でも光る板でもガラス（粗さ 0.2 未満）でもないもの */
 export function surfaceDetailEligible(m) {
   return !!(m && m.isMeshStandardMaterial && m.roughness >= 0.2 && !m.map && !m.normalMap && !m.bumpMap && !m.transparent && !m.userData.noSurfaceDetail
@@ -92,6 +111,7 @@ export function patchSurfaceShader(sh) {
     .replace('#include <color_fragment>', '#include <color_fragment>\n' + SD_FRAG_COLOR)
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + SD_FRAG_ROUGH)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + SD_FRAG_NORMAL);
+  if (sh.fragmentShader.includes('#include <emissivemap_fragment>')) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + SD_FRAG_WIN);   // [2026-12-17] 窓（SD_WIN のときだけ効く）
   return sh;
 }
 
@@ -106,17 +126,23 @@ export function applySurfaceDetail(THREE, root, opts = {}) {
   root.traverse((o) => { if (!o.isMesh) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (surfaceDetailEligible(m)) mats.add(m); });
   if (!mats.size || typeof document === 'undefined') return { materials: mats.size };
   const tex = {};
+  const anyWin = [...mats].some((m) => winOf(m));
   const ready = () => {
-    if (!tex.n || !tex.m) return;
+    if (!tex.n || !tex.m || (anyWin && !tex.w)) return;
     for (const m of mats) {
+      const win = winOf(m);
       const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
       m.onBeforeCompile = (sh, r) => {
         if (prev) prev.call(m, sh, r);
         Object.assign(sh.uniforms, { sdNrm: { value: tex.n }, sdRgh: { value: tex.m }, sdTile: { value: cfg.tile }, sdK: { value: cfg.k }, sdRk: { value: cfg.rk }, sdRMean: { value: cfg.rMean }, sdGrime: { value: cfg.grime }, sdPeel: { value: cfg.peel } });
         if (cfg.phone) sh.fragmentShader = '#define SD_ONE\n' + sh.fragmentShader;
+        if (win) {   // [2026-12-17] G47 窓
+          Object.assign(sh.uniforms, { sdWin: { value: tex.w }, sdWinTile: { value: win.tile || cfg.winTile }, sdWinK: { value: win.k }, sdWinCol: { value: new THREE.Vector3(...(win.color || cfg.winColor)) } });
+          sh.vertexShader = '#define SD_WIN\n' + sh.vertexShader; sh.fragmentShader = '#define SD_WIN\n' + sh.fragmentShader;
+        }
         patchSurfaceShader(sh);
       };
-      m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|sd' + (cfg.phone ? '1' : '3');   // 汚れ・はがれの強さは uniform なので鍵は同じでよい
+      m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|sd' + (cfg.phone ? '1' : '3') + (win ? 'w' : '');   // 汚れ・はがれの強さは uniform なので鍵は同じでよい
       m.needsUpdate = true;
     }
   };
@@ -124,5 +150,6 @@ export function applySurfaceDetail(THREE, root, opts = {}) {
   const q = cfg.phone ? 'sp' : 'pc';   // [2026-12-17] G47
   loadShared(`textures/g47/hull_n_${q}.webp`, set('n'));
   loadShared(`textures/g47/hull_m_${q}.webp`, set('m'));
+  if (anyWin) loadShared(`textures/g47/windows_${q}.webp`, set('w'));   // [2026-12-17] G47 M1
   return { materials: mats.size };
 }

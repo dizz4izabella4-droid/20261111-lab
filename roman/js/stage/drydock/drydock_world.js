@@ -5,6 +5,7 @@
 
 import { CONFIG, TIER } from './drydock_config.js';
 import { Collider } from '../stage_collide.js';
+import { makeLightConeMaterial } from '../stage_lightcone.js';   // [2026-12-17] G47 S7
 
 export function mulberry32(seed) {
   let a = seed >>> 0;
@@ -143,15 +144,8 @@ export function buildWorld(THREE, opts = {}) {
   });
   const matRedLamp = new THREE.MeshBasicMaterial({ color: C.colors.redLamp, fog: false });
   const matFloodBulb = new THREE.MeshBasicMaterial({ color: C.colors.floodLight, fog: false });
-  const matFloodCone = new THREE.MeshBasicMaterial({
-    color: C.colors.floodLight,
-    transparent: true,
-    opacity: 0.11,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-    fog: false,
-  });
+  // [2026-12-17] G47 S7：光源が明るく先へ薄れ、縁が消える円すい（前は全体が同じ薄さ 0.11）
+  const matFloodCone = makeLightConeMaterial(THREE, { color: C.colors.floodLight, k: pc ? 0.42 : 0.38, phone: !pc });
   disposables.push(matSteel, matPlating, matVertex, matRedLamp, matFloodBulb, matFloodCone);
 
   const m4 = new THREE.Matrix4();
@@ -370,10 +364,12 @@ export function buildWorld(THREE, opts = {}) {
     { w: 120, h: 40, d: 60, x: btCx, y: 130, z: 0, color: C.colors.frameSteel },
     { w: 80, h: 40, d: 46, x: btCx - 10, y: 170, z: 0, color: C.colors.keelSteel },
   ]);
-  const btMesh = new THREE.Mesh(btGeo, matVertex);
+  const btMat = matVertex.clone();   // [2026-12-17] G47 M1：艦橋だけ窓の明かり（stage_surface が読む）
+  btMat.userData.sdWin = { k: 1.1, tile: 70 };
+  const btMesh = new THREE.Mesh(btGeo, btMat);
   btMesh.name = 'bridge_tower';
   group.add(btMesh);
-  disposables.push(btGeo);
+  disposables.push(btGeo, btMat);
   registerStaticBox(btCx, 150, 0, 60, 40, 30, true);
 
   const btWinGeo = mergeBoxSpecs(THREE, [

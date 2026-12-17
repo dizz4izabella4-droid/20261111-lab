@@ -224,6 +224,7 @@ export function buildCarrier(THREE, mats = {}, q = {}) {
     roughness: cols.hullRoughness,
     metalness: cols.hullMetalness,
   });
+  if (!mats.hull) hullMat.userData.sdWin = { k: 0.9, tile: 130 };   // [2026-12-17] G47 M1：船体と艦橋の横の面に窓の明かり（stage_surface が読む。G46 A2）
 
   const redMat = mats.red || new THREE.MeshStandardMaterial({
     color: cols.red,

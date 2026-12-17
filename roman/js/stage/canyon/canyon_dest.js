@@ -77,7 +77,7 @@ export async function build(THREE, opts = {}) {
     bands: stageBandsFor('snow'),
   });
 
-  const [setRes, strataRes, bubblesRes, decalRes, m1Res, m2Res, m3Res] = await Promise.all([
+  const [setRes, strataRes, bubblesRes, decalRes, m1Res, m2Res, m3Res, icRes] = await Promise.all([
     loadSet(THREE, 'canyon', [
       { name: 'snow', mean: CANYON_PALETTE.freshSnow },
       { name: 'ice', mean: CANYON_PALETTE.blueIce },
@@ -89,6 +89,7 @@ export async function build(THREE, opts = {}) {
     loadImage(THREE, 'canyon', 'a07_ice_mountains_1.webp', pc),
     loadImage(THREE, 'canyon', 'a07_ice_mountains_2.webp', pc),
     loadImage(THREE, 'canyon', 'a07_ice_mountains_3.webp', pc),
+    loadImage(THREE, 'canyon', 'g47_icicles.webp', pc),   // [2026-12-17] G47 S5 つららの板
   ]);
 
   const tex = {
@@ -96,10 +97,11 @@ export async function build(THREE, opts = {}) {
     strata: strataRes.tex,
     bubbles: bubblesRes.tex,
     padDecal: decalRes.tex,
+    icicles: icRes.tex,
   };
   const horizonTextures = [m1Res.tex, m2Res.tex, m3Res.tex].filter(Boolean);
   const loadedTexBytes = setRes.bytes + strataRes.bytes + bubblesRes.bytes + decalRes.bytes
-    + m1Res.bytes + m2Res.bytes + m3Res.bytes;
+    + m1Res.bytes + m2Res.bytes + m3Res.bytes + icRes.bytes;
 
   // Build & place Hakuro port (+90 deg Y at (0, 0, PORT_Z)) BEFORE canyon Clipmap bake
   const hakuro = await hakuroBuild(THREE, { ...opts, phone });

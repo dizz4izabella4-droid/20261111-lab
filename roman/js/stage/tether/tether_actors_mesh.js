@@ -5,8 +5,9 @@
 
 import { CONFIG } from './tether_config.js';
 import { mergeBoxSpecs } from './tether_world.js';
+import { plumeGeometry, makePlumeMaterial } from '../stage_plume.js';   // [2026-12-17] G47 S6
 
-export function buildCar(THREE, disposables) {
+export function buildCar(THREE, disposables, pc = true) {
   const cc = CONFIG.car;
   const cm = cc.materials;
   const group = new THREE.Group();
@@ -61,9 +62,30 @@ export function buildCar(THREE, disposables) {
     });
   }
 
+  // [2026-12-17] G47 S6（G46 T1・T2）：底の四隅（スマホは対角の 2 か所）から下向きの噴射。止めようとして途切れ途切れに吹く。
+  // 車が動いていない間は消す（描く直前に前の高さと比べる）。当たり判定はなし。
+  const jetLen = pc ? 55 : 45;
+  const jetGeo = plumeGeometry(THREE, jetLen);
+  const jetMat = makePlumeMaterial(THREE, { color: 0xff8a3a, k: 1.15, width: 9, phone: !pc });
+  disposables.push(jetGeo, jetMat);
+  const corners = pc ? [[-24, -14], [24, -14], [-24, 14], [24, 14]] : [[-24, -14], [24, 14]];
+  const jets = new THREE.InstancedMesh(jetGeo, jetMat, corners.length);
+  jets.name = 'g47_car_jets'; jets.frustumCulled = false;
+  { const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), s1 = new THREE.Vector3(1, 1, 1), m4 = new THREE.Matrix4();
+    for (let i = 0; i < corners.length; i++) jets.setMatrixAt(i, m4.compose(new THREE.Vector3(corners[i][0], -cc.halfH - jetLen / 2 + 1, corners[i][1]), q, s1)); }
+  let jetN = 0, jetY = null, jetOn = 0;
+  jets.onBeforeRender = () => {
+    const y = group.position.y; const moving = jetY != null && Math.abs(y - jetY) > 0.01; jetY = y; jetN++;
+    jetOn += ((moving ? 1 : 0) - jetOn) * 0.15;
+    const sput = 0.7 + 0.3 * Math.sin(jetN * 0.83) * Math.sin(jetN * 0.31 + 1.7);   // 途切れ途切れ
+    jetMat.uniforms.uFlick.value = jetOn * sput;
+  };
+  group.add(jets);
+
   return {
     group,
     bodyMesh,
+    jets,
     alarmMat,
     bolts,
     baseY: cc.startY,
@@ -311,9 +333,9 @@ export function buildDrill(THREE, disposables) {
 /**
  * Build all actor meshes (climber car, 5 cutters, anchor drill) and return them with dispose().
  */
-export function buildActorMeshes(THREE) {
+export function buildActorMeshes(THREE, opts = {}) {
   const disposables = [];
-  const car = buildCar(THREE, disposables);
+  const car = buildCar(THREE, disposables, opts.pc !== false);
   const cutters = buildCutters(THREE, disposables);
   const drill = buildDrill(THREE, disposables);
   return {

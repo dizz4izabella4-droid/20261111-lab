@@ -22,7 +22,7 @@ export const PERF_POINTS = CONFIG.perfPoints;
 export async function build(THREE, opts = {}) {
   const pc = opts.pc != null ? !!opts.pc : !opts.phone;
   const world = buildWorld(THREE, pc ? 'pc' : 'phone');
-  const actorMeshes = buildActorMeshes(THREE);
+  const actorMeshes = buildActorMeshes(THREE, { pc });
 
   world.group.add(actorMeshes.car.group);
   for (let i = 0; i < actorMeshes.cutters.length; i++) {

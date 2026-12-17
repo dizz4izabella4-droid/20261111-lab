@@ -6,6 +6,7 @@
 import { Collider } from '../stage_collide.js';
 import { BoltPool, SwarmGroup, Turret, GunPod } from '../stage_foes.js';
 import { Burst } from '../stage_fx.js';
+import { plumeGeometry, makePlumeMaterial } from '../stage_plume.js';   // [2026-12-17] G47 S6
 import { CONFIG, TIER } from './millring_config.js';
 
 const RING = CONFIG.ring;
@@ -74,15 +75,10 @@ export class MillringActors {
     this._slugMesh.count = 0;
     this._slugMesh.frustumCulled = false;
 
+    // [2026-12-17] G47 S6（G46 M1・M2）：塊の後ろの尾を、半透明の箱から「塊の側が明るく後ろへ細く消える」光の板へ（長さは前と同じ）
     const ss = SLUG.streakSize;
-    this._streakGeo = new THREE.BoxGeometry(ss[0], ss[1], ss[2]);
-    this._streakMat = new THREE.MeshBasicMaterial({
-      color: COL.streak,
-      transparent: true,
-      opacity: SLUG.streakOpacity,
-      depthWrite: false,
-      fog: false,
-    });
+    this._streakGeo = plumeGeometry(THREE, ss[2]);
+    this._streakMat = makePlumeMaterial(THREE, { color: COL.streak, k: 1.25, width: ss[0] * 3.6, phone: !this.pc });
     this._streakMesh = new THREE.InstancedMesh(this._streakGeo, this._streakMat, SLUG.poolSize);
     this._streakMesh.count = 0;
     this._streakMesh.frustumCulled = false;

@@ -14,6 +14,8 @@ import {
   missileLosesSun,
 } from './ocean_math.js';
 import { InstancedSprites, FX_CELL } from '../stage_fx.js';
+import { Contrails } from '../stage_contrail.js';
+import { plumeGeometry, makePlumeMaterial } from '../stage_plume.js';   // [2026-12-17] G47 S6 噴射の芯   // [2026-12-17] G47 S8 飛行機雲の帯
 
 function playSfx(sfx, kind) {
   if (!sfx) return;
@@ -145,7 +147,19 @@ export function createOceanFighters(THREE, opts = {}) {
     drag: fCfg.trailDrag,
   });
 
-  group.add(bodyMesh, accentMesh, mslMesh, boltMesh, trails.mesh);
+  // [2026-12-17] G47 S8：敵機の後ろに長い飛行機雲の帯（PC は両翼の先、スマホは機体の真ん中 1 本）。急旋回で濃くなる。前からの粒の飛行機雲もそのまま
+  const ctPer = pc ? 2 : 1;
+  const contrails = new Contrails(THREE, { emitters: maxFighters * ctPer, pc, color: fCfg.contrailRGB });
+  // [2026-12-17] G47 S6（G46 A1）：敵機の尾に噴射の芯（ノズル＝機体の後ろの端、後ろへ 24m）
+  const PLUME_LEN = 24;
+  const plumeGeo = plumeGeometry(THREE, PLUME_LEN);
+  const plumeMat = makePlumeMaterial(THREE, { color: 0xffa860, k: pc ? 1.1 : 1.0, width: 3.4, phone: !pc });
+  const plumeMesh = new THREE.InstancedMesh(plumeGeo, plumeMat, maxFighters);
+  plumeMesh.name = 'g47_fighter_plumes'; plumeMesh.frustumCulled = false; plumeMesh.count = 0;
+  const _plOff = new THREE.Matrix4().compose(new THREE.Vector3(0, 0.4, 6.0 + PLUME_LEN / 2), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), new THREE.Vector3(1, 1, 1));
+  const _plM = new THREE.Matrix4();
+  let _plT = 0;
+  group.add(bodyMesh, accentMesh, mslMesh, boltMesh, trails.mesh, contrails.mesh, plumeMesh);
 
   const fighters = [];
   for (let i = 0; i < maxFighters; i++) {
@@ -314,10 +328,12 @@ export function createOceanFighters(THREE, opts = {}) {
 
   function clear() {
     for (let i = 0; i < maxFighters; i++) fighters[i].alive = false;
+    contrails.clear();
     for (let i = 0; i < maxMissiles; i++) missiles[i].alive = false;
     for (let i = 0; i < maxBolts; i++) bolts[i].alive = false;
     bodyMesh.count = 0;
     accentMesh.count = 0;
+    plumeMesh.count = 0;
     mslMesh.count = 0;
     boltMesh.count = 0;
   }
@@ -339,7 +355,7 @@ export function createOceanFighters(THREE, opts = {}) {
     let fCount = 0;
     for (let i = 0; i < maxFighters; i++) {
       const f = fighters[i];
-      if (!f.alive) continue;
+      if (!f.alive) { for (let c = 0; c < ctPer; c++) contrails.cut(i * ctPer + c); continue; }
 
       const tgtPos = (f.targetPlayer || !haruPos) ? playerPos : haruPos;
       const tgtVel = (f.targetPlayer || !haruPos) ? playerVel : null;
@@ -451,6 +467,15 @@ export function createOceanFighters(THREE, opts = {}) {
         }
       }
 
+      { // [2026-12-17] G47 S8：帯の強さ（ふだん薄く、急旋回ほど濃い）
+        const gNow = Math.abs(speed * turnRate) / fCfg.gravityG; const x = Math.min(1, Math.max(0, (gNow - 1.5) / (fCfg.contrailG - 1.5)));
+        const sT = 0.3 + 0.7 * x * x * (3 - 2 * x); f._ctS = f._ctS == null ? sT : f._ctS + (sT - f._ctS) * Math.min(1, dt * 3);
+        if (ctPer === 2) {
+          _wingR.crossVectors(f.fwd, _up).normalize();
+          for (let c = 0; c < 2; c++) { const sd = c ? -fCfg.wingTipX : fCfg.wingTipX; contrails.feed(i * 2 + c, f.pos.x + _wingR.x * sd, f.pos.y + _wingR.y * sd, f.pos.z + _wingR.z * sd, f._ctS); }
+        } else contrails.feed(i, f.pos.x - f.fwd.x * 3, f.pos.y - f.fwd.y * 3, f.pos.z - f.fwd.z * 3, f._ctS);
+      }
+
       const aimCos = f.fwd.x * dirToTgtX + f.fwd.y * dirToTgtY + f.fwd.z * dirToTgtZ;
       if (f.burstLeft > 0) {
         f.burstTick -= dt;
@@ -478,13 +503,17 @@ export function createOceanFighters(THREE, opts = {}) {
       _m4.compose(f.pos, _quat, _scl);
       bodyMesh.setMatrixAt(fCount, _m4);
       accentMesh.setMatrixAt(fCount, _m4);
+      plumeMesh.setMatrixAt(fCount, _plM.multiplyMatrices(_m4, _plOff));
       fCount++;
     }
     bodyMesh.count = fCount;
     accentMesh.count = fCount;
+    plumeMesh.count = fCount;
+    plumeMat.uniforms.uFlick.value = 0.9 + 0.1 * Math.sin(_plT += dt * 47);   // 少しゆらぐ
     if (fCount > 0) {
       bodyMesh.instanceMatrix.needsUpdate = true;
       accentMesh.instanceMatrix.needsUpdate = true;
+      plumeMesh.instanceMatrix.needsUpdate = true;
     }
 
     // ---- Update enemy missiles ----
@@ -594,6 +623,7 @@ export function createOceanFighters(THREE, opts = {}) {
     if (bCount > 0) boltMesh.instanceMatrix.needsUpdate = true;
 
     trails.update(dt);
+    contrails.update(dt);
     return nearestThreat != null;
   }
 
@@ -603,6 +633,8 @@ export function createOceanFighters(THREE, opts = {}) {
     missiles,
     bolts,
     trails,
+    contrails,
+    plumeMesh,
     calls: fCfg.calls,
     tris: maxFighters * fCfg.fighterTris + maxMissiles * fCfg.mslTris + maxBolts * fCfg.boltTris,
 
@@ -630,6 +662,9 @@ export function createOceanFighters(THREE, opts = {}) {
       boltGeo.dispose();
       boltMat.dispose();
       trails.dispose();
+      contrails.dispose();
+      plumeGeo.dispose();
+      plumeMat.dispose();
     },
   };
 }

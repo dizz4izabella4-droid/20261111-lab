@@ -465,6 +465,42 @@ export function buildCanyon(THREE, mats, q = {}) {
   iciclesMesh.instanceMatrix.needsUpdate = true;
   group.add(iciclesMesh);
 
+  // ---- 4e. [2026-12-17] G47 S5 つららの板（細かいつららの列。切り絵 8 種、1 回で描く） ----
+  let curtainMesh = null;
+  if (mats.iceCurtain && tier.curtainsPerCluster > 0) {
+    const nC = clusterCount * tier.curtainsPerCluster;
+    const P = new Float32Array(nC * 12), N = new Float32Array(nC * 12), U = new Float32Array(nC * 8), I = new Uint16Array(nC * 6);
+    const mu = 24 / 2048, mv = 24 / 1024;   // 升目の外周の黒い余白
+    let k = 0;
+    for (let cl = 0; cl < clusterCount; cl++) {
+      const c0 = icicleCenters[cl], onArch = cl < arches.length;
+      for (let j = 0; j < tier.curtainsPerCluster; j++) {
+        const seed = cl * ICI.seedStride + 500 + j * 7;
+        const w = 9 + 9 * hash1(seed), h = w * (0.85 + 0.3 * hash1(seed + 1));
+        const yaw = (onArch ? 0 : Math.PI / 2) + (hash1(seed + 2) - 0.5) * 0.5;
+        const along = (j / Math.max(1, tier.curtainsPerCluster - 1) - 0.5) * (onArch ? 2 * Math.max(8, arches[cl].width * ICI.archSpanFactor) : 28) + (hash1(seed + 3) - 0.5) * 4;
+        const dx = Math.cos(yaw), dz = -Math.sin(yaw);   // 板の横の向き
+        const ox = c0.x + (onArch ? along : (hash1(seed + 4) - 0.5) * 3), oz = c0.z + (onArch ? (hash1(seed + 4) - 0.5) * 6 : along), top = c0.y + 0.6;
+        const cell = Math.floor(hash1(seed + 5) * 8) % 8, col = cell % 4, row = cell >> 2;
+        const u0 = col / 4 + mu, u1 = (col + 1) / 4 - mu, v1 = 1 - row / 2 - mv, v0 = 1 - (row + 1) / 2 + mv;   // 画像の上（つららの根元）が板の上
+        const flip = hash1(seed + 6) < 0.5;
+        const pts = [[-w / 2, 0], [w / 2, 0], [-w / 2, -h], [w / 2, -h]], uvs = [[flip ? u1 : u0, v1], [flip ? u0 : u1, v1], [flip ? u1 : u0, v0], [flip ? u0 : u1, v0]];
+        for (let q = 0; q < 4; q++) {
+          const b = (k * 4 + q);
+          P[b * 3] = ox + dx * pts[q][0]; P[b * 3 + 1] = top + pts[q][1]; P[b * 3 + 2] = oz + dz * pts[q][0];
+          N[b * 3] = Math.sin(yaw); N[b * 3 + 1] = 0; N[b * 3 + 2] = Math.cos(yaw);
+          U[b * 2] = uvs[q][0]; U[b * 2 + 1] = uvs[q][1];
+        }
+        I.set([k * 4, k * 4 + 2, k * 4 + 1, k * 4 + 1, k * 4 + 2, k * 4 + 3], k * 6); k++;
+      }
+    }
+    const cg = new THREE.BufferGeometry();
+    cg.setAttribute('position', new THREE.BufferAttribute(P, 3)); cg.setAttribute('normal', new THREE.BufferAttribute(N, 3)); cg.setAttribute('uv', new THREE.BufferAttribute(U, 2)); cg.setIndex(new THREE.BufferAttribute(I, 1));
+    cg.computeBoundingSphere();
+    curtainMesh = new THREE.Mesh(cg, mats.iceCurtain); curtainMesh.name = 'g47_icicle_curtains'; curtainMesh.castShadow = false; curtainMesh.receiveShadow = true;
+    group.add(curtainMesh); ownedGeos.push(cg);
+  }
+
   // ---- S2 Ice Shelves (6 ledges) & Ice Caves (3 mouths) ----
   const shelves = [];
   const shelfGeos = [];
@@ -844,6 +880,7 @@ export function buildCanyon(THREE, mats, q = {}) {
     pipes: metalStaticMesh,
     lamps: lampsMesh,
     icicles: iciclesMesh,
+    icicleCurtains: curtainMesh,
     icicleCenters,
     horizonCards,
     staticBoxes,

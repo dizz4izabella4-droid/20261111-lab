@@ -16,7 +16,9 @@ let ok = true; const check = (name, cond, extra = '') => { console.log(`${cond ?
   check('差し込み：色は color_fragment の後', iM > f.indexOf('#include <color_fragment>')); }
 // [2026-12-17] G47 の画像（PC 2048・スマホ 1024、マスクの艶の平均が rMean に近い）
 { let ok2 = true; for (const q of ['pc', 'sp']) for (const k of ['n', 'm']) { const f = path.join(R, `textures/g47/hull_${k}_${q}.webp`); if (!fs.existsSync(f) || fs.statSync(f).size < 50000) ok2 = false; }
-  check('G47 船体の画像 4 枚がある', ok2); }
+  check('G47 船体の画像 4 枚がある', ok2);
+  const w = ['pc', 'sp'].every((q) => { const f = path.join(R, `textures/g47/windows_${q}.webp`); return fs.existsSync(f) && fs.statSync(f).size > 8000; });
+  check('G47 窓の画像 2 枚がある', w); }
 { const sh = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader.replace('#include <normal_fragment_maps>', '') }; const f0 = sh.fragmentShader; patchSurfaceShader(sh);
   check('差し込み先が欠けていれば何もしない', sh.fragmentShader === f0 && !sh.vertexShader.includes('vSdMx'));
   const sh2 = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader }; patchSurfaceShader(sh2); const f1 = sh2.fragmentShader; patchSurfaceShader(sh2);
@@ -30,6 +32,8 @@ for (const n of ['drydock', 'millring', 'tether', 'ocean', 'landship']) {
     check(`${n} ${pc ? 'PC' : 'スマホ'}：鋼材がある`, r.materials >= (n === 'landship' ? 1 : 3), `${r.materials} 材質`);
     let touched = 0; root.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.customProgramCacheKey && String(m.customProgramCacheKey()).includes('|sd')) touched++; });
     check(`${n} ${pc ? 'PC' : 'スマホ'}：node では材質を変えない`, touched === 0);
+    if (n === 'drydock' || n === 'ocean') { let wins = 0; root.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.userData.sdWin && m.userData.sdWin.k > 0) wins++; });
+      check(`${n} ${pc ? 'PC' : 'スマホ'}：窓の明かりの材質がある（G47 M1）`, wins >= 1, `${wins}`); }
   }
 }
 // 2b. 画像が読めたとき：材質が差し替わり、onBeforeCompile で uniform と差し込みが入る（TextureLoader をその場で読めたことにする）
@@ -48,6 +52,14 @@ for (const n of ['drydock', 'millring', 'tether', 'ocean', 'landship']) {
     { const g2 = new THREE.Group(); const m2 = new THREE.MeshStandardMaterial({ color: 0x555555 }); g2.add(new THREE.Mesh(new THREE.BoxGeometry(), m2)); applySurfaceDetail(THREE, g2, { phone: false, peel: 0.55 });
       const sh2 = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader }; m2.onBeforeCompile(sh2, null);
       check('読めたとき：舞台ごとの塗装はがれ（PC は三方向）', sh2.uniforms.sdPeel.value === 0.55 && !sh2.fragmentShader.startsWith('#define SD_ONE') && String(m2.customProgramCacheKey()).endsWith('|sd3')); }
+    { const g3 = new THREE.Group(); const m3 = new THREE.MeshStandardMaterial({ color: 0x555555 }); m3.userData.sdWin = { k: 0.9, tile: 130 }; const m4 = new THREE.MeshStandardMaterial({ color: 0x555555 });
+      g3.add(new THREE.Mesh(new THREE.BoxGeometry(), m3), new THREE.Mesh(new THREE.BoxGeometry(), m4)); applySurfaceDetail(THREE, g3, { phone: false });
+      const sh3 = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader }; m3.onBeforeCompile(sh3, null);
+      const sh4 = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader }; m4.onBeforeCompile(sh4, null);
+      check('窓：指定した材質だけ SD_WIN と uniform', sh3.fragmentShader.startsWith('#define SD_WIN') && sh3.vertexShader.startsWith('#define SD_WIN') && sh3.uniforms.sdWinK.value === 0.9 && sh3.uniforms.sdWinTile.value === 130 && !!sh3.uniforms.sdWin.value
+        && !sh4.fragmentShader.includes('#define SD_WIN') && !sh4.uniforms.sdWin && String(m3.customProgramCacheKey()).endsWith('|sd3w') && String(m4.customProgramCacheKey()).endsWith('|sd3'));
+      const iE = sh3.fragmentShader.indexOf('#include <emissivemap_fragment>'), iW = sh3.fragmentShader.indexOf('sdWinCol * ( sdWm');
+      check('窓：emissivemap_fragment の後に足す', iE > 0 && iW > iE); }
     check('読めたとき：uniform と差し込み', !!(sh.uniforms.sdNrm && sh.uniforms.sdNrm.value && sh.uniforms.sdRgh.value && sh.uniforms.sdTile.value === 12 && sh.uniforms.sdGrime.value === 0.5 && sh.uniforms.sdPeel.value === 0) && sh.fragmentShader.startsWith('#define SD_ONE') && sh.fragmentShader.includes('sdTriNormal( sdPn'));
   } finally { THREE.TextureLoader.prototype.load = ld; if (!hadDoc) delete globalThis.document; }
 }
@@ -91,7 +103,7 @@ else {
   `;
   
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sd_glsl_'));
-  for (const v of [{ name: 'stock', defs: ['USE_INSTANCING'], stock: true }, { name: 'pc_inst', defs: ['USE_INSTANCING'] }, { name: 'pc', defs: [] }, { name: 'sp_inst', defs: ['USE_INSTANCING'], one: true }]) {
+  for (const v of [{ name: 'stock', defs: ['USE_INSTANCING'], stock: true }, { name: 'pc_inst', defs: ['USE_INSTANCING'] }, { name: 'pc', defs: [] }, { name: 'sp_inst', defs: ['USE_INSTANCING'], one: true }, { name: 'pc_win', defs: ['SD_WIN'] }, { name: 'sp_win_inst', defs: ['USE_INSTANCING', 'SD_WIN'], one: true }]) {
     const sh = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader };
     if (!v.stock) { patchSurfaceShader(sh); if (v.one) sh.fragmentShader = '#define SD_ONE\n' + sh.fragmentShader; }
     for (const [ext, src] of [['vert', vPre(v.defs) + full(sh.vertexShader)], ['frag', fPre(v.defs) + full(sh.fragmentShader)]]) {

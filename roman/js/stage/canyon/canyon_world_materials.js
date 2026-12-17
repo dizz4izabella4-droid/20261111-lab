@@ -233,6 +233,19 @@ ${hasStrata ? 'uniform sampler2D uCanyonStrata;' : ''}
   }
   if (fogU) applyStageFog(iceClear, fogU);
 
+  // [2026-12-17] G47 S5：つららの板（切り絵の透明度で形を抜く。張り出し・アーチの下に下げる）。画像が無ければ作らない
+  let iceCurtain = null;
+  if (tex && tex.icicles) {
+    const ic = tex.icicles; ic.colorSpace = THREE.NoColorSpace; ic.needsUpdate = true; ownedTextures.push(ic);
+    iceCurtain = new THREE.MeshStandardMaterial({
+      color: CANYON_PALETTE.clearIce, roughness: tier.iceClearRoughness, metalness: 0,
+      emissive: P.clearIceEmissive, emissiveIntensity: tier.iceClearEmissiveIntensity * 1.6,
+      alphaMap: ic, alphaTest: 0.5, alphaToCoverage: pc, side: THREE.DoubleSide,
+    });
+    iceCurtain.name = 'g47_ice_curtain';
+    if (fogU) applyStageFog(iceCurtain, fogU);
+  }
+
   // 3. Plateau & shelf snow (TerrainMaterial with PC snowSparkle)
   const snow = TerrainMaterial(THREE, [
     { ...lSnow, scale: M.snowScale },
@@ -389,6 +402,7 @@ vec3 _lkAnalyticSky(vec3 dir) {
   function dispose() {
     ice.dispose();
     iceClear.dispose();
+    if (iceCurtain) iceCurtain.dispose();
     snow.dispose();
     lakeIce.dispose();
     rock.dispose();
@@ -403,6 +417,7 @@ vec3 _lkAnalyticSky(vec3 dir) {
   return {
     ice,
     iceClear,
+    iceCurtain,
     snow,
     lakeIce,
     rock,

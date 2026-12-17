@@ -17,7 +17,7 @@ export const CLAMP_R = CONFIG.drill.clampR;
 
 export function buildTether(THREE, pc = true) {
   const world = buildWorld(THREE, pc ? 'pc' : 'phone');
-  const actorMeshes = buildActorMeshes(THREE);
+  const actorMeshes = buildActorMeshes(THREE, { pc });
 
   world.group.add(actorMeshes.car.group);
   for (let i = 0; i < actorMeshes.cutters.length; i++) {

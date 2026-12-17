@@ -650,6 +650,7 @@ export const TIER = Object.freeze({
     clipmapCutRows: 4096,   // [2026-12-16] 雪原を捨てる谷の帯の表の行数（谷に沿って 9.6km を等分）
     archRadial: 8,
     conesPerCluster: 30,
+    curtainsPerCluster: 6,   // [2026-12-17] G47 S5 つららの板
     pipeTubularSegs: 300,
     pipeRadialSegs: 8,
     floeCount: 120,
@@ -680,6 +681,7 @@ export const TIER = Object.freeze({
     clipmapCutRows: 2048,
     archRadial: 6,
     conesPerCluster: 12,
+    curtainsPerCluster: 3,   // [2026-12-17] G47 S5 つららの板
     pipeTubularSegs: 120,
     pipeRadialSegs: 6,
     floeCount: 40,
