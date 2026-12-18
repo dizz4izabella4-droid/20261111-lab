@@ -798,7 +798,7 @@ export const TIER = Object.freeze({
     fogDensity: 0.00009,
     mainFogFar: 14000,
     clipmapRes: 2048,
-    clipmapLevels: 6,
+    clipmapLevels: 8,   // [2026-12-18] 地面を約 8km まで（6 段では約 2km で途切れ、板のように見えていた）
     clipmapCell: 2,
     treadTexSize: 256,
     treadAniso: 8,
@@ -832,7 +832,7 @@ export const TIER = Object.freeze({
     fogDensity: 0.00017,
     mainFogFar: 6500,
     clipmapRes: 1024,
-    clipmapLevels: 5,
+    clipmapLevels: 7,   // [2026-12-18] 地面を約 8km まで（5 段では約 2km）
     clipmapCell: 4,
     treadTexSize: 128,
     treadAniso: 2,

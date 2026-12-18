@@ -104,6 +104,8 @@ export class Clipmap {
       uHeightSize: { value: size },
       uHeightTexel: { value: 1 / res },
       uHeightStep: { value: step },
+      // [2026-12-18] 焼いた範囲の外の高さ（x）と、そこへ寄せる距離（y、0 なら端の高さのまま）
+      uOutH: { value: new THREE.Vector2(o.outside ? o.outside.h : 0, o.outside ? o.outside.fade : 0) },
       // [2026-12-17] 段の継ぎ目：カメラの位置と一番細かい段のマス（粗い段が細かい段の上に重なった所を消すのに使う）
       uClipCam: { value: new THREE.Vector2(0, 0) },
       uClipCell0: { value: this.cell },
@@ -158,6 +160,7 @@ export class Clipmap {
       sh.uniforms.uHeightSize = u.uHeightSize;
       sh.uniforms.uHeightTexel = u.uHeightTexel;
       sh.uniforms.uHeightStep = u.uHeightStep;
+      sh.uniforms.uOutH = u.uOutH;
       sh.uniforms.uClipCam = u.uClipCam;
       sh.uniforms.uClipCell0 = u.uClipCell0;
 
@@ -168,13 +171,19 @@ uniform vec2 uHeightOrigin;
 uniform float uHeightSize;
 uniform float uHeightTexel;
 uniform float uHeightStep;
+uniform vec2 uOutH;
 varying vec2 vCmXZ;
 varying float vCmCell;
 ${sh.vertexShader.includes('varying vec3 vTerrainWP;') ? '' : 'varying vec3 vTerrainWP;\nvarying vec3 vTerrainWN;'}
 
 float _cmSample(vec2 xz) {
   vec2 uv = clamp((xz - uHeightOrigin) / uHeightSize, vec2(0.0005), vec2(0.9995));
-  return texture2D(uHeightTex, uv).r;
+  float h = texture2D(uHeightTex, uv).r;
+  if (uOutH.y > 0.0) {   // [2026-12-18] 焼いた範囲の外は、端の起伏が筋に伸びないよう平らな高さへ寄せる
+    vec2 o = max(uHeightOrigin - xz, xz - (uHeightOrigin + vec2(uHeightSize)));
+    h = mix(h, uOutH.x, smoothstep(0.0, uOutH.y, max(o.x, o.y)));
+  }
+  return h;
 }
 `;
       if (!sh.vertexShader.includes('uHeightTex')) {
@@ -509,7 +518,10 @@ ${triFn}
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
         {
-          float _rip = 0.15 * cos(dot(vTerrainWP.xz, uWindDir) * 2.1 + _tNoise(vTerrainWP.xz / 6.0) * 3.0);
+          // [2026-12-18] 遠くで縞模様に見えていたので、1 画素に波紋が詰まる所と遠く（150〜400m）では薄くする
+          float _ripPh = dot(vTerrainWP.xz, uWindDir) * 2.1;
+          float _ripFade = (1.0 - smoothstep(0.6, 1.6, fwidth(_ripPh))) * (1.0 - smoothstep(150.0, 400.0, length(vTerrainWP - cameraPosition)));
+          float _rip = 0.15 * _ripFade * cos(_ripPh + _tNoise(vTerrainWP.xz / 6.0) * 3.0);
           normal = normalize(normal + vec3(_rip * uWindDir.x, 0.0, _rip * uWindDir.y));
         }`,
       );

@@ -990,3 +990,12 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 12/18 の試遊で Mac のダウンロードに控え（JSON）149件、写真（JPEG）0件。受け取り役（start_mac.command）を通さずに開いたときのダウンロード保存で、JPEG と JSON を同じ瞬間に 2 つ落としていたため、ブラウザが先の JPEG を捨てていたと見ている（実機では未確認）。
 - 直したこと（js/devtools/devshot.js）：ダウンロードは 1 枚につき JPEG 1 つだけ。控えは JPEG のコメント欄（FF FE、"ORBITAL_DEVSHOT " ＋ JSON）に入れる。続けて撮っても 1.5 秒ずつ空けて 1 つずつ落とす。
 - 控えの読み出し：node roman/tools/devshot/read_meta.mjs <フォルダ> → index.jsonl。受け取り役を通したとき（デスクトップの orbital_shots）は今まで通り JPEG＋JSON。
+
+## 2026-12-18 砂漠（IRON TIDE）の地面を約 8km まで
+- 本人「砂漠を直して」。写真で、手前の地面が四角い板のように途切れ、陸上艦や大岩が霧の上に浮いて見えていた。
+- 原因：地面を描く段が PC 6・スマホ 5 で、カメラから約 2km の正方形までしか描いていなかった（12/14 G33 からの設定）。
+- 直したこと：
+  - js/stage/landship/landship_config.js：clipmapLevels を PC 8・スマホ 7（約 8km まで）。増えるのは遠くの粗い段 2 つだけ。
+  - js/stage/stage_terrain.js：Clipmap の outside（{h, fade}）。焼いた地図（±9km）の外は、端の起伏が筋に伸びないよう fade の距離で平らな高さ h へ寄せる。砂漠だけ { h: 12, fade: 1500 }。
+  - 同：砂の波紋（sandRipples）は、1 画素に波紋が詰まる所（fwidth）と 150〜400m 先で薄くする（遠くで縞模様に見えていた）。
+- 雪原など他のステージは変えていない。

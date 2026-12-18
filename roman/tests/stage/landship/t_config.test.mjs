@@ -56,7 +56,7 @@ test('core stage identity and design numbers match spec', () => {
   check(CONFIG.ship.turretCoords.length === 8, `turrets=${CONFIG.ship.turretCoords.length}`);
   check(CONFIG.ship.stackSpecs.length === 3, `stacks=${CONFIG.ship.stackSpecs.length}`);
   check(TIER.pc.far > TIER.phone.far, 'pc far <= phone far');
-  check(TIER.pc.clipmapLevels === 6 && TIER.phone.clipmapLevels === 5, 'clipmap levels');
+  check(TIER.pc.clipmapLevels === 8 && TIER.phone.clipmapLevels === 7 && TIER.pc.clipmapCell * (1 << 7) * 32 >= 8000 && TIER.phone.clipmapCell * (1 << 6) * 32 >= 8000, 'clipmap levels');
 });
 
 console.log(`ALL_PASSED=${allPassed}`);

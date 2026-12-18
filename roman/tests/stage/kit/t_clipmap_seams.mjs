@@ -24,7 +24,7 @@ function drawn(level, cell0, cam, x, z, old = false) {   // この段がこの�
   return true;
 }
 let gaps = 0, doubles = 0, oldGaps = 0, n = 0, rnd = 12345; const r = () => (rnd = (rnd * 1103515245 + 12345) % 2147483648) / 2147483648;
-for (const [cell0, levels] of [[2, 6], [4, 5]]) {
+for (const [cell0, levels] of [[2, 6], [4, 5], [2, 8], [4, 7]]) {
   for (let t = 0; t < 60; t++) {
     const cam = [(r() - 0.5) * 5000, (r() - 0.5) * 5000];
     const reach = cell0 * (1 << (levels - 1)) * GRID_HALF * 0.9;
@@ -40,4 +40,10 @@ for (const [cell0, levels] of [[2, 6], [4, 5]]) {
 check('隙間なし（どの段も描かない点がない）', gaps === 0, `${gaps}/${n}`);
 check('二重描きは境目の細い重ね（マスの 2%）だけ', doubles / n < 0.002, `${doubles}/${n}`);
 check('（比べ）直す前は隙間があった', oldGaps > 0, `${oldGaps}/${n}`);
+// [2026-12-18] 砂漠：地面を約 8km まで（PC 8 段・スマホ 7 段）。地図の外は平らな高さへ寄せ、遠くの砂の波紋は薄くする
+{ const fs = await import('node:fs'); const pth = await import('node:path'); const base = pth.resolve(process.argv[2] || '.');
+  const T = fs.readFileSync(pth.join(base, 'js/stage/stage_terrain.js'), 'utf8');
+  const L = fs.readFileSync(pth.join(base, 'js/stage/landship/landship_world.js'), 'utf8');
+  check('地図の外は平らな高さへ寄せる（砂漠だけ）', /uniform vec2 uOutH;/.test(T) && /smoothstep\(0\.0, uOutH\.y/.test(T) && /outside: \{ h: 12, fade: 1500 \}/.test(L));
+  check('遠くの砂の波紋は薄くする', /fwidth\(_ripPh\)/.test(T) && /_rip = 0\.15 \* _ripFade/.test(T)); }
 console.log(`ALL_PASSED=${ok}`);

@@ -444,6 +444,7 @@ export async function buildWorld(THREE, opts = {}) {
     center: W.clipmap.center,
     pc,
     material: mats.sand,
+    outside: { h: 12, fade: 1500 },   // [2026-12-18] 地面を約 8km まで広げたので、地図の外は 1.5km かけて平らな砂へ
     receiveShadow: true,
     castShadow: false,
   });
