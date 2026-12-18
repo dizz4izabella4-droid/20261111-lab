@@ -16,11 +16,11 @@ function rig(dev) {
   const player = { pos: new THREE.Vector3(10, 20, 30), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, 1.1, -0.4, 'YXZ')), form: 'cruise' };
   const camera = new THREE.PerspectiveCamera(70); camera.position.set(1, 2, 3);
   const keys = new Set(); const input = { hit: (c) => keys.has(c), gpHit: {} };
-  const fetches = [], files = [], blobs = [];
+  const fetches = [], files = [], blobs = [], dlBlobs = [];
   const canvas = { width: 1280, height: 720, toBlob: (cb, type, q) => { blobs.push([type, q]); cb(new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type })); } };
   const d = { on: dev };
-  const shot = createDevShot({ canvas, isDevMode: () => d.on, S, player, camera, input, quality: { level: 'high' }, fetch: (u) => { fetches.push(u); return Promise.reject(new Error('x')); }, random: () => 0.5, download: (b, n) => files.push(n), now: () => '2026-12-17T13:00:00.000Z' });
-  return { S, player, input, keys, fetches, files, blobs, shot, d };
+  const shot = createDevShot({ canvas, isDevMode: () => d.on, S, player, camera, input, quality: { level: 'high' }, fetch: (u) => { fetches.push(u); return Promise.reject(new Error('x')); }, random: () => 0.5, dlGap: 0, download: (b, n) => { files.push(n); dlBlobs.push(b); }, now: () => '2026-12-17T13:00:00.000Z' });
+  return { S, player, input, keys, fetches, files, blobs, dlBlobs, shot, d };
 }
 // 1
 { const r = rig(false); r.keys.add('F8'); r.input.gpHit.r3 = true;
@@ -31,11 +31,17 @@ function rig(dev) {
   const gap = DEVSHOT.autoMin + 0.5 * (DEVSHOT.autoMax - DEVSHOT.autoMin);
   let firstAt = -1; for (let i = 0; i < 60 * 20 && firstAt < 0; i++) { r.shot.frame(1 / 60); r.shot.afterRender(); if (r.blobs.length) firstAt = i / 60; }
   check('自動：ランダムな間隔（4〜14 秒）で撮る', firstAt > gap - 0.1 && firstAt < gap + 0.2, `${firstAt.toFixed(2)} 秒`);
-  check('JPEG と控えをダウンロード', r.blobs[0][0] === 'image/jpeg' && r.files.length === 2 && /\.jpg$/.test(r.files[0]) && /\.json$/.test(r.files[1]) && r.files[0].includes('_ocean_auto'), r.files.join(' '));
+  await r.shot.flush();
+  const { readMeta } = await import(path.join(R, 'js/devtools/devshot.js'));
+  const a0 = r.dlBlobs[0] ? new Uint8Array(await r.dlBlobs[0].arrayBuffer()) : new Uint8Array();
+  const m0 = readMeta(a0);
+  check('[2026-12-18] 1 枚につき JPEG 1 つだけ落とし、控えは JPEG の中（同時に 2 つ落とすと JPEG が捨てられていた）', r.blobs[0][0] === 'image/jpeg' && r.files.length === 1 && /\.jpg$/.test(r.files[0]) && r.files[0].includes('_ocean_auto')
+    && a0[0] === 0xff && a0[1] === 0xd8 && a0[a0.length - 2] === 0xff && a0[a0.length - 1] === 0xd9 && m0 && m0.stage === 'ocean' && m0.reason === 'auto', r.files.join(' '));
   r.S.paused = true; const n0 = r.blobs.length; for (let i = 0; i < 60 * 20; i++) { r.shot.frame(1 / 60); r.shot.afterRender(); }
   check('一時停止中は自動で撮らない', r.blobs.length === n0);
   r.input.gpHit.r3 = true; r.shot.frame(1 / 60); r.input.gpHit.r3 = false; r.shot.afterRender();
   r.keys.add('F8'); r.shot.frame(1 / 60); r.keys.clear(); r.shot.afterRender();
+  await r.shot.flush();
   check('R3・F8 は一時停止中でも 1 枚ずつ', r.blobs.length === n0 + 2 && r.files.some((f) => f.endsWith('_r3.jpg')) && r.files.some((f) => f.endsWith('_f8.jpg')));
   r.S.paused = false; r.S.title = true; const n1 = r.blobs.length; for (let i = 0; i < 60 * 20; i++) { r.shot.frame(1 / 60); r.shot.afterRender(); }
   check('タイトル画面では自動で撮らない', r.blobs.length === n1);
@@ -101,5 +107,16 @@ function rig(dev) {
   fs.rmSync(tmp, { recursive: true, force: true });
   const main = fs.readFileSync(path.join(R, 'js/main.js'), 'utf8');
   check('main.js：開発者モードで r3Shot、テスト場のやり直しも R3 では起きない', main.indexOf('input.r3Shot = devMode();') >= 0 && main.indexOf('input.r3Shot = devMode();') < main.indexOf('input.poll(player.form)') && main.includes("(input.gpHit.r3 && !input.r3Shot)")); }
+// 6 [2026-12-18] 控えは JFIF の後ろに入り、ダウンロードは間を空けて 1 つずつ。読み出す道具がある
+{ const { withMeta, readMeta } = await import(path.join(R, 'js/devtools/devshot.js'));
+  const jfif = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x4a, 0x46, 0xff, 0xda, 0x00, 0x02, 0x11, 0xff, 0xd9]);
+  const b = new Uint8Array(await (await withMeta(new Blob([jfif], { type: 'image/jpeg' }), { seq: 7, stage: 'canyon' })).arrayBuffer());
+  const m = readMeta(b);
+  check('控えは JFIF（APP0）の後ろ・元の中身はそのまま', b[2] === 0xff && b[3] === 0xe0 && b[8] === 0xff && b[9] === 0xfe && m && m.seq === 7 && m.stage === 'canyon' && b.length > jfif.length && b[b.length - 1] === 0xd9);
+  const times = []; const S = { title: false, paused: false, dest: { id: 'ocean' } };
+  const sh = createDevShot({ canvas: { width: 2, height: 2, toBlob: (cb, t) => cb(new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: t })) }, isDevMode: () => true, S, player: null, camera: null, input: { hit: (c) => c === 'F8', gpHit: {} }, dlGap: 120, download: () => times.push(Date.now()) });
+  sh.frame(0.016); sh.afterRender(); sh.frame(0.016); sh.afterRender(); await sh.flush();
+  check('2 枚続けて撮っても、ダウンロードは間を空ける', times.length === 2 && times[1] - times[0] >= 110 && DEVSHOT.dlGapMs >= 1000, String(times[1] - times[0]));
+  check('控えを読み出す道具（tools/devshot/read_meta.mjs）', fs.existsSync(path.join(R, 'tools/devshot/read_meta.mjs'))); }
 console.log('ALL_PASSED=' + ok);
 process.exit(ok ? 0 : 1);

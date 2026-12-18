@@ -76,7 +76,7 @@ for (const pc of [true, false]) {
 }
 // 舞台へのつなぎ
 const st = fs.readFileSync(path.join(root, 'js/dest/icarus_stage.js'), 'utf8');
-pass('イカロスの舞台が帯を作り、飾りと同じ強さで動かす', /makeHorizonBands\(THREE, \{ pc: !!opts\.pc \}\)/.test(st) && /bands\.update\(dt, cam\.position, _ds,/.test(st));
+pass('イカロスの舞台は帯を作らない（2026-12-18 本人「イカロスにはいらんかった」）', !/makeHorizonBands/.test(st) && !/bands\.update/.test(st));
 pass('単体の icarus/index.html は帯を知らない', !/horizon_band/.test(fs.existsSync(path.join(root, '../icarus/index.html')) ? fs.readFileSync(path.join(root, '../icarus/index.html'), 'utf8') : ''));
 console.log(ok ? 'ALL_PASSED' : 'SOME_FAILED');
 process.exit(ok ? 0 : 1);

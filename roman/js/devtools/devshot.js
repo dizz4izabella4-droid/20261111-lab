@@ -3,10 +3,10 @@
 //   本人「開発者モードのときは、右スティック押し込みでも撮れるようにして。データ保存先はデスクトップでいいや」
 // ・遊んでいる間（タイトル・一時停止を除く）は 4〜14 秒おきにランダムで自動撮影。R3（右スティック押し込み）か F8 でその場で 1 枚。
 // ・tools/devshot/server.mjs から開いたときは、その受け取り役へ送る（Mac のデスクトップの orbital_shots/日時/ に JPEG と JSON）。
-//   受け取り役がいないとき（公開版など）は、ブラウザのダウンロードに JPEG と JSON を落とす。
+//   受け取り役がいないとき（公開版など）は、ブラウザのダウンロードに JPEG を落とす（控えは JPEG の中のコメント。読み出しは tools/devshot/read_meta.mjs）。
 // ・各写真の控え：ステージ・話・場面・自機の位置と向き・カメラ・時刻・FPS・画質・撮った理由（ビルドのコミットは受け取り役が足す）。
 // ・開発者モードがオフのときは何もしない（受け取り役への問い合わせもしない）。画面の文字（HUD）は写らない（3D の画面だけ）。
-export const DEVSHOT = Object.freeze({ autoMin: 4, autoMax: 14, quality: 0.9, maxInFlight: 2 });
+export const DEVSHOT = Object.freeze({ autoMin: 4, autoMax: 14, quality: 0.9, maxInFlight: 2, dlGapMs: 1500 });
 
 /**
  * @param {object} o - { canvas, isDevMode, S, player, camera, input, quality, fetch, now, random, download }
@@ -19,6 +19,8 @@ export function createDevShot(o) {
   let next = DEVSHOT.autoMin + rnd() * (DEVSHOT.autoMax - DEVSHOT.autoMin);
   let pending = null, inFlight = 0, seq = 0, server = null, pinged = false, toastEl = null, toastT = 0;
   const stats = { taken: 0, sent: 0, downloaded: 0, failed: 0 };
+  const dlGap = o.dlGap != null ? o.dlGap : DEVSHOT.dlGapMs;
+  let dlChain = Promise.resolve();
 
   function ping() {
     pinged = true;
@@ -76,10 +78,12 @@ export function createDevShot(o) {
         .finally(() => { inFlight--; });
       return;
     }
+    // [2026-12-18] ダウンロードは 1 枚につき JPEG 1 つだけ（控えは JPEG のコメント欄に入れる）。間を空けて 1 つずつ落とす。
+    //   前は JPEG と JSON を同じ瞬間に 2 つ落としていて、Mac のブラウザが先の JPEG を捨て、JSON だけ残っていた（12/18 の試遊：JSON 149件・JPEG 0件）。
     const dl = o.download || downloadBlob;
-    const base = fileBase(m);
-    dl(blob, base + '.jpg'); dl(new Blob([JSON.stringify(m, null, 1)], { type: 'application/json' }), base + '.json');
-    stats.downloaded++; if (m.reason !== 'auto') toast(`試し撮り #${m.seq}（ダウンロード）`);
+    const name = fileBase(m) + '.jpg';
+    dlChain = dlChain.then(() => withMeta(blob, m)).then((b) => { dl(b, name); stats.downloaded++; if (m.reason !== 'auto') toast(`試し撮り #${m.seq}（ダウンロード）`); })
+      .catch(() => { stats.failed++; }).then(() => wait(dlGap));
   }
 
   /** 描いた直後に呼ぶ（描いたコマをそのまま取る） */
@@ -98,7 +102,35 @@ export function createDevShot(o) {
     toastEl.textContent = msg; toastEl.style.opacity = '1'; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.style.opacity = '0'; }, 1500);
   }
 
-  return { frame, afterRender, stats, get server() { return server; }, _meta: meta, _fileBase: fileBase };
+  return { frame, afterRender, stats, flush: () => dlChain, get server() { return server; }, _meta: meta, _fileBase: fileBase };
+}
+
+const wait = (ms) => new Promise((r) => (ms > 0 ? setTimeout(r, ms) : r()));
+
+/** JPEG の頭（SOI と JFIF の APP0 の後ろ）に、控えの JSON をコメント（FF FE）として入れる。入れられなければそのまま返す */
+export async function withMeta(blob, m) {
+  try {
+    const a = new Uint8Array(await blob.arrayBuffer());
+    if (a.length < 4 || a[0] !== 0xff || a[1] !== 0xd8) return blob;
+    const txt = new TextEncoder().encode('ORBITAL_DEVSHOT ' + JSON.stringify(m));
+    if (txt.length > 65000) return blob;
+    let at = 2;
+    if (a[2] === 0xff && a[3] === 0xe0 && a.length > 6) at = 4 + ((a[4] << 8) | a[5]);
+    const seg = new Uint8Array(4 + txt.length);
+    seg[0] = 0xff; seg[1] = 0xfe; seg[2] = ((txt.length + 2) >> 8) & 0xff; seg[3] = (txt.length + 2) & 0xff; seg.set(txt, 4);
+    return new Blob([a.subarray(0, at), seg, a.subarray(at)], { type: 'image/jpeg' });
+  } catch (e) { return blob; }
+}
+/** JPEG から控えを読む（無ければ null） */
+export function readMeta(a) {
+  let i = 2;
+  while (i + 4 <= a.length && a[i] === 0xff) {
+    const mk = a[i + 1], len = (a[i + 2] << 8) | a[i + 3];
+    if (mk === 0xda || mk === 0xd9) break;
+    if (mk === 0xfe) { const t = new TextDecoder().decode(a.subarray(i + 4, i + 2 + len)); if (t.startsWith('ORBITAL_DEVSHOT ')) { try { return JSON.parse(t.slice(16)); } catch (e) { return null; } } }
+    i += 2 + len;
+  }
+  return null;
 }
 
 function downloadBlob(blob, name) {

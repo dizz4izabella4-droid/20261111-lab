@@ -980,3 +980,13 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 
 ## 2026-12-18 陸上艦の雪原化を取り消し（c44fbc1 を戻した）
 - 本人「砂漠が雪原に変わっていたこと」「全てがダメだ」。本人は砂漠を残す前提だった → IRON TIDE は元の砂漠に戻した（landship_theme.js と t_theme を削除、各話の説明も「砂漠の巨大陸上艦」に）。陸上艦の扱いは本人に聞き直す。
+
+## 2026-12-18 イカロスから地平の帯を外した
+- 本人「雪原や　砂漠のような背景　イカロスにはいらんかった」「イカロス　余計なことしたな」。
+- js/dest/icarus_stage.js から G43 の地平の帯（遠い街並み・雲の壁・浮島、32fd820 で追加、EMBER LINE の夕景のときだけ見えていた）を外した。G44 の砂漠・雪原の帯（stage_bands.js）はもともとイカロスには入っていない。
+- 帯のしくみ（js/ember/horizon_band.js）と画像は残す。イカロスの見た目は本人の指示なしに変えない。
+
+## 2026-12-18 試し撮り：ダウンロードに JPEG が残らなかった件
+- 12/18 の試遊で Mac のダウンロードに控え（JSON）149件、写真（JPEG）0件。受け取り役（start_mac.command）を通さずに開いたときのダウンロード保存で、JPEG と JSON を同じ瞬間に 2 つ落としていたため、ブラウザが先の JPEG を捨てていたと見ている（実機では未確認）。
+- 直したこと（js/devtools/devshot.js）：ダウンロードは 1 枚につき JPEG 1 つだけ。控えは JPEG のコメント欄（FF FE、"ORBITAL_DEVSHOT " ＋ JSON）に入れる。続けて撮っても 1.5 秒ずつ空けて 1 つずつ落とす。
+- 控えの読み出し：node roman/tools/devshot/read_meta.mjs <フォルダ> → index.jsonl。受け取り役を通したとき（デスクトップの orbital_shots）は今まで通り JPEG＋JSON。
