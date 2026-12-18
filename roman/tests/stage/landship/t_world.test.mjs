@@ -62,5 +62,24 @@ await test('buildWorld builds phone tier with blob shadow and no heat haze', asy
   world.dispose();
 });
 
+await test('[2026-12-18] ふだんは風の筋 1/3・濃さ半分・霧 0.55 倍、砂嵐の盛りは今まで通り', async () => {
+  const { TIER } = await import('../../../js/stage/landship/landship_config.js');
+  const { SANDSTORM } = await import('../../../js/stage/canyon/canyon_blizzard.js');
+  const world = await buildWorld(THREE, { pc: true, phone: false, renderer: null });
+  const st = world.stage, ws = world.windStreaks, ss = world.sandstorm, fogD = st.fogU.density;
+  const cam = new THREE.PerspectiveCamera(70, 1, 1, 16000); cam.position.set(-8800, 60, 2500);
+  const base = new THREE.Vector3();
+  const near = (a, b, e) => Math.abs(a - b) <= e;
+  check(near(fogD.value, TIER.pc.fogDensity * 0.55, 1e-9), `fog ${fogD.value}`);
+  for (let i = 0; i < 30; i++) st.update(1 / 30, cam, base, 720);   // 1 秒：砂嵐の前
+  const op0 = CONFIG.world.fx.windStreaks.opacity;
+  check(ss.amount === 0 && near(ws.count, Math.round(ws.max / 3), 1) && near(ss.su.value, op0 * 0.5, 1e-6), `calm count=${ws.count}/${ws.max} op=${ss.su.value}`);
+  let peak = false;
+  for (let i = 0; i < 30 * 80 && !peak; i++) { st.update(1 / 30, cam, base, 720); if (ss.amount >= 0.999) peak = true; }
+  st.update(1 / 30, cam, base, 720);
+  check(peak && ws.count === ws.max && near(ss.su.value, Math.min(1, op0 * SANDSTORM.streakMul), 1e-3) && near(fogD.value, TIER.pc.fogDensity * SANDSTORM.fogMulPc, 1e-7), `storm count=${ws.count} op=${ss.su.value} fog=${fogD.value}`);
+  world.dispose();
+});
+
 console.log(`ALL_PASSED=${allPassed}`);
 if (!allPassed) process.exitCode = 1;

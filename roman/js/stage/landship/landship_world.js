@@ -30,6 +30,11 @@ const RG = W.rockGen;
 const WG = W.wreckGen;
 const FG = W.furrow;
 
+// [2026-12-18] 試験版：低空の白い横筋（風の筋）と地面近くの霞を控えめに。砂嵐の盛りは今まで通り。
+//   URL に ?desertfx=old を付けると今までの見た目（見比べ用）。
+export const DESERT_CALM = Object.freeze({ fogMul: 0.55, streakCount: 1 / 3, streakOpacity: 0.5 });
+const DESERT_FX_OLD = typeof location !== 'undefined' && /[?&]desertfx=old(&|$)/.test(location.search || '');
+
 /**
  * Build all 30 desert rock outcrops merged into one BufferGeometry (1 draw call)
  * plus 1-2 static collision boxes per outcrop.
@@ -424,7 +429,7 @@ export async function buildWorld(THREE, opts = {}) {
     },
     fog: {
       color: W.fog.color,
-      density: tier.fogDensity,
+      density: tier.fogDensity * (DESERT_FX_OLD ? 1 : DESERT_CALM.fogMul),   // [2026-12-18] 地面近くの霞を薄く（試験版。?desertfx=old で前の濃さ）
       heightFalloff: W.fog.heightFalloff,
       baseHeight: W.fog.baseHeight,
     },
@@ -519,13 +524,23 @@ export async function buildWorld(THREE, opts = {}) {
   const mechs = buildDesertMechs(THREE, { pc, fogU: stage.fogU, applyFog: applyStageFog });
   stage.add(mechs.group);
   const sandstorm = new CanyonBlizzard(THREE, { fogU: stage.fogU, streaks: windStreaks, pc, tune: SANDSTORM });
+  if (!DESERT_FX_OLD) sandstorm.mul /= DESERT_CALM.fogMul;   // [2026-12-18] 砂嵐の盛りの霧は今までと同じ濃さ
   const origStageUpdate = stage.update.bind(stage);
   stage.update = (dt, camera, base, h) => {
     origStageUpdate(dt, camera, base, h);
     clipmap.update(stage.cam.position);
     stormWall.update(dt);
+    if (!DESERT_FX_OLD && windStreaks._seeded) {   // [2026-12-18] ふだんの風の筋は本数 1/3、砂嵐が来るほど今までの本数へ（最初の1コマで全部の位置を作ってから絞る）
+      const b = sandstorm.amount;
+      windStreaks.cap = Math.max(1, Math.round(windStreaks.max * (DESERT_CALM.streakCount + (1 - DESERT_CALM.streakCount) * b)));
+      if (windStreaks.count < windStreaks.cap) windStreaks.count = windStreaks.cap;
+    }
     windStreaks.update(dt, stage.cam.position);
     sandstorm.update(dt);
+    if (!DESERT_FX_OLD && sandstorm.su) {   // ふだんは濃さ半分、砂嵐の盛りは今までと同じ濃さ
+      const b = sandstorm.amount, s0 = W.fx.windStreaks.opacity;
+      sandstorm.su.value = s0 * DESERT_CALM.streakOpacity + (Math.min(1, s0 * SANDSTORM.streakMul) - s0 * DESERT_CALM.streakOpacity) * b;
+    }
     mechs.update(dt);
   };
 
