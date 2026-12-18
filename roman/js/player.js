@@ -9,7 +9,10 @@ const _sr = new THREE.Vector3(), _su = new THREE.Vector3(), _sw = new THREE.Vect
 export const FLIGHT = {
   pitchRate: 1.75, yawRate: 1.15, rollRate: 3.3, steerYaw: 1.25, steerBank: 0.87,   // steer*：スマホの巡航（左スティックの方向へ曲がる）の旋回の速さ・傾き [2026-12-14]
   minSpeed: 50, cruiseSpeed: 300, boostSpeed: 800, brakeSpeed: 25,
-  nitroSpeed: 1250, nitroAccel: 1100, nitroTime: 3, nitroRecharge: 12,   // [2026-12-15] オービットの A＝ニトロ：3秒だけブーストより一段速く。使うとゲージが空になり、12秒で溜まる
+  nitroSpeed: 1250, nitroAccel: 1100, nitroTime: 3, nitroRecharge: 12,
+  nitroGrazeGain: 0.25, nitroRazorGain: 0.4,   // [2026-12-18] 本人「オブジェクトをギリギリ避けるとブーストゲージ回復」：すれすれ1回で1/4、RAZOR（2.5m未満）で4割溜まる。噴射中でも溜まる（続けて使える）
+  // [2026-12-18] 本人「ニトロという言葉やめて　ニトロ風と言ったはず。ブーストでいい」：画面ではブースト。コード内の名前（nitro*）は旧名のまま
+  // [2026-12-15] オービットの A＝急加速：3秒だけ RT 全開より一段速く。使うとゲージが空になり、12秒で溜まる
   rollTime: 0.55, rollKick: 75, rollShift: 100,   // [2026-12-15] ロールオーバーで横へずれる距離（m）。本人「目の前の隕石一つ分ズレてほしい」（大きい岩は差し渡し約40〜140m）
   sideSpeed: 170, sideAccel: 900,   // [2026-12-15] 巡航の LB/RB 押し続け：前進したまま横へ滑る速さ(m/s)・寄せる強さ
   // translation (FA ON = nose-following; FA OFF = inertial drift)
@@ -113,7 +116,7 @@ export class Player {
     this.qbCd -= dt; this.flipCd -= dt;
     // ---- boost gauge（MS形態は「押し続け」0.18秒以上でブースト）
     this.holdT = inp.boost ? this.holdT + dt : 0;
-    // [2026-12-15] ニトロ（オービットの A）：ゲージが満タンなら3秒の急加速。その間はブースト扱い（噴射・音・視野）で、ブーストのゲージは減らさない
+    // [2026-12-15] A の急加速（画面ではブースト、コード名 nitro）：ゲージが満タンなら3秒の急加速。その間はブースト扱い（噴射・音・視野）で、ブーストのゲージは減らさない
     if (this.nitroGauge == null) { this.nitroGauge = 1; this.nitroT = 0; }
     if (this.nitroT > 0) { this.nitroT = Math.max(0, this.nitroT - dt); if (ms || this.xf) this.nitroT = 0; }
     else this.nitroGauge = Math.min(1, this.nitroGauge + dt / F.nitroRecharge);

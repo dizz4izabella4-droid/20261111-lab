@@ -16,10 +16,10 @@ export const GUIDE = {
     left: { b: '←', ja: 'この表示', en: 'button guide on/off', key: 'B', chk: '@left' },
     right: { b: '→', ja: '—', en: '', key: '', chk: '—' },
     x: { b: 'X', ja: '攻撃①ミサイル', en: 'missiles', key: 'マウス左／{attack}', chk: 'msl' },
-    rt: { b: 'RT', ja: '推力（引く量で速さ・いっぱいでブースト）', en: 'thrust (pull harder = faster, full = boost)', key: '{boost}', chk: 'boost' },
+    rt: { b: 'RT', ja: '推力（引く量で速さ・いっぱいで全開）', en: 'thrust (pull harder = faster, full = full power)', key: '{boost}', chk: 'boost' },
     rb: { b: 'RB', ja: '右へ（押す＝ロールオーバー・押し続け＝横滑り）', en: 'roll over / slide right', key: '', chk: 'barrel<0' },
     y: { b: 'Y', ja: '変形 → AF', en: 'transform', key: '{xform}', chk: 'xform' },
-    a: { b: 'A', ja: 'ニトロ（3秒の急加速・ゲージが溜まると使える）', en: 'nitro (3 s burst when the gauge is full)', key: '', chk: 'nitro' },
+    a: { b: 'A', ja: 'ブースト（3秒の急加速・ゲージが溜まると使える。すれすれで避けると溜まる）', en: 'boost (3 s burst when the gauge is full; close passes refill it)', key: '', chk: 'nitro' },
     b: { b: 'B', ja: '攻撃②レーザー（1秒以上押すと極太）', en: 'laser (hold 1 s or more = heavy laser)', key: 'マウス中／{attack2}', chk: 'laser' },
     rs: { b: 'R', ja: '視点（見回す・機体は動かない）', en: 'look around (the craft does not turn)', key: '', chk: 'lookY' },
     r3: { b: 'R3', ja: 'クイックターン（テスト場ではやり直し）', en: 'quick turn (restart in the test range)', key: '{turn}／R', chk: 'flip' },
@@ -59,7 +59,7 @@ export const TUTORIAL = {
       mouse: '左スティック（機首）',   // [2026-12-15] LB・RB はヨーをやめ、横移動・ロールオーバー
       boost: 'RT',
       space: 'LT',
-      dodge: 'RT短押し＋左スティック（またはLB・RBのロールオーバー）',   // [2026-12-15] A はニトロになった
+      dodge: 'RT短押し＋左スティック（またはLB・RBのロールオーバー）',   // [2026-12-15] A はブースト（急加速）になった
       barrel: 'LB・RB（ロールオーバーで一つ横へ）',
       attack: 'X（ミサイル）',
       attack2: 'B（短押し＝細いレーザー）',
@@ -88,7 +88,7 @@ export const TUTORIAL = {
       attack2Hold: 'B（長押し→離す）',
       mod: '十字キー下',
       turn: '右スティック押し込み',
-      dodge: 'RT短押し＋左スティック',   // [2026-12-16] A はニトロになった
+      dodge: 'RT短押し＋左スティック',   // [2026-12-16] A はブースト（急加速）になった
       barrel: 'バレルロール（回避）',
       blade: 'X（近距離）',
     },

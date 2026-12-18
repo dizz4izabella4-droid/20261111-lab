@@ -47,8 +47,8 @@ const C = (ids, axes) => poll('cruise', ids, axes).o;
 check('OF ブースト（RT）＝ブースト', C(['rt']).boost === true);
 check('OF ブースト（RT）は速さを決めない（右側の上下で決める）', C(['rt']).thrSet == null);
 check('OF ブレーキ（LT）＝エアブレーキ', C(['lt']).brake === true);
-check('OF ニトロ（A）＝ニトロ', C(['a']).nitro === true);
-check('OF ニトロ（A）は攻撃②にならない', !C(['a']).laser && !C(['a']).atk2);
+check('OF ブースト（A）＝急加速', C(['a']).nitro === true);
+check('OF ブースト（A）は攻撃②にならない', !C(['a']).laser && !C(['a']).atk2);
 check('OF レーザー（B）＝レーザー', C(['b']).laser === true);
 check('OF ミサイル（X）＝ミサイル', C(['x']).msl === true);
 { const o = C(['lb']); check('OF ◀横へ（LB）＝ロールオーバー左・横滑り左', o.barrel > 0 && o.side < 0 && o.yaw === 0, `barrel=${o.barrel} side=${o.side} yaw=${o.yaw}`); }

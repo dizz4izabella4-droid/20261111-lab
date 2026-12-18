@@ -89,9 +89,10 @@
   <div id="rightCol">
     <div class="lbl">THR</div>
     <div id="thr"><i></i></div>
+    <!-- [2026-12-18] 本人「ニトロという言葉やめて…ブーストでいい」：A の急加速を BOOST と表示。RT 全開の加速はゲージを減らさない（使い放題）ので、そのゲージは隠す -->
+    <div class="lbl" style="margin-top:10px;display:none">THRUST</div>
+    <div id="boost" style="display:none"><i></i></div>
     <div class="lbl" style="margin-top:10px">BOOST</div>
-    <div id="boost"><i></i></div>
-    <div class="lbl" style="margin-top:10px">NITRO</div>
     <div id="nitro"><i></i></div>
   </div>
   <div id="modes">
@@ -172,7 +173,7 @@
     </div>
     <div class="kcfgrow"><button id="kcfgBtn" type="button">KEY CONFIG</button></div>
     <div class="note">Xbox controller: A to sortie, X for the test range. Menu = pause<br>
-      <span id="padNote">OF: LT = air brake, LB = roll over / slide left, L = pitch (pull back = nose up) and roll, ↑ = auto landing, ← = button guide on/off, RT = thrust (pull harder = faster, full = boost), RB = roll over / slide right, Y = transform, X = missiles, A = nitro (3 s burst when the gauge is full), B = laser (hold 1 s or more = heavy laser), R = look around (the craft does not turn), R3 = quick turn (restart in the test range)<br>AF: LT = missiles, LB = roll left, L = move forward/back and sideways (full forward = quick boost, then boost), ↑ = auto landing, ← = button guide on/off, RT = laser, RB = roll right, Y = transform, X = spread laser, A = up (jump on the ground), back + A = turn around, B = homing laser, R = aim, R3 = quick turn (restart in the test range)</span></div>
+      <span id="padNote">OF: LT = air brake, LB = roll over / slide left, L = pitch (pull back = nose up) and roll, ↑ = auto landing, ← = button guide on/off, RT = thrust (pull harder = faster, full = full power), RB = roll over / slide right, Y = transform, X = missiles, A = boost (3 s burst when the gauge is full; close passes refill it), B = laser (hold 1 s or more = heavy laser), R = look around (the craft does not turn), R3 = quick turn (restart in the test range)<br>AF: LT = missiles, LB = roll left, L = move forward/back and sideways (full forward = quick boost, then boost), ↑ = auto landing, ← = button guide on/off, RT = laser, RB = roll right, Y = transform, X = spread laser, A = up (jump on the ground), back + A = turn around, B = homing laser, R = aim, R3 = quick turn (restart in the test range)</span></div>
 
   </div>
 </div>

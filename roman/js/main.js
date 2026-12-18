@@ -909,6 +909,7 @@ async function boot() {
     S.score.lastT = now;
     const razor = minGap < GRAZE.razor;
     const gained = Math.round((thresh - minGap) * 12 * S.score.chain * (player.speed / 200)) + (razor ? 200 : 0);
+    if (player.nitroGauge != null) player.nitroGauge = Math.min(1, player.nitroGauge + (razor ? FLIGHT.nitroRazorGain : FLIGHT.nitroGrazeGain));   // [2026-12-18] すれすれで避けるとブーストのゲージが溜まる
     S.score.pts += gained;
     // [2026-12-16] コンボ：画面上の大きな数字・残り時間の帯・画面の縁の光と、回数で上がっていく音
     { const up = graze.hit(S.score.chain, gained, razor); audio.graze?.(S.score.chain, razor, pan); if (up) audio.grazeEnd?.(S.score.chain);
@@ -1756,7 +1757,7 @@ async function boot() {
       S.brkPrev = player.brake;
     }
     for (const e of player.events) {
-      if (e === 'nitroStart') { ace.kick('boost'); audio.sfx('missile_launch_03', 1, 0, 0.7); shake.add(0.4); input.rumble(0.8, 0.5, 500); }   // [2026-12-15] ニトロ：低く太い噴射音（既存の素材をゆっくり鳴らす）
+      if (e === 'nitroStart') { ace.kick('boost'); audio.sfx('missile_launch_03', 1, 0, 0.7); shake.add(0.4); input.rumble(0.8, 0.5, 500); }   // [2026-12-15] A のブースト：低く太い噴射音（既存の素材をゆっくり鳴らす）
       if (e === 'boostStart') { ace.kick('boost'); mlog('BOOST ON'); audio.boostKick(); shake.add(0.28); input.rumble(0.5, 0.3, 250); }
       if (e === 'overheat') { mlog('BOOST OVERHEAT', 'w'); } // AIの節約助言・枯渇の発話は出さない（ゲージ切れは大事ではない）
       if (e === 'xformStart') { audio.transform(player.xf.to === 'ms'); shake.add(0.2); input.rumble(0.3, 0.2, 450); S.xfFlash = 1; director.notify('xform', { mode: player.xf.to === 'ms' ? 'ms' : 'cruise' }); mlog(`XFORM > ${player.xf.to === 'ms' ? 'AF' : 'OF'}`, 'k'); } // [CINE G23] [2026-12-15] 本人「トランスフォームの演出もクソダサいから不要」：初めての変形でカメラを回すスロー場面（space_shots の D-01）は呼ばない。変形そのものはそのまま
@@ -1921,7 +1922,7 @@ async function boot() {
       if (S.t > 1.2 && carrier.shuttle.position.z < CARRIER.catStartZ) carrier.shuttle.position.z = Math.min(CARRIER.catStartZ, carrier.shuttle.position.z + 200 * dt);
       carrier.updateLights(dt, 'idle', 0);
       // actions
-      if (inM1() && mission.noBoost) { inp.boost = false; inp.qb = false; inp.nitro = false; }   // [2026-12-15] ニトロもブーストと同じく曳航中は使えない   // [2026-12-11] 曳航中はブーストなし
+      if (inM1() && mission.noBoost) { inp.boost = false; inp.qb = false; inp.nitro = false; }   // [2026-12-15] A のブーストも RT 全開と同じく曳航中は使えない   // [2026-12-11] 曳航中はブーストなし
       pilot(dt, inp, true);
       if (inM1() && mission.speedCap > 0 && player.vel.length() > mission.speedCap) player.vel.setLength(mission.speedCap);   // 曳航の速さの上限（自動）
       if (inM1()) mission.collide(PLAYER_R, (dmg, pt) => hitPlayer(dmg, pt));   // [試遊の手直し] 道中の岩

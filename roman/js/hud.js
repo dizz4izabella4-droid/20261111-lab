@@ -69,7 +69,7 @@ export class HUD {
     e.thr.style.height = `${d.throttle * 100}%`;
     e.boostI.style.width = `${d.boost * 100}%`;
     e.boost.classList.toggle('lock', d.boostLock);
-    if (e.nitro && d.nitro) { e.nitroI.style.width = `${(d.nitro.on ? d.nitro.t : d.nitro.g) * 100}%`; e.nitro.classList.toggle('full', !d.nitro.on && d.nitro.g >= 1); e.nitro.classList.toggle('on', d.nitro.on); e.nitro.style.visibility = d.form === 'ms' ? 'hidden' : ''; }   // [2026-12-15] ニトロ
+    if (e.nitro && d.nitro) { e.nitroI.style.width = `${(d.nitro.on ? d.nitro.t : d.nitro.g) * 100}%`; e.nitro.classList.toggle('full', !d.nitro.on && d.nitro.g >= 1); e.nitro.classList.toggle('on', d.nitro.on); e.nitro.style.visibility = d.form === 'ms' ? 'hidden' : ''; }   // [2026-12-15] A のブースト（画面の表示は BOOST）
     const fl = d.xf ? 'TRANSFORM' : d.form === 'ms' ? 'AF' : 'OF';
     if (e.form.textContent !== fl) e.form.textContent = fl;
     e.form.className = d.xf ? 'xf' : d.form === 'ms' ? 'ms' : 'cr';
