@@ -77,7 +77,7 @@ export async function build(THREE, opts = {}) {
     ground,
     gravity: W.spawn.gravity,
     radius: W.spawn.radius,
-    fog: { color: (world.theme ? world.theme.fog : W.fog.color), near: W.fog.mainNear, far: world.tier.mainFogFar },
+    fog: { color: W.fog.color, near: W.fog.mainNear, far: world.tier.mainFogFar },
     wingFollow: true,
     keep: true,
     stage: world.stage,

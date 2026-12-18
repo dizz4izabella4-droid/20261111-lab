@@ -217,9 +217,7 @@ void main() {
  * @param {boolean} pc - true for PC tier, false for phone
  * @param {object} [fogU] - fog uniforms from createStageRenderer
  */
-export function makeMaterials(THREE, tex = {}, pc = true, fogU = null, look = null) {
-  // [2026-12-18] look: 雪原などの見た目差し替え（null なら砂漠のまま）
-  const LK = look || {};
+export function makeMaterials(THREE, tex = {}, pc = true, fogU = null) {
   const tSand = tex.sand || {};
   const tPacked = tex.sand_packed || tSand;
   const tRock = tex.desert_rock || tPacked;
@@ -244,8 +242,7 @@ export function makeMaterials(THREE, tex = {}, pc = true, fogU = null, look = nu
   const sand = TerrainMaterial(THREE, terrainLayers, {
     pc,
     fogU,
-    sandRipples: LK.sandRipples != null ? !!LK.sandRipples : true,
-    snowSparkle: !!LK.snowSparkle,
+    sandRipples: true,
     windDir: M.windDir,
   });
 
@@ -334,7 +331,7 @@ export function makeMaterials(THREE, tex = {}, pc = true, fogU = null, look = nu
   // 8. Darkened, smoothed sand furrow strip behind the tracks
   // [2026-12-17] 本人「そうしよう　どうせ下は砂でしかないし」：足元は最初の砂に戻す（G47 H8 の履帯の跡の画像は使わない）
   const furrow = new THREE.MeshStandardMaterial({
-    color: LK.furrowColor != null ? LK.furrowColor : M.furrow.color,
+    color: M.furrow.color,
     metalness: M.furrow.metalness,
     roughness: M.furrow.roughness,
     map: tPacked.col || null,
@@ -347,7 +344,7 @@ export function makeMaterials(THREE, tex = {}, pc = true, fogU = null, look = nu
 
   // 9. Layered red-brown desert rock outcrops
   const rock = new THREE.MeshStandardMaterial({
-    color: LK.rockColor != null ? LK.rockColor : M.rock.color,
+    color: M.rock.color,
     metalness: M.rock.metalness,
     roughness: M.rock.roughness,
     map: tRock.col || null,
@@ -374,8 +371,8 @@ export function makeMaterials(THREE, tex = {}, pc = true, fogU = null, look = nu
         uSpeed: { value: spec.speed },
         uOpacity: { value: spec.opacity },
         uSeed: { value: spec.seed },
-        uColor: { value: new THREE.Color(LK.stormColor != null ? LK.stormColor : ST.color) },
-        uSunColor: { value: new THREE.Color(LK.stormSunColor != null ? LK.stormSunColor : ST.sunColor) },
+        uColor: { value: new THREE.Color(ST.color) },
+        uSunColor: { value: new THREE.Color(ST.sunColor) },
         uFogColor: { value: fogU ? fogU.fogColor.value : new THREE.Color(ST.fogColorFallback) },
         uMap: { value: stormTex },
         uHasMap: { value: stormTex ? 1.0 : 0.0 },

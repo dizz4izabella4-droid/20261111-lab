@@ -8,10 +8,9 @@ import { Clipmap } from '../stage_terrain.js';
 import { loadImage, loadSet } from '../stage_tex.js';
 import { CONFIG, TIER } from './landship_config.js';
 import { makeMaterials } from './landship_world_materials.js';
-import { buildDesertMonoliths } from './desert_monoliths.js';   // [2026-12-17] G48 の大岩
+import { buildDesertMonoliths } from './desert_monoliths.js';
 import { buildDesertMechs } from './desert_mechs.js';   // [2026-12-18] G49 の虫型メカ
-import { landshipTheme } from './landship_theme.js';   // [2026-12-18] 雪原（既定）／砂漠
-import { CanyonBlizzard } from '../canyon/canyon_blizzard.js';   // [2026-12-17] 時々の砂嵐・吹雪
+import { CanyonBlizzard, SANDSTORM } from '../canyon/canyon_blizzard.js';   // [2026-12-17] 時々の砂嵐   // [2026-12-17] G48 の大岩
 import { applyStageFog } from '../stage_fog.js';
 import {
   DECK_Y_ABOVE,
@@ -392,22 +391,13 @@ export async function buildWorld(THREE, opts = {}) {
   const renderer = opts.renderer || null;
 
   // 1. Load texture sets & standalone D2 cards via stage_tex
-  // [2026-12-18] 見た目（雪原が既定）。雪原は地面の画像と遠景を WHITE VEIN から借りる
-  const TH = opts.theme ? landshipTheme(opts.theme) : landshipTheme();
-  const pbrNames = TH.pbr ? [...new Set(Object.values(TH.pbr.map))] : W.textures.pbr;
-  const metalNames = TH.pbr ? W.textures.pbr.filter((n) => !(n in TH.pbr.map)) : [];
-  const horizStage = TH.horizon ? TH.horizon.stage : CONFIG.id;
-  const horizFiles = TH.horizon ? TH.horizon.files : W.textures.mesas;
-  const [pbr0, mesa1, mesa2, mesa3, stormImg, metal] = await Promise.all([
-    loadSet(THREE, TH.pbr ? TH.pbr.stage : CONFIG.id, pbrNames, pc),
-    loadImage(THREE, horizStage, horizFiles[0], pc),
-    loadImage(THREE, horizStage, horizFiles[1], pc),
-    loadImage(THREE, horizStage, horizFiles[2], pc),
+  const [pbr, mesa1, mesa2, mesa3, stormImg] = await Promise.all([
+    loadSet(THREE, CONFIG.id, W.textures.pbr, pc),
+    loadImage(THREE, CONFIG.id, W.textures.mesas[0], pc),
+    loadImage(THREE, CONFIG.id, W.textures.mesas[1], pc),
+    loadImage(THREE, CONFIG.id, W.textures.mesas[2], pc),
     loadImage(THREE, CONFIG.id, W.textures.storm, pc),
-    metalNames.length ? loadSet(THREE, CONFIG.id, metalNames, pc) : Promise.resolve({ tex: {}, bytes: 0 }),
   ]);
-  const pbr = { tex: { ...metal.tex }, bytes: pbr0.bytes + metal.bytes };
-  if (TH.pbr) { for (const [k, v] of Object.entries(TH.pbr.map)) pbr.tex[k] = pbr0.tex[v]; } else Object.assign(pbr.tex, pbr0.tex);
 
   const horizonCards = [mesa1.tex, mesa2.tex, mesa3.tex].filter(Boolean);
   const texSet = { ...pbr.tex, stormTex: stormImg.tex };   // [2026-12-17] 足元は最初の砂に戻した（G47 の履帯の跡は使わない）
@@ -425,25 +415,25 @@ export async function buildWorld(THREE, opts = {}) {
     pc,
     phone: !pc,
     far: tier.far,
-    sun: { dir: sunDir, color: TH.sun, intensity: W.sun.intensity },
-    hemi: { sky: TH.hemiSky, ground: TH.hemiGround, intensity: W.hemi.intensity },
+    sun: { dir: sunDir, color: W.sun.color, intensity: W.sun.intensity },
+    hemi: { sky: W.hemi.sky, ground: W.hemi.ground, intensity: W.hemi.intensity },
     sky: {
-      zenith: TH.zenith,
-      horizon: TH.horizon_,
+      zenith: W.sky.zenith,
+      horizon: W.sky.horizon,
       horizonCards: horizonCards.length > 0 ? horizonCards : undefined,
     },
     fog: {
-      color: TH.fog,
+      color: W.fog.color,
       density: tier.fogDensity,
       heightFalloff: W.fog.heightFalloff,
       baseHeight: W.fog.baseHeight,
     },
     groundFn: groundH,
-    bands: stageBandsFor(TH.bands),
+    bands: stageBandsFor('desert'),
   });
 
   // 3. Materials
-  const mats = makeMaterials(THREE, texSet, pc, stage.fogU, TH.look);
+  const mats = makeMaterials(THREE, texSet, pc, stage.fogU);
 
   // 4. Terrain clipmap
   const clipmap = new Clipmap(THREE, groundH, {
@@ -472,11 +462,8 @@ export async function buildWorld(THREE, opts = {}) {
   stage.add(stormWall.group);
 
   // 5b. [2026-12-17] 大岩5つ（G48 I1/I2、ローポリ・描画1回）
-  //     雪原では大岩とがれきは出さない（砂漠の見た目のときだけ）
-  const monoliths = TH.desertSet
-    ? buildDesertMonoliths(THREE, { pc, fogU: stage.fogU, applyFog: applyStageFog })
-    : { mesh: null, geo: { dispose() {} }, mat: { dispose() {} }, boxes: [], rubble: [], tris: 0 };
-  if (monoliths.mesh) stage.add(monoliths.mesh);
+  const monoliths = buildDesertMonoliths(THREE, { pc, fogU: stage.fogU, applyFog: applyStageFog });
+  stage.add(monoliths.mesh);
 
   const staticBoxes = [...wrecks.boxes, ...rocks.boxes, ...monoliths.boxes];
 
@@ -485,7 +472,7 @@ export async function buildWorld(THREE, opts = {}) {
     pc,
     max: tier.windStreaksMax,
     wind: W.fx.windStreaks.wind,
-    color: TH.windColor || W.fx.windStreaks.color,
+    color: W.fx.windStreaks.color,
     size: W.fx.windStreaks.size,
     opacity: W.fx.windStreaks.opacity,
   });
@@ -493,7 +480,7 @@ export async function buildWorld(THREE, opts = {}) {
     pc,
     max: tier.trackPlumeMax,
     rate: tier.trackPlumeRate,
-    color: TH.plumeColor || W.fx.trackPlume.color,
+    color: W.fx.trackPlume.color,
     spread: W.fx.trackPlume.spread,
     size: W.fx.trackPlume.size,
     opacity: W.fx.trackPlume.opacity,
@@ -508,7 +495,7 @@ export async function buildWorld(THREE, opts = {}) {
   stage.add(burst.mesh);
   if (blobShadow) stage.add(blobShadow.mesh);
 
-  const heatHaze = tier.heatHaze && TH.heatHaze
+  const heatHaze = tier.heatHaze
     ? new HeatHaze(THREE, { pc: true, maxHeight: W.fx.heatHaze.maxHeight, amplitude: W.fx.heatHaze.amplitude })
     : null;
   if (heatHaze) stage.setHeatHaze(heatHaze);
@@ -516,24 +503,21 @@ export async function buildWorld(THREE, opts = {}) {
   // 7. Main-scene light group matching the stage sun
   const group = new THREE.Group();
   group.name = 'landship_main_lights';
-  const mainSun = new THREE.DirectionalLight(TH.sun, W.sun.mainIntensity);
+  const mainSun = new THREE.DirectionalLight(W.sun.color, W.sun.mainIntensity);
   mainSun.position.set(
     sunDir[0] * W.sun.mainDist,
     sunDir[1] * W.sun.mainDist,
     sunDir[2] * W.sun.mainDist,
   );
-  const mainHemi = new THREE.HemisphereLight(TH.hemiSky, TH.hemiGround, W.hemi.mainIntensity);
+  const mainHemi = new THREE.HemisphereLight(W.hemi.sky, W.hemi.ground, W.hemi.mainIntensity);
   group.add(mainSun, mainHemi);
 
   // Wrap stage.update so clipmap, sandstorm, and wind streaks update with the stage camera
   // [2026-12-17] 時々の砂嵐（霧を黄土色に濃く、風の筋を濃く。G48 I3）
   // [2026-12-18] ワームとサソリ（G49、景色）
-  //     雪原ではワーム・サソリは出さない（砂漠の見た目のときだけ）
-  const mechs = TH.desertSet
-    ? buildDesertMechs(THREE, { pc, fogU: stage.fogU, applyFog: applyStageFog })
-    : { group: null, worms: [], scorps: [], update() {}, dispose() {} };
-  if (mechs.group) stage.add(mechs.group);
-  const sandstorm = new CanyonBlizzard(THREE, { fogU: stage.fogU, streaks: windStreaks, pc, tune: TH.weather });   // 雪原はブリザード、砂漠は砂嵐
+  const mechs = buildDesertMechs(THREE, { pc, fogU: stage.fogU, applyFog: applyStageFog });
+  stage.add(mechs.group);
+  const sandstorm = new CanyonBlizzard(THREE, { fogU: stage.fogU, streaks: windStreaks, pc, tune: SANDSTORM });
   const origStageUpdate = stage.update.bind(stage);
   stage.update = (dt, camera, base, h) => {
     origStageUpdate(dt, camera, base, h);
@@ -547,7 +531,6 @@ export async function buildWorld(THREE, opts = {}) {
   const perfPoints = getPerfPoints();
 
   return {
-    theme: TH,
     pc,
     tier,
     stage,

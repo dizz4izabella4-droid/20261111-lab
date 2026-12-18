@@ -27,5 +27,5 @@ const s2 = new CanyonBlizzard(THREE, { fogU: fu2, streaks: ws, pc: false, tune: 
 for (let i = 0; i < 620; i++) s2.update(0.1);
 const k2 = fu2.density.value / 0.00009, col = fu2.fogColor.value.clone(); s2.dispose();
 const lw = fs.readFileSync(path.join(R, 'js/stage/landship/landship_world.js'), 'utf8');
-report('4 砂嵐', Math.abs(k2 - SANDSTORM.fogMulSp) < 1e-6 && col.r > col.b && blizzardAmount(30, SANDSTORM) === 0 && /tune: TH\.weather/.test(lw) && /sandstorm\.update\(dt\)/.test(lw) && /sandstorm\.dispose\(\)/.test(lw), `fog×${k2.toFixed(2)}`);
+report('4 砂嵐', Math.abs(k2 - SANDSTORM.fogMulSp) < 1e-6 && col.r > col.b && blizzardAmount(30, SANDSTORM) === 0 && /tune: SANDSTORM/.test(lw) && /sandstorm\.update\(dt\)/.test(lw) && /sandstorm\.dispose\(\)/.test(lw), `fog×${k2.toFixed(2)}`);
 console.log(`ALL_PASSED=${all}`);
