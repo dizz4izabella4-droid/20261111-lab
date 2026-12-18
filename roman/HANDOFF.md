@@ -960,3 +960,18 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - どれも撃てない・当たり判定なし（道から500m以上、または谷の壁寄り）。霧は `applyStageFog` を材質ごとに1回。
 - G49 の大岩・吹き溜まりは使わず、当たり判定とがれき・小岩つきで1回にまとめて描く自作を使う。
 - 試験 `tests/stage/g49/t_g49_models.test.mjs`。
+
+## 2026-12-18 陸上艦を雪原へ（IRON TIDE の見た目の切り替え）
+- 本人「陸上艦は雪原に移転」。手本は G48 W5（開けた雪原に陸上艦、奥に氷の崖、黒と白の煙）と W6（履帯の寄り）。
+- 新しい js/stage/landship/landship_theme.js：`LANDSHIP_THEMES.snow`（既定）と `.desert`。URL に `?landship=desert` を付けたときだけ砂漠。
+- 雪原で変わるもの：地面の画像（WHITE VEIN の snow・rock を砂の名前に当てはめる）、遠景（WHITE VEIN の氷の山 a07_ice_mountains_1〜3）、空・霧・日光・環境光の色、地平の帯（snow）、砂の波紋→雪のきらめき、岩・轍・嵐の壁の色、風の筋と履帯の舞い上がりの色、天気（砂嵐→ブリザード）、陽炎なし。
+- 雪原では出さないもの：砂漠の大岩とがれき（desert_monoliths）、ワーム・サソリ（desert_mechs）。コードは残っていて砂漠のときに出る。
+- 変えていないもの：地形の形、陸上艦、敵、流れ、台詞、当たり判定（大岩の箱だけ雪原では無い）。
+- buildWorld(THREE, { theme }) で見た目を指定できる（省略時は URL から）。戻り値に `theme`。landship_dest の主画面の霧も theme の色。makeMaterials に5番目の引数 look（null なら砂漠のまま）。
+- 各話の説明は「雪原の巨大陸上艦を攻略する地上ステージ」（画面の文で台詞ではない）。
+- 試験 tests/stage/landship/t_theme.test.mjs（6項目）。t_blizzard の4番は `tune: TH.weather` を見るように変更。
+- ASSUMPTIONS：
+  - 案2は「氷原（WHITE VEIN）に陸上艦」だったが、WHITE VEIN は幅およそ160〜400mの谷で、W5 は開けた平原の絵。陸上艦の大きさと戦い方（道に沿って横から攻める）はそのまま谷に入らないので、IRON TIDE の開けた地形のまま見た目を雪原にした。
+  - 「移転」なので砂漠の舞台からは陸上艦を外す扱いとし、既定を雪原にした。砂漠の見た目は作った物を無駄にしないため ?landship=desert で残す。砂漠を別の話として出すかは本人の判断待ち。
+  - 台詞は変えていない。stage_landship_lines.json は台詞（lines）が空で、場面の説明メモ（英語）に desert・dunes が2か所ある。台詞を書くときに雪原の場面として書くかは本人の判断。
+  - 実機では未確認。

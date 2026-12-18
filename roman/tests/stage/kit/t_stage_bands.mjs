@@ -56,7 +56,9 @@ pass('EMBER LINE の帯は変わらない', eb.objects.length === H.BAND_LAYERS.
 // 4. つなぎ：砂漠と雪原の舞台が stageBandsFor を使う
 const ls = fs.readFileSync(path.join(root, 'js/stage/landship/landship_world.js'), 'utf8');
 const cy = fs.readFileSync(path.join(root, 'js/stage/canyon/canyon_dest.js'), 'utf8');
-pass('砂漠（IRON TIDE）が帯の表をつなぐ', /bands:\s*stageBandsFor\('desert'\)/.test(ls));
+// [2026-12-18] IRON TIDE は見た目の切り替え（雪原が既定・?landship=desert で砂漠）。帯は theme の名前から
+const th = fs.readFileSync(path.join(root, 'js/stage/landship/landship_theme.js'), 'utf8');
+pass('IRON TIDE が帯の表をつなぐ（雪原・砂漠）', /bands:\s*stageBandsFor\(TH\.bands\)/.test(ls) && /bands: 'desert'/.test(th) && /bands: 'snow'/.test(th));
 pass('雪原（WHITE VEIN）が帯の表をつなぐ', /bands:\s*stageBandsFor\('snow'\)/.test(cy));
 const oc = fs.readFileSync(path.join(root, 'js/stage/ocean/ocean_world.js'), 'utf8');
 pass('洋上（AZURE SPAN）が帯の表をつなぐ', /bands:\s*stageBandsFor\('ocean'\)/.test(oc));
