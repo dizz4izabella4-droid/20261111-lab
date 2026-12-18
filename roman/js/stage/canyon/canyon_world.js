@@ -401,6 +401,18 @@ export function buildCanyon(THREE, mats, q = {}) {
   group.add(clipmap.group);
   const cutMask = maskCanyonCut(THREE, mats.snow, tier.clipmapCutRows);
   if (cutMask) ownedTex.push(cutMask);
+  // [2026-12-18] 試験版の切り分け（雪面の青い斑点の原因を写真で確かめる）。URL の ?snowdbg=red,noshadow（どちらか、または両方）
+  //   red：雪面に混ざる氷の色を赤にする（斑点が赤くなれば、斜面とみなされて氷の色が混ざっている）
+  //   noshadow：雪面に影を落とさない（斑点が消えれば、影の乱れ）
+  {
+    const dbg = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('snowdbg') || '') : '';
+    const tu = mats.snow && mats.snow.userData && mats.snow.userData.terrainUniforms;
+    if (/\bred\b/.test(dbg) && tu && tu.uCol1) {
+      const red = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1, THREE.RGBAFormat);
+      red.needsUpdate = true; tu.uCol1.value = red; ownedTex.push(red);
+    }
+    if (/\bnoshadow\b/.test(dbg)) for (const m of clipmap.meshes) m.receiveShadow = false;
+  }
 
   // ---- 4c. Arches (4 in S1 + 2 unstable in S2) ----
   // [2026-12-17] 本人「アーチなしでいいんじゃない？　破壊して楽しいとかもないし」→ アーチは作らない（ARCHES_ON を true に戻せば元通り）。
