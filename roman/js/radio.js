@@ -7,6 +7,11 @@ export const SPK = {
   AI: { tag: 'SYSTEM', ja: '機体AI', color: '#9effc1', voice: 'ai', pitch: 0.62, rate: 1.0 },
 };
 
+// [2026-12-18] 本人「一旦字幕見えなくしようか　全部」「字幕というか　音声も」「演出考えるの時間がかかるから。　消さなくていい　とりあえず見えなく、聞こえなくするだけ」
+//   → 台詞の字幕と声を一旦すべて止める。台詞・声・字幕のデータと仕組みはそのまま（流れの時間も今まで通り進む）。
+//   戻すときは LINES_OFF を false に。確かめるだけなら URL に ?lines=on を付けると今まで通り出る。効果音・BGM はそのまま。
+export const LINES_OFF = true;
+export const linesOff = () => LINES_OFF && !(typeof location !== 'undefined' && /(?:^|[?&])lines=on(?:&|$)/.test(location.search || ''));
 const L = (s, en, ja) => ({ s, en, ja });
 // [2026-12-14] 僚機（ハル・リン）のセリフを切る設定。一時停止画面の字幕の列で切り替え、端末に保存
 export const WING_CUT_KEY = 'roman.wingcut';
@@ -122,10 +127,11 @@ export class Radio {
   constructor(audio) {
     this.audio = audio; this.queue = []; this.cur = null; this.cool = {}; this.gap = 0;
     this.sinceEnd = 99; this.lastGrp = null; this._batch = 0; this._xn = 0;   // [2026-12-16] 台詞の間（RADIO_GAP）
-    this.voices = {}; this.voiceOn = true; this.onLine = null;   // onLine：[2026-12-15] 字幕に出した台詞を無線ログへ渡す（main.js が設定）
+    this.voices = {}; this.voiceOn = !linesOff(); this.onLine = null;   // [2026-12-18] 台詞を止めている間は声なし   // onLine：[2026-12-15] 字幕に出した台詞を無線ログへ渡す（main.js が設定）
     // [2026-12-14] 本人「僚機のセリフカット機能も、字幕選択のところにつけて。…音声も字幕も出ない。ただ、それだけ。」
     this.wingCut = false; try { this.wingCut = localStorage.getItem(WING_CUT_KEY) === '1'; } catch (_) { /* */ }
     this.el = document.getElementById('subs');
+    if (linesOff() && document.body) document.body.classList.add('linesOff');   // [2026-12-18] 字幕を隠す（style.css の body.linesOff #subs）
     this.who = this.el.querySelector('.who'); this.ja = this.el.querySelector('.ja'); this.en = this.el.querySelector('.en');
     this.synth = window.speechSynthesis || null;
     if (this.synth) { this.pickVoices(); this.synth.onvoiceschanged = () => this.pickVoices(); }
@@ -192,7 +198,7 @@ export class Radio {
       this.base = base; this.data = Object.keys(ln).length; try { this.preloadFaces(); } catch (e) { /* */ } return true;
     } catch (e) { return false; }
   }
-  setVoice(on) { this.voiceOn = on; if (!on) { if (this.cur && this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } if (this.synth) this.synth.cancel(); } }
+  setVoice(on) { this.voiceOn = !!on && !linesOff(); if (!on) { if (this.cur && this.cur.el) { try { this.cur.el.pause(); } catch (e) { /* */ } } if (this.synth) this.synth.cancel(); } }
 
   /** [2026-12-14] 僚機のセリフを切る：オンなら僚機の行は声も字幕も出さない。今話している僚機の行もすぐ止める */
   setWingCut(on) {
@@ -270,7 +276,8 @@ export class Radio {
     if (this._dropOn) { this._dropOn = false; if (this.audio && this.audio.static) this.audio.static(false); }
   }
   /** [2026-12-15] 字幕に出した台詞を無線ログへ（失敗しても無線は止めない） */
-  _log(line, sp, voiceUrl) { if (!this.onLine) return; try { this.onLine({ speaker: line.s, who: `${sp.tag}  ·  ${sp.ja}`, color: sp.color, ja: line.ja || '', en: line.en || '', voiceUrl }); } catch (e) { /* */ } }
+  _log(line, sp, voiceUrl) { if (!this.onLine || linesOff()) return;   // [2026-12-18] 台詞を止めている間は無線ログにも残さない
+    try { this.onLine({ speaker: line.s, who: `${sp.tag}  ·  ${sp.ja}`, color: sp.color, ja: line.ja || '', en: line.en || '', voiceUrl }); } catch (e) { /* */ } }
   dropout(sec = 1.6) { // [CINE G22]
     if (this.calmBlink) return;   // [2026-12-15] 演出の強さ「点滅を止める」：字幕・顔の明滅を出さない
     const els = [this.faceImg, this.ja, this.en];

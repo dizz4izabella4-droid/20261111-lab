@@ -25,7 +25,7 @@ const STAGE_EMPTY = []; // [STAGE G14]
 import { HeadLook, headLookButtons } from './headlook.js';   // [2026-12-13] 首の動き（スクリーン側とバイザー側の表示を分ける）
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
-import { Radio, LINES as RADIO_LINES } from './radio.js';
+import { Radio, LINES as RADIO_LINES, linesOff as radioLinesOff } from './radio.js';
 import { Weapons, rayAABB, LASER, MISSILE, visR, AMMO } from './weapons.js';
 import { indexVisuals, destroyBox, restoreAll, beamHitsBox, breakHooks } from './destruct.js';
 import { Collapse } from './collapse.js';
@@ -1048,7 +1048,7 @@ async function boot() {
     if (radio.voiceOn) { const a = seqAudio = audio.voice(line.file); a.onended = () => { if (seqAudio === a) seqAudio = null; }; a.play().catch(() => {}); }
     // [2026-12-11] セリフ最優先：声が出る台詞は、必ず字幕欄にも出す（待っている無線の台詞は消さない）。発射画面の表示は従来どおり
     radio.external({ s: 'AI', ja: line.ja, en: line.en, dur: line.dur, file: line.file, id: line.id }, null, true, true);   // file：[2026-12-15] 無線ログで聞き返すため
-    if (!toSubs) weapons.seqSay(`${line.ja}　${line.en}`);
+    if (!toSubs && !radioLinesOff()) weapons.seqSay(`${line.ja}　${line.en}`);   // [2026-12-18] 台詞を止めている間は発射画面にも台詞の文字を出さない
   }
   const withWing = () => !S.range && wing.some(w => w.state === 'formation');
   function seqStart() {
