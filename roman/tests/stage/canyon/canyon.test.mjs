@@ -570,6 +570,11 @@ async function test9_zeroAllocHotLoop() {
 
 async function main() {
   const built = await buildCanyonStage(THREE, { pc: true, renderer: null });
+  { // [2026-12-19] 地面の向きの直し（段の伸ばしを正しく扱う）が既定で入っている
+    const cm = built.canyon && built.canyon.clipmap; const tu = cm && cm.material && cm.material.userData.terrainUniforms;
+    const ok = !!tu && tu.uWNFix.value === 1 && cm.uniforms.uNrmFix.value === 1;
+    console.log(`${ok ? 'PASS' : 'FAIL'} | 雪面：地面の向きの直しが既定`); if (!ok) allPassed = false;
+  }
   test2_wallMatchesHalfOpen(built);
   test3_floorMatchesWallMesh(built);
   await test4_hakuroBoxTurn(built);

@@ -4,6 +4,10 @@
 import { applyStageFog } from './stage_fog.js';
 import { lookLevel } from './stage_look.js';
 
+// [2026-12-19] 地面の向きの直し（段の伸ばし scale=(マス,1,マス) を正しく扱う）を既定にした。砂漠の白帯・雪原の青い斑点の原因。
+//   URL に ?terrainfix=old を付けると直す前の計算（見比べ用）。
+export const TERRAIN_FIX_OLD = typeof location !== 'undefined' && /[?&]terrainfix=old(&|$)/.test(location.search || '');
+
 const GRID_N = 64;
 const GRID_HALF = GRID_N / 2; // 32
 const INNER_HALF = GRID_N / 4; // 16
@@ -109,6 +113,8 @@ export class Clipmap {
       // [2026-12-17] 段の継ぎ目：カメラの位置と一番細かい段のマス（粗い段が細かい段の上に重なった所を消すのに使う）
       uClipCam: { value: new THREE.Vector2(0, 0) },
       uClipCell0: { value: this.cell },
+      // [2026-12-19] 1 で地面の向きを段の伸ばし（scale = マス, 1, マス）に合わせて渡す（0＝直す前）
+      uNrmFix: { value: TERRAIN_FIX_OLD ? 0.0 : 1.0 },
     };
 
     // 2. Build shared geometries & level meshes (at most 6 draw calls)
@@ -163,6 +169,7 @@ export class Clipmap {
       sh.uniforms.uOutH = u.uOutH;
       sh.uniforms.uClipCam = u.uClipCam;
       sh.uniforms.uClipCell0 = u.uClipCell0;
+      sh.uniforms.uNrmFix = u.uNrmFix;
 
       // [2026-12-17] 地面の材質（下の TerrainMaterial）が先に vTerrainWP/WN を宣言しているときは重ねて宣言しない（二重宣言はシェーダーの文法エラー）
       const header = /* glsl */ `
@@ -171,6 +178,7 @@ uniform vec2 uHeightOrigin;
 uniform float uHeightSize;
 uniform float uHeightTexel;
 uniform float uHeightStep;
+uniform float uNrmFix;
 uniform vec2 uOutH;
 varying vec2 vCmXZ;
 varying float vCmCell;
@@ -222,7 +230,7 @@ float _cmSample(vec2 xz) {
         vec3 _cmN = normalize(vec3(_cmHL - _cmHR, 2.0 * _cmEps, _cmHD - _cmHU));
 
         vec3 transformed = vec3(position.x, _cmH, position.z);
-        objectNormal = _cmN;
+        objectNormal = mix(_cmN, normalize(vec3(_cmN.x * _cmCell, _cmN.y, _cmN.z * _cmCell)), uNrmFix);   // [2026-12-19] 1：物体の空間の向き（伸ばしの逆）
         vTerrainWP = vec3(_cmXZ.x, _cmH, _cmXZ.y);
         vCmXZ = _cmXZ; vCmCell = _cmCell;
         vTerrainWN = _cmN;
@@ -360,6 +368,8 @@ export function TerrainMaterial(THREE, layers = [], o = {}) {
     uWindDir: { value: new THREE.Vector2(wind[0] / wl, wind[1] / wl) },
     uTerrainSunDir: { value: sunDir },
     uSparkleGain: { value: (pc && o.snowSparkle) ? 1.0 : 0.0 },
+    // [2026-12-19] 1 で伸ばした物（地面の段）でも向きが正しくなる逆転置で（0＝直す前）
+    uWNFix: { value: TERRAIN_FIX_OLD ? 0.0 : 1.0 },
   };
 
   const tLook = lookLevel('terrainDetailShade', o);
@@ -372,13 +382,14 @@ export function TerrainMaterial(THREE, layers = [], o = {}) {
     Object.assign(sh.uniforms, uniforms);
 
     if (!sh.vertexShader.includes('vTerrainWP')) {
-      sh.vertexShader = `varying vec3 vTerrainWP;\nvarying vec3 vTerrainWN;\n${sh.vertexShader}`;
+      sh.vertexShader = `uniform float uWNFix;\nvarying vec3 vTerrainWP;\nvarying vec3 vTerrainWN;\n${sh.vertexShader}`;
       if (sh.vertexShader.includes('#include <worldpos_vertex>')) {
         sh.vertexShader = sh.vertexShader.replace(
           '#include <worldpos_vertex>',
           `#include <worldpos_vertex>
           vTerrainWP = (modelMatrix * vec4(transformed, 1.0)).xyz;
-          vTerrainWN = normalize(mat3(modelMatrix) * objectNormal);`,
+          // [2026-12-19] uWNFix=1：伸ばした物（地面の段は scale = マス, 1, マス）でも向きが正しくなる逆転置。0 は直す前（段が粗いほど斜面に見え、砂漠の白帯・雪原の青い斑点が出ていた）
+          vTerrainWN = normalize(mix(mat3(modelMatrix) * objectNormal, transpose(inverse(mat3(modelMatrix))) * objectNormal, uWNFix));`,
         );
       }
     }

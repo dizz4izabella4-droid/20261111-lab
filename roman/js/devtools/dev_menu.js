@@ -46,6 +46,7 @@ function jumpGroups(dests) {
       ['お蔵入りの名所も出す（?full）', 'full'],
       ['ステージの負荷を60秒計る（?perf=1）', 'perf=1'],
       ['ステージの負荷試験（?stress=1）', 'stress=1'],
+      ['地面の向き：直す前の計算（?terrainfix=old）', 'dest=landship&terrainfix=old'],
     ]],
   ];
 }

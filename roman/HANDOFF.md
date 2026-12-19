@@ -999,3 +999,10 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
   - js/stage/stage_terrain.js：Clipmap の outside（{h, fade}）。焼いた地図（±9km）の外は、端の起伏が筋に伸びないよう fade の距離で平らな高さ h へ寄せる。砂漠だけ { h: 12, fade: 1500 }。
   - 同：砂の波紋（sandRipples）は、1 画素に波紋が詰まる所（fwidth）と 150〜400m 先で薄くする（遠くで縞模様に見えていた）。
 - 雪原など他のステージは変えていない。
+
+## 2026-12-19 地面の向きの直し（砂漠の白帯・雪原の青い斑点の原因）を公開
+- 本人「改善したなら公開でいい」。stage/base で試した直しのうち、地面の向きの直しだけを main に入れた（stage/base の霧・風の筋の調整、大岩の裾、切り分け用スイッチは入れていない）。
+- 原因：地面の段（Clipmap）は scale (マス,1,マス) で伸ばしているのに、地面の向きを mat3(modelMatrix) で変換していたため、段が粗いほど地面が急な斜面に見え、締まった砂の層や氷の色・横向きの投影が混ざっていた。
+- 直し（js/stage/stage_terrain.js）：Clipmap の頂点で objectNormal を伸ばしの逆に合わせる（uNrmFix）、TerrainMaterial の頂点で逆転置で向きを渡す（uWNFix）。どちらも既定 1。段つき地面を使う砂漠（IRON TIDE）と雪原（WHITE VEIN）の両方に効く。
+- URL に ?terrainfix=old を付けると直す前の計算（見比べ用、開発者メニューにもある）。
+- 増える処理は地面の頂点ごとの逆転置の計算だけ。地面の形・三角形の数・画像・描く回数は変わらない。実機の FPS は C の試遊で ?perf=1 と ?terrainfix=old を比べて確かめる。スマホは未確認。
