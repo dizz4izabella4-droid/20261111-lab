@@ -931,6 +931,13 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
     PN.$('btn-restart').addEventListener('click', function (e) { e.stopPropagation(); PN.player.start(); });
     PN.$('btn-start').focus();
     if (location.hash === '#selftest') setTimeout(PN.selftest, 50);
+    /* 確認用: #goto8 で、8つ目の文章まで一瞬で進めた状態から始める（画面の見た目を確かめるため） */
+    var g = /^#goto(\d+)$/.exec(location.hash);
+    if (g) setTimeout(function () {
+      var cm = PN.sys.config.charMs; PN.sys.config.charMs = 0; PN.player.start();
+      for (var i = 1; i < +g[1]; i++) PN.player.advance();
+      PN.sys.config.charMs = cm;
+    }, 50);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
