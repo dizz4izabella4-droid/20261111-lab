@@ -35,8 +35,8 @@ export class Targets {
    * spawn: 出発点 / fwd: 前方向(単位) / gap(p): 点pから最寄りの障害物表面までの距離 / n: 個数
    * los(a,b): aからbまで障害物が無いか。進路の中心線から見通せる所にだけ置く（壁の外側に置かないため）
    */
-  place(spawn, fwd, gap, n = 14, seed = 7, los = null) {
-    this.clear();
+  place(spawn, fwd, gap, n = 14, seed = 7, los = null, keep = false) {
+    if (!keep) this.clear();   // [2026-12-19] keep：今ある的を残したまま足す（フリーフライトの追加の訓練空域）
     const r = rng(seed), up = new THREE.Vector3(0, 1, 0);
     const right = new THREE.Vector3().crossVectors(fwd, up); if (right.lengthSq() < 1e-6) right.set(1, 0, 0); right.normalize();
     const up2 = new THREE.Vector3().crossVectors(right, fwd).normalize();

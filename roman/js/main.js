@@ -13,7 +13,7 @@ import { buildCarrier, CARRIER } from './models.js';
 import { buildMobileSuit, poseMS, MS_CROUCH_H, MS_STAND_H } from './ms.js';
 import { buildFlier, poseFlier, attachFlier, setShownForm } from './flier.js';   // [G40] 巡航形態の戦闘機
 import { DebrisField } from './debris.js';
-import { Cockpit } from './cockpit.js';
+import { Cockpit, CENTER_RADAR_OLD } from './cockpit.js';
 import { AceFx, ACE } from './acefx.js';   // [2026-12-13] 操縦席から見えるエース感の演出
 import { subsButtons } from './subspos.js';   // [2026-12-13] 字幕の大きさ・位置（一時停止画面）
 import { EPISODES_SHOWN, epById, epByStart, thickLocked } from './episodes.js';   // [2026-12-13] 各話のコード名と並び順（並べ替えは episodes.js だけ）
@@ -22,6 +22,7 @@ import { EmberLine, makePropMux } from './ember/ember_line.js';   // [EMBER 骨�
 import { RescueDirector } from './rescue/director.js';   // [RESCUE G10]
 import { StageHost } from './stage/stage_host.js'; // [STAGE G14]
 const STAGE_EMPTY = []; // [STAGE G14]
+const FREE_TGT_OLD = typeof location !== 'undefined' && /[?&]freetgt=old(&|$)/.test(location.search || '');   // [2026-12-19] フリーフライトの的を前の数（16）に
 import { HeadLook, headLookButtons } from './headlook.js';   // [2026-12-13] 首の動き（スクリーン側とバイザー側の表示を分ける）
 import { SpeedStreaks, Particles, Explosions, Shake, Trail } from './fx.js';
 import { AudioSys } from './audio.js';
@@ -1510,6 +1511,12 @@ async function boot() {
       const fwd = V(0, 0, -1).applyAxisAngle(V(0, 1, 0), courseName ? range.yaw : 0);
       targets.place(sp, fwd, gapAt, 14, courseName ? courseName.length * 11 : 3, losFree);
     } else targets.place(V(-1500, -300, -900), V(-0.62, 0, -0.78).normalize(), gapAt, 16, 5, losFree);   // [2026-12-13] 本人「出発してすぐターゲットあるのは嫌」：航路の正面から、左前の低い所（訓練空域）へ移した
+    // [2026-12-19] 本人「ロックオンで遊べるように　フリーフライトでロックオンできる対象を増やして」：NO ORDERS だけ、同じ的を2つの空域に 10 個ずつ足す
+    //   （発進の正面は避けて右前の高い所と、左奥の遠い所。撃っても少しして戻る）。ほかの話の敵・的の置き方は変えない。?missile=old でも同じ
+    if (!S.range && curStart() === 'free' && !FREE_TGT_OLD) {
+      targets.place(V(1700, 450, -1400), V(0.55, 0.1, -0.83).normalize(), gapAt, 10, 11, losFree, true);
+      targets.place(V(-2600, 150, -4200), V(-0.3, 0, -0.95).normalize(), gapAt, 10, 23, losFree, true);
+    }
   }
 
   /** 最寄りの障害物までの隙間（m） */
@@ -1699,7 +1706,7 @@ async function boot() {
   const _thrR = V(0, 0, 0), _thrP = V(0, 0, 0), _thrV = V(0, 0, 0), THR_COL = new THREE.Color(1.6, 2.4, 3.2);   // [2026-12-12] 姿勢制御の噴射（回避・ターン）
   function pilot(dt, inp, chatty) {
     if (S.mode === 'flight') flog.update(dt, { speed: player.speed, form: player.form, boosting: player.boosting });   // [2026-12-15] 出撃記録（記録中だけ数える）
-    if (cine.locked) { inp = Object.assign(_lockInp, inp, { pitch: 0, yaw: 0, roll: 0, steer: false, steerX: 0, throttleDelta: 0, thrStick: null, thrSet: null, side: 0, lookX: 0, lookY: 0, boost: false, brake: false, xform: false, flip: false, slideX: 0, slideY: 0, fwd: 0, rev: 0, dash: 0, thrust: false, drift: false, barrel: 0, qb: false, jump: false, dodge: null, land: false, mainThr: 0, ndl: false, orb: false, atkHit: false, laser: false, msl: false }); } // [CINE G21]
+    if (cine.locked) { inp = Object.assign(_lockInp, inp, { pitch: 0, yaw: 0, roll: 0, steer: false, steerX: 0, throttleDelta: 0, thrStick: null, thrSet: null, side: 0, lookX: 0, lookY: 0, boost: false, brake: false, xform: false, flip: false, slideX: 0, slideY: 0, fwd: 0, rev: 0, dash: 0, thrust: false, drift: false, barrel: 0, qb: false, jump: false, dodge: null, land: false, mainThr: 0, ndl: false, orb: false, atkHit: false, laser: false, msl: false, mslHeld: false }); } // [CINE G21]
     if (weapons.locked() || (descent && descent.autoOn)) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, side: 0, qb: false, jump: false, dodge: null }); } // [EMBER G7]
     if (ember && ember.forcedOn) { inp = Object.assign(_lockInp, inp, { drift: false, barrel: 0, side: 0, qb: false, jump: false, dodge: null, xform: false, boost: false, nitro: false, flip: false, land: false }); }   // [2026-12-16] EMBER の強制移動中は変形・加速もしない（見回しだけ）
     input.rangeMode = !!S.range; input.dodgeTap = FLIGHT.dodgeTap; input.dodgeTilt = FLIGHT.dodgeTilt;
@@ -2085,17 +2092,50 @@ async function boot() {
 
   // ---------------------------------------------------------------- render data
   let radarT = 0; const radar = [];
+  // [2026-12-19] 本人「なんのためのレーダーだよ」：前は宇宙のがれき（岩・破片・トラス・太陽板・コンテナ・大きな残骸）だけを映し、敵も目標も出ていなかった。
+  //   遊びに要るものだけにする：敵（撃てるもの全部＝tgtAll。ステージの敵・ドローン・艦隊・群れ・救援の敵）は赤、
+  //   練習の的は黄緑の輪、案内の行き先（ステージの目印・初回任務の案内・EMBER LINE の緑の光）は橙の目印（範囲外は縁に寄せる）、
+  //   ぶつかる大きな残骸（hulk）だけ薄く。小さながれきは出さない。僚機（青い三角）と母艦（黄色の四角）は今まで通り。
+  //   5 コマに 1 回だけ集め、敵は近い順に RADAR_MAX まで（数が増えても重さは同じ）。?cockpit=old は前の中身。
+  const RADAR_RANGE = 2500, RADAR_MAX = 120, _rObj = [];
+  function radarPush(iq, pos, kind, r, clampEdge) {
+    _v.copy(pos).sub(player.pos); const d2 = _v.lengthSq();
+    if (d2 > RADAR_RANGE * RADAR_RANGE && !clampEdge) return false;
+    _v.applyQuaternion(iq); radar.push({ x: _v.x, z: _v.z, y: _v.y, r, kind, d2 }); return true;
+  }
+  function radarContacts(iq) {
+    if (!S.range) for (const it of field.items) { if (!it.dead && it.kind === 'hulk') radarPush(iq, it.pos, 'hulk', it.r); }
+    const foes = []; const L = tgtAll.list;
+    for (let i = 0; i < L.length; i++) {
+      const t = L[i]; if (!t || t.alive === false || t.dead || !t.pos) continue;
+      const d2 = t.pos.distanceToSquared(player.pos); if (d2 > RADAR_RANGE * RADAR_RANGE) continue;
+      foes.push(t); t._rd2 = d2;
+    }
+    if (foes.length > RADAR_MAX) { foes.sort((a, b) => a._rd2 - b._rd2); foes.length = RADAR_MAX; }
+    for (const t of foes) {
+      const n = weapons.lockN ? (weapons.lockN.get(t) || 0) : 0;   // [2026-12-19] ロックした敵は印を変えて重ねた数も渡す
+      if (radarPush(iq, t.pos, (t.tut || targets.list.includes(t)) ? 'tgt' : 'foe', t.r || 20) && n) radar[radar.length - 1].lock = n;
+    }
+    // 案内の行き先（範囲外は縁へ）
+    _rObj.length = 0;
+    const sh = S.stageHost; if (sh && sh._markerOn && sh._markerPos) _rObj.push(sh._markerPos);
+    if (inM1() && S.mode === 'flight') { const gp = mission.guidePos(); if (gp) _rObj.push(gp); }
+    if (ember && ember.active && S.mode === 'flight' && ember.guideTarget) { const gt = ember.guideTarget(_emberGT); if (gt && gt.pos) _rObj.push(gt.pos); }
+    for (const p of _rObj) radarPush(iq, p, 'obj', 0, true);
+  }
   function mfdData() {
     radarT -= 1;
     if (radarT <= 0) {
       radarT = 5; radar.length = 0;
       const iq = _q.copy(player.quat).invert();
-      for (const it of (S.range ? [] : field.items)) {
-        if (it.dead) continue;
-        _v.copy(it.pos).sub(player.pos); if (_v.lengthSq() > 2500 * 2500) continue;
-        _v.applyQuaternion(iq); radar.push({ x: _v.x, z: _v.z, y: _v.y, r: it.r, kind: it.kind });
-        if (radar.length > 350) break;
-      }
+      if (CENTER_RADAR_OLD) {   // ?cockpit=old：前のまま（宇宙のがれき全部）
+        for (const it of (S.range ? [] : field.items)) {
+          if (it.dead) continue;
+          _v.copy(it.pos).sub(player.pos); if (_v.lengthSq() > 2500 * 2500) continue;
+          _v.applyQuaternion(iq); radar.push({ x: _v.x, z: _v.z, y: _v.y, r: it.r, kind: it.kind });
+          if (radar.length > 350) break;
+        }
+      } else radarContacts(iq);
     }
     const iq = _q.copy(player.quat).invert();
     const wingL = wing.filter(w => w.state !== 'docked').map(w => { const l = _v.copy(w.pos).sub(player.pos).applyQuaternion(iq); return { x: l.x, z: l.z }; });
@@ -2246,7 +2286,7 @@ async function boot() {
       // [2026-12-12 試遊] セットA（拡散・ホーミング）は初回任務でも使える。攻撃①＝X、攻撃②＝A
       const ctrl = fl && !(descent && descent.autoOn) && !cine.locked; // [EMBER G7] // [CINE G21]
       const bladeUsed = arms.update(dt, player, ctrl ? { ndl: io.ndl, orb: io.orb, hit: io.atkHit } : null, camera.position); // [EMBER G7]
-      weapons.update(dt, player, ctrl ? { laser: io.laser, msl: io.msl && !bladeUsed } : null, camera.position); // [EMBER G7]
+      weapons.update(dt, player, ctrl ? { laser: io.laser, msl: io.msl && !bladeUsed, mslHeld: io.mslHeld && !bladeUsed } : null, camera.position); // [EMBER G7]
       if (fl) { updateDirector(dt); seqUpdate(); }
       targets.update(dt);
       tutTargets.update(dt); // [G41]
@@ -2647,7 +2687,7 @@ async function boot() {
   startBtn.disabled = false;
   if (shoot) shoot.ready();   // [2026-12-16] 撮影：?shoot=demo（お手本）・?shoot=play（撮影ツールの再生役）ならここで場面へ
   try { if (sessionStorage.getItem('roman.openEp')) { sessionStorage.removeItem('roman.openEp'); epOpen(true); } } catch (_) {}   // [2026-12-13] 「各話選択へ」で戻ってきたとき
-  window.__game = { get shoot() { return shoot; }, get mission() { return mission; }, arms, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
+  window.__game = { get radar() { return radar; }, get shoot() { return shoot; }, get mission() { return mission; }, arms, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
 boot().catch((e) => { console.error(e); tlog.note('boot', e && e.message); loadMsg.textContent = 'ERROR: ' + e.message; });

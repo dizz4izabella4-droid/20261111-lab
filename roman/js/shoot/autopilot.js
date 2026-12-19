@@ -291,7 +291,7 @@ export function createAutopilot({ THREE, scene = 'ace_of', phone = false, rand =
     if (speed > 10) vdir.copy(P.vel).divideScalar(speed); else vdir.copy(fwd);
     st.gnd = gAt(env, P.pos); st.ground = st.gnd > -1e8;
     // 入力をきれいにしてから決める
-    out.pitch = 0; out.yaw = 0; out.roll = 0; out.boost = false; out.brake = false; out.laser = false; out.msl = false; out.xform = false;
+    out.pitch = 0; out.yaw = 0; out.roll = 0; out.boost = false; out.brake = false; out.laser = false; out.msl = false; out.mslHeld = false; out.xform = false;
     out.fwd = 0; out.rev = 0; out.slideX = 0; out.slideY = 0; out.dash = 0; out.thrSet = null; out.throttleDelta = 0; out.steer = false; out.steerX = 0;
     out.side = 0; out.dodge = null; out.barrel = 0; out.qb = false; out.nitro = false; out.flip = false; out.drift = false;
     // 形：場面の形へ変える（変形の最中は押さない）
@@ -527,6 +527,7 @@ export function createAutopilot({ THREE, scene = 'ace_of', phone = false, rand =
     // 前の円錐（ミサイル 40°・3.5km）に入っている数
     let inCone = 0; for (const f of foes) { tmp.copy(f.pos).sub(P.pos); const dd = tmp.length(); if (dd < 3400 && dd > 60 && tmp.dot(fwd) / dd > Math.cos(0.6)) inCone++; }
     if (inCone >= Math.min(6, foes.length) && st.t - st.lastFire > 4.6) { out.msl = true; st.lastFire = st.t; }
+    if (st.t - st.lastFire < 1.4) out.mslHeld = true;   // [2026-12-19] ミサイルは長押しでロック・離して発射：1.4秒押して離す
     return out;
   }
   /** 穏やかに：ゆるく左右へ曲がりながら、地面から 90〜160m、ぶつからない向きへ。ブーストなし（僚機が隊形のまま前にいる） */

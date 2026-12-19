@@ -47,6 +47,9 @@ function jumpGroups(dests) {
       ['ステージの負荷を60秒計る（?perf=1）', 'perf=1'],
       ['ステージの負荷試験（?stress=1）', 'stress=1'],
       ['地面の向き：直す前の計算（?terrainfix=old）', 'dest=landship&terrainfix=old'],
+      ['操縦席：前の計器画面3枚（?cockpit=old）', 'cockpit=old'],
+      ['ミサイル：前の撃ち方（押した瞬間に32発、?missile=old）', 'missile=old'],
+      ['フリーフライト：前の的の数（?freetgt=old）', 'freetgt=old'],
     ]],
   ];
 }

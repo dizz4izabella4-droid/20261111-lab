@@ -1,12 +1,17 @@
 import * as THREE from 'three';
 import { clamp, damp } from './util.js';
 import { MonitorHud } from './monitor.js';
+import { IS_PHONE } from './quality.js';
 
 // The cockpit lives in its own scene, in ship-local coordinates (eye at origin, looking -Z).
 // It is rendered last with a cleared depth buffer so it never clips the world.
 
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3();
 const _lq = new THREE.Quaternion(), _le = new THREE.Euler(0, 0, 0, 'YXZ');
+// [2026-12-19] 中央のレーダー：視線から RADAR_PITCH（25.25°）下、目から RADAR_D の所に正面向きで置く。見える角度は上下 約 20〜30.5°
+export const RADAR_PITCH = 25.25 * Math.PI / 180, RADAR_D = 0.78, RADAR_W = 2 * RADAR_D * Math.tan(5.25 * Math.PI / 180);
+// ?cockpit=old で前の 3 枚（見比べ用）
+export const CENTER_RADAR_OLD = typeof location !== 'undefined' && /[?&]cockpit=old(&|$)/.test(location.search || '');
 
 function mfd(size = 512) {
   const c = document.createElement('canvas'); c.width = c.height = size;
@@ -128,9 +133,20 @@ export class Cockpit {
       g.position.set(x, y, z); g.lookAt(0, 0.1, 0.1);
       rig.add(g); this.mfds[name] = d;
     };
-    mk('left', -0.25, -0.49, -0.83, 0.16);
-    mk('center', 0, -0.5, -0.815, 0.18);
-    mk('right', 0.25, -0.49, -0.83, 0.16);
+    // [2026-12-19] 本人「レーダーだけ真ん中において両脇のはカットでいい」：左右の計器画面は外し、中央のレーダー1枚だけ。
+    //   前は視線から 26〜37° 下にあり、画面の下の端で欠けていた（縦の視野はオービットフォーム ±36°、アサルトフォーム ±33°）。
+    //   視線から 20〜30.5° 下に上げて、正面を向けた（両フォームで全部が画面に入る。上の端は画面の表示 #modes の少し下）。
+    //   コンソールの上に細い支えで立てる。スマホは画像を 256 にして軽く。
+    if (CENTER_RADAR_OLD) { mk('left', -0.25, -0.49, -0.83, 0.16); mk('center', 0, -0.5, -0.815, 0.18); mk('right', 0.25, -0.49, -0.83, 0.16); }
+    else {
+      const d = mfd(IS_PHONE ? 256 : 512);
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(new THREE.PlaneGeometry(RADAR_W, RADAR_W), scrM(d.tex)));
+      const bz = new THREE.Mesh(new THREE.BoxGeometry(RADAR_W + 0.03, RADAR_W + 0.03, 0.02), darkM); bz.position.z = -0.012; g.add(bz);
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.02), frameM); st.position.set(0, -RADAR_W / 2 - 0.05, -0.03); g.add(st);
+      g.position.set(0, -RADAR_D * Math.sin(RADAR_PITCH), -RADAR_D * Math.cos(RADAR_PITCH)); g.lookAt(0, 0, 0);
+      rig.add(g); this.mfds.center = d;
+    }
 
     // armrest consoles + control grips (they move with the inputs)
     this.grips = [];
@@ -210,8 +226,8 @@ export class Cockpit {
     if (this.mfdTimer > 0) return;
     this.mfdTimer = 1 / 12;
     drawRadar(this.mfds.center, data, this.time);
-    drawADI(this.mfds.left, data, this.time);
-    drawStatus(this.mfds.right, data, this.time);
+    if (this.mfds.left) drawADI(this.mfds.left, data, this.time);
+    if (this.mfds.right) drawStatus(this.mfds.right, data, this.time);
     this.monitor.uniforms.tint.value.set(data.form === 'ms' ? 0.62 : 0.35, data.form === 'ms' ? 0.45 : 0.42, data.form === 'ms' ? 0.2 : 0.45);
     for (const k in this.mfds) this.mfds[k].tex.needsUpdate = true;
   }
@@ -231,28 +247,65 @@ function frame(ctx, s, title) {
 function scan(ctx, s) { ctx.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = 0; y < s; y += 3) ctx.fillRect(0, y, s, 1); }
 
 function drawRadar(d, data, t) {
-  const { ctx, size: s } = d; frame(ctx, s, 'TAC  2.5KM');
-  const cx = s / 2, cy = s / 2 + 20, R = s * 0.42, range = 2500;
-  ctx.strokeStyle = GD; ctx.lineWidth = 2;
+  // [2026-12-19] 中央1枚になったので、目印と線を太く・大きく（画面上は約 100 ピクセル四方でも読めるように）。
+  //   画像が 256（スマホ）でも 512 と同じ絵になるよう、512 の座標で描いて縮める。?cockpit=old は前の細さ
+  const { ctx } = d; const s = 512, K = CENTER_RADAR_OLD ? 1 : 1.9;
+  ctx.setTransform(d.size / s, 0, 0, d.size / s, 0, 0);
+  frame(ctx, s, CENTER_RADAR_OLD ? 'TAC  2.5KM' : '');
+  const cx = s / 2, cy = CENTER_RADAR_OLD ? s / 2 + 20 : s / 2, R = s * (CENTER_RADAR_OLD ? 0.42 : 0.46), range = 2500;
+  ctx.strokeStyle = GD; ctx.lineWidth = 2 * K;
   for (const f of [1 / 3, 2 / 3, 1]) { ctx.beginPath(); ctx.arc(cx, cy, R * f, 0, 7); ctx.stroke(); }
   ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke();
   const a = (t * 2.2) % (Math.PI * 2);
   const sw = ctx.createConicGradient ? ctx.createConicGradient(a - Math.PI / 2 - 0.6, cx, cy) : null;
   if (sw) { sw.addColorStop(0, 'rgba(125,255,200,0)'); sw.addColorStop(0.095, 'rgba(125,255,200,0.22)'); sw.addColorStop(0.1, 'rgba(125,255,200,0)'); ctx.fillStyle = sw; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); }
-  for (const it of data.radar) {
+  if (CENTER_RADAR_OLD) for (const it of data.radar) {
     const x = cx + it.x / range * R, y = cy + it.z / range * R;
     if ((x - cx) ** 2 + (y - cy) ** 2 > R * R) continue;
-    const sz = Math.max(2.5, Math.min(12, it.r / range * R * 2));
+    const sz = Math.max(2.5 * K * 1.6, Math.min(12 * K, it.r / range * R * 2));
     ctx.fillStyle = it.kind === 'hulk' ? AMB : it.y > 60 ? 'rgba(170,255,220,0.9)' : it.y < -60 ? 'rgba(90,170,140,0.7)' : 'rgba(125,255,200,0.8)';
     ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
-  }
-  for (const w of data.wing) { const x = cx + w.x / range * R, y = cy + w.z / range * R; ctx.fillStyle = CY; ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x + 6, y + 6); ctx.lineTo(x - 6, y + 6); ctx.fill(); }
+  } else drawContacts(ctx, data.radar, cx, cy, R, range, K, t);
+  for (const w of data.wing) { const x = cx + w.x / range * R, y = cy + w.z / range * R; ctx.fillStyle = CY; ctx.beginPath(); ctx.moveTo(x, y - 8 * K); ctx.lineTo(x + 6 * K, y + 6 * K); ctx.lineTo(x - 6 * K, y + 6 * K); ctx.fill(); }
   if (data.home) { let x = data.home.x / range * R, y = data.home.z / range * R; const l = Math.hypot(x, y); if (l > R) { x *= R / l; y *= R / l; }
-    ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 3; ctx.strokeRect(cx + x - 9, cy + y - 14, 18, 28); ctx.fillStyle = '#ffd27a'; ctx.font = '18px "Share Tech Mono", monospace'; ctx.fillText('CV', cx + x + 12, cy + y + 6); }
-  ctx.fillStyle = G; ctx.beginPath(); ctx.moveTo(cx, cy - 12); ctx.lineTo(cx + 9, cy + 10); ctx.lineTo(cx, cy + 5); ctx.lineTo(cx - 9, cy + 10); ctx.fill();
-  ctx.font = '20px "Share Tech Mono", monospace'; ctx.fillStyle = G;
-  ctx.fillText(`OBJ ${String(data.radar.length).padStart(3, '0')}`, s - 120, 32);
+    ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 3 * K; ctx.strokeRect(cx + x - 9 * K, cy + y - 14 * K, 18 * K, 28 * K);
+    if (CENTER_RADAR_OLD) { ctx.fillStyle = '#ffd27a'; ctx.font = '18px "Share Tech Mono", monospace'; ctx.fillText('CV', cx + x + 12, cy + y + 6); } }
+  ctx.fillStyle = G; ctx.beginPath(); ctx.moveTo(cx, cy - 12 * K); ctx.lineTo(cx + 9 * K, cy + 10 * K); ctx.lineTo(cx, cy + 5 * K); ctx.lineTo(cx - 9 * K, cy + 10 * K); ctx.fill();
+  if (CENTER_RADAR_OLD) { ctx.font = '20px "Share Tech Mono", monospace'; ctx.fillStyle = G; ctx.fillText(`OBJ ${String(data.radar.length).padStart(3, '0')}`, s - 120, 32); }
   scan(ctx, s);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+// [2026-12-19] レーダーの中身（main.js の radarContacts）：大きな残骸＝薄い四角、敵＝赤いひし形、練習の的＝黄緑の輪、ロック中＝黄色の角枠（重ねた数だけ）、案内の行き先＝橙の点滅する輪（範囲外は縁）。
+//   上下に 60m 以上離れた敵は小さく（下）・明るく（上）して高さの差を知らせる
+function drawContacts(ctx, list, cx, cy, R, range, K, t) {
+  for (const it of list) if (it.kind === 'hulk') {
+    const x = cx + it.x / range * R, y = cy + it.z / range * R; if ((x - cx) ** 2 + (y - cy) ** 2 > R * R) continue;
+    const sz = Math.max(5 * K, Math.min(14 * K, it.r / range * R * 2));
+    ctx.fillStyle = 'rgba(125,255,200,0.22)'; ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+  }
+  for (const it of list) if (it.kind === 'tgt') {
+    const x = cx + it.x / range * R, y = cy + it.z / range * R; if ((x - cx) ** 2 + (y - cy) ** 2 > R * R) continue;
+    ctx.strokeStyle = '#d6ff5a'; ctx.lineWidth = 2.2 * K; ctx.beginPath(); ctx.arc(x, y, 4.5 * K, 0, 7); ctx.stroke();
+  }
+  for (const it of list) if (it.kind === 'foe') {
+    const x = cx + it.x / range * R, y = cy + it.z / range * R; if ((x - cx) ** 2 + (y - cy) ** 2 > R * R) continue;
+    const s = (it.y < -60 ? 3.6 : 5) * K;
+    ctx.fillStyle = it.y > 60 ? '#ff8a7a' : RED;
+    ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s, y); ctx.closePath(); ctx.fill();
+  }
+  // [2026-12-19] ロックした敵・的：黄色の角括弧。重ねたロックは外側に1重ずつ（最大4）
+  for (const it of list) if (it.lock) {
+    const x = cx + it.x / range * R, y = cy + it.z / range * R; if ((x - cx) ** 2 + (y - cy) ** 2 > R * R) continue;
+    ctx.strokeStyle = '#ffe14a'; ctx.lineWidth = 1.8 * K;
+    for (let k = 0; k < Math.min(4, it.lock); k++) { const h = (8 + k * 3.2) * K; ctx.strokeRect(x - h, y - h, h * 2, h * 2); }
+  }
+  for (const it of list) if (it.kind === 'obj') {
+    let px = it.x / range * R, py = it.z / range * R; const l = Math.hypot(px, py); if (l > R) { px *= R / l; py *= R / l; }
+    const a = 0.55 + 0.45 * Math.sin(t * 6);
+    ctx.strokeStyle = `rgba(255,170,60,${a.toFixed(2)})`; ctx.lineWidth = 3 * K; ctx.beginPath(); ctx.arc(cx + px, cy + py, 7 * K, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.arc(cx + px, cy + py, 2.2 * K, 0, 7); ctx.fill();
+  }
 }
 
 function drawADI(d, data, t) {
