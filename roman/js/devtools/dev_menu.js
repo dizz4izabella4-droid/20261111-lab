@@ -37,6 +37,13 @@ function jumpGroups(dests) {
       ['動きの試験（?feel=test）', 'feel=test'],
       ['軽い試験表示（?test）', 'test'],
       ['ストーリーボードの試し（?board=board_test）', 'board=board_test'],
+      // [2026-12-18] 見た目の切り分け・見比べ（試験版）
+      ['砂漠：前の見た目（?desertfx=old）', 'dest=landship&desertfx=old'],
+      ['砂漠：砂の模様の凹凸なし（?sanddbg=nonrm）', 'dest=landship&sanddbg=nonrm'],
+      ['砂漠：砂の波紋なし（?sanddbg=norip）', 'dest=landship&sanddbg=norip'],
+      ['雪原：前の見た目（?snowfx=old）', 'dest=canyon&snowfx=old'],
+      ['雪原：氷の色を赤に（?snowdbg=red）', 'dest=canyon&snowdbg=red'],
+      ['雪原：雪面の影なし（?snowdbg=noshadow）', 'dest=canyon&snowdbg=noshadow'],
       ['撮影：お手本の自動操縦（?shoot=demo&scene=ace_of）', 'shoot=demo&scene=ace_of'],
       ['撮影：操作記録の再生（ふだんは撮影ツールから。?shoot=play）', 'shoot=play'],
     ]],

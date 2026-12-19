@@ -60,6 +60,105 @@ function addRubble(m, pc, outP, outC, list) {
   }
 }
 
+
+// [2026-12-18] 試験版：大岩1つ（MONOLITHS[SKIRT.index]）の根元を砂になじませる。ノラ（C 経由）「ウルル（エアーズロック）を参考に…形をコピーするのではなく、岩の高さが麓でどうほどけるかを参照」。
+//   ・浅く不均一な裾：岩の輪郭から外へ、角度ごとに幅（12〜30%）と高さ（2〜16m）が変わる低い斜面。全周均一の盛り土にはしない。
+//   ・砂が部分的に乗る境界：角度ごとの「砂の乗り具合」で、裾の内側が岩色のまま残る所と砂に覆われる所ができる。
+//   ・砂色へにじむ根元：頂点色で岩色→砂色→地面の砂の色へ（外の縁は地面より少し沈めて継ぎ目を隠す）。
+//   ・小さな落石：裾の上と外に径1.5〜5mの小石（PC 16・スマホ 8）。
+//   ・接地影：黒い縁取りにしないよう、茶色がかった薄い影を裾の外へ広く（太陽と反対側を少し濃く、最大 0.26）。
+//   ?desertfx=old で付けない（見比べ用）。
+export const SKIRT = Object.freeze({ index: 0, segPc: 44, segSp: 22, wMin: 0.12, wSpan: 0.18, hMin: 2, hSpan: 14, pebPc: 16, pebSp: 8, aoReach: 0.55, aoMax: 0.26 });
+const GROUND_SAND = [225 / 255, 191 / 255, 142 / 255];   // 地面の砂（sand_col の平均）
+
+function smoothNoise(R, n, k) {   // 角度方向になめらかに変わる 0〜1（k 個の山を補間）
+  const knots = Array.from({ length: k }, () => R());
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = (i / n) * k, i0 = Math.floor(t) % k, i1 = (i0 + 1) % k, f = t - Math.floor(t), w = f * f * (3 - 2 * f);
+    out[i] = knots[i0] + (knots[i1] - knots[i0]) * w;
+  }
+  return out;
+}
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+/** 裾の面と小石を out に足し、接地影の輪の頂点（位置・濃さ）を返す */
+function addSkirt(m, pc, outP, outC) {
+  const R = rnd(m.seed * 977 + 5);
+  const n = pc ? SKIRT.segPc : SKIRT.segSp;
+  const wid = smoothNoise(R, n, 7), hei = smoothNoise(R, n, 5), sandy = smoothNoise(R, n, 6);
+  const cy = Math.cos(m.yaw * Math.PI / 180), sy = Math.sin(m.yaw * Math.PI / 180);
+  const at = (a, k) => {   // 輪郭の k 倍の所（ワールド座標の x, z）
+    const lx = Math.cos(a) * m.w * 0.5 * k, lz = Math.sin(a) * m.d * 0.5 * k;
+    return [m.x + lx * cy - lz * sy, m.z + lx * sy + lz * cy];
+  };
+  const rows = [];   // [位置, 色] の 4 段：岩の中（隠れる）→ 岩の面 → 裾の中ほど → 地面に沈む縁
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const w = SKIRT.wMin + SKIRT.wSpan * wid[i], h = SKIRT.hMin + SKIRT.hSpan * hei[i] * hei[i], s = sandy[i];
+    const rock = mix3(BAND_LO, BAND_HI, 0.35 * R());
+    const ks = [0.8, 0.97, 1 + w * 0.45, 1 + w];
+    const ys = [h, h * 0.8, h * 0.32, -1.5];
+    const cs = [mix3(rock, SAND, s * 0.6), mix3(rock, SAND, 0.15 + 0.75 * s), mix3(SAND, GROUND_SAND, 0.5), GROUND_SAND];
+    rows.push(ks.map((k, r) => { const [x, z] = at(a, k); return [[x, groundH(x, z) + ys[r], z], cs[r]]; }));
+  }
+  const tri = (A, B, Cc) => {
+    outP.push(A[0][0], A[0][1], A[0][2], B[0][0], B[0][1], B[0][2], Cc[0][0], Cc[0][1], Cc[0][2]);
+    for (const v of [A, B, Cc]) outC.push(v[1][0], v[1][1], v[1][2]);
+  };
+  for (let i = 0; i < n; i++) {
+    const i2 = (i + 1) % n;
+    for (let r = 0; r < 3; r++) { const a = rows[i][r], b = rows[i2][r], c = rows[i2][r + 1], d = rows[i][r + 1]; tri(a, b, c); tri(a, c, d); }
+  }
+  // 小さな落石（裾の上と少し外）
+  const V = pc ? ICO_V : OCT_V, F = pc ? ICO_F : OCT_F, np = pc ? SKIRT.pebPc : SKIRT.pebSp;
+  for (let k = 0; k < np; k++) {
+    const a = R() * Math.PI * 2, kk = 1.02 + 0.3 * R();
+    const [x, z] = at(a, kk); const r = 1.5 + 3.5 * R(), y = groundH(x, z) + 1.0;
+    const pts = V.map((v) => { const k2 = r * (0.7 + 0.6 * R()) / Math.hypot(v[0], v[1], v[2]); return [x + v[0] * k2, y + v[1] * k2 * 0.6 - r * 0.25, z + v[2] * k2]; });
+    for (const f of F) {
+      const A = pts[f[0]], B = pts[f[1]], Cc = pts[f[2]];
+      const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], wx = Cc[0] - A[0], wy = Cc[1] - A[1], wz = Cc[2] - A[2];
+      const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+      const ky = ny / (Math.hypot(nx, ny, nz) || 1);
+      const cc = ky > 0.8 ? mix3(SAND, BAND_HI, 0.3) : (nx - nz > 0 ? BAND_HI : BAND_LO);
+      outP.push(A[0], A[1], A[2], B[0], B[1], B[2], Cc[0], Cc[1], Cc[2]);
+      for (let q = 0; q < 3; q++) outC.push(cc[0], cc[1], cc[2]);
+    }
+  }
+  return { n, at, wid };
+}
+
+/** 接地影：裾の外へ広がる薄い茶色の輪（内側の濃さは角度で変わり、太陽と反対側を少し濃く）。地面に沿わせて少し浮かせる */
+function buildSkirtShadow(THREE, m, sk, sunDir) {
+  const n = sk.n, P = [], A = [], idx = [];
+  const sx = sunDir ? sunDir.x : 0.5, sz = sunDir ? sunDir.z : -0.5, sl = Math.hypot(sx, sz) || 1;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const k0 = 1 + (SKIRT.wMin + SKIRT.wSpan * sk.wid[i]) * 0.7;
+    const [x0, z0] = sk.at(a, k0), [x1, z1] = sk.at(a, k0 + SKIRT.aoReach);
+    const away = Math.max(0, -((x0 - m.x) * sx + (z0 - m.z) * sz) / (Math.hypot(x0 - m.x, z0 - m.z) * sl || 1));   // 太陽と反対側ほど 1
+    const a0 = SKIRT.aoMax * (0.55 + 0.45 * away);
+    P.push(x0, groundH(x0, z0) + 0.6, z0, x1, groundH(x1, z1) + 0.6, z1);
+    A.push(a0, 0);
+  }
+  for (let i = 0; i < n; i++) { const i2 = (i + 1) % n; idx.push(i * 2, i2 * 2, i2 * 2 + 1, i * 2, i2 * 2 + 1, i * 2 + 1); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  geo.setAttribute('aShade', new THREE.Float32BufferAttribute(A, 1));
+  geo.setIndex(idx);
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    uniforms: { uCol: { value: new THREE.Color(0x4a2c1a) } },
+    vertexShader: 'attribute float aShade; varying float vS; void main(){ vS = aShade; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 uCol; varying float vS; void main(){ float s = vS * vS / max(0.0001, ' + SKIRT.aoMax.toFixed(3) + '); gl_FragColor = vec4(uCol, clamp(s, 0.0, 1.0)); }',
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'desert_monolith_skirt_shadow';
+  mesh.renderOrder = 1;
+  return { mesh, geo, mat, maxShade: Math.max(...A) };
+}
+
 /** 1つの岩の面（三角形の頂点の並び、ワールド座標）を out に足す */
 function addMonolith(m, pc, outP, outC) {
   const R = rnd(m.seed);
@@ -111,11 +210,15 @@ function addMonolith(m, pc, outP, outC) {
  * 大岩5つをまとめた1つの形と当たり判定の箱を作る
  * @returns {{ mesh, geo, mat, boxes, tris }}
  */
-export function buildDesertMonoliths(THREE, { pc = true, fogU = null, applyFog = null } = {}) {
+export function buildDesertMonoliths(THREE, { pc = true, fogU = null, applyFog = null, withSkirt = false, sunDir = null } = {}) {
   const P = [], C = [], rubble = [];
   for (const m of MONOLITHS) addMonolith(m, pc, P, C);
   const rockTris = P.length / 9;
   for (const m of MONOLITHS) addRubble(m, pc, P, C, rubble);
+  const triBeforeSkirt = P.length / 9;
+  const skirtOn = withSkirt && SKIRT.index >= 0 && SKIRT.index < MONOLITHS.length;
+  const sk = skirtOn ? addSkirt(MONOLITHS[SKIRT.index], pc, P, C) : null;
+  const skirtTris = P.length / 9 - triBeforeSkirt;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
@@ -135,5 +238,6 @@ export function buildDesertMonoliths(THREE, { pc = true, fogU = null, applyFog =
     const hw2 = hw * 0.72;
     boxes.push([m.x - hw2, by + (m.h + SINK) * 0.8, m.z - hw2, m.x + hw2, by + m.h + SINK, m.z + hw2]);
   }
-  return { mesh, geo, mat, boxes, rubble, rockTris, tris: P.length / 9 };
+  const skirtShadow = sk ? buildSkirtShadow(THREE, MONOLITHS[SKIRT.index], sk, sunDir) : null;
+  return { mesh, geo, mat, boxes, rubble, rockTris, skirtTris, skirtShadow, tris: P.length / 9 };
 }

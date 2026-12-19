@@ -279,6 +279,9 @@ export function cutProfile(n) {
   return { data, z0, z1 };
 }
 
+/** [2026-12-18] 雪面の斜面判定をこの値にすると、氷の色は混ざらない（1 - 法線の上向き成分は最大 1） */
+export const SNOW_NO_ICE_SLOPE = 9;
+
 function maskCanyonCut(THREE, mat, n) {
   if (!mat || !n) return null;
   const { data, z0, z1 } = cutProfile(n);
@@ -412,6 +415,10 @@ export function buildCanyon(THREE, mats, q = {}) {
       red.needsUpdate = true; tu.uCol1.value = red; ownedTex.push(red);
     }
     if (/\bnoshadow\b/.test(dbg)) for (const m of clipmap.meshes) m.receiveShadow = false;
+    // [2026-12-18] 雪面の青い斑点の直し（C の写真：?snowdbg=red で斑点が赤くなった＝雪面に混ざる氷の色が原因）。
+    //   雪原はほぼ平らなので、雪面には氷の色を混ぜない（斜面とみなす値を届かない高さに）。?snowfx=old で前の見た目
+    const old = typeof location !== 'undefined' && /[?&]snowfx=old(&|$)/.test(location.search || '');
+    if (!old && !/\bred\b/.test(dbg) && tu && tu.uSlope0) tu.uSlope0.value = SNOW_NO_ICE_SLOPE;
   }
 
   // ---- 4c. Arches (4 in S1 + 2 unstable in S2) ----

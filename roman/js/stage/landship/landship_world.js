@@ -454,6 +454,13 @@ export async function buildWorld(THREE, opts = {}) {
     castShadow: false,
   });
   stage.add(clipmap.group);
+  // [2026-12-18] 試験版の切り分け（低空の白い横筋の出どころを写真で確かめる）。?sanddbg=nonrm（砂の模様の凹凸なし）・norip（砂の波紋なし）
+  {
+    const dbg = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('sanddbg') || '') : '';
+    const tu = mats.sand && mats.sand.userData && mats.sand.userData.terrainUniforms;
+    if (tu && /\bnonrm\b/.test(dbg)) tu.uNrmGain.value = 0;
+    if (tu && /\bnorip\b/.test(dbg)) tu.uRipGain.value = 0;
+  }
   totalTexBytes += clipmap.bytes;
   stage.setTexBytes(totalTexBytes);
 
@@ -468,8 +475,10 @@ export async function buildWorld(THREE, opts = {}) {
   stage.add(stormWall.group);
 
   // 5b. [2026-12-17] 大岩5つ（G48 I1/I2、ローポリ・描画1回）
-  const monoliths = buildDesertMonoliths(THREE, { pc, fogU: stage.fogU, applyFog: applyStageFog });
+  // [2026-12-18] 試験版：大岩1つの根元を砂になじませる（裾・小石・接地影）。?desertfx=old で付けない
+  const monoliths = buildDesertMonoliths(THREE, { pc, fogU: stage.fogU, applyFog: applyStageFog, withSkirt: !DESERT_FX_OLD, sunDir: { x: sunDir[0], z: sunDir[2] } });
   stage.add(monoliths.mesh);
+  if (monoliths.skirtShadow) stage.add(monoliths.skirtShadow.mesh);
 
   const staticBoxes = [...wrecks.boxes, ...rocks.boxes, ...monoliths.boxes];
 
@@ -572,6 +581,7 @@ export async function buildWorld(THREE, opts = {}) {
       rocks.geo.dispose();
       monoliths.geo.dispose();
       monoliths.mat.dispose();
+      if (monoliths.skirtShadow) { monoliths.skirtShadow.geo.dispose(); monoliths.skirtShadow.mat.dispose(); }
       wrecks.geo.dispose();
       furrows.geo.dispose();
       stormWall.dispose();

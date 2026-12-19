@@ -360,6 +360,9 @@ export function TerrainMaterial(THREE, layers = [], o = {}) {
     uWindDir: { value: new THREE.Vector2(wind[0] / wl, wind[1] / wl) },
     uTerrainSunDir: { value: sunDir },
     uSparkleGain: { value: (pc && o.snowSparkle) ? 1.0 : 0.0 },
+    // [2026-12-18] 切り分け・調整用：模様の凹凸（法線の画像）と砂の波紋の強さ（既定 1＝今まで通り）
+    uNrmGain: { value: 1.0 },
+    uRipGain: { value: 1.0 },
   };
 
   const tLook = lookLevel('terrainDetailShade', o);
@@ -415,6 +418,8 @@ uniform sampler2D uCol2; uniform sampler2D uNrm2; uniform sampler2D uOrm2; unifo
 uniform vec2 uWindDir;
 uniform vec3 uTerrainSunDir;
 uniform float uSparkleGain;
+uniform float uNrmGain;
+uniform float uRipGain;
 varying vec3 vTerrainWP;
 varying vec3 vTerrainWN;
 
@@ -507,7 +512,7 @@ ${triFn}
             vec3 _tNrm = _samplePlanar(uNrm0, _twp, _tw, 1.0 / max(1.0, uScale0)) * 2.0 - 1.0;
             ${hasL1 ? `if (_tW1 > 0.05) { _tNrm = mix(_tNrm, _samplePlanar(uNrm1, _twp, _tw, 1.0 / max(1.0, uScale1)) * 2.0 - 1.0, _tW1); }` : ''}
             ${hasL2 ? `if (_tW2 > 0.05) { _tNrm = mix(_tNrm, _samplePlanar(uNrm2, _twp, _tw, 1.0 / max(1.0, uScale2)) * 2.0 - 1.0, _tW2); }` : ''}
-            normal = normalize(normal + vec3(_tNrm.x, 0.0, _tNrm.y) * (0.38 * _tNrmFade));
+            normal = normalize(normal + vec3(_tNrm.x, 0.0, _tNrm.y) * (0.38 * _tNrmFade * uNrmGain));
           }
         }`,
       );
@@ -521,7 +526,7 @@ ${triFn}
           // [2026-12-18] 遠くで縞模様に見えていたので、1 画素に波紋が詰まる所と遠く（150〜400m）では薄くする
           float _ripPh = dot(vTerrainWP.xz, uWindDir) * 2.1;
           float _ripFade = (1.0 - smoothstep(0.6, 1.6, fwidth(_ripPh))) * (1.0 - smoothstep(150.0, 400.0, length(vTerrainWP - cameraPosition)));
-          float _rip = 0.15 * _ripFade * cos(_ripPh + _tNoise(vTerrainWP.xz / 6.0) * 3.0);
+          float _rip = 0.15 * _ripFade * uRipGain * cos(_ripPh + _tNoise(vTerrainWP.xz / 6.0) * 3.0);
           normal = normalize(normal + vec3(_rip * uWindDir.x, 0.0, _rip * uWindDir.y));
         }`,
       );
