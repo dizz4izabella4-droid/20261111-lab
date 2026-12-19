@@ -57,7 +57,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* ---- 資料を読む窓（本文の上に重ねるだけで、本文は動かさない） ---- */
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:20}
 .modal{position:absolute;inset:0;z-index:21;display:flex;align-items:center;justify-content:center;padding:4vh 4vw;pointer-events:none}
-.modal[hidden],.scrim[hidden],.cover[hidden]{display:none}
+.modal[hidden],.scrim[hidden],.cover[hidden],.modal-img[hidden]{display:none}
 .modal-box{pointer-events:auto;width:min(640px,100%);max-height:100%;overflow-y:auto;background:#f4f1ea;color:#23201b;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .modal-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid #ddd6c8}
 .modal-head h3{margin:0;font-size:17px;flex:1}
