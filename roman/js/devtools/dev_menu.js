@@ -50,6 +50,7 @@ function jumpGroups(dests) {
       ['砂漠：風の筋・砂煙・履帯の跡なし（?sanddbg=nofx）', 'dest=landship&sanddbg=nofx'],
       ['雪原：氷の色を混ぜない応急処置（?snowfx=noice）', 'dest=canyon&snowfx=noice'],
       ['地面の向き：直す前の計算（?terrainfix=old）', 'dest=landship&terrainfix=old'],
+      ['操縦席：前の計器画面3枚（?cockpit=old）', 'cockpit=old'],
       ['雪原：氷の色を赤に（?snowdbg=red）', 'dest=canyon&snowdbg=red'],
       ['雪原：雪面の影なし（?snowdbg=noshadow）', 'dest=canyon&snowdbg=noshadow'],
       ['撮影：お手本の自動操縦（?shoot=demo&scene=ace_of）', 'shoot=demo&scene=ace_of'],
