@@ -69,7 +69,10 @@ function addRubble(m, pc, outP, outC, list) {
 //   ・接地影：黒い縁取りにしないよう、茶色がかった薄い影を裾の外へ広く（太陽と反対側を少し濃く、最大 0.26）。
 //   ?desertfx=old で付けない（見比べ用）。
 export const SKIRT = Object.freeze({ index: 0, segPc: 44, segSp: 22, wMin: 0.12, wSpan: 0.18, hMin: 2, hSpan: 14, pebPc: 16, pebSp: 8, aoReach: 0.55, aoMax: 0.26 });
-const GROUND_SAND = [225 / 255, 191 / 255, 142 / 255];   // 地面の砂（sand_col の平均）
+// [2026-12-19] 頂点色は明るさがそのまま（直線）の値で効くので、画像の平均をそのまま使うと白っぽくなる（C の写真：裾が砂よりかなり白い帯）。
+//   地面の砂（sand_col を色の空間で直した平均 0.76,0.53,0.28）より少し暗めにして、地面と同じ明るさに見せる
+const GROUND_SAND = [0.70, 0.48, 0.24];
+const SKIRT_SAND = [0.66, 0.44, 0.22];
 
 function smoothNoise(R, n, k) {   // 角度方向になめらかに変わる 0〜1（k 個の山を補間）
   const knots = Array.from({ length: k }, () => R());
@@ -99,7 +102,7 @@ function addSkirt(m, pc, outP, outC) {
     const rock = mix3(BAND_LO, BAND_HI, 0.35 * R());
     const ks = [0.8, 0.97, 1 + w * 0.45, 1 + w];
     const ys = [h, h * 0.8, h * 0.32, -1.5];
-    const cs = [mix3(rock, SAND, s * 0.6), mix3(rock, SAND, 0.15 + 0.75 * s), mix3(SAND, GROUND_SAND, 0.5), GROUND_SAND];
+    const cs = [mix3(rock, SKIRT_SAND, s * 0.6), mix3(rock, SKIRT_SAND, 0.15 + 0.75 * s), mix3(SKIRT_SAND, GROUND_SAND, 0.5), GROUND_SAND];
     rows.push(ks.map((k, r) => { const [x, z] = at(a, k); return [[x, groundH(x, z) + ys[r], z], cs[r]]; }));
   }
   const tri = (A, B, Cc) => {
@@ -121,7 +124,7 @@ function addSkirt(m, pc, outP, outC) {
       const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], wx = Cc[0] - A[0], wy = Cc[1] - A[1], wz = Cc[2] - A[2];
       const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
       const ky = ny / (Math.hypot(nx, ny, nz) || 1);
-      const cc = ky > 0.8 ? mix3(SAND, BAND_HI, 0.3) : (nx - nz > 0 ? BAND_HI : BAND_LO);
+      const cc = ky > 0.8 ? mix3(SKIRT_SAND, BAND_HI, 0.3) : (nx - nz > 0 ? BAND_HI : BAND_LO);
       outP.push(A[0], A[1], A[2], B[0], B[1], B[2], Cc[0], Cc[1], Cc[2]);
       for (let q = 0; q < 3; q++) outC.push(cc[0], cc[1], cc[2]);
     }

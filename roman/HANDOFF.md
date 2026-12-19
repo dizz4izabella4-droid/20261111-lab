@@ -1018,3 +1018,4 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 雪原の青い斑点：C の写真（?snowdbg=red で斑点が赤、noshadow では青のまま）で、雪面に混ざる氷の色が原因と確認。雪面の斜面判定（uSlope0）を SNOW_NO_ICE_SLOPE（9）にして氷の色を混ぜない（js/stage/canyon/canyon_world.js）。?snowfx=old で前の見た目。谷の縁の崩れは別件で未着手。
 - 砂漠の白い横筋：C の新旧写真で筋の位置が同じ（風の筋は乱数で毎回違う所に出る）ので、風の筋ではなく地面に固定された模様と判断。切り分け用に ?sanddbg=nonrm（砂の模様の凹凸を消す）・norip（砂の波紋を消す）。TerrainMaterial に uNrmGain・uRipGain（既定 1＝今まで通り、ほかのステージも変わらない）。
 - 大岩の根元（ノラ「ウルル（エアーズロック）を参考に…根元を自然に調整」）：MONOLITHS[0]（スタートに一番近い大岩）だけに、角度ごとに幅・高さ・砂の乗り方が変わる浅い裾（岩色→砂色→地面の砂色、外の縁は地面へ沈める）、小石（PC 16・スマホ 8）、薄い茶色の接地影（最大 0.26、太陽と反対側を濃く、黒い縁取りなし）。js/stage/landship/desert_monoliths.js の SKIRT。?desertfx=old で付けない。陸上艦は手を付けていない。
+- 2026-12-19 追記（C の ed35a35 写真）：雪原の青い斑点は新しい見た目でほぼ消えた。砂漠の白い横筋は nonrm・norip のどちらでも残った → 切り分けを増やした：?sanddbg=flat（砂を一色・照りなし。TerrainMaterial の uFlat／uFlatCol）・nohaze（地面近くのかげろう）・nofx（風の筋・砂煙・履帯の跡）。大岩の裾が砂より白い帯に見えた → 頂点色を色の空間で直した値に（GROUND_SAND 0.70,0.48,0.24・SKIRT_SAND）。

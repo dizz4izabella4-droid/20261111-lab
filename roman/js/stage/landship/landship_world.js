@@ -460,6 +460,8 @@ export async function buildWorld(THREE, opts = {}) {
     const tu = mats.sand && mats.sand.userData && mats.sand.userData.terrainUniforms;
     if (tu && /\bnonrm\b/.test(dbg)) tu.uNrmGain.value = 0;
     if (tu && /\bnorip\b/.test(dbg)) tu.uRipGain.value = 0;
+    // [2026-12-19] 凹凸・波紋を消しても白い横筋が残ったので、さらに切り分ける。flat：砂を一色・照りなしに（凹凸・波紋も消す）
+    if (tu && /\bflat\b/.test(dbg)) { tu.uFlat.value = 1; tu.uNrmGain.value = 0; tu.uRipGain.value = 0; }
   }
   totalTexBytes += clipmap.bytes;
   stage.setTexBytes(totalTexBytes);
@@ -513,6 +515,11 @@ export async function buildWorld(THREE, opts = {}) {
   const heatHaze = tier.heatHaze
     ? new HeatHaze(THREE, { pc: true, maxHeight: W.fx.heatHaze.maxHeight, amplitude: W.fx.heatHaze.amplitude })
     : null;
+  {   // [2026-12-19] 切り分け：nohaze（地面近くのかげろうを止める）・nofx（風の筋・砂煙・履帯の跡を隠す）
+    const dbg = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('sanddbg') || '') : '';
+    if (heatHaze && /\bnohaze\b/.test(dbg)) heatHaze.enabled = false;
+    if (/\bnofx\b/.test(dbg)) { windStreaks.mesh.visible = false; trackPlume.mesh.visible = false; furrows.mesh.visible = false; }
+  }
   if (heatHaze) stage.setHeatHaze(heatHaze);
 
   // 7. Main-scene light group matching the stage sun

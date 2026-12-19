@@ -52,16 +52,16 @@ pc.geo.dispose(); sp.geo.dispose();
   const P = a.geo.attributes.position.array, C = a.geo.attributes.color.array;
   const t0 = (a.tris - a.skirtTris) * 9, m = MONOLITHS[SKIRT.index];
   const nSk = SKIRT.segPc * 6 * 3 * 3;   // 裾の面（4段→3帯×2三角形×角度）
-  let minL = 9, maxRise = 0, edgeOk = true; const outerR = [];
+  let minL = 9, maxL = 0, maxRise = 0, edgeOk = true; const outerR = [];
   for (let i = t0; i < t0 + nSk; i += 3) {
-    const L = 0.2126 * C[i] + 0.7152 * C[i + 1] + 0.0722 * C[i + 2]; minL = Math.min(minL, L);
+    const L = 0.2126 * C[i] + 0.7152 * C[i + 1] + 0.0722 * C[i + 2]; minL = Math.min(minL, L); maxL = Math.max(maxL, L);
     const x = P[i], y = P[i + 1], z = P[i + 2], g = groundH(x, z); maxRise = Math.max(maxRise, y - g);
   }
   // 外の縁（地面より沈む）と幅のばらつき
   for (let i = t0; i < t0 + nSk; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (y - groundH(x, z) < -1.4) outerR.push(Math.hypot(x - m.x, z - m.z)); }
   const mean = outerR.reduce((s, v) => s + v, 0) / (outerR.length || 1), sd = Math.sqrt(outerR.reduce((s, v) => s + (v - mean) ** 2, 0) / (outerR.length || 1));
-  report('7 裾：大岩1つだけ・低い（16m以下）・外の縁は地面へ沈む・幅が不均一・暗すぎる色なし', a.skirtTris > 0 && b.skirtTris > 0 && maxRise <= SKIRT.hMin + SKIRT.hSpan + 0.01 && outerR.length >= SKIRT.segPc && sd / mean > 0.01 && minL > 0.12,
-    `裾 pc=${a.skirtTris} sp=${b.skirtTris} 高さ最大=${maxRise.toFixed(1)} 縁のばらつき=${(sd / mean).toFixed(3)} 最暗=${minL.toFixed(2)}`);
+  report('7 裾：大岩1つだけ・低い（16m以下）・外の縁は地面へ沈む・幅が不均一・暗すぎる色なし', a.skirtTris > 0 && b.skirtTris > 0 && maxRise <= SKIRT.hMin + SKIRT.hSpan + 0.01 && outerR.length >= SKIRT.segPc && sd / mean > 0.01 && minL > 0.12 && maxL <= 0.55,
+    `裾 pc=${a.skirtTris} sp=${b.skirtTris} 高さ最大=${maxRise.toFixed(1)} 縁のばらつき=${(sd / mean).toFixed(3)} 最暗=${minL.toFixed(2)} 最明=${maxL.toFixed(2)}（地面の砂 約0.53 以下）`);
   const sh = a.skirtShadow;
   report('8 接地影：薄い（最大 0.26 以下）・茶色・太陽と反対側が濃い', !!sh && sh.maxShade <= SKIRT.aoMax + 1e-6 && sh.maxShade > 0.1 && sh.mat.uniforms.uCol.value.getHex() !== 0x000000, `最大=${sh && sh.maxShade.toFixed(2)}`);
   const plain = buildDesertMonoliths(THREE, { pc: true });
