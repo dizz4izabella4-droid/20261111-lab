@@ -52,6 +52,7 @@ function jumpGroups(dests) {
       ['地面の向き：直す前の計算（?terrainfix=old）', 'dest=landship&terrainfix=old'],
       ['操縦席：前の計器画面3枚（?cockpit=old）', 'cockpit=old'],
       ['ミサイル：前の撃ち方（押した瞬間に32発、?missile=old）', 'missile=old'],
+      ['武器：12/19 の改良の前（レーザー・拡散・ホーミング、?weapons=old）', 'weapons=old'],
       ['フリーフライト：前の的の数（?freetgt=old）', 'freetgt=old'],
       ['雪原：氷の色を赤に（?snowdbg=red）', 'dest=canyon&snowdbg=red'],
       ['雪原：雪面の影なし（?snowdbg=noshadow）', 'dest=canyon&snowdbg=noshadow'],

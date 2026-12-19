@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { Trail } from './fx.js';
-import { NEEDLE, ORB, BLADE } from './tuning.js'; export { NEEDLE, ORB, BLADE };   // [2026-12-16] 数値は js/tuning.js（調整値の表）に移した
+import { NEEDLE, ORB, BLADE, WEAPONS_OLD, NEEDLE_V2, ORB_V2 } from './tuning.js'; export { NEEDLE, ORB, BLADE };   // [2026-12-16] 数値は js/tuning.js（調整値の表）に移した
 
 
 const _pv = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const _qA = new THREE.Quaternion();
 const FWD = new THREE.Vector3(0, 0, -1), UP = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3(1, 0, 0);
 
 function glowTex(stops) {
@@ -29,6 +30,7 @@ export class PlayerArms {
     this.ndMesh = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: new THREE.Color(1.6, 3.2, 3.0), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.ndMesh.frustumCulled = false; o.scene.add(this.ndMesh);
     this.ndCool = 0;
+    this.ndHeat = 0; this.ndOver = 0; this.ndHold = 0; this._ndWas = false; this._tickT = 0; this._fxN = 0;   // [2026-12-19] 拡散の絞り・熱
     // ---- 追尾光弾
     const orbTex = glowTex([[0, 'rgba(255,255,255,1)'], [0.3, 'rgba(255,236,150,0.85)'], [1, 'rgba(255,190,40,0)']]);
     this.orbs = [];
@@ -38,7 +40,7 @@ export class PlayerArms {
       const trail = new Trail(o.scene, 24, ORB.trailW, new THREE.Color(1.2, 1.0, 0.35)); trail.intensity = 0;
       this.orbs.push({ on: false, spr, trail, pos: new THREE.Vector3(), vel: new THREE.Vector3(), tgt: null, t: 0 });
     }
-    this.orbCool = 0;
+    this.orbCool = 0; this.orbChg = -1; this.orbLv = 0; this.orbCoolMax = ORB.cool;   // [2026-12-19] ホーミングの溜め
     // ---- 光刃（踏み込みの間だけ出る三日月の光）
     const arc = new THREE.RingGeometry(16, 22, 32, 1, -1.2, 2.4);
     this.arc = new THREE.Mesh(arc, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 3.4, 3.2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -57,6 +59,7 @@ export class PlayerArms {
     for (const n of this.nd) n.on = false; this.ndPos.fill(0); this.ndMesh.geometry.attributes.position.needsUpdate = true;
     for (const b of this.orbs) { b.on = false; b.spr.visible = false; b.trail.intensity = 0; b.trail.reset(); }
     this.ndCool = this.orbCool = this.blCool = 0; this.bl = null; this.arc.visible = false;
+    this.ndHeat = this.ndOver = this.ndHold = 0; this._ndWas = false; this.orbChg = -1; this.orbLv = 0;
   }
   clearFlying() { const c = [this.ndCool, this.orbCool, this.blCool]; this.reset(); [this.ndCool, this.orbCool, this.blCool] = c; }
 
@@ -101,19 +104,59 @@ export class PlayerArms {
     const ms = player.form === 'ms';
     this.bladeNear = !!(ctl && ms && !this.bl && this._bladeTarget(player));
     if (ctl && ctl.hit && this.bladeNear && this.blCool <= 0) { this._bladeStart(player); used = true; }
-    else if (ctl && ctl.ndl && this.ndCool <= 0 && !this.bl) this._fireNeedles(player);
-    if (ctl && ctl.orb && this.orbCool <= 0 && !this.bl) this._fireOrbs(player);
+    else if (ctl && ctl.ndl && this.ndCool <= 0 && !this.bl && (WEAPONS_OLD || this.ndOver <= 0)) this._fireNeedles(player);
+    if (!WEAPONS_OLD) this._needleHeat(dt, player, ctl);
+    if (WEAPONS_OLD) { if (ctl && ctl.orb && this.orbCool <= 0 && !this.bl) this._fireOrbs(player); }
+    else this._orbCtl(dt, player, ctl);
     this._needles(dt);
     this._orbs(dt, camPos);
     this._blade(dt, player);
     return used;
   }
 
-  _fireNeedles(player) {
+  /** [2026-12-19] 拡散：押し続けた時間（絞り）・熱・離したときの一斉射 */
+  _needleHeat(dt, player, ctl) {
+    const on = !!(ctl && ctl.ndl) && !this.bl;
+    this.ndOver = Math.max(0, this.ndOver - dt); this._tickT -= dt;
+    if (on && this.ndOver <= 0) this.ndHold += dt; else this.ndHold = 0;
+    if (!on && this._ndWas && this.ndOver <= 0 && this.ndHeat >= NEEDLE_V2.ventAt && ctl) this._fireNeedles(player, true);
+    if (!on || this.ndOver > 0) this.ndHeat = Math.max(0, this.ndHeat - NEEDLE_V2.coolRate * dt);
+    this._ndWas = on;
+  }
+  /** [2026-12-19] ホーミング：押した長さで1〜3発、飛んでいる間にもう一度押すと起爆 */
+  _orbCtl(dt, player, ctl) {
+    const press = !!(ctl && ctl.orb), held = !!(ctl && (ctl.orbHeld || ctl.orb));
+    if (press && this.orbs.some((o) => o.on && ORB.life - o.t >= ORB_V2.detArm)) { this._detonate(); return; }
+    if (press && this.orbCool <= 0 && !this.bl && this.orbChg < 0) { this.orbChg = 0; this.orbLv = 1; }
+    if (this.orbChg < 0) return;
+    if (!ctl || this.bl) { this.orbChg = -1; this.orbLv = 0; return; }
+    if (held) {
+      this.orbChg += dt;
+      const lv = this.orbChg >= ORB_V2.lv3 ? 3 : this.orbChg >= ORB_V2.lv2 ? 2 : 1;
+      if (lv !== this.orbLv) { this.orbLv = lv; this.audio && this.audio.beep(700 + lv * 260, 0.06, 0.05); this.input && this.input.rumble && this.input.rumble(0.2, 0.2, 60); }
+    } else { this._fireOrbs(player, this.orbLv || 1); this.orbChg = -1; this.orbLv = 0; }
+  }
+  _detonate() {
+    let n = 0;
+    for (const b of this.orbs) {
+      if (!b.on) continue;
+      b.on = false; b.spr.visible = false; n++;
+      const at = b.pos.clone(); this.weapons.explosions.spawn(at, 12); this.blast(at, ORB.blast, ORB_V2.detSplash);
+    }
+    if (n) { this.audio && this.audio.explosion && this.audio.explosion(0.55); this.shake && this.shake.add(0.1); this.input && this.input.rumble && this.input.rumble(0.5, 0.4, 160); }
+  }
+  /** [2026-12-19] 拡散の手応え：当たりの音と火花（倒したら大きく）。当てた敵はミサイルの自動ロック候補 */
+  _ndFx(t, at) {
+    if (t.alive && this.weapons.ndTags) this.weapons.ndTags.set(t, this.weapons._clock || 0);
+    if (this._fxN++ < 3) this.weapons.explosions.sprite('spark', at.clone(), t.alive ? 8 : 30, t.alive ? 0.22 : 0.4);
+    if (this._tickT <= 0 && this.audio) { this._tickT = NEEDLE_V2.tickGap; this.audio.beep(t.alive ? 2600 : 1500, 0.025, t.alive ? 0.025 : 0.05); }
+  }
+
+  _fireNeedles(player, vent = false) {
     const P = new THREE.Vector3(), D = new THREE.Vector3(); this._nose(player, P, D);
     _q.copy(player.quat);
     // 照準補正：前方の近い標的があれば、着くまでの間に動く分を先回りして円すいの中心を向ける
-    let best = null, bs = NEEDLE.assist;
+    let best = null, bs = WEAPONS_OLD ? NEEDLE.assist : NEEDLE_V2.assist;
     for (const t of this.targets.list) {
       if (!t.alive) continue; _v.subVectors(t.pos, P); const dist = _v.length(); if (dist > NEEDLE.assistRange) continue;
       const dot = _v.divideScalar(dist || 1).dot(D); if (dot > bs) { bs = dot; best = t; }
@@ -121,35 +164,43 @@ export class PlayerArms {
     if (best) {
       const tt = best.pos.distanceTo(P) / NEEDLE.speed;
       _v.copy(best.pos); if (best.vel) _v.addScaledVector(best.vel, tt); _v.addScaledVector(player.vel, -tt);
-      _v.sub(P).normalize(); _q.setFromUnitVectors(FWD, _v);
+      _v.sub(P).normalize();
+      if (WEAPONS_OLD) _q.setFromUnitVectors(FWD, _v);
+      else { _qA.setFromUnitVectors(FWD, _v); _q.slerp(_qA, NEEDLE_V2.assistPull); }   // [2026-12-19] 補正は軽く寄せるだけ
     }
+    const V = NEEDLE_V2, cnt = vent ? V.ventCount : NEEDLE.count;
+    const cone = WEAPONS_OLD ? NEEDLE.cone : vent ? V.coneTight * 2 : V.coneWide + (V.coneTight - V.coneWide) * Math.min(1, this.ndHold / V.focusT);
     let k = 0;
     for (const n of this.nd) {
       if (n.on) continue;
       // 円すいの中にばらす（中心を少し濃く）
-      const a = Math.random() * Math.PI * 2, r = NEEDLE.cone * Math.sqrt(Math.random()) * (k === 0 ? 0 : 1);
+      const a = Math.random() * Math.PI * 2, r = cone * Math.sqrt(Math.random()) * (k === 0 ? 0 : 1);
       _v.set(Math.cos(a) * r, Math.sin(a) * r, -1).normalize().applyQuaternion(_q);
-      n.on = true; n.t = NEEDLE.life * (0.85 + Math.random() * 0.15);
+      n.on = true; n.m = vent ? NEEDLE_V2.ventMul : 1; n.t = NEEDLE.life * (0.85 + Math.random() * 0.15);
       n.p.copy(P).addScaledVector(_v, Math.random() * 6); n.q.copy(n.p); n.o.copy(n.p);
       n.v.copy(_v).multiplyScalar(NEEDLE.speed * (0.94 + Math.random() * 0.12)).add(player.vel);
-      if (++k >= NEEDLE.count) break;
+      if (++k >= cnt) break;
     }
     this.ndCool = NEEDLE.cool;
-    if (this.audio) this.audio.needle();
-    this.input && this.input.rumble && this.input.rumble(0.25, 0.2, 90); this.shake && this.shake.add(0.03);
+    if (this.audio) { this.audio.needle(); if (vent) this.audio.needle(); }
+    this.input && this.input.rumble && this.input.rumble(vent ? 0.7 : 0.25, vent ? 0.5 : 0.2, vent ? 200 : 90); this.shake && this.shake.add(vent ? 0.12 : 0.03);
+    if (!WEAPONS_OLD) {
+      if (vent) this.ndHeat = 0;
+      else { this.ndHeat += NEEDLE.cool / NEEDLE_V2.heatFull; if (this.ndHeat >= 1) { this.ndHeat = 1; this.ndOver = NEEDLE_V2.overheat; this.ndHold = 0; this.audio && this.audio.denied && this.audio.denied(); } }
+    }
   }
   _needles(dt) {
-    const list = this.targets.list, pos = this.ndPos;
+    const list = this.targets.list, pos = this.ndPos; this._fxN = 0;
     for (let i = 0; i < this.nd.length; i++) {
       const n = this.nd[i];
       if (n.on) {
         n.q.copy(n.p); n.p.addScaledVector(n.v, dt); n.t -= dt;
         // [2026-12-13] 散弾：飛んだ距離で威力と当たりの幅が変わる
         const k = Math.max(0, Math.min(1, (n.p.distanceTo(n.o) - NEEDLE.near) / (NEEDLE.far - NEEDLE.near)));
-        const hr = NEEDLE.hitR + (NEEDLE.hitRFar - NEEDLE.hitR) * k, dmg = NEEDLE.dmgNear + (NEEDLE.dmgFar - NEEDLE.dmgNear) * k;
+        const hr = NEEDLE.hitR + (NEEDLE.hitRFar - NEEDLE.hitR) * k, dmg = (NEEDLE.dmgNear + (NEEDLE.dmgFar - NEEDLE.dmgNear) * k) * (n.m || 1);
         for (const t of list) {
           if (!t.alive) continue; const R = (t.r || 0) + hr;
-          if (segD2(n.q, n.p, t.pos) < R * R) { this._hit(t, dmg, n.p); n.on = false; break; }
+          if (segD2(n.q, n.p, t.pos) < R * R) { this._hit(t, dmg, n.p); if (!WEAPONS_OLD) this._ndFx(t, n.p); n.on = false; break; }
         }
         if (n.on && this.props) for (const p of this.props.list) {
           if (!p.alive) continue; const R = p.r + hr * 0.5;
@@ -181,26 +232,27 @@ export class PlayerArms {
       if (!t.alive) continue;
       _v.subVectors(t.pos, P); const dist = _v.length(); if (dist > ORB.range) continue;
       const dot = _v.divideScalar(dist || 1).dot(D); if (dot < ORB.aim) continue;
-      const s = dot * 2 - dist / ORB.range - (taken === t ? 0.6 : 0);   // 2発目は別の標的を少し優先
+      const s = dot * 2 - dist / ORB.range - (taken === t ? 0.6 : 0) - (taken && taken.has && taken.has(t) ? 1.5 : 0);   // 2発目は別の標的を少し優先（[2026-12-19] 溜め撃ちは別々の敵をはっきり優先）
       if (s > bs) { bs = s; best = t; }
     }
     return best;
   }
-  _fireOrbs(player) {
+  _fireOrbs(player, lv = 0) {
     const P = new THREE.Vector3(), D = new THREE.Vector3(); this._nose(player, P, D);
-    const twin = player.boosting || !!player.qb, n = twin ? 2 : 1;
-    let first = null;
+    const twin = player.boosting || !!player.qb, n = WEAPONS_OLD || !lv ? (twin ? 2 : 1) : lv;
+    let first = null; const taken = WEAPONS_OLD ? null : new Set();
     for (let i = 0; i < n; i++) {
       const b = this.orbs.find((o) => !o.on); if (!b) break;
-      const side = n === 2 ? (i ? 1 : -1) : 0;
+      const side = n === 2 ? (i ? 1 : -1) : n === 3 ? i - 1 : 0;
       _v.copy(RIGHT).applyQuaternion(player.quat).multiplyScalar(side * ORB.twinGap);
       b.on = true; b.t = ORB.life; b.pos.copy(P).add(_v);
       // 撃ち出しは少し外へ開き、そこから曲がって向かう
       b.vel.copy(D).multiplyScalar(ORB.speed0).addScaledVector(_v.normalize(), side * 90).add(player.vel);
-      b.tgt = this._pickOrbTarget(P, D, first); if (!first) first = b.tgt;
+      if (taken) { b.tgt = this._pickOrbTarget(P, D, taken); if (b.tgt) taken.add(b.tgt); }
+      else { b.tgt = this._pickOrbTarget(P, D, first); if (!first) first = b.tgt; }
       b.spr.visible = true; b.trail.reset(); b.trail.intensity = 1;
     }
-    this.orbCool = ORB.cool;
+    this.orbCool = WEAPONS_OLD || !lv ? ORB.cool : ORB_V2.coolMin + (ORB_V2.coolMax - ORB_V2.coolMin) * (n - 1) / 2; this.orbCoolMax = this.orbCool;
     if (this.audio) this.audio.orb();
     this.input && this.input.rumble && this.input.rumble(0.35, 0.3, 140); this.shake && this.shake.add(0.05);
   }
@@ -290,7 +342,15 @@ export class PlayerArms {
     const _bar = (el, k, txt, cls) => this.weapons._bar(el, k, txt, cls);
     const s = () => '';   // [2026-12-12] 選択の印はセット（weapons の .ws.on）で出す
     const near = this.bladeNear && this.blCool <= 0 ? 'BLADE' : '';
-    _bar(this.wNd, this.ndCool > 0 ? 1 - this.ndCool / NEEDLE.cool : 1, near && sel === 'ndl' ? near : this.ndCool > 0 ? this.ndCool.toFixed(1) + 's' : 'READY', (this.ndCool > 0 ? 'cool' : '') + s('ndl'));
-    _bar(this.wOrb, this.orbCool > 0 ? 1 - this.orbCool / ORB.cool : 1, near && sel === 'orb' ? near : this.orbCool > 0 ? this.orbCool.toFixed(1) + 's' : 'READY', (this.orbCool > 0 ? 'cool' : '') + s('orb'));
+    if (WEAPONS_OLD) {
+      _bar(this.wNd, this.ndCool > 0 ? 1 - this.ndCool / NEEDLE.cool : 1, near && sel === 'ndl' ? near : this.ndCool > 0 ? this.ndCool.toFixed(1) + 's' : 'READY', (this.ndCool > 0 ? 'cool' : '') + s('ndl'));
+      _bar(this.wOrb, this.orbCool > 0 ? 1 - this.orbCool / ORB.cool : 1, near && sel === 'orb' ? near : this.orbCool > 0 ? this.orbCool.toFixed(1) + 's' : 'READY', (this.orbCool > 0 ? 'cool' : '') + s('orb'));
+      return;
+    }
+    // [2026-12-19] 拡散は熱、ホーミングは溜め・起爆を出す
+    const V = NEEDLE_V2, h = this.ndHeat;
+    _bar(this.wNd, this.ndOver > 0 ? 1 - this.ndOver / V.overheat : 1 - h, near && sel === 'ndl' ? near : this.ndOver > 0 ? 'OVERHEAT' : h >= V.ventAt ? 'VENT ' + Math.round(h * 100) + '%' : h > 0.02 ? 'HEAT ' + Math.round(h * 100) + '%' : 'READY', (this.ndOver > 0 ? 'cool' : h >= V.ventAt ? 'chg' : ''));
+    const fly = this.orbs.some((o) => o.on);
+    _bar(this.wOrb, this.orbChg >= 0 ? this.orbLv / 3 : this.orbCool > 0 ? 1 - this.orbCool / this.orbCoolMax : 1, near && sel === 'orb' ? near : this.orbChg >= 0 ? 'CHARGE ' + this.orbLv : fly ? 'DETONATE' : this.orbCool > 0 ? this.orbCool.toFixed(1) + 's' : 'READY', this.orbChg >= 0 ? 'chg' : this.orbCool > 0 ? 'cool' : '');
   }
 }

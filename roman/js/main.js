@@ -78,7 +78,7 @@ import { createShoot } from './shoot/shoot_game.js';   // [2026-12-16] 撮影モ
 import { StoryRunner } from './story/story_runner.js';   // [2026-12-16] ストーリーボード（開発者モードの ?board= だけ）
 import { createStoryPanel } from './story/story_panel.js';
 import { stageEnter } from './episodes/stage_entry.js';
-import { TUNE_GROUPS } from './tuning.js';   // [2026-12-16] 調整値の表（開発者メニューのスライダー）
+import { TUNE_GROUPS, WEAPONS_OLD, LASER_V2, NEEDLE_V2 } from './tuning.js';   // [2026-12-16] 調整値の表（開発者メニューのスライダー）
 import { EP_ENTRY } from './episodes/index.js'; import * as EP_SPEARPOINT from './episodes/spearpoint.js'; import * as EP_EMBER from './episodes/ember_line.js'; import { carrierEnter } from './episodes/carrier_entry.js';   // [2026-12-16] 各話の入口を話ごとのファイルに
 import { KeyConfig } from './keycfg.js';
 import { Tutorial } from './tutorial.js';
@@ -497,6 +497,11 @@ async function boot() {
     onAbort: () => seqPlay(seqLine('abort'), true, true), onFire: () => { seqPlay(seqLine('fire'), true, true); feel.bigFire(); }, // [CINE G22]
     onFireEnd: () => { seqPlay(seqLine('after'), true, false); if (Math.random() < 0.7) S.afterT = S.time + 2.8; } });
   // [2026-12-12] 自機の追加武器（拡散ニードル・追尾光弾・光刃）。撃墜は weapons と同じ流れ（得点・爆発・記録）
+  // [2026-12-19] 細いレーザーで1本に2体以上：音とブーストのゲージ（すれすれと同じ溜まり方）。拡散で当てた敵はミサイルの自動ロック候補（NEEDLE_V2.tag 秒）
+  if (!WEAPONS_OLD) {
+    weapons.ndTagSec = NEEDLE_V2.tag;
+    weapons.onLine = (n) => { if (player.nitroGauge != null) player.nitroGauge = Math.min(1, player.nitroGauge + LASER_V2.lineGain * (n - 1)); audio.graze?.(n + 1, n >= 3, 0); };
+  }
   const arms = new PlayerArms({ scene, targets: tgtAll, weapons, audio, shake, input, muzzle: (out) => { const mz = playerModel.userData.J && playerModel.userData.J.muzzle; if (!mz) return false; mz.getWorldPosition(out); return true; } });
   const propMux = makePropMux(hostiles.props);   // [EMBER 骨組み] 浮遊物の当たり判定に、修復ドローン・リングを足せるように
   const stageHostProps = { get list() { return (S.stageHost && S.stageHost.props && S.stageHost.props.list) || STAGE_EMPTY; }, hit(p, dmg, at) { return S.stageHost && S.stageHost.props && S.stageHost.props.hit(p, dmg, at); } }; propMux.add(stageHostProps); // [STAGE G14]
@@ -506,6 +511,8 @@ async function boot() {
   for (const id of ['leftCol', 'rightCol', 'modes', 'status', 'score', 'nearmiss', 'xform', 'warn', 'prompt', 'wpn', 'wsetFlash', 'acefx']) { const e = $(id); if (e) visorEl.appendChild(e); }
   const graze = new GrazeCombo(visorEl, { phone: !!PHONE_TUNE });   // [2026-12-16] すれすれ通過のコンボ表示（graze.js）
   const reticleEl = $('reticle'), stickEl = $('stick');
+  // [2026-12-19] 照準の下に、照準の先の敵までの距離（細いレーザーは遠いほど強い）
+  const retDist = document.createElement('div'); retDist.id = 'retDist'; if (reticleEl && !WEAPONS_OLD) reticleEl.appendChild(retDist); let _rdF = 0;
   ace.markRoot = $('hud');
   fleet.threats = arms.nd;   // [2026-12-12] 敵の回避：追尾しない拡散ニードルだけを見る（ミサイル・光弾は当たりやすいまま）
   const edgeArrows = new EdgeArrows();
@@ -2114,7 +2121,7 @@ async function boot() {
     if (foes.length > RADAR_MAX) { foes.sort((a, b) => a._rd2 - b._rd2); foes.length = RADAR_MAX; }
     for (const t of foes) {
       const n = weapons.lockN ? (weapons.lockN.get(t) || 0) : 0;   // [2026-12-19] ロックした敵は印を変えて重ねた数も渡す
-      if (radarPush(iq, t.pos, (t.tut || targets.list.includes(t)) ? 'tgt' : 'foe', t.r || 20) && n) radar[radar.length - 1].lock = n;
+      if (radarPush(iq, t.pos, (t.tut || targets.list.includes(t)) ? 'tgt' : 'foe', t.r || 20)) { const c = radar[radar.length - 1]; if (n) c.lock = n; if (weapons._bmList.length && weapons._bmList.includes(t)) c.beam = 1; }   // beam：極太が当たる予告
     }
     // 案内の行き先（範囲外は縁へ）
     _rObj.length = 0;
@@ -2285,7 +2292,7 @@ async function boot() {
       if (io.selHit && fl) { weapons.flashSet(input.wset); audio.switchClick(input.wset === 'B', input.wset === 'B' ? 620 : 980); }   // [2026-12-16] スイッチの実録音に（B は低め）   // [2026-12-12] 武装セットの切替を大きく知らせる
       // [2026-12-12 試遊] セットA（拡散・ホーミング）は初回任務でも使える。攻撃①＝X、攻撃②＝A
       const ctrl = fl && !(descent && descent.autoOn) && !cine.locked; // [EMBER G7] // [CINE G21]
-      const bladeUsed = arms.update(dt, player, ctrl ? { ndl: io.ndl, orb: io.orb, hit: io.atkHit } : null, camera.position); // [EMBER G7]
+      const bladeUsed = arms.update(dt, player, ctrl ? { ndl: io.ndl, orb: io.orb, orbHeld: io.orbHeld, hit: io.atkHit } : null, camera.position); // [EMBER G7]
       weapons.update(dt, player, ctrl ? { laser: io.laser, msl: io.msl && !bladeUsed, mslHeld: io.mslHeld && !bladeUsed } : null, camera.position); // [EMBER G7]
       if (fl) { updateDirector(dt); seqUpdate(); }
       targets.update(dt);
@@ -2452,6 +2459,7 @@ async function boot() {
       }
       weapons.hud(camera, S.mode === 'flight', _nose);
       arms.hud(input.sel || 'msl');
+      if (!WEAPONS_OLD && ++_rdF % 3 === 0) { const d = S.mode === 'flight' ? weapons.aimDist(player) : Infinity, tx = d < Infinity ? (d >= 1000 ? (d / 1000).toFixed(1) + 'km' : Math.round(d) + 'm') : ''; if (tx !== retDist._t) { retDist._t = tx; retDist.textContent = tx; } }
       { const gEnd = graze.update(dt, GRAZE.window - (S.time - S.score.lastT)); if (gEnd >= 3) { audio.grazeEnd?.(gEnd); grazeSay('gz_end'); } }   // [2026-12-16] コンボの残り時間・締め
       hud.update({
         pos: player.pos, vel: player.vel, speed: player.speed, stick: input.stick, g: player.g, throttle: player.throttle,

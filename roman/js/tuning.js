@@ -65,6 +65,18 @@ export const NEEDLE = { count: 10, cone: 0.04, speed: 1400, life: 1.0, cool: 0.2
 Object.assign(NEEDLE, { cone: 0.065, life: 1.2, dmgNear: 4, dmgFar: 1, near: 200, far: 1400, hitRFar: 22 });
 export const ORB = { speed0: 520, speedMax: 950, accel: 900, turn: 3.6, life: 6, cool: 4, range: 3200, aim: 0.55, hitR: 12, twinGap: 12, size: 18, trailW: 2.8 };
 Object.assign(ORB, { blast: 110, splash: 14 });
+// [2026-12-19] 武器の役割分け（本人「全部行きましょう」）：ミサイル＝遠く多数、細いレーザー＝遠く正確に貫く、極太＝とどめ、拡散＝近距離、ホーミング＝中距離で自分で起爆。
+//   ?weapons=old で前の作り（細いレーザーの威力一定・極太の溜め8秒・拡散の熱なし・ホーミング1発）に戻る
+export const WEAPONS_OLD = typeof location !== 'undefined' && /[?&]weapons=old(&|$)/.test(location.search || '');
+//   細いレーザー：近い 24/秒 → 遠い 48/秒（near〜far m の間で増える）。1本で2体以上貫くと LINE ×n とブーストのゲージ（(n-1)×lineGain）。
+//   極太：台詞なしの溜め chargeFull 秒。溜めの間に当たる敵へ印（最大 markMax）、撃ったあと撃破数。押して ringAt 秒から溜めの輪をうっすら出す
+export const LASER_V2 = { dpsNear: 24, dpsFar: 48, near: 800, far: 2500, lineGain: 0.15, chargeFull: 5.0, ringAt: 0.4, markMax: 16 };
+//   拡散：押し続けで広がりが coneWide→coneTight へ focusT 秒で絞れる。照準の補正は assist（内積）以内の相手へ assistPull だけ寄せる。
+//   熱：heatFull 秒撃ち続けで満タン→overheat 秒撃てない。ventAt 以上で離すと ventCount 本・ventMul 倍の一斉射。離している間 coolRate/秒で冷える。
+//   当てた敵は tag 秒の間、次にミサイルを長押ししたとき自動で1つロック
+export const NEEDLE_V2 = { coneWide: 0.14, coneTight: 0.026, focusT: 0.6, assist: 0.99, assistPull: 0.5, heatFull: 2.5, ventAt: 0.7, ventCount: 20, ventMul: 2, overheat: 1.0, coolRate: 0.6, tag: 4, tickGap: 0.05 };
+//   ホーミング：押す長さで 1発 / lv2 秒で2発 / lv3 秒で3発（別々の敵へ）。冷却は coolMin〜coolMax（撃った数で）。飛んでいる間（detArm 秒後から）もう一度押すと起爆（巻き込み detSplash）
+export const ORB_V2 = { lv2: 0.8, lv3: 1.3, coolMin: 1.5, coolMax: 4, detArm: 0.15, detSplash: 28 };
 export const BLADE = { reach: 240, cone: 0.55, lunge: 900, swing: 0.32, cool: 0.9, cutR: 45 };   // reach＝踏み込める距離。踏み込みの間は標的へ寄せ続け、cutR まで寄れば斬る
 
 // ---------------------------------------------------------------- 元は js/enemies.js
@@ -107,6 +119,6 @@ export const HOSTILE = {
 /** 開発者メニュー（js/devtools/dev_menu.js）のスライダーに並べる表。[見出し, 表] */
 export const TUNE_GROUPS = [
   ['自機：ミサイル（MISSILE）', MISSILE], ['自機：レーザー（LASER）', LASER], ['自機：細いレーザー（LASER_NORMAL）', LASER_NORMAL],
-  ['自機：拡散レーザー（NEEDLE）', NEEDLE], ['自機：ホーミング（ORB）', ORB], ['自機：光刃（BLADE）', BLADE],
+  ['自機：拡散レーザー（NEEDLE）', NEEDLE], ['自機：ホーミング（ORB）', ORB], ['自機：レーザーの改良（LASER_V2）', LASER_V2], ['自機：拡散の改良（NEEDLE_V2）', NEEDLE_V2], ['自機：ホーミングの改良（ORB_V2）', ORB_V2], ['自機：光刃（BLADE）', BLADE],
   ['敵の編隊（E）', E], ['敵の戦い方（CB）', CB], ['群れ・番機（HOSTILE）', HOSTILE],
 ];

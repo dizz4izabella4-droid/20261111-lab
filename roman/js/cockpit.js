@@ -300,6 +300,11 @@ function drawContacts(ctx, list, cx, cy, R, range, K, t) {
     ctx.strokeStyle = '#ffe14a'; ctx.lineWidth = 1.8 * K;
     for (let k = 0; k < Math.min(4, it.lock); k++) { const h = (8 + k * 3.2) * K; ctx.strokeRect(x - h, y - h, h * 2, h * 2); }
   }
+  // [2026-12-19] 極太の溜めの間、当たる敵：桃色の輪
+  for (const it of list) if (it.beam) {
+    const x = cx + it.x / range * R, y = cy + it.z / range * R; if ((x - cx) ** 2 + (y - cy) ** 2 > R * R) continue;
+    ctx.strokeStyle = '#ff5adc'; ctx.lineWidth = 1.8 * K; ctx.beginPath(); ctx.arc(x, y, 9 * K, 0, Math.PI * 2); ctx.stroke();
+  }
   for (const it of list) if (it.kind === 'obj') {
     let px = it.x / range * R, py = it.z / range * R; const l = Math.hypot(px, py); if (l > R) { px *= R / l; py *= R / l; }
     const a = 0.55 + 0.45 * Math.sin(t * 6);
