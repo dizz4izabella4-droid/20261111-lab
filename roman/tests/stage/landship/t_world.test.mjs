@@ -81,5 +81,29 @@ await test('[2026-12-18] ふだんは風の筋 1/3・濃さ半分・霧 0.55 倍
   world.dispose();
 });
 
+await test('[2026-12-19] 診断：?diagcam=1 で地面のカメラが毎回同じ所、?sanddbg=rough1 で粗さだけ 1', async () => {
+  const { DIAG_CAM } = await import('../../../js/stage/landship/landship_world.js');
+  const { groundH: gH } = await import('../../../js/stage/landship/landship_world_shape.js');
+  globalThis.location = { search: '?dest=landship&diagcam=1&sanddbg=nonrm,norip,rough1', hostname: 'localhost' };
+  try {
+    const world = await buildWorld(THREE, { pc: true, phone: false, renderer: null });
+    const st = world.stage;
+    const base = new THREE.Vector3(0, 0, -480000);
+    const camA = new THREE.PerspectiveCamera(72, 2.23, 1, 16000); camA.position.set(123, 456, -480789); camA.rotation.set(0.3, 1.2, 0.1);
+    st.update(1 / 30, camA, base, 560);
+    const p1 = st.cam.position.clone(), q1 = st.cam.quaternion.clone();
+    camA.position.set(-5000, 900, -477000); camA.rotation.set(-0.2, -2, 0.4);
+    st.update(1 / 30, camA, base, 560);
+    const same = st.cam.position.distanceTo(p1) < 1e-6 && Math.abs(st.cam.quaternion.dot(q1)) > 0.999999;
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(st.cam.quaternion);
+    const agl = st.cam.position.y - gH(st.cam.position.x, st.cam.position.z);
+    check(same && Math.abs(st.cam.position.x - DIAG_CAM.x) < 1e-6 && Math.abs(st.cam.position.z - DIAG_CAM.z) < 1e-6 && Math.abs(agl - DIAG_CAM.agl) < 1e-6 && fwd.x > 0.99 && st.cam.fov === 72,
+      `pos=${st.cam.position.toArray().map((v) => v.toFixed(1))} fwd=${fwd.toArray().map((v) => v.toFixed(2))}`);
+    const tu = world.mats.sand.userData.terrainUniforms;
+    check(tu.uRoughOne.value === 1 && tu.uNrmGain.value === 0 && tu.uRipGain.value === 0 && tu.uFlat.value === 0, 'rough1 + nonrm + norip, colour unchanged');
+    world.dispose();
+  } finally { delete globalThis.location; }
+});
+
 console.log(`ALL_PASSED=${allPassed}`);
 if (!allPassed) process.exitCode = 1;

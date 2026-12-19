@@ -363,6 +363,7 @@ export function TerrainMaterial(THREE, layers = [], o = {}) {
     // [2026-12-18] 切り分け・調整用：模様の凹凸（法線の画像）と砂の波紋の強さ（既定 1＝今まで通り）
     uNrmGain: { value: 1.0 },
     uRipGain: { value: 1.0 },
+    uRoughOne: { value: 0.0 },                               // [2026-12-19] 1 で照り（粗さ）だけを 1 に（色・凹凸はそのまま。診断用）
     uFlat: { value: 0.0 },                                   // 1 で模様の色と照りを消して一色の砂に（切り分け用）
     uFlatCol: { value: new THREE.Color(0.74, 0.51, 0.27) },
   };
@@ -422,6 +423,7 @@ uniform vec3 uTerrainSunDir;
 uniform float uSparkleGain;
 uniform float uNrmGain;
 uniform float uRipGain;
+uniform float uRoughOne;
 uniform float uFlat;
 uniform vec3 uFlatCol;
 varying vec3 vTerrainWP;
@@ -487,7 +489,7 @@ ${triFn}
       ${tLook >= 1 ? `_tCol *= mix(0.72, 1.0, clamp(_tOrm.r, 0.0, 1.0));` : ''}
       _tCol = mix(_tCol, uFlatCol, uFlat);
       diffuseColor.rgb *= _tCol;
-      float _tRough = mix(clamp(_tOrm.g + _tMacroR, 0.08, 1.0), 1.0, uFlat);
+      float _tRough = mix(clamp(_tOrm.g + _tMacroR, 0.08, 1.0), 1.0, max(uFlat, uRoughOne));
       float _tMetal = _tOrm.b;
     `;
 

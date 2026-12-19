@@ -32,6 +32,8 @@ const FG = W.furrow;
 
 // [2026-12-18] 試験版：低空の白い横筋（風の筋）と地面近くの霞を控えめに。砂嵐の盛りは今まで通り。
 //   URL に ?desertfx=old を付けると今までの見た目（見比べ用）。
+/** [2026-12-19] 診断用の固定カメラ（?diagcam=1）。スタートの少し先、地面から 40m、+X（陸上艦の進む向き）を 5 度見下ろす。右手前に MONOLITHS[0] */
+export const DIAG_CAM = Object.freeze({ x: -8000, z: 2500, agl: 40, yawDeg: -90, pitchDeg: -5 });
 export const DESERT_CALM = Object.freeze({ fogMul: 0.55, streakCount: 1 / 3, streakOpacity: 0.5 });
 const DESERT_FX_OLD = typeof location !== 'undefined' && /[?&]desertfx=old(&|$)/.test(location.search || '');
 
@@ -462,6 +464,8 @@ export async function buildWorld(THREE, opts = {}) {
     if (tu && /\bnorip\b/.test(dbg)) tu.uRipGain.value = 0;
     // [2026-12-19] 凹凸・波紋を消しても白い横筋が残ったので、さらに切り分ける。flat：砂を一色・照りなしに（凹凸・波紋も消す）
     if (tu && /\bflat\b/.test(dbg)) { tu.uFlat.value = 1; tu.uNrmGain.value = 0; tu.uRipGain.value = 0; }
+    // [2026-12-19] rough1：照り（粗さ）だけを 1 に。凹凸・波紋・色はそのまま（2×2 の診断用）
+    if (tu && /\brough1\b/.test(dbg)) tu.uRoughOne.value = 1;
   }
   totalTexBytes += clipmap.bytes;
   stage.setTexBytes(totalTexBytes);
@@ -542,7 +546,20 @@ export async function buildWorld(THREE, opts = {}) {
   const sandstorm = new CanyonBlizzard(THREE, { fogU: stage.fogU, streaks: windStreaks, pc, tune: SANDSTORM });
   if (!DESERT_FX_OLD) sandstorm.mul /= DESERT_CALM.fogMul;   // [2026-12-18] 砂嵐の盛りの霧は今までと同じ濃さ
   const origStageUpdate = stage.update.bind(stage);
+  // [2026-12-19] 診断用の固定カメラ（?diagcam=1）：操作に関係なく、地面を描くカメラをいつも同じ位置・高さ・向きに置く。
+  //   見比べの写真を同じ条件で撮るため。画角と縦横比はゲームのカメラのまま（HUD・コックピット・僚機は動いたまま）。
+  const diagCam = typeof location !== 'undefined' && /[?&]diagcam=1(&|$)/.test(location.search || '') ? new THREE.PerspectiveCamera() : null;
+  if (diagCam) {
+    const D = DIAG_CAM;
+    diagCam.userData.local = new THREE.Vector3(D.x, groundH(D.x, D.z) + D.agl, D.z);
+    diagCam.quaternion.setFromEuler(new THREE.Euler(D.pitchDeg * DEG, D.yawDeg * DEG, 0, 'YXZ'));
+  }
   stage.update = (dt, camera, base, h) => {
+    if (diagCam && camera) {
+      diagCam.fov = camera.fov; diagCam.aspect = camera.aspect;
+      diagCam.position.copy(diagCam.userData.local); if (base) diagCam.position.add(base);
+      camera = diagCam;
+    }
     origStageUpdate(dt, camera, base, h);
     clipmap.update(stage.cam.position);
     stormWall.update(dt);
