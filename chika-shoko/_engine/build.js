@@ -2,14 +2,18 @@
 /* build.js — 地下書庫 試作のデータを検証し、1枚の index.html にまとめる（画像も中に入れるので、ファイル1つで動く）。
  * 流用元 pc98-novel/_engine/build.js の流れ（scenario.txt → JSON、素材の自動検出、1枚にまとめる）を、この試作用に書き直したもの。
  *
- *   node chika-shoko/_engine/build.js            … chika-shoko/index.html を作る
- *   node chika-shoko/_engine/build.js --check    … 検証だけ
+ *   node chika-shoko/_engine/build.js                        … chika-shoko/（仮置きの見本）から chika-shoko/index.html を作る
+ *   node chika-shoko/_engine/build.js <作品フォルダ> [--out=パス] … <作品フォルダ>/data と assets から作る（既定の出力は <作品フォルダ>/index.html）
+ *   node chika-shoko/_engine/build.js --check                … 検証だけ
+ * 本文原案や採用絵は公開リポジトリに置かず、非公開の作品フォルダ（例 /mnt/project-files/chika-shoko/madogiwa/）に置いて、ここからビルドする。
  *
  * 素材: assets/background/<背景ID>.jpg|png|webp  assets/face/<人物ID>.jpg|png|webp  assets/item/<資料ID>.jpg|png|webp
  *       置けばデータを直さなくても差し替わる。 */
 'use strict';
 const fs = require('fs'), path = require('path');
-const here = __dirname, gameDir = path.resolve(here, '..'), dataDir = path.join(gameDir, 'data');
+const here = __dirname, argv = process.argv.slice(2);
+const gameDir = path.resolve(argv.find(a => !a.startsWith('--')) || path.join(here, '..')), dataDir = path.join(gameDir, 'data');
+const outArg = (argv.find(a => a.startsWith('--out=')) || '').slice(6);
 const { parse } = require('./tools/scn-parse.js');
 const checkOnly = process.argv.includes('--check');
 const fail = m => { console.error('\n✖ ' + m); process.exit(1); };
@@ -54,6 +58,6 @@ const out = tpl.replace('/*@@TITLE@@*/', () => esc(game.config.title))
   .replace('/*@@CSS@@*/', () => css)
   .replace('/*@@DATA@@*/', () => JSON.stringify(game).replace(/</g, '\\u003c'))
   .replace('/*@@JS@@*/', () => js.replace(/<\/script>/g, '<\\/script>'));
-const dst = path.join(gameDir, 'index.html');
+const dst = outArg ? path.resolve(outArg) : path.join(gameDir, 'index.html');
 fs.writeFileSync(dst, out);
 console.log('✔ ' + path.relative(process.cwd(), dst) + '  ' + Math.round(out.length / 1024) + ' KB');

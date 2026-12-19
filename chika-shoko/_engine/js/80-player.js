@@ -33,7 +33,8 @@
   };
 
   P.state = null;
-  function fresh() { return { pc: 0, scene: null, cast: [], learned: {}, owned: [], pageHasText: false, waiting: false, ended: false }; }
+  function fresh() { return { pc: 0, scene: null, cast: [], learned: {}, owned: [], pageHasText: false, ended: false, shown: 0 }; }
+  var quiet = false;   /* 戻るときの再現中は、資料追加の知らせを出さない */
 
   P.init = function (game) {
     G = game; V = PN.view; flat = P.flatten(game);
@@ -41,10 +42,28 @@
     P.state = fresh();
   };
   P.start = function () {
-    P.state = fresh();
-    V.clearPage(); V.cast([], {}); V.items([]); V.next(false);
-    V.cover('title', false); V.cover('end', false);
+    reset();
+    if (V.resetSeen) V.resetSeen();
     P.advance();
+  };
+  function reset() {
+    if (td) td.stop();
+    td = null;
+    P.state = fresh();
+    V.clearPage(); V.cast([], {}); V.items([], null, true); V.next(false); V.canBack(false);
+    V.cover('title', false); V.cover('end', false);
+  }
+  /* 戻る：一本道なので、最初から「ひとつ前の文章」まで文字を一瞬で出しながら進め直す（背景・人物・資料もその時点に戻る） */
+  P.back = function () {
+    var st = P.state;
+    if (!st || st.shown <= 1) return;
+    var target = st.ended ? st.shown : st.shown - 1;
+    var cm = PN.sys.config.charMs, mode = PN.sys.config.textMode;
+    quiet = true; PN.sys.config.charMs = 0; PN.sys.config.textMode = 'INSTANT';
+    reset();
+    while (P.state.shown < target && !P.state.ended) P.advance();
+    quiet = false; PN.sys.config.charMs = cm; PN.sys.config.textMode = mode;
+    V.next(true); V.canBack(P.state.shown > 1); V.scrollEnd();
   };
 
   /* クリック1回ぶん：表示途中なら全文を出す。そうでなければ次の文章まで命令を進める */
@@ -62,7 +81,7 @@
         case 'BG': V.bg(c.id); break;
         case 'CAST': st.cast = c.ids.slice(); V.cast(st.cast, st.learned); break;
         case 'LEARN': (st.learned[c.id] = st.learned[c.id] || []).push(c.text); V.cast(st.cast, st.learned); break;
-        case 'ITEM': if (st.owned.indexOf(c.id) < 0) { st.owned.push(c.id); V.items(st.owned, c.id); } break;
+        case 'ITEM': if (st.owned.indexOf(c.id) < 0) { st.owned.push(c.id); V.items(st.owned, c.id, quiet); } break;
         case 'TEXT': showText(c); return;
         case 'END': finish(); return;
         default: break;
@@ -75,7 +94,8 @@
     var name = c.speaker ? (ch ? ch.name : c.speaker) : '';
     var text = c.text;
     var el = V.addPara(name);
-    st.pageHasText = true;
+    st.pageHasText = true; st.shown++;
+    V.canBack(st.shown > 1);
     td = new PN.TextDisplay(el);
     td.show(text, PN.textOptions(), function () { V.next(true); V.scrollEnd(); });
     V.scrollEnd();
@@ -83,6 +103,7 @@
   }
   function finish() {
     var st = P.state; st.ended = true; V.next(false);
+    if (quiet) return;
     V.cover('end', true);
     var b = PN.$('btn-restart'); if (b) b.focus({ preventScroll: true });
   }
@@ -93,7 +114,7 @@
       var st = P.state || {};
       return { pc: st.pc, scene: st.scene, ended: st.ended, typing: !!(td && td.busy), cast: (st.cast || []).slice(),
         learned: JSON.parse(JSON.stringify(st.learned || {})), owned: (st.owned || []).slice(),
-        pageText: PN.$('page').textContent, scrollTop: PN.$('textbox').scrollTop };
+        shown: st.shown, pageText: PN.$('page').textContent, scrollTop: PN.$('page-wrap').scrollTop };
     },
     total: function () { return flat.length; }
   };

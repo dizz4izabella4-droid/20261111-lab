@@ -41,7 +41,7 @@
         /* 資料があれば、開閉・窓の中のクリック・Enter で本文が動かないか */
         if (shownItems.length) {
           var before = snap();
-          if (V.narrow()) document.getElementById('side-open').click();   /* 狭い画面では右欄を引き出してから */
+          if (V.tabsShown()) document.getElementById('tab-items').click();   /* スマホ縦では資料タブに切り替えてから */
           document.querySelector('#item-list .item-btn').click();
           var opened = V.itemOpen();
           key('Enter'); key(' '); key('ArrowRight');
@@ -51,7 +51,7 @@
           document.querySelector('#item-list .item-btn').click();
           document.getElementById('viewer-close').click();
           document.querySelector('.cast h2').click();
-          if (V.sideOpen()) document.getElementById('side-close').click();
+          if (V.tabsShown()) { document.getElementById('tab-cast').click(); document.getElementById('tab-items').click(); document.getElementById('tab-cast').click(); }
           var after = snap();
           itemChecks++;
           if (!opened || !closedByScrim || !same(before, after)) bad.push(s.scene + ' 文章' + texts + ': 資料の開閉で本文が動いた／開かない（開=' + opened + ' 背景で閉=' + closedByScrim + ' 位置同じ=' + same(before, after) + '）');
@@ -61,13 +61,25 @@
       steps++;
     }
     var end = snap();
+    /* 戻る：最後から3回戻って、各時点の本文・人物・資料が「そこまでに出たもの」と一致するか */
+    var backOk = true, backMsg = [];
+    document.getElementById('btn-endback').click();
+    for (var bi = 0; bi < 3; bi++) {
+      var b0 = snap(); document.getElementById('btn-back').click(); var b1 = snap();
+      var eb = expectAt(b1.pc);
+      var shownB = Array.prototype.map.call(document.querySelectorAll('#cast-list .person'), function (li) { return li.getAttribute('data-id'); });
+      if (b1.shown !== b0.shown - 1 || JSON.stringify(shownB) !== JSON.stringify(eb.cast) || JSON.stringify(b1.owned) !== JSON.stringify(eb.owned)) { backOk = false; backMsg.push('戻る ' + (bi + 1) + ' 回目: 文章 ' + b0.shown + '→' + b1.shown); }
+    }
+    var fwd = snap(); document.getElementById('btn-next').click(); var fwd2 = snap();
+    ok(backOk && fwd2.shown === fwd.shown + 1, '「戻る」で一つずつ前の文に戻り、人物・資料もその時点に戻る。「次へ」で再び進む' + (backMsg.length ? '（' + backMsg.join(' / ') + '）' : ''));
+    while (!snap().ended) document.getElementById('btn-next').click();
     ok(end.ended && !document.getElementById('cover-end').hidden, '最後まで進んだ（クリック ' + steps + ' 回、文章 ' + texts + ' 件、終わりの画面が出た）');
     ok(bad.length === 0, '各文章の時点で、人物欄・特徴・資料がそこまでに出たものだけ（違い ' + bad.length + ' 件）');
     bad.slice(0, 10).forEach(function (b) { out.push('    ' + b); });
     ok(itemChecks > 0 && !bad.some(function (b) { return b.indexOf('資料の開閉') >= 0; }), '資料を開閉・窓の中をクリック・Enterを押しても本文の位置は同じ（' + itemChecks + ' 回確認）');
     Object.keys(sceneCast).forEach(function (k) { out.push('    ' + k + ' の人物欄: ' + (sceneCast[k] || '（なし）')); });
     out.push('    最後に持っていた資料: ' + end.owned.join(', '));
-    out.unshift('画面 ' + innerWidth + '×' + innerHeight + (V.narrow() ? '（狭い画面：右欄は開閉式）' : '（横長：右欄を常に表示）'));
+    out.unshift('画面 ' + innerWidth + '×' + innerHeight + (innerWidth <= innerHeight ? (V.tabsShown() ? '（縦長：下1/3に人物・資料、タブ切り替え）' : '（縦長：下1/3に人物・資料を並べて表示）') : '（横長：右1/4に人物・資料）'));
     out.unshift(ng ? '自己確認: NG ' + ng + ' 件' : '自己確認: すべて OK');
     var box = document.createElement('pre');
     box.id = 'selftest-result';

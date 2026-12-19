@@ -226,26 +226,32 @@
   <main id="stage" class="stage" aria-label="本文">
     <div class="bg" id="bg-a"></div>
     <div class="bg" id="bg-b"></div>
-    <div class="bg-label" id="bg-label"></div>
     <header class="status" id="status">
       <span class="st-time" id="st-time"></span>
       <span class="st-place" id="st-place"></span>
       <span class="st-scene" id="st-scene"></span>
-      <button type="button" class="side-toggle" id="side-open" aria-controls="side" aria-expanded="false">人物・資料<span class="badge" id="side-badge" hidden></span></button>
     </header>
-    <section class="textbox" id="textbox" aria-live="polite">
-      <div class="page" id="page"></div>
-      <div class="next" id="next" aria-hidden="true">▼</div>
+    <div class="bg-label" id="bg-label"></div>
+    <section class="textbox" id="textbox">
+      <div class="page-wrap" id="page-wrap" aria-live="polite"><div class="page" id="page"></div></div>
+      <div class="controls" id="controls">
+        <button type="button" class="ctl" id="btn-back" aria-label="ひとつ前の文に戻る">◀ 戻る</button>
+        <span class="next" id="next" aria-hidden="true">▼</span>
+        <button type="button" class="ctl primary-ctl" id="btn-next" aria-label="次の文へ">次へ ▶</button>
+      </div>
     </section>
   </main>
   <aside id="side" class="side" aria-label="人物と資料">
-    <div class="side-head"><span>人物・資料</span><button type="button" class="side-close" id="side-close" aria-label="閉じる">閉じる</button></div>
-    <section class="cast">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" class="tab on" id="tab-cast" aria-selected="true" data-pane="cast">人物</button>
+      <button type="button" role="tab" class="tab" id="tab-items" aria-selected="false" data-pane="items">資料<span class="badge" id="item-badge" hidden></span></button>
+    </div>
+    <section class="cast pane on" id="pane-cast">
       <h2>この場面にいる人</h2>
       <ul id="cast-list" class="cast-list"></ul>
       <p class="empty" id="cast-empty">いまは誰もいません</p>
     </section>
-    <section class="items">
+    <section class="items pane" id="pane-items">
       <h2>資料 <span class="count" id="item-count"></span></h2>
       <ul id="item-list" class="item-list"></ul>
       <p class="empty" id="item-empty">まだありません</p>
@@ -265,7 +271,7 @@
       <h1 id="title-text"></h1>
       <p class="sub" id="title-sub"></p>
       <button type="button" class="primary" id="btn-start">読みはじめる</button>
-      <p class="hint">画面のクリック・タップ、Enter・Space・→ で次へ</p>
+      <p class="hint">「次へ」かクリック・タップ、Enter・Space・→ で次へ。「戻る」か ← でひとつ前へ</p>
     </div>
   </div>
   <div class="cover" id="cover-end" hidden>
@@ -273,6 +279,7 @@
       <h1>ここまで</h1>
       <p class="sub">試遊版はここで終わりです。</p>
       <button type="button" class="primary" id="btn-restart">最初から読む</button>
+      <p><button type="button" class="ghost" id="btn-endback">◀ ひとつ前に戻る</button></p>
     </div>
   </div>
   <div class="errors" id="errors" hidden></div>

@@ -7,94 +7,115 @@
 <title>窓際の三脚（試遊版）</title>
 <meta name="claude:search" content="サウンドノベル形式で短編を読み進める試作。左に背景と本文、右上にその場面の人物、右下に資料の欄があり、資料はいつでも開ける。ページを送るだけで最後まで読める一本道のノベルゲーム。">
 <style>
-/* novel.css — 地下書庫 試作の画面（現代風・飾りなしの仮デザイン。見た目はコンセプトアートが決まってから詰める） */
-*{box-sizing:border-box}
+/* novel.css — 地下書庫 試作の画面（現代風・飾りなしの仮デザイン。見た目はコンセプトアートが決まってから詰める）
+ * 横長（PC・タブレット横・スマホ横）: 左 3/4 背景＋本文、右 1/4 人物（上）と資料（下）
+ * 縦長（スマホ縦など）: 上 2/3 背景＋本文、下 1/3 人物と資料（幅が狭いときはタブで切り替え） */
+*{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#15171b;color:#eceef2;
   font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","YuGothic","Meiryo","Noto Sans JP","Noto Sans CJK JP",sans-serif;
   -webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer}
-.app{position:fixed;inset:0;display:grid;grid-template-columns:3fr 1fr;overflow:hidden;
+.app{position:fixed;inset:0;display:grid;grid-template-columns:3fr minmax(190px,1fr);grid-template-rows:100%;overflow:hidden;
   padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 
-/* ---- 左 3/4：背景＋本文 ---- */
+/* ---- 背景＋本文 ---- */
 .stage{position:relative;overflow:hidden;cursor:pointer;-webkit-user-select:none;user-select:none;background:#222}
 .bg{position:absolute;inset:0;background:#2a2d33 center/cover no-repeat;opacity:0;transition:opacity .6s ease}
 .bg.on{opacity:1}
-.bg-label{position:absolute;left:12px;top:48px;padding:3px 8px;border-radius:4px;background:rgba(0,0,0,.45);color:#f3d27a;font-size:12px;pointer-events:none}
-.bg-label:empty{display:none}
-.status{position:absolute;left:0;right:0;top:0;display:flex;gap:14px;align-items:center;padding:8px 14px;
-  background:linear-gradient(rgba(10,11,14,.7),rgba(10,11,14,0));font-size:13px;color:#d8dbe2;cursor:default;padding-right:48px}
+.status{position:absolute;left:0;right:0;top:0;display:flex;gap:14px;align-items:center;padding:8px 48px 8px 14px;
+  background:linear-gradient(rgba(10,11,14,.72),rgba(10,11,14,0));font-size:13px;color:#d8dbe2;cursor:default;white-space:nowrap;overflow:hidden}
 .status .st-scene{margin-left:auto;opacity:.85}
-.side-toggle{display:none;position:relative;border:1px solid rgba(255,255,255,.35);background:rgba(20,22,27,.7);border-radius:16px;padding:4px 12px;font-size:13px}
-.badge{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e0a33a;color:#111;font-size:11px;line-height:16px;text-align:center}
-.textbox{position:absolute;left:3.5%;right:3.5%;bottom:4%;height:54%;padding:22px 28px 34px;border-radius:10px;
-  background:rgba(12,14,18,.74);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
-  box-shadow:0 6px 24px rgba(0,0,0,.35);overflow-y:auto;scrollbar-width:thin}
+.bg-label{position:absolute;left:12px;top:38px;max-width:calc(100% - 24px);padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.5);color:#f3d27a;font-size:11.5px;pointer-events:none}
+.bg-label:empty{display:none}
+.textbox{position:absolute;left:3%;right:3%;bottom:3%;height:56%;display:flex;flex-direction:column;border-radius:10px;
+  background:rgba(12,14,18,.76);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.page-wrap{flex:1;overflow-y:auto;padding:20px 26px 6px;scrollbar-width:thin}
 .page{font-size:clamp(15px,1.45vw,19px);line-height:1.95;letter-spacing:.02em}
 .page p{margin:0 0 .7em}
 .page .who{font-weight:700;color:#ffd9a8;margin-right:.15em}
 .page .c{opacity:0}.page .c.on{opacity:1}
-.page .tag{color:#f3d27a}
-.next{position:absolute;right:16px;bottom:8px;font-size:13px;color:#cfd3dc;opacity:0;transition:opacity .2s}
+.controls{flex:none;display:flex;align-items:center;gap:10px;padding:6px 10px 8px;border-top:1px solid rgba(255,255,255,.08);cursor:default}
+.ctl{min-height:40px;min-width:88px;padding:6px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);font-size:14px}
+.ctl:disabled{opacity:.35;cursor:default}
+.primary-ctl{margin-left:auto;background:#e8e2d4;color:#1a1a1a;border-color:#e8e2d4;font-weight:700}
+.ctl:focus-visible,.tab:focus-visible,.item-btn:focus-visible,.primary:focus-visible,.modal-close:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+.next{margin-left:auto;font-size:13px;color:#cfd3dc;opacity:0;transition:opacity .2s}
 .next.on{opacity:1;animation:blink 1.2s infinite}
+.next + .primary-ctl{margin-left:6px}
 @keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.next.on{animation:none}.bg{transition:none}}
 
-/* ---- 右 1/4：人物（上）と資料（下） ---- */
-.side{display:flex;flex-direction:column;min-width:0;background:#1c1f24;border-left:1px solid #2c3038}
-.side-head{display:none}
+/* ---- 人物と資料 ---- */
+.side{display:flex;flex-direction:column;background:#1c1f24;border-left:1px solid #2c3038;overflow:hidden}
+.tabs{display:none}
 .side h2{margin:0 0 8px;font-size:13px;font-weight:600;color:#aeb4bf;letter-spacing:.05em}
 .cast{flex:1 1 58%;overflow-y:auto;padding:14px 12px 10px;border-bottom:1px solid #2c3038}
 .items{position:relative;flex:1 1 42%;overflow-y:auto;padding:12px 12px 14px}
 .cast-list,.item-list{list-style:none;margin:0;padding:0}
 .empty{margin:4px 0;color:#7d8490;font-size:13px}
-.person{display:grid;grid-template-columns:48px 1fr;gap:10px;padding:8px;margin-bottom:8px;border-radius:8px;background:#23272d}
-.face{width:48px;height:48px;border-radius:50%;background:#555 center/cover;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#fff;position:relative}
+.person{display:grid;grid-template-columns:56px 1fr;gap:10px;padding:8px;margin-bottom:8px;border-radius:8px;background:#23272d}
+.face{width:56px;height:56px;border-radius:8px;background:#555 center/cover;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#fff;position:relative}
 .face .tmp{position:absolute;bottom:-3px;right:-5px;font-size:9px;font-weight:400;background:#000a;color:#f3d27a;border-radius:3px;padding:0 3px}
 .person .nm{font-weight:700;font-size:15px}
 .person .role{font-size:12px;color:#aeb4bf;margin-top:1px}
 .person ul{margin:5px 0 0;padding-left:1.1em;font-size:12.5px;line-height:1.55;color:#d6d9df}
 .item-list li{margin-bottom:6px}
-.item-btn{display:flex;width:100%;gap:8px;align-items:center;text-align:left;padding:8px 10px;border-radius:7px;border:1px solid #343944;background:#23272d;font-size:13.5px}
+.item-btn{display:flex;width:100%;gap:8px;align-items:center;text-align:left;min-height:44px;padding:8px 10px;border-radius:7px;border:1px solid #343944;background:#23272d;font-size:13.5px}
 .item-btn:hover{background:#2b3038}
 .item-btn .kind{flex:none;font-size:11px;padding:1px 6px;border-radius:9px;background:#39404b;color:#cfd4dc}
 .item-btn.new{border-color:#e0a33a}
 .count{font-weight:400;color:#7d8490}
+.badge{display:inline-block;margin-left:5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e0a33a;color:#111;font-size:11px;line-height:16px;text-align:center}
 .toast{position:sticky;bottom:0;margin-top:8px;padding:7px 10px;border-radius:7px;background:#3a3222;color:#f6deb0;font-size:12.5px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 .tagtmp{color:#f3d27a;font-size:11px;margin-right:3px}
 
 /* ---- 資料を読む窓（本文の上に重ねるだけで、本文は動かさない） ---- */
-.scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:20}
-.app.item-open .scrim{z-index:22}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:22}
 .modal{position:absolute;inset:0;z-index:23;display:flex;align-items:center;justify-content:center;padding:4vh 4vw;pointer-events:none}
 .modal[hidden],.scrim[hidden],.cover[hidden],.modal-img[hidden]{display:none}
 .modal-box{pointer-events:auto;width:min(640px,100%);max-height:100%;overflow-y:auto;background:#f4f1ea;color:#23201b;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .modal-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid #ddd6c8}
-.modal-head h3{margin:0;font-size:17px;flex:1}
-.modal-head .kind{font-size:11px;padding:2px 8px;border-radius:9px;background:#3c4250;color:#fff}
-.modal-close{border:1px solid #b9b2a3;background:#fff;border-radius:6px;padding:5px 12px;font-size:13px}
+.modal-head h3{margin:0;font-size:16px;flex:1}
+.modal-head .kind{flex:none;font-size:11px;padding:2px 8px;border-radius:9px;background:#3c4250;color:#fff}
+.modal-close{flex:none;min-height:40px;border:1px solid #b9b2a3;background:#fff;border-radius:6px;padding:5px 14px;font-size:14px}
 .modal-img{margin:14px 16px 0;aspect-ratio:3/2;border-radius:6px;background:repeating-linear-gradient(45deg,#cfc8b8 0 12px,#d9d3c4 12px 24px);display:flex;align-items:center;justify-content:center;color:#5b5448;font-size:13px}
 .modal-body{padding:14px 18px 20px;font-size:15px;line-height:1.85;white-space:pre-wrap}
 
 /* ---- タイトル・終わり ---- */
-.cover{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(14,15,18,.92)}
-.cover-box{text-align:center;padding:24px}
+.cover{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(14,15,18,.93)}
+.cover-box{text-align:center;padding:24px;max-width:560px}
 .cover h1{margin:0 0 10px;font-size:clamp(22px,3vw,34px);font-weight:700;letter-spacing:.06em}
-.cover .sub{margin:0 0 26px;color:#b9bec8;font-size:14px}
-.cover .hint{margin:18px 0 0;color:#868c97;font-size:12.5px}
-.primary{border:0;border-radius:22px;padding:11px 30px;background:#e8e2d4;color:#1a1a1a;font-size:16px;font-weight:700}
+.cover .sub{margin:0 0 26px;color:#b9bec8;font-size:14px;line-height:1.7}
+.cover .hint{margin:18px 0 0;color:#868c97;font-size:12.5px;line-height:1.7}
+.primary{border:0;border-radius:22px;min-height:44px;padding:11px 30px;background:#e8e2d4;color:#1a1a1a;font-size:16px;font-weight:700}
+.ghost{margin-top:14px;min-height:40px;border:1px solid #555c68;background:transparent;border-radius:20px;padding:6px 16px;font-size:13px;color:#cfd3dc}
 .errors{position:absolute;left:10px;right:10px;bottom:10px;z-index:40;padding:10px;background:#5a1d1d;color:#fff;font-size:13px;white-space:pre-wrap;border-radius:6px}
 
-/* ---- 狭い画面・縦長：本文を優先し、右欄は開閉式 ---- */
-@media (max-width:899px),(max-aspect-ratio:1/1){
-  .app{grid-template-columns:1fr}
-  .side-toggle{display:inline-block}
-  .textbox{left:2%;right:2%;bottom:2%;height:62%;padding:16px 16px 30px}
-  .page{font-size:16px}
-  .side{position:absolute;top:0;right:0;bottom:0;width:min(330px,86vw);z-index:21;transform:translateX(100%);transition:transform .25s ease;box-shadow:-6px 0 24px rgba(0,0,0,.45)}
-  .app.side-open .side{transform:none}
-  .side-head{display:flex;align-items:center;justify-content:space-between;padding:10px 48px 10px 12px;border-bottom:1px solid #2c3038;font-size:14px}
-  .side-close{border:1px solid #444b57;background:#23272d;border-radius:6px;padding:4px 12px;font-size:13px}
+/* ---- 縦長：上 2/3 背景＋本文、下 1/3 人物と資料 ---- */
+@media (max-aspect-ratio:1/1){
+  .app{grid-template-columns:100%;grid-template-rows:2fr 1fr}
+  .side{border-left:0;border-top:1px solid #2c3038;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:100%}
+  .cast{border-bottom:0;border-right:1px solid #2c3038;padding:10px}
+  .items{padding:10px}
+  .textbox{left:2%;right:2%;bottom:2%;height:64%}
+  .page-wrap{padding:14px 16px 4px}
+  .page{font-size:16px;line-height:1.85}
+  .person{grid-template-columns:44px 1fr;padding:6px;gap:8px;margin-bottom:6px}
+  .face{width:44px;height:44px}
+  .person ul{font-size:12px}
+}
+/* 縦長でさらに狭い（スマホ縦）：人物と資料をタブで切り替える */
+@media (max-aspect-ratio:1/1) and (max-width:599px){
+  .side{display:flex;flex-direction:column}
+  .tabs{display:flex;flex:none;border-bottom:1px solid #2c3038}
+  .tab{flex:1;min-height:40px;border:0;background:transparent;color:#9aa1ad;font-size:14px;border-bottom:2px solid transparent}
+  .tab.on{color:#fff;border-bottom-color:#e8e2d4;font-weight:600}
+  .pane{display:none;flex:1;border:0}
+  .pane.on{display:block}
+  .side h2{display:none}
+  .status{font-size:12px;gap:10px}
+  .ctl{min-width:80px}
 }
 
 </style>
@@ -315,26 +336,32 @@ button{font:inherit;color:inherit;cursor:pointer}
   <main id="stage" class="stage" aria-label="本文">
     <div class="bg" id="bg-a"></div>
     <div class="bg" id="bg-b"></div>
-    <div class="bg-label" id="bg-label"></div>
     <header class="status" id="status">
       <span class="st-time" id="st-time"></span>
       <span class="st-place" id="st-place"></span>
       <span class="st-scene" id="st-scene"></span>
-      <button type="button" class="side-toggle" id="side-open" aria-controls="side" aria-expanded="false">人物・資料<span class="badge" id="side-badge" hidden></span></button>
     </header>
-    <section class="textbox" id="textbox" aria-live="polite">
-      <div class="page" id="page"></div>
-      <div class="next" id="next" aria-hidden="true">▼</div>
+    <div class="bg-label" id="bg-label"></div>
+    <section class="textbox" id="textbox">
+      <div class="page-wrap" id="page-wrap" aria-live="polite"><div class="page" id="page"></div></div>
+      <div class="controls" id="controls">
+        <button type="button" class="ctl" id="btn-back" aria-label="ひとつ前の文に戻る">◀ 戻る</button>
+        <span class="next" id="next" aria-hidden="true">▼</span>
+        <button type="button" class="ctl primary-ctl" id="btn-next" aria-label="次の文へ">次へ ▶</button>
+      </div>
     </section>
   </main>
   <aside id="side" class="side" aria-label="人物と資料">
-    <div class="side-head"><span>人物・資料</span><button type="button" class="side-close" id="side-close" aria-label="閉じる">閉じる</button></div>
-    <section class="cast">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" class="tab on" id="tab-cast" aria-selected="true" data-pane="cast">人物</button>
+      <button type="button" role="tab" class="tab" id="tab-items" aria-selected="false" data-pane="items">資料<span class="badge" id="item-badge" hidden></span></button>
+    </div>
+    <section class="cast pane on" id="pane-cast">
       <h2>この場面にいる人</h2>
       <ul id="cast-list" class="cast-list"></ul>
       <p class="empty" id="cast-empty">いまは誰もいません</p>
     </section>
-    <section class="items">
+    <section class="items pane" id="pane-items">
       <h2>資料 <span class="count" id="item-count"></span></h2>
       <ul id="item-list" class="item-list"></ul>
       <p class="empty" id="item-empty">まだありません</p>
@@ -354,7 +381,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <h1 id="title-text"></h1>
       <p class="sub" id="title-sub"></p>
       <button type="button" class="primary" id="btn-start">読みはじめる</button>
-      <p class="hint">画面のクリック・タップ、Enter・Space・→ で次へ</p>
+      <p class="hint">「次へ」かクリック・タップ、Enter・Space・→ で次へ。「戻る」か ← でひとつ前へ</p>
     </div>
   </div>
   <div class="cover" id="cover-end" hidden>
@@ -362,6 +389,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <h1>ここまで</h1>
       <p class="sub">試遊版はここで終わりです。</p>
       <button type="button" class="primary" id="btn-restart">最初から読む</button>
+      <p><button type="button" class="ghost" id="btn-endback">◀ ひとつ前に戻る</button></p>
     </div>
   </div>
   <div class="errors" id="errors" hidden></div>
@@ -569,14 +597,25 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
     G = game;
     $('title-text').textContent = G.config.title;
     $('title-sub').textContent = G.config.subtitle || '';
-    $('side-open').addEventListener('click', function (e) { e.stopPropagation(); V.side(true); });
-    $('side-close').addEventListener('click', function (e) { e.stopPropagation(); V.side(false); });
     $('viewer-close').addEventListener('click', function (e) { e.stopPropagation(); V.closeItem(); });
-    $('scrim').addEventListener('click', function (e) { e.stopPropagation(); if (V.itemOpen()) V.closeItem(); else V.side(false); });
+    $('scrim').addEventListener('click', function (e) { e.stopPropagation(); V.closeItem(); });
     $('viewer').addEventListener('click', function (e) { e.stopPropagation(); if (e.target === $('viewer')) V.closeItem(); });
-    /* 右欄・資料の窓の中の操作は、本文送りへ伝えない */
-    ['side', 'viewer', 'status'].forEach(function (id) { $(id).addEventListener('click', function (e) { e.stopPropagation(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+      t.addEventListener('click', function (e) { e.stopPropagation(); V.tab(t.getAttribute('data-pane')); });
+    });
+    /* 右欄（下段）・資料の窓・上の帯・操作ボタン列の中の操作は、本文送りへ伝えない */
+    ['side', 'viewer', 'status', 'controls'].forEach(function (id) { $(id).addEventListener('click', function (e) { e.stopPropagation(); }); });
   };
+  V.tab = function (name) {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+      var on = t.getAttribute('data-pane') === name;
+      t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $('pane-cast').classList.toggle('on', name === 'cast');
+    $('pane-items').classList.toggle('on', name === 'items');
+    if (name === 'items') { unseenTabbed = true; paintBadge(); }
+  };
+  V.tabsShown = function () { return getComputedStyle(document.querySelector('.tabs')).display !== 'none'; };
 
   /* ---- 背景（2枚を重ねて入れ替える＝シーン切り替え） ---- */
   var bgFront = 'bg-a';
@@ -586,7 +625,7 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
     el.style.backgroundImage = d.image ? 'url("' + d.image + '")' : placeholderBg(d.tone);
     el.classList.add('on'); $(bgFront).classList.remove('on');
     bgFront = back;
-    $('bg-label').textContent = d.image && !d.tentative ? '' : (d.label || ('仮の背景｜' + id));
+    $('bg-label').textContent = d.image && !d.tentative ? '' : (d.label || ('背景は仮｜' + id));
   };
   V.status = function (s) {
     if (s.date !== undefined) $('st-time').textContent = s.date;
@@ -624,8 +663,13 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
   };
 
   /* ---- 資料欄（物語に出たものだけ。いつでも開ける） ---- */
-  var lastId = null, unseen = {};
-  V.items = function (owned, justAdded) {
+  var lastId = null, unseen = {}, unseenTabbed = true;
+  function paintBadge() {
+    var n = Object.keys(unseen).length, bd = $('item-badge');
+    bd.hidden = !n || (unseenTabbed && !V.tabsShown()); bd.textContent = n;
+  }
+  V.resetSeen = function () { unseen = {}; paintBadge(); };
+  V.items = function (owned, justAdded, quiet) {
     var ul = $('item-list');
     ul.textContent = '';
     owned.forEach(function (id) {
@@ -642,8 +686,8 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
     });
     $('item-empty').hidden = owned.length > 0;
     $('item-count').textContent = owned.length ? owned.length + '件' : '';
-    if (justAdded) {
-      unseen[justAdded] = true;
+    if (justAdded && !quiet) {
+      unseen[justAdded] = true; unseenTabbed = false;
       var it2 = G.items[justAdded] || { title: justAdded };
       var toast = $('toast');
       toast.textContent = '資料に追加：' + (it2.tentative ? '【仮】' : '') + (it2.title || justAdded);
@@ -651,8 +695,7 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
       clearTimeout(V._tt); V._tt = setTimeout(function () { toast.classList.remove('on'); }, 3200);
       V.items(owned);   /* 「新しい」の印をつけて描き直す */
     }
-    var n = Object.keys(unseen).length, bd = $('side-badge');
-    bd.hidden = !n; bd.textContent = n;
+    paintBadge();
   };
   V.openItem = function (id, from) {
     var it = G.items[id] || { title: id };
@@ -673,26 +716,17 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
   V.closeItem = function () {
     if (!V.itemOpen()) return;
     $('viewer').hidden = true; $('app').classList.remove('item-open');
-    $('scrim').hidden = !V.sideOpen();
+    $('scrim').hidden = true;
     PN.emit('item-close');
     var b = document.querySelector('.item-btn[data-id="' + lastId + '"]');
-    if (b && !V.narrow()) b.focus({ preventScroll: true }); else if (b && V.sideOpen()) b.focus({ preventScroll: true });
+    if (b) b.focus({ preventScroll: true });
   };
   V.itemOpen = function () { return !$('viewer').hidden; };
 
-  /* ---- 狭い画面：右欄を引き出す（本文には重ねるだけで、位置は変えない） ---- */
-  V.sideOpen = function () { return $('app').classList.contains('side-open'); };
-  V.side = function (on) {
-    $('app').classList.toggle('side-open', on);
-    $('side-open').setAttribute('aria-expanded', on ? 'true' : 'false');
-    if (!V.itemOpen()) $('scrim').hidden = !on;
-    if (on) $('side-close').focus({ preventScroll: true });
-    $('app').scrollLeft = 0; $('app').scrollTop = 0;   /* 開閉で画面全体がずれないように */
-  };
-  V.narrow = function () { return getComputedStyle($('side-open')).display !== 'none'; };
+  V.sideOpen = function () { return false; };
 
   /* ---- 本文欄 ---- */
-  V.clearPage = function () { $('page').textContent = ''; $('textbox').scrollTop = 0; };
+  V.clearPage = function () { $('page').textContent = ''; $('page-wrap').scrollTop = 0; };
   V.addPara = function (speakerName) {
     var p = PN.el('p');
     if (speakerName) p.appendChild(PN.el('span', 'who', speakerName));
@@ -701,8 +735,9 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
     $('page').appendChild(p);
     return body;
   };
-  V.scrollEnd = function () { var tb = $('textbox'); tb.scrollTop = tb.scrollHeight; };
+  V.scrollEnd = function () { var tb = $('page-wrap'); tb.scrollTop = tb.scrollHeight; };
   V.next = function (on) { $('next').classList.toggle('on', !!on); };
+  V.canBack = function (on) { $('btn-back').disabled = !on; };
   V.cover = function (name, on) { $('cover-' + name).hidden = !on; };
   V.errors = function (list) { var e = $('errors'); e.hidden = !list.length; e.textContent = list.join('\n'); };
 })();
@@ -743,7 +778,8 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
   };
 
   P.state = null;
-  function fresh() { return { pc: 0, scene: null, cast: [], learned: {}, owned: [], pageHasText: false, waiting: false, ended: false }; }
+  function fresh() { return { pc: 0, scene: null, cast: [], learned: {}, owned: [], pageHasText: false, ended: false, shown: 0 }; }
+  var quiet = false;   /* 戻るときの再現中は、資料追加の知らせを出さない */
 
   P.init = function (game) {
     G = game; V = PN.view; flat = P.flatten(game);
@@ -751,10 +787,28 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
     P.state = fresh();
   };
   P.start = function () {
-    P.state = fresh();
-    V.clearPage(); V.cast([], {}); V.items([]); V.next(false);
-    V.cover('title', false); V.cover('end', false);
+    reset();
+    if (V.resetSeen) V.resetSeen();
     P.advance();
+  };
+  function reset() {
+    if (td) td.stop();
+    td = null;
+    P.state = fresh();
+    V.clearPage(); V.cast([], {}); V.items([], null, true); V.next(false); V.canBack(false);
+    V.cover('title', false); V.cover('end', false);
+  }
+  /* 戻る：一本道なので、最初から「ひとつ前の文章」まで文字を一瞬で出しながら進め直す（背景・人物・資料もその時点に戻る） */
+  P.back = function () {
+    var st = P.state;
+    if (!st || st.shown <= 1) return;
+    var target = st.ended ? st.shown : st.shown - 1;
+    var cm = PN.sys.config.charMs, mode = PN.sys.config.textMode;
+    quiet = true; PN.sys.config.charMs = 0; PN.sys.config.textMode = 'INSTANT';
+    reset();
+    while (P.state.shown < target && !P.state.ended) P.advance();
+    quiet = false; PN.sys.config.charMs = cm; PN.sys.config.textMode = mode;
+    V.next(true); V.canBack(P.state.shown > 1); V.scrollEnd();
   };
 
   /* クリック1回ぶん：表示途中なら全文を出す。そうでなければ次の文章まで命令を進める */
@@ -772,7 +826,7 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
         case 'BG': V.bg(c.id); break;
         case 'CAST': st.cast = c.ids.slice(); V.cast(st.cast, st.learned); break;
         case 'LEARN': (st.learned[c.id] = st.learned[c.id] || []).push(c.text); V.cast(st.cast, st.learned); break;
-        case 'ITEM': if (st.owned.indexOf(c.id) < 0) { st.owned.push(c.id); V.items(st.owned, c.id); } break;
+        case 'ITEM': if (st.owned.indexOf(c.id) < 0) { st.owned.push(c.id); V.items(st.owned, c.id, quiet); } break;
         case 'TEXT': showText(c); return;
         case 'END': finish(); return;
         default: break;
@@ -785,7 +839,8 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
     var name = c.speaker ? (ch ? ch.name : c.speaker) : '';
     var text = c.text;
     var el = V.addPara(name);
-    st.pageHasText = true;
+    st.pageHasText = true; st.shown++;
+    V.canBack(st.shown > 1);
     td = new PN.TextDisplay(el);
     td.show(text, PN.textOptions(), function () { V.next(true); V.scrollEnd(); });
     V.scrollEnd();
@@ -793,6 +848,7 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
   }
   function finish() {
     var st = P.state; st.ended = true; V.next(false);
+    if (quiet) return;
     V.cover('end', true);
     var b = PN.$('btn-restart'); if (b) b.focus({ preventScroll: true });
   }
@@ -803,7 +859,7 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
       var st = P.state || {};
       return { pc: st.pc, scene: st.scene, ended: st.ended, typing: !!(td && td.busy), cast: (st.cast || []).slice(),
         learned: JSON.parse(JSON.stringify(st.learned || {})), owned: (st.owned || []).slice(),
-        pageText: PN.$('page').textContent, scrollTop: PN.$('textbox').scrollTop };
+        shown: st.shown, pageText: PN.$('page').textContent, scrollTop: PN.$('page-wrap').scrollTop };
     },
     total: function () { return flat.length; }
   };
@@ -811,26 +867,33 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
 
 /* ======== 90-input.js ======== */
 /* input.js — 入力。流用元 pc98-novel/_engine/js/90-input.js のキー割り当て（クリック・Enter・Space で文章送り、Esc で閉じる）を、
- * この試作の画面に合わせて書き直したもの。資料の窓や右欄が開いている間は、本文を送らない。 */
+ * この試作の画面に合わせて書き直したもの。資料の窓が開いている間は、本文を送らない・戻さない。
+ *   次へ: 本文の上のクリック・タップ／「次へ」ボタン／Enter・Space（ボタンの上にいないとき）・→・PageDown
+ *   戻る: 「戻る」ボタン／←・PageUp    閉じる: Esc */
 (function () {
   'use strict';
   PN.input = {
     init: function () {
       var stage = PN.$('stage'), V = PN.view, P = PN.player;
+      function busy() { return V.itemOpen() || !PN.$('cover-title').hidden; }
       stage.setAttribute('role', 'button');
       stage.addEventListener('click', function (e) {
-        if (e.target.closest('button') || V.itemOpen()) return;
-        if (V.sideOpen()) { V.side(false); return; }   /* 狭い画面で右欄を開いているときは、閉じるだけで本文は送らない */
+        if (e.target.closest('button') || busy()) return;
         P.advance();
       });
+      PN.$('btn-next').addEventListener('click', function (e) { e.stopPropagation(); if (!busy()) P.advance(); });
+      PN.$('btn-back').addEventListener('click', function (e) { e.stopPropagation(); if (!busy()) P.back(); });
+      PN.$('btn-endback').addEventListener('click', function (e) { e.stopPropagation(); P.back(); });
       document.addEventListener('keydown', function (e) {
         var k = e.key;
-        if (k === 'Escape') { if (V.itemOpen()) V.closeItem(); else if (V.sideOpen()) V.side(false); return; }
-        if (V.itemOpen() || !PN.$('cover-title').hidden || !PN.$('cover-end').hidden) return;
+        if (k === 'Escape') { if (V.itemOpen()) V.closeItem(); return; }
+        if (busy()) return;
+        var ended = !PN.$('cover-end').hidden;
+        if ((k === 'ArrowLeft' || k === 'PageUp') && !e.repeat) { e.preventDefault(); P.back(); return; }
+        if (ended) return;
         var onButton = e.target && e.target.closest && e.target.closest('button');
         var adv = k === 'ArrowRight' || k === 'PageDown' || ((k === 'Enter' || k === ' ') && !onButton);
         if (!adv) return;
-        if (V.sideOpen()) return;
         e.preventDefault();
         if (!e.repeat) P.advance();
       });
@@ -882,7 +945,7 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
         /* 資料があれば、開閉・窓の中のクリック・Enter で本文が動かないか */
         if (shownItems.length) {
           var before = snap();
-          if (V.narrow()) document.getElementById('side-open').click();   /* 狭い画面では右欄を引き出してから */
+          if (V.tabsShown()) document.getElementById('tab-items').click();   /* スマホ縦では資料タブに切り替えてから */
           document.querySelector('#item-list .item-btn').click();
           var opened = V.itemOpen();
           key('Enter'); key(' '); key('ArrowRight');
@@ -892,7 +955,7 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
           document.querySelector('#item-list .item-btn').click();
           document.getElementById('viewer-close').click();
           document.querySelector('.cast h2').click();
-          if (V.sideOpen()) document.getElementById('side-close').click();
+          if (V.tabsShown()) { document.getElementById('tab-cast').click(); document.getElementById('tab-items').click(); document.getElementById('tab-cast').click(); }
           var after = snap();
           itemChecks++;
           if (!opened || !closedByScrim || !same(before, after)) bad.push(s.scene + ' 文章' + texts + ': 資料の開閉で本文が動いた／開かない（開=' + opened + ' 背景で閉=' + closedByScrim + ' 位置同じ=' + same(before, after) + '）');
@@ -902,13 +965,25 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
       steps++;
     }
     var end = snap();
+    /* 戻る：最後から3回戻って、各時点の本文・人物・資料が「そこまでに出たもの」と一致するか */
+    var backOk = true, backMsg = [];
+    document.getElementById('btn-endback').click();
+    for (var bi = 0; bi < 3; bi++) {
+      var b0 = snap(); document.getElementById('btn-back').click(); var b1 = snap();
+      var eb = expectAt(b1.pc);
+      var shownB = Array.prototype.map.call(document.querySelectorAll('#cast-list .person'), function (li) { return li.getAttribute('data-id'); });
+      if (b1.shown !== b0.shown - 1 || JSON.stringify(shownB) !== JSON.stringify(eb.cast) || JSON.stringify(b1.owned) !== JSON.stringify(eb.owned)) { backOk = false; backMsg.push('戻る ' + (bi + 1) + ' 回目: 文章 ' + b0.shown + '→' + b1.shown); }
+    }
+    var fwd = snap(); document.getElementById('btn-next').click(); var fwd2 = snap();
+    ok(backOk && fwd2.shown === fwd.shown + 1, '「戻る」で一つずつ前の文に戻り、人物・資料もその時点に戻る。「次へ」で再び進む' + (backMsg.length ? '（' + backMsg.join(' / ') + '）' : ''));
+    while (!snap().ended) document.getElementById('btn-next').click();
     ok(end.ended && !document.getElementById('cover-end').hidden, '最後まで進んだ（クリック ' + steps + ' 回、文章 ' + texts + ' 件、終わりの画面が出た）');
     ok(bad.length === 0, '各文章の時点で、人物欄・特徴・資料がそこまでに出たものだけ（違い ' + bad.length + ' 件）');
     bad.slice(0, 10).forEach(function (b) { out.push('    ' + b); });
     ok(itemChecks > 0 && !bad.some(function (b) { return b.indexOf('資料の開閉') >= 0; }), '資料を開閉・窓の中をクリック・Enterを押しても本文の位置は同じ（' + itemChecks + ' 回確認）');
     Object.keys(sceneCast).forEach(function (k) { out.push('    ' + k + ' の人物欄: ' + (sceneCast[k] || '（なし）')); });
     out.push('    最後に持っていた資料: ' + end.owned.join(', '));
-    out.unshift('画面 ' + innerWidth + '×' + innerHeight + (V.narrow() ? '（狭い画面：右欄は開閉式）' : '（横長：右欄を常に表示）'));
+    out.unshift('画面 ' + innerWidth + '×' + innerHeight + (innerWidth <= innerHeight ? (V.tabsShown() ? '（縦長：下1/3に人物・資料、タブ切り替え）' : '（縦長：下1/3に人物・資料を並べて表示）') : '（横長：右1/4に人物・資料）'));
     out.unshift(ng ? '自己確認: NG ' + ng + ' 件' : '自己確認: すべて OK');
     var box = document.createElement('pre');
     box.id = 'selftest-result';

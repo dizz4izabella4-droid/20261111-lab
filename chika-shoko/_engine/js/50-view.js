@@ -22,14 +22,25 @@
     G = game;
     $('title-text').textContent = G.config.title;
     $('title-sub').textContent = G.config.subtitle || '';
-    $('side-open').addEventListener('click', function (e) { e.stopPropagation(); V.side(true); });
-    $('side-close').addEventListener('click', function (e) { e.stopPropagation(); V.side(false); });
     $('viewer-close').addEventListener('click', function (e) { e.stopPropagation(); V.closeItem(); });
-    $('scrim').addEventListener('click', function (e) { e.stopPropagation(); if (V.itemOpen()) V.closeItem(); else V.side(false); });
+    $('scrim').addEventListener('click', function (e) { e.stopPropagation(); V.closeItem(); });
     $('viewer').addEventListener('click', function (e) { e.stopPropagation(); if (e.target === $('viewer')) V.closeItem(); });
-    /* 右欄・資料の窓の中の操作は、本文送りへ伝えない */
-    ['side', 'viewer', 'status'].forEach(function (id) { $(id).addEventListener('click', function (e) { e.stopPropagation(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+      t.addEventListener('click', function (e) { e.stopPropagation(); V.tab(t.getAttribute('data-pane')); });
+    });
+    /* 右欄（下段）・資料の窓・上の帯・操作ボタン列の中の操作は、本文送りへ伝えない */
+    ['side', 'viewer', 'status', 'controls'].forEach(function (id) { $(id).addEventListener('click', function (e) { e.stopPropagation(); }); });
   };
+  V.tab = function (name) {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+      var on = t.getAttribute('data-pane') === name;
+      t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $('pane-cast').classList.toggle('on', name === 'cast');
+    $('pane-items').classList.toggle('on', name === 'items');
+    if (name === 'items') { unseenTabbed = true; paintBadge(); }
+  };
+  V.tabsShown = function () { return getComputedStyle(document.querySelector('.tabs')).display !== 'none'; };
 
   /* ---- 背景（2枚を重ねて入れ替える＝シーン切り替え） ---- */
   var bgFront = 'bg-a';
@@ -39,7 +50,7 @@
     el.style.backgroundImage = d.image ? 'url("' + d.image + '")' : placeholderBg(d.tone);
     el.classList.add('on'); $(bgFront).classList.remove('on');
     bgFront = back;
-    $('bg-label').textContent = d.image && !d.tentative ? '' : (d.label || ('仮の背景｜' + id));
+    $('bg-label').textContent = d.image && !d.tentative ? '' : (d.label || ('背景は仮｜' + id));
   };
   V.status = function (s) {
     if (s.date !== undefined) $('st-time').textContent = s.date;
@@ -77,8 +88,13 @@
   };
 
   /* ---- 資料欄（物語に出たものだけ。いつでも開ける） ---- */
-  var lastId = null, unseen = {};
-  V.items = function (owned, justAdded) {
+  var lastId = null, unseen = {}, unseenTabbed = true;
+  function paintBadge() {
+    var n = Object.keys(unseen).length, bd = $('item-badge');
+    bd.hidden = !n || (unseenTabbed && !V.tabsShown()); bd.textContent = n;
+  }
+  V.resetSeen = function () { unseen = {}; paintBadge(); };
+  V.items = function (owned, justAdded, quiet) {
     var ul = $('item-list');
     ul.textContent = '';
     owned.forEach(function (id) {
@@ -95,8 +111,8 @@
     });
     $('item-empty').hidden = owned.length > 0;
     $('item-count').textContent = owned.length ? owned.length + '件' : '';
-    if (justAdded) {
-      unseen[justAdded] = true;
+    if (justAdded && !quiet) {
+      unseen[justAdded] = true; unseenTabbed = false;
       var it2 = G.items[justAdded] || { title: justAdded };
       var toast = $('toast');
       toast.textContent = '資料に追加：' + (it2.tentative ? '【仮】' : '') + (it2.title || justAdded);
@@ -104,8 +120,7 @@
       clearTimeout(V._tt); V._tt = setTimeout(function () { toast.classList.remove('on'); }, 3200);
       V.items(owned);   /* 「新しい」の印をつけて描き直す */
     }
-    var n = Object.keys(unseen).length, bd = $('side-badge');
-    bd.hidden = !n; bd.textContent = n;
+    paintBadge();
   };
   V.openItem = function (id, from) {
     var it = G.items[id] || { title: id };
@@ -126,26 +141,17 @@
   V.closeItem = function () {
     if (!V.itemOpen()) return;
     $('viewer').hidden = true; $('app').classList.remove('item-open');
-    $('scrim').hidden = !V.sideOpen();
+    $('scrim').hidden = true;
     PN.emit('item-close');
     var b = document.querySelector('.item-btn[data-id="' + lastId + '"]');
-    if (b && !V.narrow()) b.focus({ preventScroll: true }); else if (b && V.sideOpen()) b.focus({ preventScroll: true });
+    if (b) b.focus({ preventScroll: true });
   };
   V.itemOpen = function () { return !$('viewer').hidden; };
 
-  /* ---- 狭い画面：右欄を引き出す（本文には重ねるだけで、位置は変えない） ---- */
-  V.sideOpen = function () { return $('app').classList.contains('side-open'); };
-  V.side = function (on) {
-    $('app').classList.toggle('side-open', on);
-    $('side-open').setAttribute('aria-expanded', on ? 'true' : 'false');
-    if (!V.itemOpen()) $('scrim').hidden = !on;
-    if (on) $('side-close').focus({ preventScroll: true });
-    $('app').scrollLeft = 0; $('app').scrollTop = 0;   /* 開閉で画面全体がずれないように */
-  };
-  V.narrow = function () { return getComputedStyle($('side-open')).display !== 'none'; };
+  V.sideOpen = function () { return false; };
 
   /* ---- 本文欄 ---- */
-  V.clearPage = function () { $('page').textContent = ''; $('textbox').scrollTop = 0; };
+  V.clearPage = function () { $('page').textContent = ''; $('page-wrap').scrollTop = 0; };
   V.addPara = function (speakerName) {
     var p = PN.el('p');
     if (speakerName) p.appendChild(PN.el('span', 'who', speakerName));
@@ -154,8 +160,9 @@
     $('page').appendChild(p);
     return body;
   };
-  V.scrollEnd = function () { var tb = $('textbox'); tb.scrollTop = tb.scrollHeight; };
+  V.scrollEnd = function () { var tb = $('page-wrap'); tb.scrollTop = tb.scrollHeight; };
   V.next = function (on) { $('next').classList.toggle('on', !!on); };
+  V.canBack = function (on) { $('btn-back').disabled = !on; };
   V.cover = function (name, on) { $('cover-' + name).hidden = !on; };
   V.errors = function (list) { var e = $('errors'); e.hidden = !list.length; e.textContent = list.join('\n'); };
 })();

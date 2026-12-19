@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="ja">
+<head><script>/*iz-guard v1: ダブルタップ拡大の防止／iPhoneのマナーモードに従う*/try{navigator.audioSession&&(navigator.audioSession.type='ambient')}catch(e){}(function(){try{var s=document.createElement('style');s.textContent='html{-webkit-text-size-adjust:100%}*{touch-action:manipulation}';document.documentElement.appendChild(s);['gesturestart','gesturechange','gestureend','dblclick'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},{passive:false})});}catch(e){}})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1b1d22">
+<title>配置確認用（本文はダミー）</title>
+<meta name="claude:search" content="サウンドノベル形式で短編を読み進める試作。左に背景と本文、右上にその場面の人物、右下に資料の欄があり、資料はいつでも開ける。ページを送るだけで最後まで読める一本道のノベルゲーム。">
+<style>
+/* novel.css — 地下書庫 試作の画面（現代風・飾りなしの仮デザイン。見た目はコンセプトアートが決まってから詰める）
+ * 横長（PC・タブレット横・スマホ横）: 左 3/4 背景＋本文、右 1/4 人物（上）と資料（下）
+ * 縦長（スマホ縦など）: 上 2/3 背景＋本文、下 1/3 人物と資料（幅が狭いときはタブで切り替え） */
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#15171b;color:#eceef2;
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","YuGothic","Meiryo","Noto Sans JP","Noto Sans CJK JP",sans-serif;
+  -webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:grid;grid-template-columns:3fr minmax(190px,1fr);grid-template-rows:100%;overflow:hidden;
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+
+/* ---- 背景＋本文 ---- */
+.stage{position:relative;overflow:hidden;cursor:pointer;-webkit-user-select:none;user-select:none;background:#222}
+.bg{position:absolute;inset:0;background:#2a2d33 center/cover no-repeat;opacity:0;transition:opacity .6s ease}
+.bg.on{opacity:1}
+.status{position:absolute;left:0;right:0;top:0;display:flex;gap:14px;align-items:center;padding:8px 48px 8px 14px;
+  background:linear-gradient(rgba(10,11,14,.72),rgba(10,11,14,0));font-size:13px;color:#d8dbe2;cursor:default;white-space:nowrap;overflow:hidden}
+.status .st-scene{margin-left:auto;opacity:.85}
+.bg-label{position:absolute;left:12px;top:38px;max-width:calc(100% - 24px);padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.5);color:#f3d27a;font-size:11.5px;pointer-events:none}
+.bg-label:empty{display:none}
+.textbox{position:absolute;left:3%;right:3%;bottom:3%;height:56%;display:flex;flex-direction:column;border-radius:10px;
+  background:rgba(12,14,18,.76);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.page-wrap{flex:1;overflow-y:auto;padding:20px 26px 6px;scrollbar-width:thin}
+.page{font-size:clamp(15px,1.45vw,19px);line-height:1.95;letter-spacing:.02em}
+.page p{margin:0 0 .7em}
+.page .who{font-weight:700;color:#ffd9a8;margin-right:.15em}
+.page .c{opacity:0}.page .c.on{opacity:1}
+.controls{flex:none;display:flex;align-items:center;gap:10px;padding:6px 10px 8px;border-top:1px solid rgba(255,255,255,.08);cursor:default}
+.ctl{min-height:40px;min-width:88px;padding:6px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);font-size:14px}
+.ctl:disabled{opacity:.35;cursor:default}
+.primary-ctl{margin-left:auto;background:#e8e2d4;color:#1a1a1a;border-color:#e8e2d4;font-weight:700}
+.ctl:focus-visible,.tab:focus-visible,.item-btn:focus-visible,.primary:focus-visible,.modal-close:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+.next{margin-left:auto;font-size:13px;color:#cfd3dc;opacity:0;transition:opacity .2s}
+.next.on{opacity:1;animation:blink 1.2s infinite}
+.next + .primary-ctl{margin-left:6px}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.next.on{animation:none}.bg{transition:none}}
+
+/* ---- 人物と資料 ---- */
+.side{display:flex;flex-direction:column;background:#1c1f24;border-left:1px solid #2c3038;overflow:hidden}
+.tabs{display:none}
+.side h2{margin:0 0 8px;font-size:13px;font-weight:600;color:#aeb4bf;letter-spacing:.05em}
+.cast{flex:1 1 58%;overflow-y:auto;padding:14px 12px 10px;border-bottom:1px solid #2c3038}
+.items{position:relative;flex:1 1 42%;overflow-y:auto;padding:12px 12px 14px}
+.cast-list,.item-list{list-style:none;margin:0;padding:0}
+.empty{margin:4px 0;color:#7d8490;font-size:13px}
+.person{display:grid;grid-template-columns:56px 1fr;gap:10px;padding:8px;margin-bottom:8px;border-radius:8px;background:#23272d}
+.face{width:56px;height:56px;border-radius:8px;background:#555 center/cover;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#fff;position:relative}
+.face .tmp{position:absolute;bottom:-3px;right:-5px;font-size:9px;font-weight:400;background:#000a;color:#f3d27a;border-radius:3px;padding:0 3px}
+.person .nm{font-weight:700;font-size:15px}
+.person .role{font-size:12px;color:#aeb4bf;margin-top:1px}
+.person ul{margin:5px 0 0;padding-left:1.1em;font-size:12.5px;line-height:1.55;color:#d6d9df}
+.item-list li{margin-bottom:6px}
+.item-btn{display:flex;width:100%;gap:8px;align-items:center;text-align:left;min-height:44px;padding:8px 10px;border-radius:7px;border:1px solid #343944;background:#23272d;font-size:13.5px}
+.item-btn:hover{background:#2b3038}
+.item-btn .kind{flex:none;font-size:11px;padding:1px 6px;border-radius:9px;background:#39404b;color:#cfd4dc}
+.item-btn.new{border-color:#e0a33a}
+.count{font-weight:400;color:#7d8490}
+.badge{display:inline-block;margin-left:5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e0a33a;color:#111;font-size:11px;line-height:16px;text-align:center}
+.toast{position:sticky;bottom:0;margin-top:8px;padding:7px 10px;border-radius:7px;background:#3a3222;color:#f6deb0;font-size:12.5px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+.tagtmp{color:#f3d27a;font-size:11px;margin-right:3px}
+
+/* ---- 資料を読む窓（本文の上に重ねるだけで、本文は動かさない） ---- */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:22}
+.modal{position:absolute;inset:0;z-index:23;display:flex;align-items:center;justify-content:center;padding:4vh 4vw;pointer-events:none}
+.modal[hidden],.scrim[hidden],.cover[hidden],.modal-img[hidden]{display:none}
+.modal-box{pointer-events:auto;width:min(640px,100%);max-height:100%;overflow-y:auto;background:#f4f1ea;color:#23201b;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.modal-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid #ddd6c8}
+.modal-head h3{margin:0;font-size:16px;flex:1}
+.modal-head .kind{flex:none;font-size:11px;padding:2px 8px;border-radius:9px;background:#3c4250;color:#fff}
+.modal-close{flex:none;min-height:40px;border:1px solid #b9b2a3;background:#fff;border-radius:6px;padding:5px 14px;font-size:14px}
+.modal-img{margin:14px 16px 0;aspect-ratio:3/2;border-radius:6px;background:repeating-linear-gradient(45deg,#cfc8b8 0 12px,#d9d3c4 12px 24px);display:flex;align-items:center;justify-content:center;color:#5b5448;font-size:13px}
+.modal-body{padding:14px 18px 20px;font-size:15px;line-height:1.85;white-space:pre-wrap}
+
+/* ---- タイトル・終わり ---- */
+.cover{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(14,15,18,.93)}
+.cover-box{text-align:center;padding:24px;max-width:560px}
+.cover h1{margin:0 0 10px;font-size:clamp(22px,3vw,34px);font-weight:700;letter-spacing:.06em}
+.cover .sub{margin:0 0 26px;color:#b9bec8;font-size:14px;line-height:1.7}
+.cover .hint{margin:18px 0 0;color:#868c97;font-size:12.5px;line-height:1.7}
+.primary{border:0;border-radius:22px;min-height:44px;padding:11px 30px;background:#e8e2d4;color:#1a1a1a;font-size:16px;font-weight:700}
+.ghost{margin-top:14px;min-height:40px;border:1px solid #555c68;background:transparent;border-radius:20px;padding:6px 16px;font-size:13px;color:#cfd3dc}
+.errors{position:absolute;left:10px;right:10px;bottom:10px;z-index:40;padding:10px;background:#5a1d1d;color:#fff;font-size:13px;white-space:pre-wrap;border-radius:6px}
+
+/* ---- 縦長：上 2/3 背景＋本文、下 1/3 人物と資料 ---- */
+@media (max-aspect-ratio:1/1){
+  .app{grid-template-columns:100%;grid-template-rows:2fr 1fr}
+  .side{border-left:0;border-top:1px solid #2c3038;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:100%}
+  .cast{border-bottom:0;border-right:1px solid #2c3038;padding:10px}
+  .items{padding:10px}
+  .textbox{left:2%;right:2%;bottom:2%;height:64%}
+  .page-wrap{padding:14px 16px 4px}
+  .page{font-size:16px;line-height:1.85}
+  .person{grid-template-columns:44px 1fr;padding:6px;gap:8px;margin-bottom:6px}
+  .face{width:44px;height:44px}
+  .person ul{font-size:12px}
+}
+/* 縦長でさらに狭い（スマホ縦）：人物と資料をタブで切り替える */
+@media (max-aspect-ratio:1/1) and (max-width:599px){
+  .side{display:flex;flex-direction:column}
+  .tabs{display:flex;flex:none;border-bottom:1px solid #2c3038}
+  .tab{flex:1;min-height:40px;border:0;background:transparent;color:#9aa1ad;font-size:14px;border-bottom:2px solid transparent}
+  .tab.on{color:#fff;border-bottom-color:#e8e2d4;font-weight:600}
+  .pane{display:none;flex:1;border:0}
+  .pane.on{display:block}
+  .side h2{display:none}
+  .status{font-size:12px;gap:10px}
+  .ctl{min-width:80px}
+}
+
+</style>
+<!--IZ-GAME-BASE:START-->
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>
+/* iz-game-base v1 — 全ゲーム共通の基本設計
+ *  1. iOS の「ダブルタップで拡大」「ピンチ拡大」を無効にする
+ *  2. 全画面表示の切り替え（Fullscreen API。iPhone は非対応のため「ホーム画面に追加」を案内）
+ *  3. 画面の向き（自動 / 縦 / 横）の選択（Androidは全画面時に固定、非対応端末は回転の案内を出す）
+ * 各作品の <head> へ tools/apply_game_base.py が埋め込む（作品は1ファイル完結のため、外部読み込みはしない）。
+ * 位置を変えたいときは、この前に window.IZ_BASE={pos:'tr'|'tl'|'br'|'bl'} を書く。
+ */
+(function () {
+  'use strict';
+  if (window.__izGameBase) return;
+  window.__izGameBase = 1;
+  var D = document, W = window, DE = D.documentElement;
+  var KEY = 'izGameBase.orient';
+  var cfg = W.IZ_BASE || {};
+  /* 表示文言。作品側で window.IZ_BASE={lang:'en'} を書くと英語になる（既定は日本語） */
+  var T = cfg.lang === 'en'
+    ? { set: 'Display settings', scr: 'SCREEN', fs: 'Go full screen', fsOff: 'Exit full screen', ori: 'ORIENTATION', auto: 'Auto', port: 'Portrait', land: 'Landscape', close: 'Close', nAuto: 'Follows your device orientation.', nFix: 'Locks the orientation in full screen. If it cannot be locked, please rotate your device.', rot: function (m) { return '\u21bb Please turn your device to ' + (m === 'land' ? 'landscape' : 'portrait'); } }
+    : { set: '表示設定', scr: '画面', fs: '全画面にする', fsOff: '全画面をやめる', ori: '向き', auto: '自動', port: '縦', land: '横', close: '閉じる', nAuto: '端末の向きに合わせます。', nFix: '全画面のときに向きを固定します。固定できない場合は、端末を回してください。', rot: function (m) { return '\u21bb 端末を' + (m === 'land' ? '横' : '縦') + '向きにしてください'; } };
+
+  /* ---------- 1. 拡大の無効化 ---------- */
+  function fixViewport() {
+    var m = D.querySelector('meta[name="viewport"]');
+    if (!m) {
+      m = D.createElement('meta');
+      m.name = 'viewport';
+      (D.head || DE).appendChild(m);
+      m.content = 'width=device-width,initial-scale=1,viewport-fit=cover';
+    }
+    var c = m.getAttribute('content') || '';
+    c = c.replace(/(^|,)\s*(maximum-scale|minimum-scale|user-scalable)\s*=\s*[^,]*/gi, '').replace(/^,/, '');
+    m.setAttribute('content', c + ',maximum-scale=1,user-scalable=no');
+  }
+  fixViewport();
+
+  var st = D.createElement('style');
+  st.textContent = 'html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}';
+  (D.head || DE).appendChild(st);
+
+  // iOS Safari はピンチを gesture イベントで受ける
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
+    D.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+  });
+  // 2本指の拡大（scale が 1 から動いたとき）だけを止める。マルチタッチ操作そのものは妨げない
+  D.addEventListener('touchmove', function (e) {
+    if (e.touches && e.touches.length > 1 && e.scale && e.scale !== 1) e.preventDefault();
+  }, { passive: false });
+  // ダブルタップ拡大の保険。ボタン・入力欄などは click を壊さないよう除外し、CSS の touch-action に任せる
+  var lastEnd = 0;
+  var SKIP = 'input,textarea,select,button,a,label,summary,video,audio,[contenteditable],[role="button"],[data-iz-base-ui]';
+  D.addEventListener('touchend', function (e) {
+    var now = Date.now();
+    var t = e.target;
+    var skip = t && t.closest && t.closest(SKIP);
+    if (!skip && now - lastEnd < 350 && e.cancelable) e.preventDefault();
+    lastEnd = now;
+  }, { passive: false });
+
+  /* ---------- 2・3. 全画面と向き ---------- */
+  var fsEl = DE;
+  var fsReq = fsEl.requestFullscreen || fsEl.webkitRequestFullscreen || fsEl.msRequestFullscreen;
+  var fsOk = !!fsReq && (D.fullscreenEnabled !== false) && (D.webkitFullscreenEnabled !== false);
+  function isFs() { return !!(D.fullscreenElement || D.webkitFullscreenElement); }
+  function standalone() {
+    return !!(navigator.standalone || (W.matchMedia && W.matchMedia('(display-mode: standalone)').matches));
+  }
+  function enterFs() {
+    try {
+      var p = fsReq.call(fsEl, { navigationUI: 'hide' });
+      if (p && p.catch) p.catch(function () {});
+      return p;
+    } catch (e) { return null; }
+  }
+  function exitFs() {
+    var f = D.exitFullscreen || D.webkitExitFullscreen || D.msExitFullscreen;
+    try { var p = f && f.call(D); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  }
+  function lockApi() { return W.screen && screen.orientation && screen.orientation.lock; }
+  // 変更できない機能は表示しない（iPhone は両方とも不可なので、ボタン自体を出さない）
+  var orOk = !!lockApi() && (navigator.maxTouchPoints > 0);
+  var uiOk = fsOk || orOk;
+  function applyOrient(mode, wantFs) {
+    // 戻り値は使わず、結果は banner() が画面の向きで判定する
+    if (mode === 'auto') {
+      try { if (W.screen && screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+      return;
+    }
+    var tgt = mode === 'land' ? 'landscape' : 'portrait';
+    function lock() {
+      if (!lockApi()) return;
+      try { var p = screen.orientation.lock(tgt); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }
+    if (isFs() || standalone()) lock();
+    else if (wantFs && fsOk) {
+      var p = enterFs();
+      if (p && p.then) p.then(lock, function () {}); else lock();
+    }
+  }
+  var mode = 'auto';
+  try { mode = localStorage.getItem(KEY) || 'auto'; } catch (e) {}
+  if ((mode !== 'land' && mode !== 'port') || !orOk) mode = 'auto';
+
+  /* ---------- UI ---------- */
+  var ui, btn, panel, banner, bT;
+  var pos = cfg.pos || 'tr';
+  function build() {
+    if (ui || !D.body || !uiOk) return;
+    var css = D.createElement('style');
+    css.textContent =
+      '#izb{position:fixed;z-index:2147483646;font:12px/1.4 "Hiragino Sans","Yu Gothic","Meiryo","Noto Sans JP",sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}' +
+      '#izb *{box-sizing:border-box}' +
+      '#izb.tr{top:calc(6px + env(safe-area-inset-top,0px));right:calc(6px + env(safe-area-inset-right,0px))}' +
+      '#izb.tl{top:calc(6px + env(safe-area-inset-top,0px));left:calc(6px + env(safe-area-inset-left,0px))}' +
+      '#izb.br{bottom:calc(6px + env(safe-area-inset-bottom,0px));right:calc(6px + env(safe-area-inset-right,0px))}' +
+      '#izb.bl{bottom:calc(6px + env(safe-area-inset-bottom,0px));left:calc(6px + env(safe-area-inset-left,0px))}' +
+      '#izb button{font:inherit;color:inherit;border:0;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none}' +
+      '#izb .iz-b{width:30px;height:30px;border-radius:8px;background:rgba(20,20,24,.45);border:1px solid rgba(255,255,255,.25);font-size:16px;line-height:28px;text-align:center;padding:0;opacity:.45;transition:opacity .2s}' +
+      '#izb .iz-b:active,#izb.open .iz-b{opacity:1}' +
+      '#izb .iz-p{display:none;position:absolute;width:210px;padding:10px;border-radius:10px;background:rgba(18,18,22,.94);border:1px solid rgba(255,255,255,.22);box-shadow:0 4px 18px rgba(0,0,0,.5)}' +
+      '#izb.open .iz-p{display:block}' +
+      '#izb.tr .iz-p,#izb.tl .iz-p{top:36px}#izb.br .iz-p,#izb.bl .iz-p{bottom:36px}' +
+      '#izb.tr .iz-p,#izb.br .iz-p{right:0}#izb.tl .iz-p,#izb.bl .iz-p{left:0}' +
+      '#izb .iz-h{font-size:11px;color:#aab;margin:0 0 5px}' +
+      '#izb .iz-r{display:flex;gap:4px;margin-bottom:9px}' +
+      '#izb .iz-r button{flex:1;padding:8px 0;border-radius:7px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-size:13px}' +
+      '#izb .iz-r button.on{background:#e8c13a;color:#111;border-color:#e8c13a;font-weight:700}' +
+      '#izb .iz-r button[disabled]{opacity:.4}' +
+      '#izb .iz-n{font-size:10.5px;color:#9a9aa8;margin:-3px 0 6px}' +
+      '#izb .iz-x{display:block;width:100%;padding:6px 0;border-radius:7px;background:transparent;border:1px solid rgba(255,255,255,.18);font-size:12px;color:#ccd}' +
+      '#izbn{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:2147483645;padding:7px 14px;border-radius:18px;background:rgba(18,18,22,.88);border:1px solid rgba(255,255,255,.25);color:#fff;font:13px/1.3 "Hiragino Sans","Yu Gothic","Meiryo","Noto Sans JP",sans-serif;pointer-events:none;display:none;white-space:nowrap}';
+    (D.head || DE).appendChild(css);
+
+    ui = D.createElement('div');
+    ui.id = 'izb';
+    ui.className = pos;
+    ui.setAttribute('data-iz-base-ui', '');
+    ui.innerHTML =
+      '<button type="button" class="iz-b" tabindex="-1" aria-label="' + T.set + '">⛶</button>' +
+      '<div class="iz-p">' +
+      (fsOk ? '<div class="iz-h">' + T.scr + '</div><div class="iz-r"><button type="button" tabindex="-1" data-fs="1">' + T.fs + '</button></div>' : '') +
+      (orOk ? '<div class="iz-h">' + T.ori + '</div><div class="iz-r" id="izor"><button type="button" tabindex="-1" data-o="auto">' + T.auto + '</button><button type="button" tabindex="-1" data-o="port">' + T.port + '</button><button type="button" tabindex="-1" data-o="land">' + T.land + '</button></div><div class="iz-n" id="izon"></div>' : '') +
+      '<button type="button" class="iz-x" tabindex="-1" data-close="1">' + T.close + '</button>' +
+      '</div>';
+    D.body.appendChild(ui);
+    btn = ui.querySelector('.iz-b');
+    panel = ui.querySelector('.iz-p');
+
+    banner = D.createElement('div');
+    banner.id = 'izbn';
+    D.body.appendChild(banner);
+
+    // UI 上の操作はゲーム側へ伝えない
+    ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'keydown', 'keyup'].forEach(function (t) {
+      ui.addEventListener(t, function (e) { e.stopPropagation(); });
+    });
+    ui.addEventListener('click', function (e) {
+      var t = e.target.closest('button');
+      if (!t) return;
+      if (t === btn) { ui.classList.toggle('open'); refresh(); }
+      else if (t.getAttribute('data-close')) ui.classList.remove('open');
+      else if (t.getAttribute('data-fs')) { isFs() ? exitFs() : enterFs(); setTimeout(refresh, 250); }
+      else if (t.getAttribute('data-o')) setMode(t.getAttribute('data-o'), true);
+      if (t.blur) t.blur();
+    });
+    refresh();
+  }
+  function setMode(m, fromUser) {
+    mode = m;
+    try { localStorage.setItem(KEY, m); } catch (e) {}
+    applyOrient(m, fromUser);
+    refresh();
+    setTimeout(banner_, 400);
+  }
+  function refresh() {
+    if (!ui) return;
+    var fb = ui.querySelector('[data-fs]');
+    if (fb) fb.textContent = isFs() ? T.fsOff : T.fs;
+    var bs = ui.querySelectorAll('[data-o]');
+    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-o') === mode);
+    var on = ui.querySelector('#izon');
+    if (on) on.textContent = mode === 'auto' ? T.nAuto : T.nFix;
+  }
+  function banner_() {
+    if (!banner) return;
+    var land = W.innerWidth > W.innerHeight;
+    var bad = (mode === 'land' && !land) || (mode === 'port' && land);
+    if (bad) {
+      banner.textContent = T.rot(mode);
+      banner.style.display = 'block';
+      clearTimeout(bT);
+      bT = setTimeout(function () { banner.style.display = 'none'; }, 6000);
+    } else banner.style.display = 'none';
+  }
+  function onChange() { refresh(); setTimeout(banner_, 300); }
+  D.addEventListener('fullscreenchange', onChange);
+  D.addEventListener('webkitfullscreenchange', onChange);
+  W.addEventListener('orientationchange', onChange);
+  W.addEventListener('resize', function () { setTimeout(banner_, 300); });
+
+  function init() {
+    build();
+    if (mode !== 'auto') { applyOrient(mode, false); setTimeout(banner_, 600); }
+  }
+  if (D.body) init(); else D.addEventListener('DOMContentLoaded', init);
+
+  W.IZBase = { fullscreen: function (on) { on === false ? exitFs() : enterFs(); }, orientation: setMode, get mode() { return mode; } };
+})();
+</script>
+<!--IZ-GAME-BASE:END-->
+</head>
+<body>
+<div id="app" class="app">
+  <main id="stage" class="stage" aria-label="本文">
+    <div class="bg" id="bg-a"></div>
+    <div class="bg" id="bg-b"></div>
+    <header class="status" id="status">
+      <span class="st-time" id="st-time"></span>
+      <span class="st-place" id="st-place"></span>
+      <span class="st-scene" id="st-scene"></span>
+    </header>
+    <div class="bg-label" id="bg-label"></div>
+    <section class="textbox" id="textbox">
+      <div class="page-wrap" id="page-wrap" aria-live="polite"><div class="page" id="page"></div></div>
+      <div class="controls" id="controls">
+        <button type="button" class="ctl" id="btn-back" aria-label="ひとつ前の文に戻る">◀ 戻る</button>
+        <span class="next" id="next" aria-hidden="true">▼</span>
+        <button type="button" class="ctl primary-ctl" id="btn-next" aria-label="次の文へ">次へ ▶</button>
+      </div>
+    </section>
+  </main>
+  <aside id="side" class="side" aria-label="人物と資料">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" class="tab on" id="tab-cast" aria-selected="true" data-pane="cast">人物</button>
+      <button type="button" role="tab" class="tab" id="tab-items" aria-selected="false" data-pane="items">資料<span class="badge" id="item-badge" hidden></span></button>
+    </div>
+    <section class="cast pane on" id="pane-cast">
+      <h2>この場面にいる人</h2>
+      <ul id="cast-list" class="cast-list"></ul>
+      <p class="empty" id="cast-empty">いまは誰もいません</p>
+    </section>
+    <section class="items pane" id="pane-items">
+      <h2>資料 <span class="count" id="item-count"></span></h2>
+      <ul id="item-list" class="item-list"></ul>
+      <p class="empty" id="item-empty">まだありません</p>
+      <div class="toast" id="toast" role="status"></div>
+    </section>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="modal" id="viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title" hidden>
+    <div class="modal-box">
+      <div class="modal-head"><span class="kind" id="viewer-kind"></span><h3 id="viewer-title"></h3><button type="button" class="modal-close" id="viewer-close">閉じる</button></div>
+      <div class="modal-img" id="viewer-img" hidden></div>
+      <div class="modal-body" id="viewer-body"></div>
+    </div>
+  </div>
+  <div class="cover" id="cover-title">
+    <div class="cover-box">
+      <h1 id="title-text"></h1>
+      <p class="sub" id="title-sub"></p>
+      <button type="button" class="primary" id="btn-start">読みはじめる</button>
+      <p class="hint">「次へ」かクリック・タップ、Enter・Space・→ で次へ。「戻る」か ← でひとつ前へ</p>
+    </div>
+  </div>
+  <div class="cover" id="cover-end" hidden>
+    <div class="cover-box">
+      <h1>ここまで</h1>
+      <p class="sub">試遊版はここで終わりです。</p>
+      <button type="button" class="primary" id="btn-restart">最初から読む</button>
+      <p><button type="button" class="ghost" id="btn-endback">◀ ひとつ前に戻る</button></p>
+    </div>
+  </div>
+  <div class="errors" id="errors" hidden></div>
+</div>
+<script type="application/json" id="game-data">{"config":{"gameId":"chika-shoko-madogiwa","title":"配置確認用（本文はダミー）","subtitle":"本文と同じ文字数のダミー文で、画面の配置を確かめるための版","version":"0.2.0","text":{"textMode":"TYPEWRITER","charMs":24,"punctMs":110,"lineMs":0,"fadeMs":300,"lineModeMs":300}},"characters":{"nina":{"name":"ニーナ","role":"警官"},"ellis":{"name":"エリス","role":"記録係"},"marco":{"name":"マルコ","role":"店の客"},"adam":{"name":"アダム","role":"店の客"},"nell":{"name":"ネル","role":"店の給仕"},"diz":{"name":"ディズ","role":"店のマスター"}},"items":{"memo_adam":{"title":"配置確認用の資料m","kind":"証言メモ","tentative":true,"body":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてある"},"memo_marco":{"title":"配置確認用の資料o","kind":"証言メモ","tentative":true,"body":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用"}},"backgrounds":{"cafe_c4":{"label":"配置確認用の仮の背景","tone":"morning"},"slope_evening":{"label":"配置確認用の仮の背景","tone":"evening"},"shop_closing":{"label":"配置確認用の仮の背景","tone":"night"},"night":{"label":"配置確認用の仮の背景","tone":"evening"},"cafe_c4_next":{"label":"配置確認用の仮の背景","tone":"morning"}},"scenario":{"start":"s1","scenes":{"s1":{"commands":[{"type":"STATUS","date":"朝","place":"店","chapter":"場面1"},{"type":"BG","id":"cafe_c4"},{"type":"CAST","ids":[]},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認"},{"type":"CAST","ids":["marco","nina"]},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数に"},{"type":"TEXT","text":"「この文は配置確認用」"},{"type":"CAST","ids":["marco","nina","nell"]},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ"},{"type":"TEXT","text":"「この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置」"},{"type":"PAGE"},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用"}]},"s2":{"commands":[{"type":"STATUS","date":"夕方","place":"坂の下","chapter":"場面2"},{"type":"BG","id":"slope_evening"},{"type":"CAST","ids":["nina","adam"]},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にして"},{"type":"LEARN","id":"adam","text":"この文は配置確認用のダミ"},{"type":"TEXT","text":"「この文は配置確認用のダミーで本文」"},{"type":"TEXT","text":"「この文は配置確認用のダミー」"},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字"},{"type":"PAGE"},{"type":"TEXT","text":"「この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミー」"},{"type":"ITEM","id":"memo_adam"},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用"}]},"s3":{"commands":[{"type":"STATUS","date":"次の日の閉店前","place":"店","chapter":"場面3"},{"type":"BG","id":"shop_closing"},{"type":"CAST","ids":["ellis","diz"]},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認"},{"type":"CAST","ids":["ellis","diz","marco"]},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配"},{"type":"TEXT","text":"「この文は配置確認」"},{"type":"TEXT","text":"「この」"},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの"},{"type":"PAGE"},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にし"},{"type":"TEXT","text":"「この文は配置確認用のダミーで」"},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置"},{"type":"TEXT","text":"「この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にし」"},{"type":"LEARN","id":"marco","text":"この文は配置確認用のダミーで本"},{"type":"PAGE"},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用の"},{"type":"TEXT","text":"「この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同」"},{"type":"TEXT","text":"「この文は配置確認用のダ」"},{"type":"TEXT","text":"「この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と」"},{"type":"ITEM","id":"memo_marco"},{"type":"PAGE"},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字"},{"type":"TEXT","text":"「この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文」"},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミ"}]},"s3b":{"commands":[{"type":"STATUS","date":"夜","place":"場所は本文に書かれていない","chapter":"場面3"},{"type":"BG","id":"night"},{"type":"CAST","ids":["ellis","nina"]},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダ"},{"type":"TEXT","text":"「この文は配置確認用のダミーで本文と同じ文字数にし」"}]},"s4":{"commands":[{"type":"STATUS","date":"翌朝","place":"店","chapter":"場面4"},{"type":"BG","id":"cafe_c4_next"},{"type":"CAST","ids":["marco"]},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字"},{"type":"CAST","ids":["marco","adam"]},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ"},{"type":"TEXT","text":"「この文は配置確認」"},{"type":"TEXT","text":"この文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確認用のダミーで本文と同じ文字数にしてあるこの文は配置確"},{"type":"END"}]}}}}</script>
+<script>
+/* ======== 00-core.js ======== */
+/* core.js — 名前空間・共通の道具・ログ */
+var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
+(function () {
+  'use strict';
+  PN.$ = function (id) { return document.getElementById(id); };
+  PN.el = function (tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  PN.clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  PN.clone = function (o) { return o == null ? o : JSON.parse(JSON.stringify(o)); };
+  PN.pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  PN.fmtDate = function (ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    return d.getFullYear() + '/' + PN.pad2(d.getMonth() + 1) + '/' + PN.pad2(d.getDate()) + ' ' + PN.pad2(d.getHours()) + ':' + PN.pad2(d.getMinutes());
+  };
+  PN.fmtPlay = function (ms) {
+    var s = Math.floor((ms || 0) / 1000);
+    return Math.floor(s / 3600) + ':' + PN.pad2(Math.floor(s / 60) % 60) + ':' + PN.pad2(s % 60);
+  };
+  PN.sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  /* 簡易イベントバス */
+  var subs = {};
+  PN.on = function (ev, fn) { (subs[ev] = subs[ev] || []).push(fn); };
+  PN.emit = function (ev, a, b) {
+    (subs[ev] || []).forEach(function (fn) { try { fn(a, b); } catch (e) { console.warn(e); } });
+  };
+
+  /* ログ（開発者モードの LOG に出る。error は画面にも知らせる） */
+  PN.logs = [];
+  PN.log = function (level, msg) {
+    var rec = { t: Date.now(), level: level, msg: String(msg) };
+    PN.logs.push(rec);
+    if (PN.logs.length > 400) PN.logs.shift();
+    if (level === 'error') console.warn('[PN] ' + rec.msg);
+    PN.emit('log', rec);
+  };
+  window.addEventListener('error', function (e) { PN.log('error', (e.message || 'error') + ' @' + (e.lineno || '?')); });
+  window.addEventListener('unhandledrejection', function (e) { PN.log('error', 'Promise: ' + (e.reason && e.reason.message || e.reason)); });
+})();
+
+/* ======== 40-text-display.js ======== */
+/* text-display.js — 文章表示エンジン（TYPEWRITER / INSTANT / FADE / LINE / CUSTOM）
+ * 使い方: var td = new PN.TextDisplay(要素); td.show(文章, 設定, 完了時の関数); td.complete(); */
+(function () {
+  'use strict';
+  var PUNCT = '、。，．,.！？!?…‥―─」』）';
+  var GARBLE = '縺薙ｓ繧ｫ荳也阜譁ｭ邨ｶ蟄怜喧縺ｱ繝ｻ讖溯ｽｿ#%&$@*+=<>';
+
+  function TD(el) { this.el = el; this.timer = 0; this.busy = false; this.spans = []; this.onDone = null; this.gTimer = 0; }
+  /* 走っているフェードを確実に止める（行き先の値が同じだと、クラスを外しても transition は走り続けるため） */
+  TD.prototype.killFade = function () {
+    var el = this.el;
+    el.classList.add('nofx'); el.classList.remove('whole', 'fade');
+    el.style.opacity = '';
+    void el.offsetWidth;
+    el.classList.remove('nofx');
+  };
+  TD.prototype.clear = function () {
+    this.stop();
+    this.el.textContent = '';
+    this.killFade();
+    this.el.classList.remove('glitch', 'garble');
+    this.spans = [];
+  };
+  TD.prototype.stop = function () {
+    clearTimeout(this.timer); clearInterval(this.gTimer);
+    this.timer = 0; this.gTimer = 0; this.busy = false; this.onDone = null;
+  };
+  TD.prototype.build = function (text) {
+    var el = this.el, spans = this.spans = [];
+    el.textContent = '';
+    for (var i = 0, chars = Array.from(text); i < chars.length; i++) {
+      if (chars[i] === '\n') { el.appendChild(document.createElement('br')); spans.push({ br: true }); continue; }
+      var s = document.createElement('span');
+      s.className = 'c'; s.textContent = chars[i];
+      el.appendChild(s);
+      spans.push({ el: s, ch: chars[i] });
+    }
+  };
+  /* o = { mode, charMs, punctMs, lineMs, fadeMs, lineModeMs, fx } */
+  TD.prototype.show = function (text, o, onDone) {
+    var self = this;
+    this.clear();
+    this.build(text);
+    this.busy = true; this.onDone = onDone || null;
+    var mode = o.mode || 'TYPEWRITER', el = this.el, spans = this.spans;
+    if (o.fx === 'glitch') el.classList.add('glitch');
+    if (o.fx === 'garble') this.garble(Math.max(600, text.length * 40));
+    if (mode === 'INSTANT' || (mode !== 'FADE' && mode !== 'LINE' && !(o.charMs > 0))) return this.complete();
+    if (mode === 'FADE') {
+      spans.forEach(function (s) { if (s.el) s.el.classList.add('on'); });
+      el.style.setProperty('--wf', '0ms'); el.classList.add('whole'); el.style.opacity = '0';
+      void el.offsetWidth;
+      el.style.setProperty('--wf', o.fadeMs + 'ms'); el.style.opacity = '1';
+      this.timer = setTimeout(function () { self.complete(); }, o.fadeMs);
+      return;
+    }
+    if (mode === 'LINE') {
+      /* 実際に折り返された行ごとにまとめて出す */
+      var lines = [], top = null;
+      spans.forEach(function (s) {
+        if (!s.el) return;
+        var t = s.el.offsetTop;
+        if (top === null || Math.abs(t - top) > 2) { lines.push([]); top = t; }
+        lines[lines.length - 1].push(s.el);
+      });
+      var li = 0;
+      (function next() {
+        if (li >= lines.length) return self.complete();
+        lines[li++].forEach(function (e) { e.classList.add('on'); });
+        self.timer = setTimeout(next, li >= lines.length ? 0 : o.lineModeMs);
+      })();
+      return;
+    }
+    /* TYPEWRITER / CUSTOM: 一文字ずつ。CUSTOM は一文字ごとのフェードと改行の間も効く */
+    var custom = mode === 'CUSTOM';
+    if (custom && o.fadeMs > 0) { el.style.setProperty('--cf', Math.min(o.fadeMs, 1500) + 'ms'); el.classList.add('fade'); void el.offsetWidth; }
+    var i = 0;
+    (function step() {
+      if (i >= spans.length) return self.complete();
+      var s = spans[i++], wait = o.charMs;
+      if (s.br) wait = custom ? o.lineMs : o.charMs;
+      else {
+        s.el.classList.add('on');
+        if (PUNCT.indexOf(s.ch) >= 0 && i < spans.length && !(spans[i].el && PUNCT.indexOf(spans[i].ch) >= 0)) wait += o.punctMs;
+      }
+      self.timer = setTimeout(step, i >= spans.length ? 0 : wait);
+    })();
+  };
+  /* 全文をすぐに出す（表示途中のクリック） */
+  TD.prototype.complete = function () {
+    if (!this.busy) return;
+    clearTimeout(this.timer); this.timer = 0;
+    this.spans.forEach(function (s) { if (s.el) s.el.classList.add('on'); });
+    this.killFade();
+    this.busy = false;
+    var f = this.onDone; this.onDone = null;
+    if (f) f();
+  };
+  /* 文字化け風: 一時的に別の文字へ置き換え、だんだん元へ戻す */
+  TD.prototype.garble = function (ms) {
+    var self = this, spans = this.spans.filter(function (s) { return s.el; }), t0 = Date.now();
+    clearInterval(this.gTimer);
+    this.el.classList.add('garble');
+    this.gTimer = setInterval(function () {
+      var p = (Date.now() - t0) / ms;
+      spans.forEach(function (s, k) {
+        s.el.textContent = (p >= 1 || k / spans.length < p - 0.15) ? s.ch : GARBLE.charAt(Math.floor(Math.random() * GARBLE.length));
+      });
+      if (p >= 1) { clearInterval(self.gTimer); self.gTimer = 0; self.el.classList.remove('garble'); }
+    }, 60);
+  };
+  TD.prototype.glitch = function (ms) {
+    var el = this.el;
+    el.classList.add('glitch');
+    setTimeout(function () { el.classList.remove('glitch'); }, ms);
+  };
+  PN.TextDisplay = TD;
+
+  /* 今の表示設定（ユーザー設定に、シナリオの TEXT_STYLE を重ねる） */
+  PN.textOptions = function (override) {
+    var c = PN.sys.config, o = {
+      mode: c.textMode, charMs: c.charMs, punctMs: c.punctMs, lineMs: c.lineMs, fadeMs: c.fadeMs, lineModeMs: c.lineModeMs
+    };
+    var st = override || (PN.state && PN.state.view.style);
+    if (st) ['mode', 'charMs', 'punctMs', 'lineMs', 'fadeMs', 'lineModeMs'].forEach(function (k) { if (st[k] !== undefined) o[k] = st[k]; });
+    return o;
+  };
+})();
+
+/* ======== 50-view.js ======== */
+/* view.js — 画面の部品（背景・人物欄・資料欄・資料の窓・狭い画面の開閉）。地下書庫の試作で新しく書いたもの */
+(function () {
+  'use strict';
+  var V = PN.view = {}, $ = PN.$, G;
+
+  var TONES = {   /* 仮の背景の色（絵が届くまでのつなぎ。読みやすさを確かめるため、明暗のある模様にしている） */
+    morning: ['#9fb4c4', '#d8c7a6', '#6d7f8c'], evening: ['#c98d5e', '#6c4b5c', '#2e2f45'],
+    night: ['#3a3f52', '#1f2230', '#7a6a4a'], dawn: ['#b7c3c9', '#e2d6bd', '#7d8b93']
+  };
+  function placeholderBg(tone) {
+    var c = TONES[tone] || TONES.night;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice">' +
+      '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[2] + '"/></linearGradient></defs>' +
+      '<rect width="160" height="90" fill="url(#g)"/>' +
+      '<g fill="' + c[1] + '" opacity=".55"><rect x="8" y="30" width="22" height="60"/><rect x="34" y="22" width="16" height="68"/><rect x="104" y="26" width="20" height="64"/><rect x="128" y="34" width="26" height="56"/></g>' +
+      '<g fill="#fff" opacity=".35"><rect x="12" y="36" width="5" height="7"/><rect x="21" y="36" width="5" height="7"/><rect x="38" y="30" width="4" height="6"/><rect x="108" y="32" width="5" height="7"/><rect x="133" y="40" width="5" height="7"/><rect x="143" y="40" width="5" height="7"/></g>' +
+      '<path d="M0 90 L60 62 L100 62 L160 90 Z" fill="' + c[2] + '" opacity=".7"/></svg>';
+    return 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
+  }
+
+  V.init = function (game) {
+    G = game;
+    $('title-text').textContent = G.config.title;
+    $('title-sub').textContent = G.config.subtitle || '';
+    $('viewer-close').addEventListener('click', function (e) { e.stopPropagation(); V.closeItem(); });
+    $('scrim').addEventListener('click', function (e) { e.stopPropagation(); V.closeItem(); });
+    $('viewer').addEventListener('click', function (e) { e.stopPropagation(); if (e.target === $('viewer')) V.closeItem(); });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+      t.addEventListener('click', function (e) { e.stopPropagation(); V.tab(t.getAttribute('data-pane')); });
+    });
+    /* 右欄（下段）・資料の窓・上の帯・操作ボタン列の中の操作は、本文送りへ伝えない */
+    ['side', 'viewer', 'status', 'controls'].forEach(function (id) { $(id).addEventListener('click', function (e) { e.stopPropagation(); }); });
+  };
+  V.tab = function (name) {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+      var on = t.getAttribute('data-pane') === name;
+      t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $('pane-cast').classList.toggle('on', name === 'cast');
+    $('pane-items').classList.toggle('on', name === 'items');
+    if (name === 'items') { unseenTabbed = true; paintBadge(); }
+  };
+  V.tabsShown = function () { return getComputedStyle(document.querySelector('.tabs')).display !== 'none'; };
+
+  /* ---- 背景（2枚を重ねて入れ替える＝シーン切り替え） ---- */
+  var bgFront = 'bg-a';
+  V.bg = function (id) {
+    var d = G.backgrounds[id] || {}, back = bgFront === 'bg-a' ? 'bg-b' : 'bg-a';
+    var el = $(back);
+    el.style.backgroundImage = d.image ? 'url("' + d.image + '")' : placeholderBg(d.tone);
+    el.classList.add('on'); $(bgFront).classList.remove('on');
+    bgFront = back;
+    $('bg-label').textContent = d.image && !d.tentative ? '' : (d.label || ('背景は仮｜' + id));
+  };
+  V.status = function (s) {
+    if (s.date !== undefined) $('st-time').textContent = s.date;
+    if (s.place !== undefined) $('st-place').textContent = s.place;
+    if (s.chapter !== undefined) $('st-scene').textContent = s.chapter;
+  };
+
+  /* ---- 人物欄（その場面にいる人だけ。特徴は判明した分だけ） ---- */
+  V.cast = function (ids, learned) {
+    var ul = $('cast-list');
+    ul.textContent = '';
+    ids.forEach(function (id) {
+      var c = G.characters[id] || { name: id, role: '' };
+      var li = PN.el('li', 'person'); li.setAttribute('data-id', id);
+      var face = PN.el('div', 'face');
+      if (c.face) face.style.backgroundImage = 'url("' + c.face + '")';
+      else {
+        face.style.background = c.color || '#555';
+        face.textContent = Array.from(c.name || id)[0];
+        face.appendChild(PN.el('span', 'tmp', '仮'));
+      }
+      var info = PN.el('div', 'info');
+      info.appendChild(PN.el('div', 'nm', c.name || id));
+      if (c.role) info.appendChild(PN.el('div', 'role', c.role + (c.roleTentative ? '（仮）' : '')));
+      var tr = learned[id] || [];
+      if (tr.length) {
+        var tl = PN.el('ul', 'traits');
+        tr.forEach(function (t) { tl.appendChild(PN.el('li', '', t)); });
+        info.appendChild(tl);
+      }
+      li.appendChild(face); li.appendChild(info);
+      ul.appendChild(li);
+    });
+    $('cast-empty').hidden = ids.length > 0;
+  };
+
+  /* ---- 資料欄（物語に出たものだけ。いつでも開ける） ---- */
+  var lastId = null, unseen = {}, unseenTabbed = true;
+  function paintBadge() {
+    var n = Object.keys(unseen).length, bd = $('item-badge');
+    bd.hidden = !n || (unseenTabbed && !V.tabsShown()); bd.textContent = n;
+  }
+  V.resetSeen = function () { unseen = {}; paintBadge(); };
+  V.items = function (owned, justAdded, quiet) {
+    var ul = $('item-list');
+    ul.textContent = '';
+    owned.forEach(function (id) {
+      var it = G.items[id] || { title: id };
+      var li = PN.el('li'), b = PN.el('button', 'item-btn' + (unseen[id] ? ' new' : ''));
+      b.type = 'button'; b.setAttribute('data-id', id);
+      b.appendChild(PN.el('span', 'kind', it.kind || '資料'));
+      var t = PN.el('span', 'ttl');
+      if (it.tentative) t.appendChild(PN.el('span', 'tagtmp', '【仮】'));
+      t.appendChild(document.createTextNode(it.title || id));
+      b.appendChild(t);
+      b.addEventListener('click', function (e) { e.stopPropagation(); V.openItem(id, b); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+    $('item-empty').hidden = owned.length > 0;
+    $('item-count').textContent = owned.length ? owned.length + '件' : '';
+    if (justAdded && !quiet) {
+      unseen[justAdded] = true; unseenTabbed = false;
+      var it2 = G.items[justAdded] || { title: justAdded };
+      var toast = $('toast');
+      toast.textContent = '資料に追加：' + (it2.tentative ? '【仮】' : '') + (it2.title || justAdded);
+      toast.classList.add('on');
+      clearTimeout(V._tt); V._tt = setTimeout(function () { toast.classList.remove('on'); }, 3200);
+      V.items(owned);   /* 「新しい」の印をつけて描き直す */
+    }
+    paintBadge();
+  };
+  V.openItem = function (id, from) {
+    var it = G.items[id] || { title: id };
+    lastId = id;
+    delete unseen[id];
+    $('viewer-kind').textContent = it.kind || '資料';
+    $('viewer-title').textContent = (it.tentative ? '【仮】' : '') + (it.title || id);
+    var img = $('viewer-img');
+    if (it.image && it.image !== 'placeholder') { img.hidden = false; img.textContent = ''; img.style.background = 'center/contain no-repeat url("' + it.image + '")'; }
+    else if (it.image === 'placeholder') { img.hidden = false; img.style.background = ''; img.textContent = '仮の写真枠（画像は本文受領後に差し替え）'; }
+    else img.hidden = true;
+    $('viewer-body').textContent = it.body || '';
+    $('scrim').hidden = false; $('viewer').hidden = false; $('app').classList.add('item-open');
+    $('viewer-close').focus({ preventScroll: true });
+    PN.emit('item-open', id);
+    V.items(PN.player.state.owned);
+  };
+  V.closeItem = function () {
+    if (!V.itemOpen()) return;
+    $('viewer').hidden = true; $('app').classList.remove('item-open');
+    $('scrim').hidden = true;
+    PN.emit('item-close');
+    var b = document.querySelector('.item-btn[data-id="' + lastId + '"]');
+    if (b) b.focus({ preventScroll: true });
+  };
+  V.itemOpen = function () { return !$('viewer').hidden; };
+
+  V.sideOpen = function () { return false; };
+
+  /* ---- 本文欄 ---- */
+  V.clearPage = function () { $('page').textContent = ''; $('page-wrap').scrollTop = 0; };
+  V.addPara = function (speakerName) {
+    var p = PN.el('p');
+    if (speakerName) p.appendChild(PN.el('span', 'who', speakerName));
+    var body = PN.el('span', 'body');
+    p.appendChild(body);
+    $('page').appendChild(p);
+    return body;
+  };
+  V.scrollEnd = function () { var tb = $('page-wrap'); tb.scrollTop = tb.scrollHeight; };
+  V.next = function (on) { $('next').classList.toggle('on', !!on); };
+  V.canBack = function (on) { $('btn-back').disabled = !on; };
+  V.cover = function (name, on) { $('cover-' + name).hidden = !on; };
+  V.errors = function (list) { var e = $('errors'); e.hidden = !list.length; e.textContent = list.join('\n'); };
+})();
+
+/* ======== 80-player.js ======== */
+/* player.js — 一本道の読み進め（命令を順に実行し、文章ごとにクリックを待つ）。
+ * 流用元 pc98-novel/_engine/js/80-engine.js の「文章で止まり、表示途中のクリックは全文表示」の考え方を、
+ * 分岐・セーブを持たない形で書き直したもの。選択肢・分岐・調べる・推理入力は扱わない（検証で止める）。 */
+(function () {
+  'use strict';
+  var P = PN.player = {}, V, G, flat = [], td = null;
+  var ALLOWED = { STATUS: 1, BG: 1, CAST: 1, LEARN: 1, ITEM: 1, TEXT: 1, PAGE: 1, END: 1, LABEL: 1, TEXT_STYLE: 1 };
+
+  /* シーンを書かれた順に一本につなぐ（場面の切れ目には SCENE を入れて、本文欄を空にする） */
+  P.validate = function (game) {
+    var errs = [], sc = game.scenario.scenes, ids = Object.keys(sc);
+    if (!ids.length) errs.push('シーンがありません');
+    ids.forEach(function (sid) {
+      (sc[sid].commands || []).forEach(function (c, i) {
+        var at = sid + ' の ' + (i + 1) + '番目';
+        if (!ALLOWED[c.type]) errs.push(at + ': この試作では使えない命令です（' + c.type + '）。選択肢・分岐・移動は入れない方針です');
+        if (c.type === 'CAST') c.ids.forEach(function (id) { if (!game.characters[id]) errs.push(at + ': 人物 "' + id + '" が characters.json にありません'); });
+        if (c.type === 'LEARN' && !game.characters[c.id]) errs.push(at + ': 人物 "' + c.id + '" が characters.json にありません');
+        if (c.type === 'ITEM' && !game.items[c.id]) errs.push(at + ': 資料 "' + c.id + '" が items.json にありません');
+        if (c.type === 'BG' && c.id !== 'none' && !game.backgrounds[c.id]) errs.push(at + ': 背景 "' + c.id + '" が backgrounds.json にありません');
+      });
+    });
+    return errs;
+  };
+  P.flatten = function (game) {
+    var sc = game.scenario.scenes, order = Object.keys(sc), out = [];
+    var s = order.indexOf(game.scenario.start); if (s > 0) order = order.slice(s).concat(order.slice(0, s));
+    order.forEach(function (sid, n) {
+      out.push({ type: 'SCENE', id: sid, first: n === 0 });
+      sc[sid].commands.forEach(function (c) { out.push(c); });
+    });
+    return out;
+  };
+
+  P.state = null;
+  function fresh() { return { pc: 0, scene: null, cast: [], learned: {}, owned: [], pageHasText: false, ended: false, shown: 0 }; }
+  var quiet = false;   /* 戻るときの再現中は、資料追加の知らせを出さない */
+
+  P.init = function (game) {
+    G = game; V = PN.view; flat = P.flatten(game);
+    PN.sys = { config: G.config.text || {} };
+    P.state = fresh();
+  };
+  P.start = function () {
+    reset();
+    if (V.resetSeen) V.resetSeen();
+    P.advance();
+  };
+  function reset() {
+    if (td) td.stop();
+    td = null;
+    P.state = fresh();
+    V.clearPage(); V.cast([], {}); V.items([], null, true); V.next(false); V.canBack(false);
+    V.cover('title', false); V.cover('end', false);
+  }
+  /* 戻る：一本道なので、最初から「ひとつ前の文章」まで文字を一瞬で出しながら進め直す（背景・人物・資料もその時点に戻る） */
+  P.back = function () {
+    var st = P.state;
+    if (!st || st.shown <= 1) return;
+    var target = st.ended ? st.shown : st.shown - 1;
+    var cm = PN.sys.config.charMs, mode = PN.sys.config.textMode;
+    quiet = true; PN.sys.config.charMs = 0; PN.sys.config.textMode = 'INSTANT';
+    reset();
+    while (P.state.shown < target && !P.state.ended) P.advance();
+    quiet = false; PN.sys.config.charMs = cm; PN.sys.config.textMode = mode;
+    V.next(true); V.canBack(P.state.shown > 1); V.scrollEnd();
+  };
+
+  /* クリック1回ぶん：表示途中なら全文を出す。そうでなければ次の文章まで命令を進める */
+  P.advance = function () {
+    var st = P.state;
+    if (!st || st.ended) return;
+    if (td && td.busy) { td.complete(); return; }
+    V.next(false);
+    while (st.pc < flat.length) {
+      var c = flat[st.pc++];
+      switch (c.type) {
+        case 'SCENE': st.scene = c.id; if (st.pageHasText) { V.clearPage(); st.pageHasText = false; } break;
+        case 'PAGE': if (st.pageHasText) { V.clearPage(); st.pageHasText = false; } break;
+        case 'STATUS': V.status(c); break;
+        case 'BG': V.bg(c.id); break;
+        case 'CAST': st.cast = c.ids.slice(); V.cast(st.cast, st.learned); break;
+        case 'LEARN': (st.learned[c.id] = st.learned[c.id] || []).push(c.text); V.cast(st.cast, st.learned); break;
+        case 'ITEM': if (st.owned.indexOf(c.id) < 0) { st.owned.push(c.id); V.items(st.owned, c.id, quiet); } break;
+        case 'TEXT': showText(c); return;
+        case 'END': finish(); return;
+        default: break;
+      }
+    }
+    finish();
+  };
+  function showText(c) {
+    var st = P.state, ch = c.speaker && G.characters[c.speaker];
+    var name = c.speaker ? (ch ? ch.name : c.speaker) : '';
+    var text = c.text;
+    var el = V.addPara(name);
+    st.pageHasText = true; st.shown++;
+    V.canBack(st.shown > 1);
+    td = new PN.TextDisplay(el);
+    td.show(text, PN.textOptions(), function () { V.next(true); V.scrollEnd(); });
+    V.scrollEnd();
+    PN.emit('text', st.pc);
+  }
+  function finish() {
+    var st = P.state; st.ended = true; V.next(false);
+    if (quiet) return;
+    V.cover('end', true);
+    var b = PN.$('btn-restart'); if (b) b.focus({ preventScroll: true });
+  }
+
+  /* 確かめ用（本文の位置や持っている資料を外から読む。画面には何も出さない） */
+  window.CHIKA = {
+    snapshot: function () {
+      var st = P.state || {};
+      return { pc: st.pc, scene: st.scene, ended: st.ended, typing: !!(td && td.busy), cast: (st.cast || []).slice(),
+        learned: JSON.parse(JSON.stringify(st.learned || {})), owned: (st.owned || []).slice(),
+        shown: st.shown, pageText: PN.$('page').textContent, scrollTop: PN.$('page-wrap').scrollTop };
+    },
+    total: function () { return flat.length; }
+  };
+})();
+
+/* ======== 90-input.js ======== */
+/* input.js — 入力。流用元 pc98-novel/_engine/js/90-input.js のキー割り当て（クリック・Enter・Space で文章送り、Esc で閉じる）を、
+ * この試作の画面に合わせて書き直したもの。資料の窓が開いている間は、本文を送らない・戻さない。
+ *   次へ: 本文の上のクリック・タップ／「次へ」ボタン／Enter・Space（ボタンの上にいないとき）・→・PageDown
+ *   戻る: 「戻る」ボタン／←・PageUp    閉じる: Esc */
+(function () {
+  'use strict';
+  PN.input = {
+    init: function () {
+      var stage = PN.$('stage'), V = PN.view, P = PN.player;
+      function busy() { return V.itemOpen() || !PN.$('cover-title').hidden; }
+      stage.setAttribute('role', 'button');
+      stage.addEventListener('click', function (e) {
+        if (e.target.closest('button') || busy()) return;
+        P.advance();
+      });
+      PN.$('btn-next').addEventListener('click', function (e) { e.stopPropagation(); if (!busy()) P.advance(); });
+      PN.$('btn-back').addEventListener('click', function (e) { e.stopPropagation(); if (!busy()) P.back(); });
+      PN.$('btn-endback').addEventListener('click', function (e) { e.stopPropagation(); P.back(); });
+      document.addEventListener('keydown', function (e) {
+        var k = e.key;
+        if (k === 'Escape') { if (V.itemOpen()) V.closeItem(); return; }
+        if (busy()) return;
+        var ended = !PN.$('cover-end').hidden;
+        if ((k === 'ArrowLeft' || k === 'PageUp') && !e.repeat) { e.preventDefault(); P.back(); return; }
+        if (ended) return;
+        var onButton = e.target && e.target.closest && e.target.closest('button');
+        var adv = k === 'ArrowRight' || k === 'PageDown' || ((k === 'Enter' || k === ' ') && !onButton);
+        if (!adv) return;
+        e.preventDefault();
+        if (!e.repeat) P.advance();
+      });
+    }
+  };
+})();
+
+/* ======== 95-selftest.js ======== */
+/* selftest.js — 確かめ用。URL の末尾に #selftest を付けて開いたときだけ動く（ふだんは何もしない）。
+ * 文字を一瞬で出して最初から最後まで送り、各文章の時点で「人物欄・特徴・資料が、そこまでに出たものだけか」を数え、
+ * 資料の窓の開閉・右欄のクリック・窓を開いたままの Enter で本文の位置が変わらないかを確かめて、結果を画面に出す。 */
+(function () {
+  'use strict';
+  PN.selftest = function () {
+    var P = PN.player, V = PN.view, out = [], ng = 0, flat = P.flatten(window.__CHIKA_GAME);
+    function ok(c, msg) { if (!c) ng++; out.push((c ? 'OK  ' : 'NG  ') + msg); }
+    function snap() { var o = window.CHIKA.snapshot(); o.rect = rect(); return o; }
+    function rect() { var r = document.getElementById('page').getBoundingClientRect(); return Math.round(r.left) + ',' + Math.round(r.top); }
+    function same(a, b) { return a.pc === b.pc && a.pageText === b.pageText && a.scrollTop === b.scrollTop && a.ended === b.ended && a.rect === b.rect; }
+    function key(k) { document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); }
+    PN.sys.config.charMs = 0;
+    P.start();
+    /* 期待値はシナリオを頭から読んで独立に数える */
+    var exp = { cast: [], learned: {}, owned: [] }, steps = 0, texts = 0, bad = [], itemChecks = 0, sceneCast = {};
+    var pcSeen = {}, guard = 0;
+    function expectAt(pc) {   /* pc 番目までの命令を実行した後の、あるべき状態 */
+      var e = { cast: [], learned: {}, owned: [] };
+      for (var i = 0; i < pc; i++) {
+        var c = flat[i];
+        if (c.type === 'CAST') e.cast = c.ids.slice();
+        if (c.type === 'LEARN') (e.learned[c.id] = e.learned[c.id] || []).push(c.text);
+        if (c.type === 'ITEM' && e.owned.indexOf(c.id) < 0) e.owned.push(c.id);
+      }
+      return e;
+    }
+    while (!snap().ended && guard++ < 500) {
+      var s = snap();
+      if (!pcSeen[s.pc]) {
+        pcSeen[s.pc] = 1; texts++;
+        var e = expectAt(s.pc);
+        var shown = Array.prototype.map.call(document.querySelectorAll('#cast-list .person'), function (li) { return li.getAttribute('data-id'); });
+        var shownTraits = document.querySelectorAll('#cast-list .traits li').length;
+        var expTraits = e.cast.reduce(function (n, id) { return n + (e.learned[id] || []).length; }, 0);
+        var shownItems = Array.prototype.map.call(document.querySelectorAll('#item-list .item-btn'), function (b) { return b.getAttribute('data-id'); });
+        if (JSON.stringify(shown) !== JSON.stringify(e.cast)) bad.push(s.scene + ' 文章' + texts + ': 人物欄 ' + shown + ' / あるべき ' + e.cast);
+        if (shownTraits !== expTraits) bad.push(s.scene + ' 文章' + texts + ': 特徴 ' + shownTraits + '件 / あるべき ' + expTraits + '件');
+        if (JSON.stringify(shownItems) !== JSON.stringify(e.owned)) bad.push(s.scene + ' 文章' + texts + ': 資料 ' + shownItems + ' / あるべき ' + e.owned);
+        sceneCast[s.scene] = shown.join(',');
+        /* 資料があれば、開閉・窓の中のクリック・Enter で本文が動かないか */
+        if (shownItems.length) {
+          var before = snap();
+          if (V.tabsShown()) document.getElementById('tab-items').click();   /* スマホ縦では資料タブに切り替えてから */
+          document.querySelector('#item-list .item-btn').click();
+          var opened = V.itemOpen();
+          key('Enter'); key(' '); key('ArrowRight');
+          document.getElementById('viewer-body').click();
+          document.getElementById('scrim').click();          /* 背景クリックは窓を閉じるだけ */
+          var closedByScrim = !V.itemOpen();
+          document.querySelector('#item-list .item-btn').click();
+          document.getElementById('viewer-close').click();
+          document.querySelector('.cast h2').click();
+          if (V.tabsShown()) { document.getElementById('tab-cast').click(); document.getElementById('tab-items').click(); document.getElementById('tab-cast').click(); }
+          var after = snap();
+          itemChecks++;
+          if (!opened || !closedByScrim || !same(before, after)) bad.push(s.scene + ' 文章' + texts + ': 資料の開閉で本文が動いた／開かない（開=' + opened + ' 背景で閉=' + closedByScrim + ' 位置同じ=' + same(before, after) + '）');
+        }
+      }
+      document.getElementById('stage').click();   /* 本文送り（実際のクリックと同じ経路） */
+      steps++;
+    }
+    var end = snap();
+    /* 戻る：最後から3回戻って、各時点の本文・人物・資料が「そこまでに出たもの」と一致するか */
+    var backOk = true, backMsg = [];
+    document.getElementById('btn-endback').click();
+    for (var bi = 0; bi < 3; bi++) {
+      var b0 = snap(); document.getElementById('btn-back').click(); var b1 = snap();
+      var eb = expectAt(b1.pc);
+      var shownB = Array.prototype.map.call(document.querySelectorAll('#cast-list .person'), function (li) { return li.getAttribute('data-id'); });
+      if (b1.shown !== b0.shown - 1 || JSON.stringify(shownB) !== JSON.stringify(eb.cast) || JSON.stringify(b1.owned) !== JSON.stringify(eb.owned)) { backOk = false; backMsg.push('戻る ' + (bi + 1) + ' 回目: 文章 ' + b0.shown + '→' + b1.shown); }
+    }
+    var fwd = snap(); document.getElementById('btn-next').click(); var fwd2 = snap();
+    ok(backOk && fwd2.shown === fwd.shown + 1, '「戻る」で一つずつ前の文に戻り、人物・資料もその時点に戻る。「次へ」で再び進む' + (backMsg.length ? '（' + backMsg.join(' / ') + '）' : ''));
+    while (!snap().ended) document.getElementById('btn-next').click();
+    ok(end.ended && !document.getElementById('cover-end').hidden, '最後まで進んだ（クリック ' + steps + ' 回、文章 ' + texts + ' 件、終わりの画面が出た）');
+    ok(bad.length === 0, '各文章の時点で、人物欄・特徴・資料がそこまでに出たものだけ（違い ' + bad.length + ' 件）');
+    bad.slice(0, 10).forEach(function (b) { out.push('    ' + b); });
+    ok(itemChecks > 0 && !bad.some(function (b) { return b.indexOf('資料の開閉') >= 0; }), '資料を開閉・窓の中をクリック・Enterを押しても本文の位置は同じ（' + itemChecks + ' 回確認）');
+    Object.keys(sceneCast).forEach(function (k) { out.push('    ' + k + ' の人物欄: ' + (sceneCast[k] || '（なし）')); });
+    out.push('    最後に持っていた資料: ' + end.owned.join(', '));
+    out.unshift('画面 ' + innerWidth + '×' + innerHeight + (innerWidth <= innerHeight ? (V.tabsShown() ? '（縦長：下1/3に人物・資料、タブ切り替え）' : '（縦長：下1/3に人物・資料を並べて表示）') : '（横長：右1/4に人物・資料）'));
+    out.unshift(ng ? '自己確認: NG ' + ng + ' 件' : '自己確認: すべて OK');
+    var box = document.createElement('pre');
+    box.id = 'selftest-result';
+    box.style.cssText = 'position:fixed;left:10px;top:10px;right:10px;z-index:99;background:#0b0c0e;color:#e8eaee;padding:12px;font-size:13px;white-space:pre-wrap;border:1px solid #555;max-height:90vh;overflow:auto';
+    box.textContent = out.join('\n');
+    document.body.appendChild(box);
+    PN.sys.config.charMs = (window.__CHIKA_GAME.config.text || {}).charMs;
+  };
+})();
+
+/* ======== 99-main.js ======== */
+/* main.js — 起動 */
+(function () {
+  'use strict';
+  function boot() {
+    var game;
+    try { game = JSON.parse(PN.$('game-data').textContent); }
+    catch (e) { PN.view && PN.view.errors(['データを読めません: ' + e.message]); return; }
+    PN.view.init(game);
+    var errs = PN.player.validate(game);
+    if (errs.length) { PN.view.errors(errs); return; }
+    window.__CHIKA_GAME = game;
+    PN.player.init(game);
+    PN.input.init();
+    PN.$('btn-start').addEventListener('click', function (e) { e.stopPropagation(); PN.player.start(); });
+    PN.$('btn-restart').addEventListener('click', function (e) { e.stopPropagation(); PN.player.start(); });
+    PN.$('btn-start').focus({ preventScroll: true });
+    if (location.hash === '#selftest') setTimeout(PN.selftest, 50);
+    /* 確認用: #goto8 で、8つ目の文章まで一瞬で進めた状態から始める（画面の見た目を確かめるため） */
+    var g = /^#goto(\d+)$/.exec(location.hash);
+    if (g) setTimeout(function () {
+      var cm = PN.sys.config.charMs; PN.sys.config.charMs = 0; PN.player.start();
+      for (var i = 1; i < +g[1]; i++) PN.player.advance();
+      PN.sys.config.charMs = cm;
+    }, 50);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+</script>
+</body>
+</html>
