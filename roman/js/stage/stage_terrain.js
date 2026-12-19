@@ -111,6 +111,8 @@ export class Clipmap {
       uClipCell0: { value: this.cell },
       // [2026-12-19] 診断用：1 で地面の細かさの段ごとに色を付ける（段の境目と見た目の境目が合うかを見る）
       uClipTint: { value: 0.0 },
+      // [2026-12-19] 試験：1 で地面の向きを段の伸ばし（scale = マス, 1, マス）に合わせて渡す（ライティングの向きが段ごとに平らになり過ぎない）
+      uNrmFix: { value: 0.0 },
     };
 
     // 2. Build shared geometries & level meshes (at most 6 draw calls)
@@ -166,6 +168,7 @@ export class Clipmap {
       sh.uniforms.uClipCam = u.uClipCam;
       sh.uniforms.uClipCell0 = u.uClipCell0;
       sh.uniforms.uClipTint = u.uClipTint;
+      sh.uniforms.uNrmFix = u.uNrmFix;
 
       // [2026-12-17] 地面の材質（下の TerrainMaterial）が先に vTerrainWP/WN を宣言しているときは重ねて宣言しない（二重宣言はシェーダーの文法エラー）
       const header = /* glsl */ `
@@ -174,6 +177,7 @@ uniform vec2 uHeightOrigin;
 uniform float uHeightSize;
 uniform float uHeightTexel;
 uniform float uHeightStep;
+uniform float uNrmFix;
 uniform vec2 uOutH;
 varying vec2 vCmXZ;
 varying float vCmCell;
@@ -225,7 +229,7 @@ float _cmSample(vec2 xz) {
         vec3 _cmN = normalize(vec3(_cmHL - _cmHR, 2.0 * _cmEps, _cmHD - _cmHU));
 
         vec3 transformed = vec3(position.x, _cmH, position.z);
-        objectNormal = _cmN;
+        objectNormal = mix(_cmN, normalize(vec3(_cmN.x * _cmCell, _cmN.y, _cmN.z * _cmCell)), uNrmFix);   // [2026-12-19] 1：物体の空間の向き（伸ばしの逆）
         vTerrainWP = vec3(_cmXZ.x, _cmH, _cmXZ.y);
         vCmXZ = _cmXZ; vCmCell = _cmCell;
         vTerrainWN = _cmN;
@@ -374,6 +378,7 @@ export function TerrainMaterial(THREE, layers = [], o = {}) {
     uRipGain: { value: 1.0 },
     uRoughOne: { value: 0.0 },
     // [2026-12-19] 色の切り分け（診断用、既定 0＝今まで通り）：uColFlat 画像の色を平均の一色に・uNoMacro 400m の明暗の揺らぎなし・uNoAO くぼみの暗さなし
+    uWNFix: { value: 0.0 },
     uColFlat: { value: 0.0 },
     uNoMacro: { value: 0.0 },
     uNoAO: { value: 0.0 },                               // [2026-12-19] 1 で照り（粗さ）だけを 1 に（色・凹凸はそのまま。診断用）
@@ -391,13 +396,14 @@ export function TerrainMaterial(THREE, layers = [], o = {}) {
     Object.assign(sh.uniforms, uniforms);
 
     if (!sh.vertexShader.includes('vTerrainWP')) {
-      sh.vertexShader = `varying vec3 vTerrainWP;\nvarying vec3 vTerrainWN;\n${sh.vertexShader}`;
+      sh.vertexShader = `uniform float uWNFix;\nvarying vec3 vTerrainWP;\nvarying vec3 vTerrainWN;\n${sh.vertexShader}`;
       if (sh.vertexShader.includes('#include <worldpos_vertex>')) {
         sh.vertexShader = sh.vertexShader.replace(
           '#include <worldpos_vertex>',
           `#include <worldpos_vertex>
           vTerrainWP = (modelMatrix * vec4(transformed, 1.0)).xyz;
-          vTerrainWN = normalize(mat3(modelMatrix) * objectNormal);`,
+          // [2026-12-19] 試験 uWNFix=1：伸ばした物（地面の段は scale = マス, 1, マス）でも向きが正しくなる逆転置で。0 は今まで通り（段が粗いほど斜面に見えていた）
+          vTerrainWN = normalize(mix(mat3(modelMatrix) * objectNormal, transpose(inverse(mat3(modelMatrix))) * objectNormal, uWNFix));`,
         );
       }
     }

@@ -120,5 +120,23 @@ await test('[2026-12-19] 診断：t3（色・揺らぎ・くぼみを固定、�
   w2.dispose();
 });
 
+await test('[2026-12-19] 直しの候補：fixw（色の重みの向き）・fixn（＋ライティングの向き）、既定は 0', async () => {
+  for (const [q, w, n] of [['fixw', 1, 0], ['fixn', 1, 1], ['', 0, 0]]) {
+    globalThis.location = { search: `?dest=landship&diagcam=1&sanddbg=${q}`, hostname: 'localhost' };
+    try {
+      const world = await buildWorld(THREE, { pc: true, phone: false, renderer: null });
+      check(world.mats.sand.userData.terrainUniforms.uWNFix.value === w && world.clipmap.uniforms.uNrmFix.value === n, `${q || 'default'}`);
+      world.dispose();
+    } finally { delete globalThis.location; }
+  }
+  // 数値の確かめ：段の伸ばし（c,1,c）をかけた向き（今まで）と逆転置（直し）
+  const n = new THREE.Vector3(-0.05, 1, 0.02).normalize(), c = 64;
+  const M = new THREE.Matrix3().set(c, 0, 0, 0, 1, 0, 0, 0, c);
+  const old = n.clone().applyMatrix3(M).normalize();
+  const objN = new THREE.Vector3(n.x * c, n.y, n.z * c).normalize();
+  const fixed = objN.clone().applyMatrix3(M.clone().invert().transpose()).normalize();
+  check(1 - old.y > 0.5 && fixed.distanceTo(n) < 1e-6, `old slope=${(1 - old.y).toFixed(3)} fixed=${fixed.toArray().map((v) => v.toFixed(3))}`);
+});
+
 console.log(`ALL_PASSED=${allPassed}`);
 if (!allPassed) process.exitCode = 1;

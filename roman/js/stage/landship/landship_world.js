@@ -474,6 +474,9 @@ export async function buildWorld(THREE, opts = {}) {
     // noshadow：地面に影を落とさない。lod：地面の細かさの段ごとに色を付ける
     if (/\bnoshadow\b/.test(dbg)) for (const m of clipmap.meshes) m.receiveShadow = false;
     if (/\blod\b/.test(dbg) && clipmap.uniforms.uClipTint) clipmap.uniforms.uClipTint.value = 1;
+    // [2026-12-19] 直しの候補（試験）：fixw＝色の重みに使う地面の向きだけ正しく／fixn＝それに加えてライティングの向きも正しく
+    if (tu && (/\bfixw\b/.test(dbg) || /\bfixn\b/.test(dbg))) tu.uWNFix.value = 1;
+    if (/\bfixn\b/.test(dbg) && clipmap.uniforms.uNrmFix) clipmap.uniforms.uNrmFix.value = 1;
   }
   totalTexBytes += clipmap.bytes;
   stage.setTexBytes(totalTexBytes);

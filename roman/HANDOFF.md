@@ -1026,3 +1026,4 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - ?sanddbg=rough1：地面の粗さだけを 1 に（色・凹凸・波紋はそのまま）。TerrainMaterial の uRoughOne。nonrm,norip と組み合わせて 2×2。
 - 太陽は砂漠の設定で高さ 68 度・時刻の変化なし（W.sun）。砂嵐は開始 50 秒ごろなので、その前に撮る。
 - 2026-12-19 追記：固定カメラの 2×2（凹凸・波紋 オン/オフ × 粗さ 通常/1）で白帯は 4 枚とも残った。帯の境目はまっすぐで階段状の角がある。次の切り分け（stage/base のみ）：?sanddbg=t3（色画像を一色・400m の明暗の揺らぎなし・くぼみの暗さなし。凹凸と照りはそのまま）、colflat・nomacro・noao（1つずつ）、noshadow（地面に影を落とさない）、lod（地面の細かさの段ごとに色を付ける。Clipmap の uClipTint）。TerrainMaterial に uColFlat・uNoMacro・uNoAO（既定 0）。報告 project-files orbital/reports/2026-12-19_desert_white_bands_2x2.md。
+- 2026-12-19 白帯の原因（コードで特定、報告 orbital/reports/2026-12-19_desert_white_bands_3.md）：地面の段は scale (マス,1,マス) の伸ばしがあり、TerrainMaterial の頂点で vTerrainWN = normalize(mat3(modelMatrix) * objectNormal) としていたため、段が粗いほど地面が急な斜面に見え、締まった砂の層と横向きの投影が混ざっていた。直しの候補（試験、既定は不変）：?sanddbg=fixw（逆転置で色の重みの向きだけ正しく。TerrainMaterial の uWNFix）・fixn（＋Clipmap の uNrmFix でライティングの向きも）。雪原の青い斑点も同じ原因の見込み。
