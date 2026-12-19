@@ -141,13 +141,16 @@ const results = [];
 const rec = (n, ok, d = '') => { results.push(ok); console.log(`${n}: ${ok ? 'PASS' : 'FAIL'} ${d}`); };
 
 // 狭い筒（半径 R の円筒、z方向）と、広い空間
+const TG = () => { const a = []; for (let i = 0; i < 16; i++) a.push({ pos: new THREE.Vector3((i % 4 - 1.5) * 10, (Math.floor(i / 4) - 1.5) * 10, -3400), r: 5, alive: true }); return a; };
 function run(obstacle) {
   const w = new Weapons({ scene: { add() {}, remove() {} }, particles: { emit() {} }, explosions: { spawn() {}, sprite() {} }, shake: { add() {} },
-    input: { rumble() {}, }, targets: { list: [], kill() {} }, obstacle, audio: null });
+    input: { rumble() {}, }, targets: { list: TG(), kill() {} }, obstacle, audio: null });
   w.unlimited = true;
   const player = { pos: new THREE.Vector3(0, 0, 0), vel: new THREE.Vector3(0, 0, -200), quat: new THREE.Quaternion(), form: 'cruise' };
   w.mslCool = 0;
-  w.update(1 / 60, player, { msl: true }, new THREE.Vector3());
+  // [2026-12-19] ミサイルは長押しでロック・離して発射：前方の 16 の的を 1.7 秒押してロックし、離して撃つ（16 発）
+  for (let i = 0; i < 102; i++) w.update(1 / 60, player, { msl: i === 0, mslHeld: true }, new THREE.Vector3());
+  player.pos.set(0, 0, 0);
   let maxR = 0, wide = null;
   for (let f = 0; f < 90; f++) {
     player.pos.addScaledVector(player.vel, 1 / 60);

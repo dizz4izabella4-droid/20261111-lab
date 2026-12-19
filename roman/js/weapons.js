@@ -9,6 +9,13 @@ import { AMMO, LASER_NORMAL, LASER, MISSILE } from './tuning.js'; export { AMMO,
 import { loadShared } from './tex_shared.js';   // [2026-12-17]
 
 const _mv = new THREE.Vector3();   // [2026-12-15] ミサイルの飛び出しの計算用
+// [2026-12-19] 本人「ミサイルも長押ししてロックオンして、ロックオンした数発射する仕様に変更」：
+//   ミサイルのボタンを押している間、前方の円すい（MISSILE.cone・range）に入った敵を LOCK_STEP 秒ごとに1つずつロック（最大 MISSILE.lockMax）。
+//   硬い敵（hp がミサイル1発の威力より多い）は、新しい敵がいないときに同じ敵へ重ねてロック（1つの敵に最大 LOCK_PER_MAX）。
+//   離すとロックの数だけ発射（1ロック＝1発）。ロック0で離したら撃たない（NO LOCK）。押した瞬間に1つ目をすぐロックするので、短く押すと1発。
+//   ロックした敵が倒れた・遠くへ離れたら外す。撃ったあとの冷却は発射数に比例（1.4〜4秒）。?missile=old で前の撃ち方（押した瞬間に 32 発）。
+export const MISSILE_OLD = typeof location !== 'undefined' && /[?&]missile=old(&|$)/.test(location.search || '');
+export const LOCK_STEP = 0.1, LOCK_PER_MAX = 4;
 // [2026-12-13] ロックオンの手応え（見た目と音だけ。どの的を狙うかは従来どおり _lockList）。
 //   照準（機首）から枠が的へ吸い付きながら縮み、段階ごとに音程が上がる。締まりきると「LOCK」の音と閃き。
 //   2つ目以降の的は少し遅れて締まり、締まったときは短い音だけ（8つ同時でもうるさくしない）。音はミサイル（Bセット）を選んでいるときだけ
@@ -138,6 +145,7 @@ export class Weapons {
     swapMap(this.chgRings[0].material, 'wpn_charge_ring_soft', 0.88); swapMap(this.chgRings[1].material, 'wpn_charge_ring_sharp', 0.79); swapMap(this.chgRings[2].material, 'wpn_charge_ring_soft', 0.88);
     // ---- ミサイル
     this.ms = []; this.mslCool = 0; this.pending = []; this.locks = [];
+    this.lockN = new Map(); this.lockTotal = 0; this.lockHold = false; this._lockAcq = 0;   // [2026-12-19] 長押しのロック（的→重ねた数）
     this.lzAmmo = LASER.shots; this.mslAmmo = MISSILE.salvos; this.unlimited = false; this.lzHold = 0;
     this.noThin = false;   // [2026-12-13] 細いレーザーを戻す：押して1秒未満は細いレーザー、1秒以上押し続けて初めて極太の溜めに入る（2026-12-11 に一度 true にしていた）
     this.lzLock = false; this.lzThinOnly = false; this.lzThickOnly = false; this.linkShot = false; this.sel = 'msl'; this.lzState = '';
@@ -188,7 +196,7 @@ export class Weapons {
     Object.assign(this.lz, { state: 'ready', charge: 0, t: 0, cool: 0, full: false, ph: 0, energy: 0, eTo: 0, eFrom: 0, eDur: 0 });
     this.sqAbort = 0;
     if (this.audio && this.audio.charge) this.audio.charge(0);
-    this.mslCool = 0; this.pending.length = 0;
+    this.mslCool = 0; this.pending.length = 0; this._lockClear();
     this.lzThickOnly = false; this.linkShot = false;   // [2026-12-11] 初回任務の制限を外す（lzLock は main.js が解放の有無で決める）
     this.lzAmmo = LASER.shots; this.mslAmmo = MISSILE.salvos;   // [2026-12-10] 補給（出撃のたび・母艦に戻ったとき）
     for (const m of this.ms) { m.on = false; m.fade = 0; m.spr.visible = false; m.trail.intensity = 0; m.trail.reset(); }
@@ -197,7 +205,7 @@ export class Weapons {
   /** [2026-12-11] ワープの前後：飛んでいるミサイルと照射・溜めだけを消す（弾数・冷却は残す） */
   clearFlying() {
     if (this.lz.state !== 'ready') Object.assign(this.lz, { state: 'ready', charge: 0, t: 0, full: false, ph: 0, energy: 0, eTo: 0, eFrom: 0, eDur: 0 });
-    this.sqAbort = 0; if (this.audio && this.audio.charge) this.audio.charge(0); this.pending.length = 0;
+    this.sqAbort = 0; if (this.audio && this.audio.charge) this.audio.charge(0); this.pending.length = 0; this._lockClear();
     for (const m of this.ms) { m.on = false; m.fade = 0; m.spr.visible = false; m.trail.intensity = 0; m.trail.reset(); }
     this._hideLaser();
   }
@@ -438,17 +446,87 @@ export class Weapons {
     return clamp((room - 15) / (L - 15), MISSILE.wideMin, 1);
   }
 
+  /** [2026-12-19] 1つの敵に重ねるロックの数（hp が多い敵ほど多く、最大 LOCK_PER_MAX） */
+  _lockNeed(t) { return t.hp != null && t.hp > MISSILE.dmg ? Math.min(LOCK_PER_MAX, Math.ceil(t.hp / MISSILE.dmg)) : 1; }
+  /** [2026-12-19] 長押しのロックを1つ足す。円すいの中で、まだロックしていない敵を優先（角度・距離の近い順）、いなければ重ねる */
+  _lockAdd(player) {
+    if (this.lockTotal >= MISSILE.lockMax) return false;
+    const P = player.pos, D = _v.copy(FWD).applyQuaternion(player.quat), cosC = Math.cos(MISSILE.cone);
+    let best = null, bs = 1e9, more = null, ms = 1e9;
+    for (const t of this.targets.list) {
+      if (!t.alive) continue;
+      _v2.copy(t.pos).sub(P); const d = _v2.length(); if (d > MISSILE.range || d < 30) continue;
+      const c = _v2.dot(D) / d; if (c < cosC) continue;
+      const sc = (1 - c) * 4 + d / MISSILE.range, n = this.lockN.get(t) || 0;
+      if (!n) { if (sc < bs) { bs = sc; best = t; } }
+      else if (n < this._lockNeed(t) && sc < ms) { ms = sc; more = t; }
+    }
+    const t = best || more; if (!t) return false;
+    const n = this.lockN.get(t) || 0; this.lockN.set(t, n + 1); this.lockTotal++;
+    if (!n) this.locks.push(t);
+    else if (this.audio && this.wset === 'B') this.audio.beep(LOCKFX.tick * 1.2, 0.03, 0.03);   // 重ねた音（新しい的は _lockFx の音）
+    return true;
+  }
+  _lockClear() { this.lockN.clear(); this.lockTotal = 0; this.locks.length = 0; this.lockHold = false; }
+  /** [2026-12-19] 長押しでロック・離して発射。発射したら true */
+  _missilesHold(dt, player, ctl) {
+    const held = !!(ctl && (ctl.mslHeld || ctl.msl));
+    // 倒れた・遠くへ離れた敵のロックを外す
+    if (this.locks.length) for (let i = this.locks.length - 1; i >= 0; i--) {
+      const t = this.locks[i];
+      if (!t.alive || t.pos.distanceTo(player.pos) > MISSILE.range * 1.3) { this.lockTotal -= this.lockN.get(t) || 0; this.lockN.delete(t); this.locks.splice(i, 1); }
+    }
+    const ready = this.mslCool <= 0 && (this.unlimited || this.mslAmmo > 0);
+    if (held && !this.lockHold) {
+      if (this.mslCool <= 0 && !this.unlimited && this.mslAmmo <= 0) {
+        if (ctl.msl) { this.log && this.log('MISSILE EMPTY ― 母艦で補給', 'w'); if (this.audio) { if (this.audio.denied) this.audio.denied(); else this.audio.beep(300, 0.15); } this.mslCool = 0.6; }
+        return null;
+      }
+      if (!ready) return null;   // 冷却中：冷却が終わったところで押していればロックを始める
+      this.lockHold = true; this._lockAcq = LOCK_STEP; this._lockAdd(player);   // 押した瞬間に1つ目
+      return null;
+    }
+    if (held && this.lockHold) {
+      this._lockAcq -= dt;
+      while (this._lockAcq <= 0) { this._lockAcq += LOCK_STEP; if (!this._lockAdd(player)) break; }
+      return null;
+    }
+    if (!held && this.lockHold) {   // 離した：ロックの数だけ撃つ
+      const list = []; for (const t of this.locks) { const n = this.lockN.get(t) || 0; for (let k = 0; k < n; k++) list.push(t); }
+      this._lockClear();
+      if (!list.length) { this.log && this.log('NO LOCK', 'w'); this.audio && this.audio.beep(420, 0.08, 0.03); return null; }
+      // 重ねた分が続けて同じ的へ行かないよう、的ごとに順番に並べ替える（a,b,c,a,b,a…）
+      const byT = new Map(); for (const t of list) byT.set(t, (byT.get(t) || 0) + 1);
+      const order = []; let left = list.length; while (left > 0) for (const [t, n] of byT) { if (n > 0) { order.push(t); byT.set(t, n - 1); left--; } }
+      return order;
+    }
+    return null;
+  }
+
   _missiles(dt, player, ctl, camPos) {
     if (this.mslCool > 0) this.mslCool -= dt;
+    if (!MISSILE_OLD) {
+      const order = this._missilesHold(dt, player, ctl);
+      this._lockFx(dt);
+      if (order) this._fireVolley(player, order, order.length);
+      this._missileStep(dt, player, camPos);
+      return;
+    }
     this.locks = this.mslCool <= 0 && (this.unlimited || this.mslAmmo > 0) ? this._lockList(player) : [];
     this._lockFx(dt);
     if (ctl && ctl.msl && this.mslCool <= 0 && !this.unlimited && this.mslAmmo <= 0) {   // [2026-12-10] 弾切れ
       this.log && this.log('MISSILE EMPTY ― 母艦で補給', 'w'); if (this.audio) { if (this.audio.denied) this.audio.denied(); else this.audio.beep(300, 0.15); } this.mslCool = 0.6;   // [2026-12-16] エラー音　[2026-12-16 夕] コメントに入っていた mslCool を戻す
     } else if (ctl && ctl.msl && this.mslCool <= 0) {
-      const tg = this.locks; if (!this.unlimited) this.mslAmmo--;
+      this._fireVolley(player, this.locks, MISSILE.count);
+    }
+    this._missileStep(dt, player, camPos);
+  }
+  /** 一斉発射。tg：的の並び（N 発を順に割り当てる）。新しい撃ち方では tg の長さ＝発射数 */
+  _fireVolley(player, tg, N) {
+    {
+      if (!this.unlimited) this.mslAmmo--;
       const right = _v.set(1, 0, 0).applyQuaternion(player.quat), up = _v2.set(0, 1, 0).applyQuaternion(player.quat), back = _v3.set(0, 0, 1).applyQuaternion(player.quat);
       // [2026-12-09] 24発を、機体のまわりへ花が開くように散らす（黄金角で方向をばらけさせ、少し後ろ向きにも出す）
-      const N = MISSILE.count;
       // [2026-12-14] 狭い所（筒・通路）では花の開き方を小さくする。機体の上下左右の空きを測り、wide＝0.12（狭い）〜1（広い）
       const wide = this._mslWide(player.pos, right, up);
       const fwdL = _v4.set(0, 0, -1).applyQuaternion(player.quat);
@@ -459,9 +537,13 @@ export class Weapons {
         this.pending.push({ at: i * MISSILE.interval, side, tgt: tg.length ? tg[i % tg.length] : null, from: i % 2 ? 1 : -1, k: i, wide });
       }
       this.pending.sort((a, b) => a.at - b.at);
-      this.mslCool = MISSILE.reload; this.input.rumble(0.35, 0.6, 700); this.audio && this.audio.missileLaunch && this.audio.missileLaunch();
-      this.log && this.log(tg.length ? `MISSILE x${N}  LOCK ${tg.length}` : `MISSILE x${N}  NO LOCK`, 'i');
+      this.mslCool = MISSILE_OLD ? MISSILE.reload : MISSILE.reload * clamp(N / MISSILE.lockMax, 0.35, 1);   // [2026-12-19] 新しい撃ち方は発射数に比例
+      this.mslCoolMax = this.mslCool;
+      this.input.rumble(0.35, 0.6, 700); this.audio && this.audio.missileLaunch && this.audio.missileLaunch();
+      this.log && this.log(MISSILE_OLD ? (tg.length ? `MISSILE x${N}  LOCK ${tg.length}` : `MISSILE x${N}  NO LOCK`) : `MISSILE x${N}`, 'i');
     }
+  }
+  _missileStep(dt, player, camPos) {
     // 少しずつずらして発射（パラパラと出ていく）
     for (const p of this.pending) p.at -= dt;
     while (this.pending.length && this.pending[0].at <= 0) {
@@ -623,9 +705,9 @@ export class Weapons {
     pips(this.wMs, this.mslAmmo, MISSILE.salvos); pips(this.wLz, this.lzLock || this.lzThinOnly ? 0 : this.linkShot ? 1 : this.lzAmmo, this.linkShot ? 1 : LASER.shots);
     if (this.setFlashT > 0) { this.setFlashT -= 1 / 60; if (this.setFlashT <= 0) this.setFlash.className = ''; }
     this._bar(this.wLz, this.lzLock ? 0 : lzK, lzTxt, (L.state === 'fire' ? 'fire' : L.cool > 0 ? 'cool' : L.state === 'charge' ? 'chg' : '') + (this.lzLock ? ' off' : '') + sl('lz'));
-    const mK = this.mslCool > 0 ? 1 - this.mslCool / MISSILE.reload : 1;
+    const mK = this.mslCool > 0 ? 1 - this.mslCool / (this.mslCoolMax || MISSILE.reload) : 1;
     const msN = '';
-    this._bar(this.wMs, mK, (!this.unlimited && this.mslAmmo <= 0) ? 'EMPTY' : this.mslCool > 0 ? this.mslCool.toFixed(1) + 's' + msN : `LOCK ${this.locks.length}` + msN, (this.mslCool > 0 ? 'cool' : this.locks.length ? 'lock' : '') + sl('msl'));
+    this._bar(this.wMs, mK, (!this.unlimited && this.mslAmmo <= 0) ? 'EMPTY' : this.mslCool > 0 ? this.mslCool.toFixed(1) + 's' + msN : `LOCK ${MISSILE_OLD ? this.locks.length : this.lockTotal}` + msN, (this.mslCool > 0 ? 'cool' : this.locks.length ? 'lock' : '') + sl('msl'));
   }
   /** 発射シークエンスの画面 */
   _seqHud(show) {

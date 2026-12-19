@@ -259,13 +259,13 @@ function drawRadar(d, data, t) {
   const a = (t * 2.2) % (Math.PI * 2);
   const sw = ctx.createConicGradient ? ctx.createConicGradient(a - Math.PI / 2 - 0.6, cx, cy) : null;
   if (sw) { sw.addColorStop(0, 'rgba(125,255,200,0)'); sw.addColorStop(0.095, 'rgba(125,255,200,0.22)'); sw.addColorStop(0.1, 'rgba(125,255,200,0)'); ctx.fillStyle = sw; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); }
-  for (const it of data.radar) {
+  if (CENTER_RADAR_OLD) for (const it of data.radar) {
     const x = cx + it.x / range * R, y = cy + it.z / range * R;
     if ((x - cx) ** 2 + (y - cy) ** 2 > R * R) continue;
     const sz = Math.max(2.5 * K * 1.6, Math.min(12 * K, it.r / range * R * 2));
     ctx.fillStyle = it.kind === 'hulk' ? AMB : it.y > 60 ? 'rgba(170,255,220,0.9)' : it.y < -60 ? 'rgba(90,170,140,0.7)' : 'rgba(125,255,200,0.8)';
     ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
-  }
+  } else drawContacts(ctx, data.radar, cx, cy, R, range, K, t);
   for (const w of data.wing) { const x = cx + w.x / range * R, y = cy + w.z / range * R; ctx.fillStyle = CY; ctx.beginPath(); ctx.moveTo(x, y - 8 * K); ctx.lineTo(x + 6 * K, y + 6 * K); ctx.lineTo(x - 6 * K, y + 6 * K); ctx.fill(); }
   if (data.home) { let x = data.home.x / range * R, y = data.home.z / range * R; const l = Math.hypot(x, y); if (l > R) { x *= R / l; y *= R / l; }
     ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 3 * K; ctx.strokeRect(cx + x - 9 * K, cy + y - 14 * K, 18 * K, 28 * K);
@@ -274,6 +274,38 @@ function drawRadar(d, data, t) {
   if (CENTER_RADAR_OLD) { ctx.font = '20px "Share Tech Mono", monospace'; ctx.fillStyle = G; ctx.fillText(`OBJ ${String(data.radar.length).padStart(3, '0')}`, s - 120, 32); }
   scan(ctx, s);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+// [2026-12-19] レーダーの中身（main.js の radarContacts）：大きな残骸＝薄い四角、敵＝赤いひし形、練習の的＝黄緑の輪、ロック中＝黄色の角枠（重ねた数だけ）、案内の行き先＝橙の点滅する輪（範囲外は縁）。
+//   上下に 60m 以上離れた敵は小さく（下）・明るく（上）して高さの差を知らせる
+function drawContacts(ctx, list, cx, cy, R, range, K, t) {
+  for (const it of list) if (it.kind === 'hulk') {
+    const x = cx + it.x / range * R, y = cy + it.z / range * R; if ((x - cx) ** 2 + (y - cy) ** 2 > R * R) continue;
+    const sz = Math.max(5 * K, Math.min(14 * K, it.r / range * R * 2));
+    ctx.fillStyle = 'rgba(125,255,200,0.22)'; ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+  }
+  for (const it of list) if (it.kind === 'tgt') {
+    const x = cx + it.x / range * R, y = cy + it.z / range * R; if ((x - cx) ** 2 + (y - cy) ** 2 > R * R) continue;
+    ctx.strokeStyle = '#d6ff5a'; ctx.lineWidth = 2.2 * K; ctx.beginPath(); ctx.arc(x, y, 4.5 * K, 0, 7); ctx.stroke();
+  }
+  for (const it of list) if (it.kind === 'foe') {
+    const x = cx + it.x / range * R, y = cy + it.z / range * R; if ((x - cx) ** 2 + (y - cy) ** 2 > R * R) continue;
+    const s = (it.y < -60 ? 3.6 : 5) * K;
+    ctx.fillStyle = it.y > 60 ? '#ff8a7a' : RED;
+    ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s, y); ctx.closePath(); ctx.fill();
+  }
+  // [2026-12-19] ロックした敵・的：黄色の角括弧。重ねたロックは外側に1重ずつ（最大4）
+  for (const it of list) if (it.lock) {
+    const x = cx + it.x / range * R, y = cy + it.z / range * R; if ((x - cx) ** 2 + (y - cy) ** 2 > R * R) continue;
+    ctx.strokeStyle = '#ffe14a'; ctx.lineWidth = 1.8 * K;
+    for (let k = 0; k < Math.min(4, it.lock); k++) { const h = (8 + k * 3.2) * K; ctx.strokeRect(x - h, y - h, h * 2, h * 2); }
+  }
+  for (const it of list) if (it.kind === 'obj') {
+    let px = it.x / range * R, py = it.z / range * R; const l = Math.hypot(px, py); if (l > R) { px *= R / l; py *= R / l; }
+    const a = 0.55 + 0.45 * Math.sin(t * 6);
+    ctx.strokeStyle = `rgba(255,170,60,${a.toFixed(2)})`; ctx.lineWidth = 3 * K; ctx.beginPath(); ctx.arc(cx + px, cy + py, 7 * K, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.arc(cx + px, cy + py, 2.2 * K, 0, 7); ctx.fill();
+  }
 }
 
 function drawADI(d, data, t) {
