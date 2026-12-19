@@ -134,6 +134,9 @@ export class StageHost {
     this._perfMaxCalls = 0;
     this._perfMaxTris = 0;
     this._perfMaxParticles = 0;
+    // [2026-12-19] 計測用：?nostep=1 で自動軽量化を止める（新旧を同じ画質のまま比べる）。遅いコマ（20ms 超＝60Hz で 1 コマ落ち）を数える
+    this._noStep = readUrlParam('nostep') === '1';
+    this._perfSlow = 0;
 
     // Dev phase parameter
     const phRaw = readUrlParam('stagephase');
@@ -729,6 +732,7 @@ export class StageHost {
       this._perfSumMs += ms;
       this._perfFrames++;
       if (ms > this._perfWorst) this._perfWorst = ms;
+      if (ms > 20) this._perfSlow++;
       if (this.info.stage && typeof this.info.stage.stats === 'function') {
         const st = this.info.stage.stats();
         if (st.calls > this._perfMaxCalls) this._perfMaxCalls = st.calls;
@@ -741,7 +745,7 @@ export class StageHost {
     }
 
     // Automatic step-down: PC only, never turns steps back on during a run
-    if (!this.pc || this._stepIdx >= STEP_NAMES.length) return;
+    if (!this.pc || this._noStep || this._stepIdx >= STEP_NAMES.length) return;
     if (this._coolSec > 0) {
       this._coolSec -= dtSec;
       return;
@@ -846,7 +850,7 @@ export class StageHost {
       const avg = this._perfFrames > 0 ? this._perfSumMs / this._perfFrames : 0;
       const p95 = this._computeP95();
       const texMB = (this.info.stage && typeof this.info.stage.stats === 'function') ? this.info.stage.stats().texMB : 0;
-      const summary = `[STAGE PERF] id=${this.info.id || 'stage'} avg=${avg.toFixed(2)}ms p95=${p95.toFixed(2)}ms worst=${this._perfWorst.toFixed(2)}ms calls=${this._perfMaxCalls} tris=${this._perfMaxTris} texMB=${texMB} particles=${this._perfMaxParticles} stepDown=${this.stepsOff.join(',') || 'none'}`;
+      const summary = `[STAGE PERF] id=${this.info.id || 'stage'} avg=${avg.toFixed(2)}ms p95=${p95.toFixed(2)}ms worst=${this._perfWorst.toFixed(2)}ms calls=${this._perfMaxCalls} tris=${this._perfMaxTris} texMB=${texMB} particles=${this._perfMaxParticles} stepDown=${this.stepsOff.join(',') || 'none'} slow=${this._perfSlow}/${this._perfFrames} nostep=${this._noStep ? 1 : 0}`;
       if (typeof console !== 'undefined' && console.log) console.log(summary);
       if (typeof document !== 'undefined' && document.body) {
         const div = document.createElement('div');
@@ -855,7 +859,8 @@ export class StageHost {
           + `avg: ${avg.toFixed(2)} ms  p95: ${p95.toFixed(2)} ms  worst: ${this._perfWorst.toFixed(2)} ms\n`
           + `calls(max): ${this._perfMaxCalls}  tris(max): ${this._perfMaxTris}\n`
           + `texMB: ${texMB}  particles(max): ${this._perfMaxParticles}\n`
-          + `stepDown: ${this.stepsOff.join(', ') || 'none'}`;
+          + `stepDown: ${this.stepsOff.join(', ') || 'none'}${this._noStep ? ' (auto step-down off)' : ''}\n`
+          + `slow frames (>20ms): ${this._perfSlow} / ${this._perfFrames}   (p95 = last 2 s only)`;
         document.body.appendChild(div);
         this._perfPanel = div;
       }

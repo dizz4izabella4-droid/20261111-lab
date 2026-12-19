@@ -61,6 +61,7 @@ function jumpGroups(dests) {
       ['お蔵入りの名所も出す（?full）', 'full'],
       ['ステージの負荷を60秒計る（?perf=1）', 'perf=1'],
       ['ステージの負荷試験（?stress=1）', 'stress=1'],
+      ['負荷を60秒計る・自動軽量化なし（?perf=1&nostep=1）', 'perf=1&nostep=1'],
     ]],
   ];
 }

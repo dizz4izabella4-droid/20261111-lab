@@ -114,6 +114,7 @@ export function createStageRenderer(THREE, renderer, o = {}) {
 
   // Reusable stats object (no per-frame allocation)
   const _stats = { calls: 0, tris: 0, texMB: 0 };
+  const _rendered = { calls: 0, tris: 0 };   // [2026-12-19] 直前に描いたステージの描く回数・三角形
   const _zeroBase = new THREE.Vector3();
 
   function updateShadow(camPos) {
@@ -234,12 +235,16 @@ export function createStageRenderer(THREE, renderer, o = {}) {
         rr.clear();
         rr.render(scene, cam);
       }
+      // [2026-12-19] 描く回数・三角形はステージを描いた直後に控える（main.js は毎コマの頭で renderer.info を 0 に戻すので、
+      //   ?perf=1 が stats() を読む時点では 0 になっていた）
+      const ri = rr.info && rr.info.render;
+      if (ri) { _rendered.calls = ri.calls; _rendered.tris = ri.triangles; }
     },
 
     stats() {
       const info = renderer && renderer.info && renderer.info.render;
-      _stats.calls = info ? info.calls : 0;
-      _stats.tris = info ? info.triangles : 0;
+      _stats.calls = Math.max(info ? info.calls : 0, _rendered.calls);
+      _stats.tris = Math.max(info ? info.triangles : 0, _rendered.tris);
       _stats.texMB = +(texBytes / (1024 * 1024)).toFixed(2);
       return _stats;
     },

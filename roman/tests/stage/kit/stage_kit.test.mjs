@@ -330,6 +330,21 @@ function test7_stepDownOrder() {
   );
 }
 
+// [2026-12-19] Test 7b: ?nostep=1 keeps every quality step on (measurement) and counts slow frames
+function test7b_noStep() {
+  const hadLoc = 'location' in globalThis; const oldLoc = globalThis.location;
+  globalThis.location = { search: '?perf=1&nostep=1' };
+  const deps = makeFakeDeps({ pc: true, phone: false });
+  const mockStage = { cam: { far: 14000 }, setHeatHaze() {}, setShadowSize() {}, setFar() {} };
+  const host = new StageHost(deps, { id: 'nostep_test', base: new THREE.Vector3(0, 0, 0), stage: mockStage,
+    game: { start() {}, update() { return 'run'; }, onStepDown() {}, dispose() {} } });
+  for (let i = 0; i < 240; i++) host.recordFrame(22.0, 0.25);
+  const ok = host.stepsOff.length === 0 && host._perfSlow === 240 && host._perfFrames === 240;
+  host.dispose();
+  if (hadLoc) globalThis.location = oldLoc; else delete globalThis.location;
+  report('7b. ?nostep=1: no step-down, slow frames counted', ok, `steps=${host.stepsOff.length} slow=${host._perfSlow}/${host._perfFrames}`);
+}
+
 // ---------------------------------------------------------------------------
 // Test 8: Stress levels 0, 2, 4 produce expected particle and foe counts
 // ---------------------------------------------------------------------------
@@ -404,6 +419,7 @@ async function main() {
   await test5_stageHostLifecycle();
   test6_sayOnce();
   test7_stepDownOrder();
+  test7b_noStep();
   await test8_stressLevels();
   await test9_perfHotLoop();
   console.log(`ALL_PASSED=${allPassed}`);
