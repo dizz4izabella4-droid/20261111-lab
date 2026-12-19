@@ -208,7 +208,7 @@ export class Input {
     const ltHit = msLT && !this.ltPrev; this.ltPrev = msLT; const rtHit = msRT && !this.rtPrev; this.rtPrev = msRT;
     if (!B && rtHit && this.allowLaser === false) o.selDenied = true;
     o.laser = (B ? atk2 : msRT) && this.allowLaser !== false; o.msl = B ? atkHit : ltHit; o.mslHeld = B ? atk : msLT;   // [2026-12-19] 長押しロック用（押している間）   // [2026-12-15] アサルトは LT＝ミサイル、RT＝レーザーも持つ（攻撃は4つ）
-    o.ndl = !B && atk; o.orb = !B && atk2Hit;
+    o.ndl = !B && atk; o.orb = !B && atk2Hit; o.orbHeld = !B && atk2;   // [2026-12-19] ホーミングの溜め（押している間）
     this.sel = B ? (atk2 ? 'lz' : 'msl') : (atk2 ? 'orb' : 'ndl');   // 互換（最後に触った側の目安）
     o.mod = mod; o.selHit = modHit; o.sel = this.sel; o.wset = this.wset;
     o.atk = atk; o.atkHit = atkHit; o.atk2 = atk2; o.atk2Hit = atk2Hit;

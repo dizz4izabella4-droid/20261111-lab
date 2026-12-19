@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { Trail } from './fx.js';
 import { clamp } from './util.js';
-import { AMMO, LASER_NORMAL, LASER, MISSILE } from './tuning.js'; export { AMMO, LASER_NORMAL, LASER, MISSILE };   // [2026-12-16] 数値は js/tuning.js（調整値の表）に移した
+import { AMMO, LASER_NORMAL, LASER, MISSILE, WEAPONS_OLD, LASER_V2 } from './tuning.js'; export { AMMO, LASER_NORMAL, LASER, MISSILE };   // [2026-12-16] 数値は js/tuning.js（調整値の表）に移した
 import { loadShared } from './tex_shared.js';   // [2026-12-17]
 
 const _mv = new THREE.Vector3();   // [2026-12-15] ミサイルの飛び出しの計算用
@@ -160,6 +160,9 @@ export class Weapons {
     const hud = document.getElementById('hud');
     this.lockEls = []; this.lockFx = new Map(); this._lockBeepT = 0; this._lockedAny = false;   // [2026-12-13] ロックの締まり具合（LOCKFX）
     for (let i = 0; i < MISSILE.lockMax; i++) { const e = document.createElement('div'); e.className = 'lockmk'; hud.appendChild(e); this.lockEls.push(e); }
+    // [2026-12-19] 極太の当たり予告の印・貫通の記録・拡散で当てた敵（ミサイルの自動ロック用）
+    this.bmEls = []; this._bmList = []; this._lineSet = new Set(); this._beamKills = 0; this.ndTags = new Map(); this._clock = 0; this._thickOk = false;
+    if (!WEAPONS_OLD) for (let i = 0; i < LASER_V2.markMax; i++) { const e = document.createElement('div'); e.className = 'beammk'; hud.appendChild(e); this.bmEls.push(e); }
     // レーザーのカウントダウン（画面中央の下）[2026-12-09]
     // 発射シークエンスの画面（右：段階とゲージ、左：計算式、中央：撃てます／中止、画面の枠）[2026-12-09 夜]
     const mk = (id, html) => { const e = document.createElement('div'); e.id = id; e.innerHTML = html; hud.appendChild(e); return e; };
@@ -205,7 +208,7 @@ export class Weapons {
   /** [2026-12-11] ワープの前後：飛んでいるミサイルと照射・溜めだけを消す（弾数・冷却は残す） */
   clearFlying() {
     if (this.lz.state !== 'ready') Object.assign(this.lz, { state: 'ready', charge: 0, t: 0, full: false, ph: 0, energy: 0, eTo: 0, eFrom: 0, eDur: 0 });
-    this.sqAbort = 0; if (this.audio && this.audio.charge) this.audio.charge(0); this.pending.length = 0; this._lockClear();
+    this.sqAbort = 0; if (this.audio && this.audio.charge) this.audio.charge(0); this.pending.length = 0; this._lockClear(); this.ndTags.clear(); this._bmList.length = 0;
     for (const m of this.ms) { m.on = false; m.fade = 0; m.spr.visible = false; m.trail.intensity = 0; m.trail.reset(); }
     this._hideLaser();
   }
@@ -238,6 +241,7 @@ export class Weapons {
   }
 
   _kill(t, at) {
+    if (this.lz.state === 'fire' && !this.lz.thin) this._beamKills++;   // [2026-12-19] 極太の撃破数
     this.targets.kill(t); this.kills++;
     this.explosions.spawn(at || t.pos.clone(), 7);
     this.onKill && this.onKill(t);
@@ -248,6 +252,7 @@ export class Weapons {
    */
   update(dt, player, ctl, camPos) {
     if (dt <= 0) return;
+    this._clock += dt;
     this._laser(dt, player, ctl);
     this._missiles(dt, player, ctl, camPos);
   }
@@ -264,13 +269,15 @@ export class Weapons {
       this._thinOnlySaid = true; this.log && this.log('THICK LOCKED ― 初回任務のクリアで解放', 'w'); if (this.audio) { if (this.audio.denied) this.audio.denied(); else this.audio.beep(300, 0.15); }   // [2026-12-16] エラー音
     }
     if (!held) this._thinOnlySaid = false;
-    this._thickNow = held && !this.lzThinOnly && this.lzHold >= (this.lzThickOnly || this.noThin ? 0 : LASER_NORMAL.holdThick) && (L.state === 'ready' || (L.state === 'fire' && L.thin)) && (this.unlimited || this.linkShot || this.lzAmmo > 0);
+    this._thickOk = held && !this.lzThinOnly && this.lzHold >= (this.lzThickOnly || this.noThin ? 0 : LASER_NORMAL.holdThick) && (this.unlimited || this.linkShot || this.lzAmmo > 0);
+    // [2026-12-19] 長押しでも細いビームは出しきってから溜めに入る（?weapons=old は今までどおり途中で切る）
+    this._thickNow = this._thickOk && (L.state === 'ready' || (L.state === 'fire' && L.thin && WEAPONS_OLD));
     if (this._thickNow) { L.state = 'ready'; L.cool = 0; this.lzHold = -1; }
     if (L.state === 'ready' && held && L.cool <= 0 && !this.lzThinOnly && !this.unlimited && !this.linkShot && this.lzAmmo <= 0 && (this.noThin || this.lzHold >= LASER_NORMAL.holdThick)) {   // [2026-12-10] 弾切れ（[2026-12-13] 極太の分だけ。細いレーザーは弾数を使わない）
       if (!this._lzEmptyT || this._lzEmptyT < performance.now()) { this._lzEmptyT = performance.now() + 2500; this.log && this.log('LASER EMPTY ― 母艦で補給', 'w'); if (this.audio) { if (this.audio.denied) this.audio.denied(); else this.audio.beep(300, 0.15); } }   // [2026-12-16] エラー音　[2026-12-16 夕] 閉じかっこがコメントに入って読み込みが止まっていたのを直す
     } else if (L.state === 'ready' && held && L.cool <= 0 && !this._thickNow) {
       // 通常：押している間、溜めなしで撃ち続ける（照射0.5秒＋冷却0.5秒）。機体は止めない・反動なし
-      L.state = 'fire'; L.thin = true; L.power = 1; L.t = LASER_NORMAL.fire; L.dur = L.t; L.coolMax = LASER_NORMAL.cool;
+      L.state = 'fire'; L.thin = true; L.power = 1; L.t = LASER_NORMAL.fire; L.dur = L.t; L.coolMax = LASER_NORMAL.cool; this._lineSet.clear();
       // [2026-12-13] 細いレーザーは極太の弾数を減らさない
       this.shake.add(0.12); this.input.rumble(0.3, 0.3, 120); this.onLaser && this.onLaser(0.3);
       if (this.audio) this.audio.laserFire(false);
@@ -283,7 +290,7 @@ export class Weapons {
     if (L.state === 'charge') {
       L.charge += dt;
       if (!this.seqDriven) { // 台詞が無いとき：chargeFull 秒で同じ段階を進める
-        const k = Math.min(1, L.charge / LASER.chargeFull), ph = Math.min(SEQ_STEPS.length - 1, Math.floor(k * SEQ_STEPS.length));
+        const k = Math.min(1, L.charge / (WEAPONS_OLD ? LASER.chargeFull : LASER_V2.chargeFull)), ph = Math.min(SEQ_STEPS.length - 1, Math.floor(k * SEQ_STEPS.length));
         if (ph !== L.ph) this.seqStep(ph, k * 100, 0); else L.eTo = k * 100;
         if (k >= 1 && !L.full) this.setReady();
       }
@@ -293,7 +300,7 @@ export class Weapons {
         if (L.full) {
           L.state = 'fire'; L.power = 1; L.link = !!this.linkShot; if (!this.unlimited && !this.linkShot) this.lzAmmo = Math.max(0, this.lzAmmo - 1);
           this.beamOuter.material.uniforms.color.value.copy(L.link ? LINK_COLOR : SOLO_COLOR);   // リンと接続した一撃は色を変えて、単独発射と見分ける
-          L.t = LASER.fireTime * L.power; L.dur = L.t;
+          L.t = LASER.fireTime * L.power; L.dur = L.t; this._beamKills = 0;
           this._nose(player, P, D);
           player.vel.addScaledVector(D, -LASER.recoil * L.power);
           this.shake.add(0.45); this.input.rumble(0.9, 0.6, 500); this.onLaser && this.onLaser(L.power);
@@ -316,10 +323,14 @@ export class Weapons {
     }
     if (L.state === 'fire') {
       L.t -= dt;
-      if (L.t <= 0) { L.state = 'ready'; L.cool = L.thin ? LASER_NORMAL.cool : LASER.cool; if (!L.thin) this.onFireEnd && this.onFireEnd(); }
+      if (L.t <= 0) {
+        L.state = 'ready'; L.cool = L.thin ? (!WEAPONS_OLD && this._thickOk ? 0 : LASER_NORMAL.cool) : LASER.cool;   // [2026-12-19] 長押し中なら細いビームのあとすぐ溜めへ
+        if (!L.thin) { this.onFireEnd && this.onFireEnd(); if (!WEAPONS_OLD && this._beamKills > 0) { this.log && this.log('BEAM ×' + this._beamKills, 'w'); this.onBeamTally && this.onBeamTally(this._beamKills); } }
+      }
       else if (!L.thin) { this.shake.add(dt * 1.2); if (Math.random() < dt * 8) this.input.rumble(0.35, 0.5, 120); }
     }
     const aiming = L.state === 'charge' || L.state === 'fire';
+    this._bmList.length = 0;
     if (!aiming) { this._hideLaser(); return; }
     // 届く先：障害物まで（無ければ最大距離）
     this._nose(player, P, D);
@@ -348,10 +359,14 @@ export class Weapons {
       const px = P.x + D.x * s - t.pos.x, py = P.y + D.y * s - t.pos.y, pz = P.z + D.z * s - t.pos.z;
       if (px * px + py * py + pz * pz < (t.r + (thick ? visR(s) : LASER.radius)) ** 2) {
         if (L.state === 'fire') {
+          if (L.thin && !WEAPONS_OLD) this._lineHit(t);   // [2026-12-19] 1本で何体貫いたか
           // [2026-12-13] 細いレーザー：耐久のある相手は当てている間だけ削る。極太は今までどおり一撃
-          if (L.thin && t.hp != null) { t.hp -= LASER_NORMAL.dps * dt; if (t.hp <= 0) this._kill(t, t.pos.clone()); else if (Math.random() < dt * 10) this.explosions.sprite('spark', t.pos.clone(), 14, 0.4); }
+          if (L.thin && t.hp != null) { t.hp -= this._thinDps(s) * dt; if (t.hp <= 0) this._kill(t, t.pos.clone()); else if (Math.random() < dt * 10) this.explosions.sprite('spark', t.pos.clone(), 14, 0.4); }
           else this._kill(t, t.pos.clone());
-        } else if (s < aimD) { aimD = s; aimT = t; }
+        } else {
+          if (thick && !WEAPONS_OLD && this._bmList.length < LASER_V2.markMax) this._bmList.push(t);   // [2026-12-19] 極太の当たり予告
+          if (s < aimD) { aimD = s; aimT = t; }
+        }
       }
     }
     // [2026-12-13] 浮遊物（コンテナ・燃料タンク）：ロックはできないが、照射に入れば壊れる
@@ -401,6 +416,10 @@ export class Weapons {
         s.material.opacity = ph * (0.35 + 0.65 * ck);
       });
       this.shake.add(dt * 0.25 * ck * ck);
+    } else if (!WEAPONS_OLD && L.state === 'fire' && L.thin && ctl && ctl.laser && !this.lzLock && !this.lzThinOnly && this.lzHold >= LASER_V2.ringAt && (this.unlimited || this.linkShot || this.lzAmmo > 0)) {
+      // [2026-12-19] 細いビームの長押し：溜めに入る前から輪をうっすら出して、極太へ移るのを知らせる
+      const k = Math.min(1, (this.lzHold - LASER_V2.ringAt) / Math.max(0.05, LASER_NORMAL.holdThick - LASER_V2.ringAt));
+      this.chgRings.forEach((s, i) => { const ph = ((this.lzHold / 0.9) + i / 3) % 1; s.visible = true; s.position.copy(P); s.scale.setScalar((1 - ph) * 4 + 0.5); s.material.opacity = ph * 0.3 * k; });
     } else for (const s of this.chgRings) s.visible = false;
     // ビーム本体
     const on = L.state === 'fire';
@@ -446,6 +465,39 @@ export class Weapons {
     return clamp((room - 15) / (L - 15), MISSILE.wideMin, 1);
   }
 
+  /** [2026-12-19] 細いレーザーの毎秒の削り：遠いほど強い（?weapons=old は一定） */
+  _thinDps(s) {
+    if (WEAPONS_OLD) return LASER_NORMAL.dps;
+    const V = LASER_V2; return V.dpsNear + (V.dpsFar - V.dpsNear) * clamp((s - V.near) / (V.far - V.near), 0, 1);
+  }
+  /** [2026-12-19] 細いレーザー1本で当てた相手を数え、2体目から LINE ×n */
+  _lineHit(t) {
+    if (this._lineSet.has(t)) return;
+    this._lineSet.add(t); const n = this._lineSet.size;
+    if (n >= 2) { this.log && this.log('LINE ×' + n, 'w'); this.onLine && this.onLine(n); }
+  }
+  /** [2026-12-19] 照準（機首の線）の先にいる一番近い相手までの距離（いなければ Infinity）。照準の下の距離表示 */
+  aimDist(player) {
+    const P = player.pos, D = _v.copy(FWD).applyQuaternion(player.quat); let best = Infinity;
+    for (const t of this.targets.list) {
+      if (!t.alive) continue;
+      const dx = t.pos.x - P.x, dy = t.pos.y - P.y, dz = t.pos.z - P.z, s = dx * D.x + dy * D.y + dz * D.z;
+      if (s < 30 || s > LASER_NORMAL.range || s >= best) continue;
+      const px = dx - D.x * s, py = dy - D.y * s, pz = dz - D.z * s, R = (t.r || 0) + LASER.radius;
+      if (px * px + py * py + pz * pz < R * R) best = s;
+    }
+    return best;
+  }
+  /** [2026-12-19] 拡散で当てた敵：ミサイルの長押しを始めたとき1つずつ自動でロック（tag 秒以内に当てたもの） */
+  _tagLocks(player, tagSec) {
+    for (const [t, at] of this.ndTags) {
+      if (!t.alive || this._clock - at > tagSec || this.lockTotal >= MISSILE.lockMax) { this.ndTags.delete(t); continue; }
+      if (t.pos.distanceTo(player.pos) > MISSILE.range) continue;
+      const n = this.lockN.get(t) || 0; if (n >= this._lockNeed(t)) continue;
+      this.lockN.set(t, n + 1); this.lockTotal++; if (!n) this.locks.push(t);
+      this.ndTags.delete(t);
+    }
+  }
   /** [2026-12-19] 1つの敵に重ねるロックの数（hp が多い敵ほど多く、最大 LOCK_PER_MAX） */
   _lockNeed(t) { return t.hp != null && t.hp > MISSILE.dmg ? Math.min(LOCK_PER_MAX, Math.ceil(t.hp / MISSILE.dmg)) : 1; }
   /** [2026-12-19] 長押しのロックを1つ足す。円すいの中で、まだロックしていない敵を優先（角度・距離の近い順）、いなければ重ねる */
@@ -484,6 +536,7 @@ export class Weapons {
       }
       if (!ready) return null;   // 冷却中：冷却が終わったところで押していればロックを始める
       this.lockHold = true; this._lockAcq = LOCK_STEP; this._lockAdd(player);   // 押した瞬間に1つ目
+      if (!WEAPONS_OLD && this.ndTags.size) this._tagLocks(player, this.ndTagSec || 4);   // [2026-12-19] 拡散で当てた敵も
       return null;
     }
     if (held && this.lockHold) {
@@ -676,6 +729,11 @@ export class Weapons {
   hud(camera, show, nose) {
     const W = innerWidth, H = innerHeight, F = LOCKFX;
     const nx = nose ? nose.x : W / 2, ny = nose ? nose.y : H / 2;
+    for (let i = 0; i < this.bmEls.length; i++) {   // [2026-12-19] 極太の溜めの間、当たる敵に印
+      const e = this.bmEls[i], t = show ? this._bmList[i] : null;
+      if (t && t.alive) { _v.copy(t.pos).project(camera); if (_v.z <= 1) { if (!e._on) { e._on = true; e.style.display = 'block'; } e.style.transform = `translate(${((_v.x * 0.5 + 0.5) * W).toFixed(1)}px,${((-_v.y * 0.5 + 0.5) * H).toFixed(1)}px)`; continue; } }
+      if (e._on) { e._on = false; e.style.display = 'none'; }
+    }
     for (let i = 0; i < this.lockEls.length; i++) {
       const e = this.lockEls[i], t = show ? this.locks[i] : null;
       if (!t) { if (e._on) { e._on = false; e.style.display = 'none'; } continue; }
