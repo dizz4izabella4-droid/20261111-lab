@@ -1,0 +1,7 @@
+{
+  "_note": "image を assets/background/<ID>.jpg などに置くとビルドで自動的に差し替わる。置くまでは tone の色で仮の背景を描き、label を左上に出す。",
+  "cafe_morning":      { "label": "仮の背景｜港の朝食カフェ・朝", "tone": "morning" },
+  "slope_evening":     { "label": "仮の背景｜坂・夕方", "tone": "evening" },
+  "shop_closing":      { "label": "仮の背景｜閉店前（どの店かは本文で確認）", "tone": "night" },
+  "cafe_next_morning": { "label": "仮の背景｜港の朝食カフェ・翌朝", "tone": "dawn" }
+}

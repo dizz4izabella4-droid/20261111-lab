@@ -1,0 +1,7 @@
+{
+  "_note": "role は本文で分かる呼び方に合わせて差し替える。roleTentative=true の間は画面に（仮）と出る。face に画像を入れるまで顔は仮の丸印。",
+  "nina":  { "name": "ニーナ", "role": "町の署の新人警官", "roleTentative": true, "color": "#b5533f" },
+  "ellis": { "name": "エリス", "role": "署の記録係", "roleTentative": true, "color": "#3f6aa0" },
+  "marco": { "name": "マルコ", "role": "カフェの客", "roleTentative": true, "color": "#8a6a36" },
+  "adam":  { "name": "アダム", "role": "カフェの客", "roleTentative": true, "color": "#3f7f62" }
+}

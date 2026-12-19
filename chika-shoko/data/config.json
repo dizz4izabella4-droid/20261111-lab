@@ -1,0 +1,7 @@
+{
+  "gameId": "chika-shoko-proto",
+  "title": "窓際の三脚（試遊版）",
+  "subtitle": "地下書庫｜読み味を確かめる試作。本文・絵・資料はすべて仮",
+  "version": "0.1.0",
+  "text": { "textMode": "TYPEWRITER", "charMs": 24, "punctMs": 110, "lineMs": 0, "fadeMs": 300, "lineModeMs": 300 }
+}
