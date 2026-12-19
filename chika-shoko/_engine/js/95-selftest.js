@@ -6,8 +6,9 @@
   PN.selftest = function () {
     var P = PN.player, V = PN.view, out = [], ng = 0, flat = P.flatten(window.__CHIKA_GAME);
     function ok(c, msg) { if (!c) ng++; out.push((c ? 'OK  ' : 'NG  ') + msg); }
-    function snap() { return window.CHIKA.snapshot(); }
-    function same(a, b) { return a.pc === b.pc && a.pageText === b.pageText && a.scrollTop === b.scrollTop && a.ended === b.ended; }
+    function snap() { var o = window.CHIKA.snapshot(); o.rect = rect(); return o; }
+    function rect() { var r = document.getElementById('page').getBoundingClientRect(); return Math.round(r.left) + ',' + Math.round(r.top); }
+    function same(a, b) { return a.pc === b.pc && a.pageText === b.pageText && a.scrollTop === b.scrollTop && a.ended === b.ended && a.rect === b.rect; }
     function key(k) { document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); }
     PN.sys.config.charMs = 0;
     P.start();
@@ -40,6 +41,7 @@
         /* 資料があれば、開閉・窓の中のクリック・Enter で本文が動かないか */
         if (shownItems.length) {
           var before = snap();
+          if (V.narrow()) document.getElementById('side-open').click();   /* 狭い画面では右欄を引き出してから */
           document.querySelector('#item-list .item-btn').click();
           var opened = V.itemOpen();
           key('Enter'); key(' '); key('ArrowRight');
@@ -48,7 +50,8 @@
           var closedByScrim = !V.itemOpen();
           document.querySelector('#item-list .item-btn').click();
           document.getElementById('viewer-close').click();
-          document.querySelector('#cast-list') && document.querySelector('.cast h2').click();
+          document.querySelector('.cast h2').click();
+          if (V.sideOpen()) document.getElementById('side-close').click();
           var after = snap();
           itemChecks++;
           if (!opened || !closedByScrim || !same(before, after)) bad.push(s.scene + ' 文章' + texts + ': 資料の開閉で本文が動いた／開かない（開=' + opened + ' 背景で閉=' + closedByScrim + ' 位置同じ=' + same(before, after) + '）');
@@ -64,6 +67,7 @@
     ok(itemChecks > 0 && !bad.some(function (b) { return b.indexOf('資料の開閉') >= 0; }), '資料を開閉・窓の中をクリック・Enterを押しても本文の位置は同じ（' + itemChecks + ' 回確認）');
     Object.keys(sceneCast).forEach(function (k) { out.push('    ' + k + ' の人物欄: ' + (sceneCast[k] || '（なし）')); });
     out.push('    最後に持っていた資料: ' + end.owned.join(', '));
+    out.unshift('画面 ' + innerWidth + '×' + innerHeight + (V.narrow() ? '（狭い画面：右欄は開閉式）' : '（横長：右欄を常に表示）'));
     out.unshift(ng ? '自己確認: NG ' + ng + ' 件' : '自己確認: すべて OK');
     var box = document.createElement('pre');
     box.id = 'selftest-result';
