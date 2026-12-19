@@ -573,8 +573,9 @@ async function main() {
   { // [2026-12-18] 雪面に氷の色を混ぜない（C の写真で青い斑点の原因と確認）
     const { SNOW_NO_ICE_SLOPE } = await import('../../../js/stage/canyon/canyon_world.js');
     const cm = built.canyon && built.canyon.clipmap; const tu = cm && cm.material && cm.material.userData.terrainUniforms;
-    const ok = !!tu && tu.uSlope0.value === SNOW_NO_ICE_SLOPE && SNOW_NO_ICE_SLOPE > 1.2;
-    console.log(`${ok ? 'PASS' : 'FAIL'} | 雪面に氷の色を混ぜない（青い斑点）`); if (!ok) allPassed = false;
+    // [2026-12-19] 原因（地面の向きの計算）を直したので、既定では応急処置（SNOW_NO_ICE_SLOPE）を使わず、向きの直しが入っている
+    const ok = !!tu && tu.uSlope0.value !== SNOW_NO_ICE_SLOPE && tu.uWNFix.value === 1 && cm.uniforms.uNrmFix.value === 1;
+    console.log(`${ok ? 'PASS' : 'FAIL'} | 雪面：地面の向きの直しが既定・応急処置なし`); if (!ok) allPassed = false;
   }
   test2_wallMatchesHalfOpen(built);
   test3_floorMatchesWallMesh(built);

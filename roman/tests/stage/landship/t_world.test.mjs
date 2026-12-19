@@ -121,7 +121,7 @@ await test('[2026-12-19] 診断：t3（色・揺らぎ・くぼみを固定、�
 });
 
 await test('[2026-12-19] 直しの候補：fixw（色の重みの向き）・fixn（＋ライティングの向き）、既定は 0', async () => {
-  for (const [q, w, n] of [['fixw', 1, 0], ['fixn', 1, 1], ['', 0, 0]]) {
+  for (const [q, w, n] of [['fixw', 1, 1], ['fixn', 1, 1], ['', 1, 1]]) {   // [2026-12-19] 直しが既定になった
     globalThis.location = { search: `?dest=landship&diagcam=1&sanddbg=${q}`, hostname: 'localhost' };
     try {
       const world = await buildWorld(THREE, { pc: true, phone: false, renderer: null });
@@ -157,6 +157,21 @@ await test('[2026-12-19] 診断：?diagcam=2（砂丘の斜面）・3（低空�
   // 2 は本物の斜面を見る：視線の先 200〜900m に高低差 20m 以上
   const D2 = DIAG_CAMS[2]; const hs = []; for (let d = 200; d <= 900; d += 50) hs.push(gH(D2.x - d, D2.z));
   check(Math.max(...hs) - Math.min(...hs) > 20, `relief=${(Math.max(...hs) - Math.min(...hs)).toFixed(1)}`);
+});
+
+await test('[2026-12-19] 奥行きの案：d1（傾き 0.12）・d3（1〜2km の明暗）は fixn と重ねて使える、既定は不変', async () => {
+  const { DESERT_D1_SLOPE0 } = await import('../../../js/stage/landship/landship_world.js');
+  globalThis.location = { search: '?dest=landship&diagcam=2&sanddbg=fixn,d1,d3', hostname: 'localhost' };
+  try {
+    const world = await buildWorld(THREE, { pc: true, phone: false, renderer: null });
+    const tu = world.mats.sand.userData.terrainUniforms;
+    check(tu.uSlope0.value === DESERT_D1_SLOPE0 && tu.uMacro2.value === 1 && tu.uWNFix.value === 1 && world.clipmap.uniforms.uNrmFix.value === 1, 'fixn+d1+d3');
+    world.dispose();
+  } finally { delete globalThis.location; }
+  const w2 = await buildWorld(THREE, { pc: true, phone: false, renderer: null });
+  const t2 = w2.mats.sand.userData.terrainUniforms;
+  check(Math.abs(t2.uSlope0.value - CONFIG.world.materials.packedSlope0) < 1e-9 && t2.uMacro2.value === 0, `default slope0=${t2.uSlope0.value}`);
+  w2.dispose();
 });
 
 console.log(`ALL_PASSED=${allPassed}`);

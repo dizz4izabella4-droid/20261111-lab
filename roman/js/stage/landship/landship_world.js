@@ -36,6 +36,8 @@ const FG = W.furrow;
 export const DIAG_CAM = Object.freeze({ x: -8000, z: 2500, agl: 40, yawDeg: -90, pitchDeg: -5 });
 // [2026-12-19] 診断用の固定カメラの追加。2：本物の砂丘の斜面（x -8100〜-8500 の、+X 側へ下る面。高低差 約20〜50m）を 8 度見下ろす。太陽は左後ろ。
 //   3：低空（地面から 15m）で太陽の方向（水平 x 0.45・z 0.89）へ向く逆光。1 と同じ平らな所。
+/** [2026-12-19] 奥行きの案 D1 の傾き（窓は ±0.1 なので、平らな所 0＋揺らぎ ±0.075 ではほぼ混ざらず、砂丘の面で混ざる） */
+export const DESERT_D1_SLOPE0 = 0.12;
 export const DIAG_CAMS = Object.freeze({
   1: DIAG_CAM,
   2: Object.freeze({ x: -7600, z: 2200, agl: 25, yawDeg: 90, pitchDeg: -8 }),
@@ -484,6 +486,9 @@ export async function buildWorld(THREE, opts = {}) {
     // [2026-12-19] 直しの候補（試験）：fixw＝色の重みに使う地面の向きだけ正しく／fixn＝それに加えてライティングの向きも正しく
     if (tu && (/\bfixw\b/.test(dbg) || /\bfixn\b/.test(dbg))) tu.uWNFix.value = 1;
     if (/\bfixn\b/.test(dbg) && clipmap.uniforms.uNrmFix) clipmap.uniforms.uNrmFix.value = 1;
+    // [2026-12-19] 奥行きの案（試験、fixn と組み合わせて使う）：d1＝締まった砂が混ざり始める傾きを 0.22→0.12（本物の砂丘の面 約0.08 前後に出る）／d3＝1〜2km の明暗の揺らぎ
+    if (tu && /\bd1\b/.test(dbg)) tu.uSlope0.value = DESERT_D1_SLOPE0;
+    if (tu && /\bd3\b/.test(dbg)) tu.uMacro2.value = 1;
   }
   totalTexBytes += clipmap.bytes;
   stage.setTexBytes(totalTexBytes);

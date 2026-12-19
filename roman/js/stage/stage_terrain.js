@@ -4,6 +4,9 @@
 import { applyStageFog } from './stage_fog.js';
 import { lookLevel } from './stage_look.js';
 
+// [2026-12-19] 地面の向きの直し（段の伸ばし scale=(マス,1,マス) を正しく扱う）を既定にした。砂漠の白帯・雪原の青い斑点の原因。
+//   URL に ?terrainfix=old を付けると直す前の計算（見比べ用）。
+export const TERRAIN_FIX_OLD = typeof location !== 'undefined' && /[?&]terrainfix=old(&|$)/.test(location.search || '');
 const GRID_N = 64;
 const GRID_HALF = GRID_N / 2; // 32
 const INNER_HALF = GRID_N / 4; // 16
@@ -112,7 +115,7 @@ export class Clipmap {
       // [2026-12-19] 診断用：1 で地面の細かさの段ごとに色を付ける（段の境目と見た目の境目が合うかを見る）
       uClipTint: { value: 0.0 },
       // [2026-12-19] 試験：1 で地面の向きを段の伸ばし（scale = マス, 1, マス）に合わせて渡す（ライティングの向きが段ごとに平らになり過ぎない）
-      uNrmFix: { value: 0.0 },
+      uNrmFix: { value: TERRAIN_FIX_OLD ? 0.0 : 1.0 },
     };
 
     // 2. Build shared geometries & level meshes (at most 6 draw calls)
@@ -378,10 +381,12 @@ export function TerrainMaterial(THREE, layers = [], o = {}) {
     uRipGain: { value: 1.0 },
     uRoughOne: { value: 0.0 },
     // [2026-12-19] 色の切り分け（診断用、既定 0＝今まで通り）：uColFlat 画像の色を平均の一色に・uNoMacro 400m の明暗の揺らぎなし・uNoAO くぼみの暗さなし
-    uWNFix: { value: 0.0 },
+    uWNFix: { value: TERRAIN_FIX_OLD ? 0.0 : 1.0 },
     uColFlat: { value: 0.0 },
     uNoMacro: { value: 0.0 },
-    uNoAO: { value: 0.0 },                               // [2026-12-19] 1 で照り（粗さ）だけを 1 に（色・凹凸はそのまま。診断用）
+    uNoAO: { value: 0.0 },
+    // [2026-12-19] 奥行きの案 D3（試験）：1〜2km の大きさの明暗の揺らぎ（0.82〜1.18 倍）。既定 0
+    uMacro2: { value: 0.0 },                               // [2026-12-19] 1 で照り（粗さ）だけを 1 に（色・凹凸はそのまま。診断用）
     uFlat: { value: 0.0 },                                   // 1 で模様の色と照りを消して一色の砂に（切り分け用）
     uFlatCol: { value: new THREE.Color(0.74, 0.51, 0.27) },
   };
@@ -446,6 +451,7 @@ uniform float uRoughOne;
 uniform float uColFlat;
 uniform float uNoMacro;
 uniform float uNoAO;
+uniform float uMacro2;
 uniform float uFlat;
 uniform vec3 uFlatCol;
 varying vec3 vTerrainWP;
@@ -509,6 +515,7 @@ ${triFn}
       float _tMacroR = 0.10 * (_tNoise(_twp.xz / 300.0) - 0.5);
       _tCol = mix(_tCol, uFlatCol, uColFlat);
       _tCol *= mix(_tMacroC, 1.0, uNoMacro);
+      _tCol *= mix(1.0, 0.82 + 0.36 * _tNoise(_twp.xz / 1500.0), uMacro2);
       ${tLook >= 1 ? `_tCol *= mix(mix(0.72, 1.0, clamp(_tOrm.r, 0.0, 1.0)), 1.0, uNoAO);` : ''}
       _tCol = mix(_tCol, uFlatCol, uFlat);
       diffuseColor.rgb *= _tCol;

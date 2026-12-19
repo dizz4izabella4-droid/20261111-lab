@@ -1028,3 +1028,10 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 2026-12-19 追記：固定カメラの 2×2（凹凸・波紋 オン/オフ × 粗さ 通常/1）で白帯は 4 枚とも残った。帯の境目はまっすぐで階段状の角がある。次の切り分け（stage/base のみ）：?sanddbg=t3（色画像を一色・400m の明暗の揺らぎなし・くぼみの暗さなし。凹凸と照りはそのまま）、colflat・nomacro・noao（1つずつ）、noshadow（地面に影を落とさない）、lod（地面の細かさの段ごとに色を付ける。Clipmap の uClipTint）。TerrainMaterial に uColFlat・uNoMacro・uNoAO（既定 0）。報告 project-files orbital/reports/2026-12-19_desert_white_bands_2x2.md。
 - 2026-12-19 白帯の原因（コードで特定、報告 orbital/reports/2026-12-19_desert_white_bands_3.md）：地面の段は scale (マス,1,マス) の伸ばしがあり、TerrainMaterial の頂点で vTerrainWN = normalize(mat3(modelMatrix) * objectNormal) としていたため、段が粗いほど地面が急な斜面に見え、締まった砂の層と横向きの投影が混ざっていた。直しの候補（試験、既定は不変）：?sanddbg=fixw（逆転置で色の重みの向きだけ正しく。TerrainMaterial の uWNFix）・fixn（＋Clipmap の uNrmFix でライティングの向きも）。雪原の青い斑点も同じ原因の見込み。
 - 2026-12-19 追記：bf20492 の写真で fixw・fixn とも白帯と細い線が消えた（新しい継ぎ目なし）。中景が平らに見えるのは、間違って混ざっていた締まった砂の層がなくなったため（本物の砂丘の傾きは最大 約0.08、層は 0.22 から）。奥行きを足す案は報告 4（orbital/reports/2026-12-19_desert_white_bands_4.md）。固定カメラを追加：?diagcam=2（砂丘の斜面を 8 度見下ろす）・3（地面から 15m で太陽の方へ向く逆光）。DIAG_CAMS。
+- 2026-12-19 追記：カメラ2・3でも fixw・fixn とも白帯なし、差は見えない → 以後の試験は fixn を土台にする（既定にはまだしない）。奥行きの案を切り替えで追加：?sanddbg=d1（締まった砂の傾き 0.22→0.12、DESERT_D1_SLOPE0）・d3（1.5km の明暗の揺らぎ、TerrainMaterial の uMacro2）。必ず fixn と重ねて使う。報告 5 orbital/reports/2026-12-19_desert_white_bands_5.md。
+
+## 2026-12-19 地面の向きの直し（fixn）を既定に（試験版・stage/base だけ、main には未公開）
+- C の写真（カメラ1・2・3、fixw／fixn とも白帯なし・新しい継ぎ目なし）を受けて、地面の向きの直しを全部の段つき地面（砂漠・雪原）の既定にした。js/stage/stage_terrain.js の TERRAIN_FIX_OLD：Clipmap の uNrmFix と TerrainMaterial の uWNFix が既定 1。URL に ?terrainfix=old を付けると直す前の計算（見比べ用）。
+- 雪原の応急処置（雪面の斜面判定 uSlope0 を SNOW_NO_ICE_SLOPE にして氷の色を混ぜない）は既定から外した。同じ原因の直しで不要になる見込み。?snowfx=noice で応急処置を付けた見た目（見比べ用）。前の ?snowfx=old は廃止。
+- 増える処理は地面の頂点ごとの逆転置の計算だけ。地面の形・三角形の数・画像・描く回数は変わらない。
+- ?sanddbg=fixw・fixn は既定と同じ扱いになった（付けても変わらない）。d1・d3 は引き続き試験用。
