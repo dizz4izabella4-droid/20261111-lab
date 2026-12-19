@@ -34,6 +34,13 @@ const FG = W.furrow;
 //   URL に ?desertfx=old を付けると今までの見た目（見比べ用）。
 /** [2026-12-19] 診断用の固定カメラ（?diagcam=1）。スタートの少し先、地面から 40m、+X（陸上艦の進む向き）を 5 度見下ろす。右手前に MONOLITHS[0] */
 export const DIAG_CAM = Object.freeze({ x: -8000, z: 2500, agl: 40, yawDeg: -90, pitchDeg: -5 });
+// [2026-12-19] 診断用の固定カメラの追加。2：本物の砂丘の斜面（x -8100〜-8500 の、+X 側へ下る面。高低差 約20〜50m）を 8 度見下ろす。太陽は左後ろ。
+//   3：低空（地面から 15m）で太陽の方向（水平 x 0.45・z 0.89）へ向く逆光。1 と同じ平らな所。
+export const DIAG_CAMS = Object.freeze({
+  1: DIAG_CAM,
+  2: Object.freeze({ x: -7600, z: 2200, agl: 25, yawDeg: 90, pitchDeg: -8 }),
+  3: Object.freeze({ x: -8000, z: 1500, agl: 15, yawDeg: -153, pitchDeg: -3 }),
+});
 export const DESERT_CALM = Object.freeze({ fogMul: 0.55, streakCount: 1 / 3, streakOpacity: 0.5 });
 const DESERT_FX_OLD = typeof location !== 'undefined' && /[?&]desertfx=old(&|$)/.test(location.search || '');
 
@@ -559,9 +566,10 @@ export async function buildWorld(THREE, opts = {}) {
   const origStageUpdate = stage.update.bind(stage);
   // [2026-12-19] 診断用の固定カメラ（?diagcam=1）：操作に関係なく、地面を描くカメラをいつも同じ位置・高さ・向きに置く。
   //   見比べの写真を同じ条件で撮るため。画角と縦横比はゲームのカメラのまま（HUD・コックピット・僚機は動いたまま）。
-  const diagCam = typeof location !== 'undefined' && /[?&]diagcam=1(&|$)/.test(location.search || '') ? new THREE.PerspectiveCamera() : null;
+  const diagSel = typeof location !== 'undefined' ? ((location.search || '').match(/[?&]diagcam=([123])(&|$)/) || [])[1] : null;
+  const diagCam = diagSel ? new THREE.PerspectiveCamera() : null;
   if (diagCam) {
-    const D = DIAG_CAM;
+    const D = DIAG_CAMS[diagSel];
     diagCam.userData.local = new THREE.Vector3(D.x, groundH(D.x, D.z) + D.agl, D.z);
     diagCam.quaternion.setFromEuler(new THREE.Euler(D.pitchDeg * DEG, D.yawDeg * DEG, 0, 'YXZ'));
   }

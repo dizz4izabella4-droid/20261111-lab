@@ -138,5 +138,26 @@ await test('[2026-12-19] 直しの候補：fixw（色の重みの向き）・fix
   check(1 - old.y > 0.5 && fixed.distanceTo(n) < 1e-6, `old slope=${(1 - old.y).toFixed(3)} fixed=${fixed.toArray().map((v) => v.toFixed(3))}`);
 });
 
+await test('[2026-12-19] 診断：?diagcam=2（砂丘の斜面）・3（低空の逆光）も毎回同じ所', async () => {
+  const { DIAG_CAMS } = await import('../../../js/stage/landship/landship_world.js');
+  const { groundH: gH } = await import('../../../js/stage/landship/landship_world_shape.js');
+  for (const k of [2, 3]) {
+    globalThis.location = { search: `?dest=landship&diagcam=${k}`, hostname: 'localhost' };
+    try {
+      const world = await buildWorld(THREE, { pc: true, phone: false, renderer: null });
+      const cam = new THREE.PerspectiveCamera(72, 2.23, 1, 16000); cam.position.set(1, 2, 3);
+      world.stage.update(1 / 30, cam, null, 560);
+      const c = world.stage.cam, D = DIAG_CAMS[k];
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(c.quaternion);
+      const yaw = Math.atan2(-fwd.x, -fwd.z) * 180 / Math.PI;
+      check(Math.abs(c.position.x - D.x) < 1e-6 && Math.abs(c.position.z - D.z) < 1e-6 && Math.abs(c.position.y - gH(D.x, D.z) - D.agl) < 1e-6 && Math.abs(((yaw - D.yawDeg + 540) % 360) - 180) < 0.01, `cam${k} yaw=${yaw.toFixed(1)}`);
+      world.dispose();
+    } finally { delete globalThis.location; }
+  }
+  // 2 は本物の斜面を見る：視線の先 200〜900m に高低差 20m 以上
+  const D2 = DIAG_CAMS[2]; const hs = []; for (let d = 200; d <= 900; d += 50) hs.push(gH(D2.x - d, D2.z));
+  check(Math.max(...hs) - Math.min(...hs) > 20, `relief=${(Math.max(...hs) - Math.min(...hs)).toFixed(1)}`);
+});
+
 console.log(`ALL_PASSED=${allPassed}`);
 if (!allPassed) process.exitCode = 1;

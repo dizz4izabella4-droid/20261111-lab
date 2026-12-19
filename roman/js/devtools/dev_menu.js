@@ -43,6 +43,8 @@ function jumpGroups(dests) {
       ['砂漠：砂の波紋なし（?sanddbg=norip）', 'dest=landship&sanddbg=norip'],
       ['砂漠：砂を一色・照りなし（?sanddbg=flat）', 'dest=landship&sanddbg=flat'],
       ['砂漠：固定カメラ（?diagcam=1）', 'dest=landship&diagcam=1'],
+      ['砂漠：固定カメラ2・砂丘の斜面（?diagcam=2）', 'dest=landship&diagcam=2'],
+      ['砂漠：固定カメラ3・低空の逆光（?diagcam=3）', 'dest=landship&diagcam=3'],
       ['砂漠：固定カメラ＋照りだけ粗さ1（?sanddbg=rough1）', 'dest=landship&diagcam=1&sanddbg=rough1'],
       ['砂漠：かげろうなし（?sanddbg=nohaze）', 'dest=landship&sanddbg=nohaze'],
       ['砂漠：風の筋・砂煙・履帯の跡なし（?sanddbg=nofx）', 'dest=landship&sanddbg=nofx'],
