@@ -1042,3 +1042,5 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - ?launch=old で今までの甲板歩き。他の話・帰艦のあとは今まで通り。試験 tests/cockpit/t_launch_lift.mjs（window.__game.startNoOrders を使う）。実機未確認。
 
 - 2026-12-19 雪原（WHITE VEIN）の撮影用：固定カメラ ?snowcam=1（谷の縁）・2（遠くの山）・3（谷の中）と、見比べ用 ?snowfix=nocards（遠くの山の板を消す）・cardfade（板の端をぼかす）・cavefog（洞窟の黒い箱にも霧）。ふだんの見た目は変えない。原因の一覧は project-files orbital/reports/2026-12-19_snowfield_causes.md。
+
+- 2026-12-19 夜 雪原：遠くの山の板3枚の左右15%と下10%を透明へぼかすのを既定にした（公開版の同じ角度の写真 snowcam=2 で、板の四角い端が消えて山は残るのを確認）。?snowcards=old で前の見た目。洞窟の霧（?snowfix=cavefog）は写真で違いが見えず、既定にしない。
