@@ -1040,3 +1040,5 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - js/launch_lift.js（LaunchLift・LIFT の数値）。昇降路は内側を描く箱＋床＋縁の光（canvas の絵1枚、スマホは128）。全周の画面は canvas の直後に置く黒いタイル（12×7、DOM）で、レーダーにかかるタイルは最初から開けておく。新しい描画の段なし。
 - ブースト（SHIFT／RT）を押している間は6倍速。操作できるまで：約7.2秒（甲板歩きは約15.5秒、早足5.1秒）。
 - ?launch=old で今までの甲板歩き。他の話・帰艦のあとは今まで通り。試験 tests/cockpit/t_launch_lift.mjs（window.__game.startNoOrders を使う）。実機未確認。
+
+- 2026-12-19 雪原（WHITE VEIN）の撮影用：固定カメラ ?snowcam=1（谷の縁）・2（遠くの山）・3（谷の中）と、見比べ用 ?snowfix=nocards（遠くの山の板を消す）・cardfade（板の端をぼかす）・cavefog（洞窟の黒い箱にも霧）。ふだんの見た目は変えない。原因の一覧は project-files orbital/reports/2026-12-19_snowfield_causes.md。

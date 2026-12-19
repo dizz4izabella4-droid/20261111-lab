@@ -162,6 +162,36 @@ export async function build(THREE, opts = {}) {
     fogU: stage.fogU,
   });
   stage.add(canyon.group);
+  // [2026-12-19] 見比べの写真用の固定カメラ（?snowcam=1〜3、試験版）：操作に関係なく、景色を描くカメラをいつも同じ位置・向きに置く（HUD・操縦席はそのまま）。
+  //   1：谷の縁のすぐ外（s=2000 の右の縁から 80m、縁より 25m 上）から谷と先を見下ろす。2：谷の入口の高い所（地面から約 340m）から遠くの山へ。3：谷の中（s=4000、谷底から 30m）で谷の先へ。
+  //   ?snowfix=nocards：遠くの山の板 3 枚（四角い板。端で空が四角く抜ける疑い）を出さない。?snowfix=cardfade：板の端をぼかす。どちらも前後の見比べ用で、ふだんの見た目は変えない
+  {
+    const q = typeof location !== 'undefined' ? (location.search || '') : '';
+    if (/[?&]snowfix=[^&]*nocards/.test(q)) for (const m of canyon.horizonCards || []) m.visible = false;
+    // ?snowfix=cardfade：山の板の絵は左右の端まで不透明（端の列の 55〜74% が不透明）なので、板の左右 15% と下 10% を透明へぼかす
+    if (/[?&]snowfix=[^&]*cardfade/.test(q)) for (const m of canyon.horizonCards || []) {
+      const mt = m.material, prev = mt.onBeforeCompile;
+      mt.onBeforeCompile = (sh, r) => { if (prev) prev.call(mt, sh, r);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.a *= smoothstep(0.0, 0.15, vMapUv.x) * (1.0 - smoothstep(0.85, 1.0, vMapUv.x)) * smoothstep(0.0, 0.1, vMapUv.y);'); };
+      const key = mt.customProgramCacheKey ? mt.customProgramCacheKey.bind(mt) : () => '';
+      mt.customProgramCacheKey = () => key() + '|cardfade'; mt.needsUpdate = true;
+    }
+    const sel = (q.match(/[?&]snowcam=([123])(&|$)/) || [])[1];
+    if (sel) {
+      const along = (sv, up, side) => { const z = zOfS(sv), z2 = zOfS(sv + 100), x = cx(z), x2 = cx(z2), fx = x2 - x, fz = z2 - z, n = Math.hypot(fx, fz) || 1;
+        return { x: x + side * (-fz / n), y: up, z: z + side * (fx / n), yaw: Math.atan2(-fx, -fz) }; };
+      const C = sel === '1' ? (() => { const s0 = 2000, h = halfBase(s0, rimAt(s0) - canyonFloor(s0)); const p = along(s0, rimAt(s0) + 25, h + 80); return { ...p, yaw: p.yaw + 0.55, pitch: -0.17 }; })()
+        : sel === '2' ? { x: cx(0), y: rimAt(0) + 80 + 260, z: 500, yaw: 0, pitch: -0.05 }
+        : (() => { const p = along(4000, canyonFloor(4000) + 30, 0); return { ...p, pitch: 0 }; })();
+      const dc = new THREE.PerspectiveCamera(); dc.userData.local = new THREE.Vector3(C.x, C.y, C.z);
+      dc.quaternion.setFromEuler(new THREE.Euler(C.pitch, C.yaw, 0, 'YXZ'));
+      const orig = stage.update.bind(stage);
+      stage.update = (dt, camera, base, h) => {
+        if (camera) { dc.fov = camera.fov; dc.aspect = camera.aspect; dc.position.copy(dc.userData.local); if (base) dc.position.add(base); camera = dc; }
+        return orig(dt, camera, base, h);
+      };
+    }
+  }
   stage.setTexBytes(loadedTexBytes + canyon.clipmap.bytes);
 
   const curtainRims = [];

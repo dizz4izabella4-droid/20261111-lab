@@ -559,6 +559,9 @@ export function buildCanyon(THREE, mats, q = {}) {
     fog: false,
   });
   ownedMats.push(caveMat, caveGlowMat);
+  // [2026-12-19] 試験版の見比べ（?snowfix=cavefog）：洞窟の黒い箱と光だけ高さの霧が掛かっていない（ほかの壁・雪は applyStageFog）。
+  //   霧・ブリザードで壁が白く沈んでも洞窟の黒い箱だけ残り、「白い中に黒い板が浮く」原因の疑い。ふだんの見た目は変えない
+  if (q.fogU && typeof location !== 'undefined' && /[?&]snowfix=[^&]*cavefog/.test(location.search || '')) { applyStageFog(caveMat, q.fogU); applyStageFog(caveGlowMat, q.fogU); }
   const caveShellGeos = [];
   for (let i = 0; i < CAV.sList.length; i++) {
     const s = CAV.sList[i];
