@@ -224,20 +224,22 @@
 <body>
 <div id="app" class="app">
   <main id="stage" class="stage" aria-label="本文">
-    <div class="bg" id="bg-a"></div>
-    <div class="bg" id="bg-b"></div>
-    <header class="status" id="status">
-      <span class="st-time" id="st-time"></span>
-      <span class="st-place" id="st-place"></span>
-      <span class="st-scene" id="st-scene"></span>
-      <button type="button" class="lay-btn" id="lay-btn" aria-controls="lay-pop" aria-expanded="false">配置：自動</button>
-    </header>
-    <div class="lay-pop" id="lay-pop" hidden>
-      <p>画面の配置</p>
-      <div class="lay-choice"><button type="button" data-lay="pc">PC配置</button><button type="button" data-lay="phone">スマホ配置</button><button type="button" data-lay="auto">自動</button></div>
-      <p class="lay-note"></p>
+    <div class="bgarea" id="bgarea">
+      <div class="bg" id="bg-a"></div>
+      <div class="bg" id="bg-b"></div>
+      <header class="status" id="status">
+        <span class="st-time" id="st-time"></span>
+        <span class="st-place" id="st-place"></span>
+        <span class="st-scene" id="st-scene"></span>
+        <button type="button" class="lay-btn" id="lay-btn" aria-controls="lay-pop" aria-expanded="false">配置：自動</button>
+      </header>
+      <div class="lay-pop" id="lay-pop" hidden>
+        <p>画面の配置</p>
+        <div class="lay-choice"><button type="button" data-lay="pc">PC配置</button><button type="button" data-lay="phone">スマホ配置</button><button type="button" data-lay="auto">自動</button></div>
+        <p class="lay-note"></p>
+      </div>
+      <div class="bg-label" id="bg-label"></div>
     </div>
-    <div class="bg-label" id="bg-label"></div>
     <section class="textbox" id="textbox">
       <div class="page-wrap" id="page-wrap" aria-live="polite"><div class="page" id="page"></div></div>
       <div class="controls" id="controls">
