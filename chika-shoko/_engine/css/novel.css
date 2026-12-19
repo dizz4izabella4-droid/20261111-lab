@@ -1,6 +1,7 @@
 /* novel.css — 地下書庫 試作の画面（現代風・飾りなしの仮デザイン。見た目はコンセプトアートが決まってから詰める）
- * 横長（PC・タブレット横・スマホ横）: 左 3/4 背景＋本文、右 1/4 人物（上）と資料（下）
- * 縦長（スマホ縦など）: 上 2/3 背景＋本文、下 1/3 人物と資料（幅が狭いときはタブで切り替え） */
+ * PC配置: 左 3/4 背景＋本文、右 1/4 人物（上）と資料（下）
+ * スマホ配置: 上 2/3 背景＋本文、下 1/3 人物と資料（幅が狭いときはタブで切り替え）
+ * どちらにするかは利用者が選ぶ（PC配置／スマホ配置／自動）。自動はタッチ画面の縦向きだけスマホ配置。 */
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#15171b;color:#eceef2;
   font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","YuGothic","Meiryo","Noto Sans JP","Noto Sans CJK JP",sans-serif;
@@ -16,6 +17,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .status{position:absolute;left:0;right:0;top:0;display:flex;gap:14px;align-items:center;padding:8px 48px 8px 14px;
   background:linear-gradient(rgba(10,11,14,.72),rgba(10,11,14,0));font-size:13px;color:#d8dbe2;cursor:default;white-space:nowrap;overflow:hidden}
 .status .st-scene{margin-left:auto;opacity:.85}
+.status .st-time,.status .st-place{overflow:hidden;text-overflow:ellipsis}
 .bg-label{position:absolute;left:12px;top:38px;max-width:calc(100% - 24px);padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.5);color:#f3d27a;font-size:11.5px;pointer-events:none}
 .bg-label:empty{display:none}
 .textbox{position:absolute;left:3%;right:3%;bottom:3%;height:56%;display:flex;flex-direction:column;border-radius:10px;
@@ -83,28 +85,37 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ghost{margin-top:14px;min-height:40px;border:1px solid #555c68;background:transparent;border-radius:20px;padding:6px 16px;font-size:13px;color:#cfd3dc}
 .errors{position:absolute;left:10px;right:10px;bottom:10px;z-index:40;padding:10px;background:#5a1d1d;color:#fff;font-size:13px;white-space:pre-wrap;border-radius:6px}
 
-/* ---- 縦長：上 2/3 背景＋本文、下 1/3 人物と資料 ---- */
-@media (max-aspect-ratio:1/1){
-  .app{grid-template-columns:100%;grid-template-rows:2fr 1fr}
-  .side{border-left:0;border-top:1px solid #2c3038;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:100%}
-  .cast{border-bottom:0;border-right:1px solid #2c3038;padding:10px}
-  .items{padding:10px}
-  .textbox{left:2%;right:2%;bottom:2%;height:64%}
-  .page-wrap{padding:14px 16px 4px}
-  .page{font-size:16px;line-height:1.85}
-  .person{grid-template-columns:44px 1fr;padding:6px;gap:8px;margin-bottom:6px}
-  .face{width:44px;height:44px}
-  .person ul{font-size:12px}
-}
-/* 縦長でさらに狭い（スマホ縦）：人物と資料をタブで切り替える */
-@media (max-aspect-ratio:1/1) and (max-width:599px){
-  .side{display:flex;flex-direction:column}
-  .tabs{display:flex;flex:none;border-bottom:1px solid #2c3038}
-  .tab{flex:1;min-height:40px;border:0;background:transparent;color:#9aa1ad;font-size:14px;border-bottom:2px solid transparent}
-  .tab.on{color:#fff;border-bottom-color:#e8e2d4;font-weight:600}
-  .pane{display:none;flex:1;border:0}
-  .pane.on{display:block}
-  .side h2{display:none}
-  .status{font-size:12px;gap:10px}
-  .ctl{min-width:80px}
-}
+/* ---- スマホ配置：上 2/3 背景＋本文、下 1/3 人物と資料（.app.lay-phone は layout.js が付ける） ---- */
+.app.lay-phone{grid-template-columns:100%;grid-template-rows:2fr 1fr}
+.lay-phone .side{border-left:0;border-top:1px solid #2c3038;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:100%}
+.lay-phone .cast{border-bottom:0;border-right:1px solid #2c3038;padding:10px}
+.lay-phone .items{padding:10px}
+.lay-phone .textbox{left:2%;right:2%;bottom:2%;height:64%}
+.lay-phone .page-wrap{padding:14px 16px 4px}
+.lay-phone .page{font-size:16px;line-height:1.85}
+.lay-phone .person{grid-template-columns:44px 1fr;padding:6px;gap:8px;margin-bottom:6px}
+.lay-phone .face{width:44px;height:44px}
+.lay-phone .person ul{font-size:12px}
+/* スマホ配置で幅が狭い（600px 未満）：人物と資料をタブで切り替える */
+.lay-phone.narrow .side{display:flex;flex-direction:column}
+.lay-phone.narrow .tabs{display:flex;flex:none;border-bottom:1px solid #2c3038}
+.lay-phone.narrow .tab{flex:1;min-height:40px;border:0;background:transparent;color:#9aa1ad;font-size:14px;border-bottom:2px solid transparent}
+.lay-phone.narrow .tab.on{color:#fff;border-bottom-color:#e8e2d4;font-weight:600}
+.lay-phone.narrow .pane{display:none;flex:1;border:0}
+.lay-phone.narrow .pane.on{display:block}
+.lay-phone.narrow .side h2{display:none}
+.lay-phone.narrow .status{font-size:12px;gap:10px}
+.lay-phone.narrow .ctl{min-width:80px}
+
+/* ---- 配置の切り替え（タイトル画面と、読んでいる途中は上の帯の「配置」から） ---- */
+.lay-btn{flex:none;min-height:30px;padding:3px 10px;border-radius:15px;border:1px solid rgba(255,255,255,.3);background:rgba(20,22,27,.6);font-size:12px;color:#e3e6ec}
+.lay-pop{position:absolute;top:40px;right:48px;z-index:12;padding:10px;border-radius:10px;background:rgba(22,24,29,.97);border:1px solid #3a404b;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:default}
+.lay-pop[hidden]{display:none}
+.lay-pop p{margin:0 0 6px;font-size:12px;color:#aeb4bf}
+.lay-choice{display:flex;gap:6px}
+.lay-choice button{min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid #444b57;background:#262a31;font-size:13px}
+.lay-choice button.on{background:#e8e2d4;color:#1a1a1a;border-color:#e8e2d4;font-weight:700}
+.cover .lay-choice{justify-content:center;margin-top:8px}
+.cover .lay-label{margin:22px 0 0;color:#aeb4bf;font-size:13px}
+.lay-note{margin:6px 0 0;font-size:11.5px;color:#868c97}
+

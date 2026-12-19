@@ -6,6 +6,7 @@
     try { game = JSON.parse(PN.$('game-data').textContent); }
     catch (e) { PN.view && PN.view.errors(['データを読めません: ' + e.message]); return; }
     PN.view.init(game);
+    PN.layout.init();
     var errs = PN.player.validate(game);
     if (errs.length) { PN.view.errors(errs); return; }
     window.__CHIKA_GAME = game;

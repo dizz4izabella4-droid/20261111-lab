@@ -29,7 +29,7 @@
       t.addEventListener('click', function (e) { e.stopPropagation(); V.tab(t.getAttribute('data-pane')); });
     });
     /* 右欄（下段）・資料の窓・上の帯・操作ボタン列の中の操作は、本文送りへ伝えない */
-    ['side', 'viewer', 'status', 'controls'].forEach(function (id) { $(id).addEventListener('click', function (e) { e.stopPropagation(); }); });
+    ['side', 'viewer', 'status', 'controls', 'lay-pop'].forEach(function (id) { $(id).addEventListener('click', function (e) { e.stopPropagation(); }); });
   };
   V.tab = function (name) {
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>地下書庫 試作｜画面サイズ別の確認</title>
+<style>body{margin:12px;background:#0f1013;color:#ddd;font:13px/1.5 "Hiragino Sans","Yu Gothic","Meiryo","Noto Sans JP",sans-serif}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}figure{margin:0}figcaption{margin:0 0 4px}iframe{border:1px solid #555;background:#000;display:block}</style></head>
+<body>
+<p>layout-test.html（本文はダミー）を、決めた大きさの枠に入れて表示する確認用ページ。?mode=selftest で各枠が自己確認を走らせる。</p>
+<div class="row" id="row"></div>
+<script>
+var SIZES = [
+  ['スマホ縦・細長', 360, 800, 'phone'], ['スマホ縦', 390, 844, 'phone'], ['スマホ縦・短め', 375, 667, 'phone'],
+  ['スマホ横', 844, 390, 'phone'], ['スマホ横・短め', 667, 375, 'phone'], ['スマホ横でPC配置', 844, 390, 'pc'],
+  ['Macの横の細い枠（自動）', 480, 900, 'auto'], ['タブレット縦（自動）', 760, 992, 'auto']
+];
+var sel = /mode=selftest/.test(location.search), at = (/goto=(\d+)/.exec(location.search) || [0, 20])[1];
+var row = document.getElementById('row');
+SIZES.forEach(function (s) {
+  var f = document.createElement('figure');
+  f.innerHTML = '<figcaption>' + s[0] + ' ' + s[1] + '×' + s[2] + '／' + s[3] + '</figcaption>';
+  var i = document.createElement('iframe');
+  i.width = s[1]; i.height = s[2];
+  i.src = 'layout-test.html?lay=' + s[3] + '&n=' + s[1] + 'x' + s[2] + (sel ? '#selftest' : '#goto' + at);
+  f.appendChild(i); row.appendChild(f);
+});
+</script></body></html>

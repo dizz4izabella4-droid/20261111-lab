@@ -11,14 +11,16 @@
       stage.setAttribute('role', 'button');
       stage.addEventListener('click', function (e) {
         if (e.target.closest('button') || busy()) return;
+        if (PN.layout.popOpen()) { PN.layout.pop(false); return; }   /* 配置の小窓を開いているときは、閉じるだけで本文は送らない */
         P.advance();
       });
-      PN.$('btn-next').addEventListener('click', function (e) { e.stopPropagation(); if (!busy()) P.advance(); });
-      PN.$('btn-back').addEventListener('click', function (e) { e.stopPropagation(); if (!busy()) P.back(); });
+      PN.$('btn-next').addEventListener('click', function (e) { e.stopPropagation(); PN.layout.pop(false); if (!busy()) P.advance(); });
+      PN.$('btn-back').addEventListener('click', function (e) { e.stopPropagation(); PN.layout.pop(false); if (!busy()) P.back(); });
       PN.$('btn-endback').addEventListener('click', function (e) { e.stopPropagation(); P.back(); });
       document.addEventListener('keydown', function (e) {
         var k = e.key;
-        if (k === 'Escape') { if (V.itemOpen()) V.closeItem(); return; }
+        if (k === 'Escape') { if (V.itemOpen()) V.closeItem(); else if (PN.layout.popOpen()) PN.layout.pop(false); return; }
+        if (PN.layout.popOpen()) return;
         if (busy()) return;
         var ended = !PN.$('cover-end').hidden;
         if ((k === 'ArrowLeft' || k === 'PageUp') && !e.repeat) { e.preventDefault(); P.back(); return; }

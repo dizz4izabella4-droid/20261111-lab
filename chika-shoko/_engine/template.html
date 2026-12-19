@@ -230,7 +230,13 @@
       <span class="st-time" id="st-time"></span>
       <span class="st-place" id="st-place"></span>
       <span class="st-scene" id="st-scene"></span>
+      <button type="button" class="lay-btn" id="lay-btn" aria-controls="lay-pop" aria-expanded="false">配置：自動</button>
     </header>
+    <div class="lay-pop" id="lay-pop" hidden>
+      <p>画面の配置</p>
+      <div class="lay-choice"><button type="button" data-lay="pc">PC配置</button><button type="button" data-lay="phone">スマホ配置</button><button type="button" data-lay="auto">自動</button></div>
+      <p class="lay-note"></p>
+    </div>
     <div class="bg-label" id="bg-label"></div>
     <section class="textbox" id="textbox">
       <div class="page-wrap" id="page-wrap" aria-live="polite"><div class="page" id="page"></div></div>
@@ -271,6 +277,9 @@
       <h1 id="title-text"></h1>
       <p class="sub" id="title-sub"></p>
       <button type="button" class="primary" id="btn-start">読みはじめる</button>
+      <p class="lay-label">画面の配置（あとで上の「配置」からも変えられます）</p>
+      <div class="lay-choice"><button type="button" data-lay="pc">PC配置</button><button type="button" data-lay="phone">スマホ配置</button><button type="button" data-lay="auto">自動</button></div>
+      <p class="lay-note"></p>
       <p class="hint">「次へ」かクリック・タップ、Enter・Space・→ で次へ。「戻る」か ← でひとつ前へ</p>
     </div>
   </div>

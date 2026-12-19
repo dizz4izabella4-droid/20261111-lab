@@ -61,6 +61,24 @@
       steps++;
     }
     var end = snap();
+    /* 配置の切り替え：途中の文で PC→スマホ→自動→元 と切り替えても、本文・人物・資料が変わらないか。小窓の外のクリックで本文が進まないか */
+    var layOk = true, layMsg = [];
+    document.getElementById('btn-endback').click();
+    var l0 = snap(), m0 = PN.layout.mode();
+    ['pc', 'phone', 'auto', m0].forEach(function (m) {
+      document.getElementById('lay-btn').click();
+      var pb = document.querySelector('#lay-pop button[data-lay="' + m + '"]'); pb.click();
+      var cls = document.getElementById('app').classList.contains('lay-phone') ? 'phone' : 'pc';
+      var l1 = snap();
+      if (l1.pc !== l0.pc || l1.pageText !== l0.pageText || JSON.stringify(l1.cast) !== JSON.stringify(l0.cast) || JSON.stringify(l1.owned) !== JSON.stringify(l0.owned)) { layOk = false; layMsg.push(m + ' で状態が変わった'); }
+      if (m !== 'auto' && cls !== m) { layOk = false; layMsg.push(m + ' を選んだのに ' + cls); }
+    });
+    document.getElementById('lay-btn').click();
+    var beforePop = snap(); document.getElementById('stage').click(); var afterPop = snap();
+    if (afterPop.pc !== beforePop.pc || PN.layout.popOpen()) { layOk = false; layMsg.push('小窓を開いたまま本文を押すと進んだ／閉じない'); }
+    ok(layOk, '配置を PC→スマホ→自動 と切り替えても本文・人物・資料はそのまま。配置の小窓の外を押しても本文は進まない' + (layMsg.length ? '（' + layMsg.join(' / ') + '）' : ''));
+    while (!snap().ended) document.getElementById('btn-next').click();
+    end = snap();
     /* 戻る：最後から3回戻って、各時点の本文・人物・資料が「そこまでに出たもの」と一致するか */
     var backOk = true, backMsg = [];
     document.getElementById('btn-endback').click();
@@ -79,7 +97,14 @@
     ok(itemChecks > 0 && !bad.some(function (b) { return b.indexOf('資料の開閉') >= 0; }), '資料を開閉・窓の中をクリック・Enterを押しても本文の位置は同じ（' + itemChecks + ' 回確認）');
     Object.keys(sceneCast).forEach(function (k) { out.push('    ' + k + ' の人物欄: ' + (sceneCast[k] || '（なし）')); });
     out.push('    最後に持っていた資料: ' + end.owned.join(', '));
-    out.unshift('画面 ' + innerWidth + '×' + innerHeight + (innerWidth <= innerHeight ? (V.tabsShown() ? '（縦長：下1/3に人物・資料、タブ切り替え）' : '（縦長：下1/3に人物・資料を並べて表示）') : '（横長：右1/4に人物・資料）'));
+    var eff = document.getElementById('app').classList.contains('lay-phone') ? (V.tabsShown() ? 'スマホ配置・タブ切り替え' : 'スマホ配置・人物と資料を並べて表示') : 'PC配置';
+    var tb = document.getElementById('textbox').getBoundingClientRect(), bn = document.getElementById('btn-next').getBoundingClientRect(), bb = document.getElementById('btn-back').getBoundingClientRect();
+    var fs = parseFloat(getComputedStyle(document.getElementById('page')).fontSize);
+    var lines = Math.floor(document.getElementById('page-wrap').clientHeight / (fs * 1.85));
+    var visible = bn.bottom <= innerHeight && bb.bottom <= innerHeight && bn.top >= 0 && bn.width > 0;
+    ok(visible, '「戻る」「次へ」が画面内に見えている');
+    ok(fs >= 15 && lines >= 4, '本文の文字 ' + fs + 'px、本文欄に約 ' + lines + ' 行入る（15px 以上・4 行以上で合格）');
+    out.unshift('画面 ' + innerWidth + '×' + innerHeight + '／配置の選択：' + ({auto:'自動',pc:'PC配置',phone:'スマホ配置'})[PN.layout.mode()] + '／いまの配置：' + eff);
     out.unshift(ng ? '自己確認: NG ' + ng + ' 件' : '自己確認: すべて OK');
     var box = document.createElement('pre');
     box.id = 'selftest-result';
