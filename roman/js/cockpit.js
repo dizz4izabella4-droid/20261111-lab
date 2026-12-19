@@ -139,6 +139,8 @@ export class Cockpit {
     //   コンソールの上に細い支えで立てる。スマホは画像を 256 にして軽く。
     if (CENTER_RADAR_OLD) { mk('left', -0.25, -0.49, -0.83, 0.16); mk('center', 0, -0.5, -0.815, 0.18); mk('right', 0.25, -0.49, -0.83, 0.16); }
     else {
+      // [2026-12-19] 本人「台の形状そのままでいいから・・・　レーダーだけ直して左右は前のでいいから」「前より悪くするのだけやめてください」：左右の計器画面は前のまま戻す（位置・中身とも）。直したのは中央のレーダーだけ
+      mk('left', -0.25, -0.49, -0.83, 0.16); mk('right', 0.25, -0.49, -0.83, 0.16);
       const d = mfd(IS_PHONE ? 256 : 512);
       const g = new THREE.Group();
       g.add(new THREE.Mesh(new THREE.PlaneGeometry(RADAR_W, RADAR_W), scrM(d.tex)));
