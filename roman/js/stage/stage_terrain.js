@@ -109,6 +109,8 @@ export class Clipmap {
       // [2026-12-17] 段の継ぎ目：カメラの位置と一番細かい段のマス（粗い段が細かい段の上に重なった所を消すのに使う）
       uClipCam: { value: new THREE.Vector2(0, 0) },
       uClipCell0: { value: this.cell },
+      // [2026-12-19] 診断用：1 で地面の細かさの段ごとに色を付ける（段の境目と見た目の境目が合うかを見る）
+      uClipTint: { value: 0.0 },
     };
 
     // 2. Build shared geometries & level meshes (at most 6 draw calls)
@@ -163,6 +165,7 @@ export class Clipmap {
       sh.uniforms.uOutH = u.uOutH;
       sh.uniforms.uClipCam = u.uClipCam;
       sh.uniforms.uClipCell0 = u.uClipCell0;
+      sh.uniforms.uClipTint = u.uClipTint;
 
       // [2026-12-17] 地面の材質（下の TerrainMaterial）が先に vTerrainWP/WN を宣言しているときは重ねて宣言しない（二重宣言はシェーダーの文法エラー）
       const header = /* glsl */ `
@@ -248,7 +251,13 @@ float _cmSample(vec2 xz) {
       }
       // [2026-12-17] 段の継ぎ目：粗い段のうち、ひとつ細かい段が描いている範囲は捨てる（隙間も二重描きも出ない）
       if (!sh.fragmentShader.includes('uClipCam')) {
-        sh.fragmentShader = `uniform vec2 uClipCam;\nuniform float uClipCell0;\nvarying vec2 vCmXZ;\nvarying float vCmCell;\n${sh.fragmentShader}`;
+        sh.fragmentShader = `uniform vec2 uClipCam;\nuniform float uClipCell0;\nuniform float uClipTint;\nvarying vec2 vCmXZ;\nvarying float vCmCell;\n${sh.fragmentShader}`;
+        sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `if (uClipTint > 0.5) {
+            float _ctL = floor(log2(max(1.0, vCmCell / uClipCell0)) + 0.5);
+            vec3 _ctC = 0.5 + 0.5 * cos(6.2832 * (_ctL * 0.17 + vec3(0.0, 0.33, 0.67)));
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, _ctC, 0.55);
+          }
+          #include <dithering_fragment>`);
         sh.fragmentShader = sh.fragmentShader.replace('void main() {', `void main() {
           if (vCmCell > uClipCell0 * 1.5) {
             float _cfS = vCmCell;   // ひとつ細かい段の中心をずらす刻み（＝その段のマスの 2 倍）
@@ -363,7 +372,11 @@ export function TerrainMaterial(THREE, layers = [], o = {}) {
     // [2026-12-18] 切り分け・調整用：模様の凹凸（法線の画像）と砂の波紋の強さ（既定 1＝今まで通り）
     uNrmGain: { value: 1.0 },
     uRipGain: { value: 1.0 },
-    uRoughOne: { value: 0.0 },                               // [2026-12-19] 1 で照り（粗さ）だけを 1 に（色・凹凸はそのまま。診断用）
+    uRoughOne: { value: 0.0 },
+    // [2026-12-19] 色の切り分け（診断用、既定 0＝今まで通り）：uColFlat 画像の色を平均の一色に・uNoMacro 400m の明暗の揺らぎなし・uNoAO くぼみの暗さなし
+    uColFlat: { value: 0.0 },
+    uNoMacro: { value: 0.0 },
+    uNoAO: { value: 0.0 },                               // [2026-12-19] 1 で照り（粗さ）だけを 1 に（色・凹凸はそのまま。診断用）
     uFlat: { value: 0.0 },                                   // 1 で模様の色と照りを消して一色の砂に（切り分け用）
     uFlatCol: { value: new THREE.Color(0.74, 0.51, 0.27) },
   };
@@ -424,6 +437,9 @@ uniform float uSparkleGain;
 uniform float uNrmGain;
 uniform float uRipGain;
 uniform float uRoughOne;
+uniform float uColFlat;
+uniform float uNoMacro;
+uniform float uNoAO;
 uniform float uFlat;
 uniform vec3 uFlatCol;
 varying vec3 vTerrainWP;
@@ -485,8 +501,9 @@ ${triFn}
       // Macro variation so tiling never shows from altitude
       float _tMacroC = 0.85 + 0.30 * _tNoise(_twp.xz / 400.0);
       float _tMacroR = 0.10 * (_tNoise(_twp.xz / 300.0) - 0.5);
-      _tCol *= _tMacroC;
-      ${tLook >= 1 ? `_tCol *= mix(0.72, 1.0, clamp(_tOrm.r, 0.0, 1.0));` : ''}
+      _tCol = mix(_tCol, uFlatCol, uColFlat);
+      _tCol *= mix(_tMacroC, 1.0, uNoMacro);
+      ${tLook >= 1 ? `_tCol *= mix(mix(0.72, 1.0, clamp(_tOrm.r, 0.0, 1.0)), 1.0, uNoAO);` : ''}
       _tCol = mix(_tCol, uFlatCol, uFlat);
       diffuseColor.rgb *= _tCol;
       float _tRough = mix(clamp(_tOrm.g + _tMacroR, 0.08, 1.0), 1.0, max(uFlat, uRoughOne));

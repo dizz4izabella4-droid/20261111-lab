@@ -105,5 +105,20 @@ await test('[2026-12-19] 診断：?diagcam=1 で地面のカメラが毎回同�
   } finally { delete globalThis.location; }
 });
 
+await test('[2026-12-19] 診断：t3（色・揺らぎ・くぼみを固定、凹凸と照りはそのまま）・noshadow・lod', async () => {
+  globalThis.location = { search: '?dest=landship&diagcam=1&sanddbg=t3,noshadow,lod', hostname: 'localhost' };
+  try {
+    const world = await buildWorld(THREE, { pc: true, phone: false, renderer: null });
+    const tu = world.mats.sand.userData.terrainUniforms;
+    check(tu.uColFlat.value === 1 && tu.uNoMacro.value === 1 && tu.uNoAO.value === 1 && tu.uNrmGain.value === 1 && tu.uRipGain.value === 1 && tu.uRoughOne.value === 0 && tu.uFlat.value === 0, 't3 only colour terms');
+    check(world.clipmap.meshes.every((m) => !m.receiveShadow) && world.clipmap.uniforms.uClipTint.value === 1, 'noshadow + lod');
+    world.dispose();
+  } finally { delete globalThis.location; }
+  const w2 = await buildWorld(THREE, { pc: true, phone: false, renderer: null });
+  const t2 = w2.mats.sand.userData.terrainUniforms;
+  check(t2.uColFlat.value === 0 && t2.uNoMacro.value === 0 && t2.uNoAO.value === 0 && w2.clipmap.uniforms.uClipTint.value === 0 && w2.clipmap.meshes.every((m) => m.receiveShadow), 'defaults unchanged');
+  w2.dispose();
+});
+
 console.log(`ALL_PASSED=${allPassed}`);
 if (!allPassed) process.exitCode = 1;

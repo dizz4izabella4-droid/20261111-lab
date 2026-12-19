@@ -466,6 +466,14 @@ export async function buildWorld(THREE, opts = {}) {
     if (tu && /\bflat\b/.test(dbg)) { tu.uFlat.value = 1; tu.uNrmGain.value = 0; tu.uRipGain.value = 0; }
     // [2026-12-19] rough1：照り（粗さ）だけを 1 に。凹凸・波紋・色はそのまま（2×2 の診断用）
     if (tu && /\brough1\b/.test(dbg)) tu.uRoughOne.value = 1;
+    // [2026-12-19] 色の切り分け：colflat（画像の色を一色に）・nomacro（大きな明暗の揺らぎなし）・noao（くぼみの暗さなし）・t3（3つとも。凹凸と照りはそのまま）
+    const t3 = /\bt3\b/.test(dbg);
+    if (tu && (t3 || /\bcolflat\b/.test(dbg))) tu.uColFlat.value = 1;
+    if (tu && (t3 || /\bnomacro\b/.test(dbg))) tu.uNoMacro.value = 1;
+    if (tu && (t3 || /\bnoao\b/.test(dbg))) tu.uNoAO.value = 1;
+    // noshadow：地面に影を落とさない。lod：地面の細かさの段ごとに色を付ける
+    if (/\bnoshadow\b/.test(dbg)) for (const m of clipmap.meshes) m.receiveShadow = false;
+    if (/\blod\b/.test(dbg) && clipmap.uniforms.uClipTint) clipmap.uniforms.uClipTint.value = 1;
   }
   totalTexBytes += clipmap.bytes;
   stage.setTexBytes(totalTexBytes);

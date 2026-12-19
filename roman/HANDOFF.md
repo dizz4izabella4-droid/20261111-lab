@@ -1025,3 +1025,4 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - ?diagcam=1（砂漠だけ）：地面を描くカメラを、操作に関係なく毎回 DIAG_CAM（x -8000・z 2500・地面から 40m・+X 向き・5 度見下ろし）に置く。画角と縦横比はゲームのカメラのまま。HUD・コックピット・僚機は動いたまま。js/stage/landship/landship_world.js。
 - ?sanddbg=rough1：地面の粗さだけを 1 に（色・凹凸・波紋はそのまま）。TerrainMaterial の uRoughOne。nonrm,norip と組み合わせて 2×2。
 - 太陽は砂漠の設定で高さ 68 度・時刻の変化なし（W.sun）。砂嵐は開始 50 秒ごろなので、その前に撮る。
+- 2026-12-19 追記：固定カメラの 2×2（凹凸・波紋 オン/オフ × 粗さ 通常/1）で白帯は 4 枚とも残った。帯の境目はまっすぐで階段状の角がある。次の切り分け（stage/base のみ）：?sanddbg=t3（色画像を一色・400m の明暗の揺らぎなし・くぼみの暗さなし。凹凸と照りはそのまま）、colflat・nomacro・noao（1つずつ）、noshadow（地面に影を落とさない）、lod（地面の細かさの段ごとに色を付ける。Clipmap の uClipTint）。TerrainMaterial に uColFlat・uNoMacro・uNoAO（既定 0）。報告 project-files orbital/reports/2026-12-19_desert_white_bands_2x2.md。
