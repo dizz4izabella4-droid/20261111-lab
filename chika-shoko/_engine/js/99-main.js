@@ -8,11 +8,13 @@
     PN.view.init(game);
     var errs = PN.player.validate(game);
     if (errs.length) { PN.view.errors(errs); return; }
+    window.__CHIKA_GAME = game;
     PN.player.init(game);
     PN.input.init();
     PN.$('btn-start').addEventListener('click', function (e) { e.stopPropagation(); PN.player.start(); });
     PN.$('btn-restart').addEventListener('click', function (e) { e.stopPropagation(); PN.player.start(); });
     PN.$('btn-start').focus();
+    if (location.hash === '#selftest') setTimeout(PN.selftest, 50);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
