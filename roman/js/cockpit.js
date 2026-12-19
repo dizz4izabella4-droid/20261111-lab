@@ -147,7 +147,7 @@ export class Cockpit {
       const bz = new THREE.Mesh(new THREE.BoxGeometry(RADAR_W + 0.03, RADAR_W + 0.03, 0.02), darkM); bz.position.z = -0.012; g.add(bz);
       const st = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.02), frameM); st.position.set(0, -RADAR_W / 2 - 0.05, -0.03); g.add(st);
       g.position.set(0, -RADAR_D * Math.sin(RADAR_PITCH), -RADAR_D * Math.cos(RADAR_PITCH)); g.lookAt(0, 0, 0);
-      rig.add(g); this.mfds.center = d;
+      rig.add(g); this.mfds.center = d; this.radarG = g;   // [2026-12-19] 発艦演出の真っ暗の間はレーダーも消す（main.js の S.lift）
     }
 
     // armrest consoles + control grips (they move with the inputs)
