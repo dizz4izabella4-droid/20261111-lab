@@ -169,7 +169,8 @@ export async function build(THREE, opts = {}) {
     const q = typeof location !== 'undefined' ? (location.search || '') : '';
     if (/[?&]snowfix=[^&]*nocards/.test(q)) for (const m of canyon.horizonCards || []) m.visible = false;
     // ?snowfix=cardfade：山の板の絵は左右の端まで不透明（端の列の 55〜74% が不透明）なので、板の左右 15% と下 10% を透明へぼかす
-    if (/[?&]snowfix=[^&]*cardfade/.test(q)) for (const m of canyon.horizonCards || []) {
+    // [2026-12-19] 公開版で同じ角度の写真（snowcam=2）を比べ、板の四角い端が消えて山は残ることを確かめたので、ふだんから掛ける。?snowcards=old で前の見た目
+    if (!/[?&]snowcards=old(&|$)/.test(q)) for (const m of canyon.horizonCards || []) {
       const mt = m.material, prev = mt.onBeforeCompile;
       mt.onBeforeCompile = (sh, r) => { if (prev) prev.call(mt, sh, r);
         sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.a *= smoothstep(0.0, 0.15, vMapUv.x) * (1.0 - smoothstep(0.85, 1.0, vMapUv.x)) * smoothstep(0.0, 0.1, vMapUv.y);'); };

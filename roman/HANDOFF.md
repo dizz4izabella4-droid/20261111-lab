@@ -1075,3 +1075,5 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - js/launch_lift.js（LaunchLift・LIFT の数値）。昇降路は内側を描く箱＋床＋縁の光（canvas の絵1枚、スマホは128）。全周の画面は canvas の直後に置く黒いタイル（12×7、DOM）で、レーダーにかかるタイルは最初から開けておく。新しい描画の段なし。
 - ブースト（SHIFT／RT）を押している間は6倍速。操作できるまで：約7.2秒（今の甲板歩きは約15.5秒、早足5.1秒）。早送りでは約1.6秒＋S.t>3.0 の待ち。
 - ?launch=old で今の甲板歩き。他の話・帰艦のあとは今まで通り。試験 tests/cockpit/t_launch_lift.mjs（window.__game.startNoOrders を使う）。
+
+- 2026-12-19 夜 雪原：遠くの山の板3枚の左右15%と下10%を透明へぼかすのを既定にした（公開版の同じ角度の写真 snowcam=2 で、板の四角い端が消えて山は残るのを確認）。?snowcards=old で前の見た目。洞窟の霧（?snowfix=cavefog）は写真で違いが見えず、既定にしない。
