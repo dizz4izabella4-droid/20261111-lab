@@ -32,7 +32,8 @@ const modesY = (aspect, fov, hPx) => -(120 / (hPx / 2));   // #modes の上の�
   globalThis.location = { search: '' };
   const { Cockpit } = await import(pathToFileURL(path.join(root, 'js/cockpit.js')).href + '?new');
   const ck = new Cockpit(T);
-  report('only_center_screen', Object.keys(ck.mfds).join(',') === 'center', `計器画面 ${Object.keys(ck.mfds).join(',')}`);
+  // [2026-12-19] 本人「左右は前のでいいから」：左右は前の位置のまま戻した。中央だけ新しいレーダー
+  report('side_screens_back', Object.keys(ck.mfds).sort().join(',') === 'center,left,right', `計器画面 ${Object.keys(ck.mfds).join(',')}`);
   for (const [w, h] of [[1249, 560], [1920, 1080], [1280, 720], [844, 390]]) {
     for (const fov of [66, 72]) {
       const r = span(ck, fov, w / h);
@@ -41,7 +42,9 @@ const modesY = (aspect, fov, hPx) => -(120 / (hPx / 2));   // #modes の上の�
     }
   }
   // 描いても落ちない
-  let ok = true; try { ck.hud360.update = () => {}; ck.mfdTimer = 0; ck.updateMFD(1 / 60, { radar: [{ x: 100, y: 0, z: -300, r: 40, kind: 'hulk' }, { x: -200, y: 80, z: -500, r: 20, kind: 'foe', lock: 2 }, { x: 300, y: -90, z: 200, r: 20, kind: 'foe' }, { x: 0, y: 0, z: -900, r: 30, kind: 'tgt' }, { x: 9000, y: 0, z: -9000, r: 0, kind: 'obj' }], wing: [{ x: 50, z: 30 }], home: { x: 0, z: 400 }, form: 'cruise' }); } catch (e) { ok = false; console.log(e); }
+  let ok = true; const sideL = ck.mfds.left, sideR = ck.mfds.right; delete ck.mfds.left; delete ck.mfds.right;   // 左右は前のままの絵（ここでは中央のレーダーだけ描く）
+  try { ck.hud360.update = () => {}; ck.mfdTimer = 0; ck.updateMFD(1 / 60, { radar: [{ x: 100, y: 0, z: -300, r: 40, kind: 'hulk' }, { x: -200, y: 80, z: -500, r: 20, kind: 'foe', lock: 2 }, { x: 300, y: -90, z: 200, r: 20, kind: 'foe' }, { x: 0, y: 0, z: -900, r: 30, kind: 'tgt' }, { x: 9000, y: 0, z: -9000, r: 0, kind: 'obj' }], wing: [{ x: 50, z: 30 }], home: { x: 0, z: 400 }, form: 'cruise' }); } catch (e) { ok = false; console.log(e); }
+  ck.mfds.left = sideL; ck.mfds.right = sideR;
   report('draw_radar_only', ok, '');
 }
 { // 前：?cockpit=old は 3 枚、中央は下の端で欠ける
