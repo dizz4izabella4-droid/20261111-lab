@@ -23,7 +23,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bg-label{position:absolute;left:12px;top:48px;padding:3px 8px;border-radius:4px;background:rgba(0,0,0,.45);color:#f3d27a;font-size:12px;pointer-events:none}
 .bg-label:empty{display:none}
 .status{position:absolute;left:0;right:0;top:0;display:flex;gap:14px;align-items:center;padding:8px 14px;
-  background:linear-gradient(rgba(10,11,14,.7),rgba(10,11,14,0));font-size:13px;color:#d8dbe2;cursor:default}
+  background:linear-gradient(rgba(10,11,14,.7),rgba(10,11,14,0));font-size:13px;color:#d8dbe2;cursor:default;padding-right:48px}
 .status .st-scene{margin-left:auto;opacity:.85}
 .side-toggle{display:none;position:relative;border:1px solid rgba(255,255,255,.35);background:rgba(20,22,27,.7);border-radius:16px;padding:4px 12px;font-size:13px}
 .badge{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e0a33a;color:#111;font-size:11px;line-height:16px;text-align:center}
@@ -65,7 +65,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* ---- 資料を読む窓（本文の上に重ねるだけで、本文は動かさない） ---- */
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:20}
-.modal{position:absolute;inset:0;z-index:21;display:flex;align-items:center;justify-content:center;padding:4vh 4vw;pointer-events:none}
+.app.item-open .scrim{z-index:22}
+.modal{position:absolute;inset:0;z-index:23;display:flex;align-items:center;justify-content:center;padding:4vh 4vw;pointer-events:none}
 .modal[hidden],.scrim[hidden],.cover[hidden],.modal-img[hidden]{display:none}
 .modal-box{pointer-events:auto;width:min(640px,100%);max-height:100%;overflow-y:auto;background:#f4f1ea;color:#23201b;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .modal-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid #ddd6c8}
@@ -90,9 +91,9 @@ button{font:inherit;color:inherit;cursor:pointer}
   .side-toggle{display:inline-block}
   .textbox{left:2%;right:2%;bottom:2%;height:62%;padding:16px 16px 30px}
   .page{font-size:16px}
-  .side{position:absolute;top:0;right:0;bottom:0;width:min(330px,86vw);z-index:15;transform:translateX(100%);transition:transform .25s ease;box-shadow:-6px 0 24px rgba(0,0,0,.45)}
+  .side{position:absolute;top:0;right:0;bottom:0;width:min(330px,86vw);z-index:21;transform:translateX(100%);transition:transform .25s ease;box-shadow:-6px 0 24px rgba(0,0,0,.45)}
   .app.side-open .side{transform:none}
-  .side-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #2c3038;font-size:14px}
+  .side-head{display:flex;align-items:center;justify-content:space-between;padding:10px 48px 10px 12px;border-bottom:1px solid #2c3038;font-size:14px}
   .side-close{border:1px solid #444b57;background:#23272d;border-radius:6px;padding:4px 12px;font-size:13px}
 }
 
@@ -664,18 +665,18 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
     else if (it.image === 'placeholder') { img.hidden = false; img.style.background = ''; img.textContent = '仮の写真枠（画像は本文受領後に差し替え）'; }
     else img.hidden = true;
     $('viewer-body').textContent = it.body || '';
-    $('scrim').hidden = false; $('viewer').hidden = false;
-    $('viewer-close').focus();
+    $('scrim').hidden = false; $('viewer').hidden = false; $('app').classList.add('item-open');
+    $('viewer-close').focus({ preventScroll: true });
     PN.emit('item-open', id);
     V.items(PN.player.state.owned);
   };
   V.closeItem = function () {
     if (!V.itemOpen()) return;
-    $('viewer').hidden = true;
+    $('viewer').hidden = true; $('app').classList.remove('item-open');
     $('scrim').hidden = !V.sideOpen();
     PN.emit('item-close');
     var b = document.querySelector('.item-btn[data-id="' + lastId + '"]');
-    if (b && !V.narrow()) b.focus(); else if (b && V.sideOpen()) b.focus();
+    if (b && !V.narrow()) b.focus({ preventScroll: true }); else if (b && V.sideOpen()) b.focus({ preventScroll: true });
   };
   V.itemOpen = function () { return !$('viewer').hidden; };
 
@@ -685,7 +686,8 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
     $('app').classList.toggle('side-open', on);
     $('side-open').setAttribute('aria-expanded', on ? 'true' : 'false');
     if (!V.itemOpen()) $('scrim').hidden = !on;
-    if (on) $('side-close').focus();
+    if (on) $('side-close').focus({ preventScroll: true });
+    $('app').scrollLeft = 0; $('app').scrollTop = 0;   /* 開閉で画面全体がずれないように */
   };
   V.narrow = function () { return getComputedStyle($('side-open')).display !== 'none'; };
 
@@ -792,7 +794,7 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
   function finish() {
     var st = P.state; st.ended = true; V.next(false);
     V.cover('end', true);
-    var b = PN.$('btn-restart'); if (b) b.focus();
+    var b = PN.$('btn-restart'); if (b) b.focus({ preventScroll: true });
   }
 
   /* 確かめ用（本文の位置や持っている資料を外から読む。画面には何も出さない） */
@@ -929,7 +931,7 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
     PN.input.init();
     PN.$('btn-start').addEventListener('click', function (e) { e.stopPropagation(); PN.player.start(); });
     PN.$('btn-restart').addEventListener('click', function (e) { e.stopPropagation(); PN.player.start(); });
-    PN.$('btn-start').focus();
+    PN.$('btn-start').focus({ preventScroll: true });
     if (location.hash === '#selftest') setTimeout(PN.selftest, 50);
     /* 確認用: #goto8 で、8つ目の文章まで一瞬で進めた状態から始める（画面の見た目を確かめるため） */
     var g = /^#goto(\d+)$/.exec(location.hash);

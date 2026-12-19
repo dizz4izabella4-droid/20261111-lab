@@ -13,7 +13,7 @@
     PN.input.init();
     PN.$('btn-start').addEventListener('click', function (e) { e.stopPropagation(); PN.player.start(); });
     PN.$('btn-restart').addEventListener('click', function (e) { e.stopPropagation(); PN.player.start(); });
-    PN.$('btn-start').focus();
+    PN.$('btn-start').focus({ preventScroll: true });
     if (location.hash === '#selftest') setTimeout(PN.selftest, 50);
     /* 確認用: #goto8 で、8つ目の文章まで一瞬で進めた状態から始める（画面の見た目を確かめるため） */
     var g = /^#goto(\d+)$/.exec(location.hash);

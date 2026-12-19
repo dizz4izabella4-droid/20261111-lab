@@ -84,7 +84,7 @@
   function finish() {
     var st = P.state; st.ended = true; V.next(false);
     V.cover('end', true);
-    var b = PN.$('btn-restart'); if (b) b.focus();
+    var b = PN.$('btn-restart'); if (b) b.focus({ preventScroll: true });
   }
 
   /* 確かめ用（本文の位置や持っている資料を外から読む。画面には何も出さない） */

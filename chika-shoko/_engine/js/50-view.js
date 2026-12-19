@@ -118,18 +118,18 @@
     else if (it.image === 'placeholder') { img.hidden = false; img.style.background = ''; img.textContent = '仮の写真枠（画像は本文受領後に差し替え）'; }
     else img.hidden = true;
     $('viewer-body').textContent = it.body || '';
-    $('scrim').hidden = false; $('viewer').hidden = false;
-    $('viewer-close').focus();
+    $('scrim').hidden = false; $('viewer').hidden = false; $('app').classList.add('item-open');
+    $('viewer-close').focus({ preventScroll: true });
     PN.emit('item-open', id);
     V.items(PN.player.state.owned);
   };
   V.closeItem = function () {
     if (!V.itemOpen()) return;
-    $('viewer').hidden = true;
+    $('viewer').hidden = true; $('app').classList.remove('item-open');
     $('scrim').hidden = !V.sideOpen();
     PN.emit('item-close');
     var b = document.querySelector('.item-btn[data-id="' + lastId + '"]');
-    if (b && !V.narrow()) b.focus(); else if (b && V.sideOpen()) b.focus();
+    if (b && !V.narrow()) b.focus({ preventScroll: true }); else if (b && V.sideOpen()) b.focus({ preventScroll: true });
   };
   V.itemOpen = function () { return !$('viewer').hidden; };
 
@@ -139,7 +139,8 @@
     $('app').classList.toggle('side-open', on);
     $('side-open').setAttribute('aria-expanded', on ? 'true' : 'false');
     if (!V.itemOpen()) $('scrim').hidden = !on;
-    if (on) $('side-close').focus();
+    if (on) $('side-close').focus({ preventScroll: true });
+    $('app').scrollLeft = 0; $('app').scrollTop = 0;   /* 開閉で画面全体がずれないように */
   };
   V.narrow = function () { return getComputedStyle($('side-open')).display !== 'none'; };
 
