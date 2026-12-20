@@ -10,8 +10,10 @@ export const SPK = {
 // [2026-12-18] 本人「一旦字幕見えなくしようか　全部」「字幕というか　音声も」「演出考えるの時間がかかるから。　消さなくていい　とりあえず見えなく、聞こえなくするだけ」
 //   → 台詞の字幕と声を一旦すべて止める。台詞・声・字幕のデータと仕組みはそのまま（流れの時間も今まで通り進む）。
 //   戻すときは LINES_OFF を false に。確かめるだけなら URL に ?lines=on を付けると今まで通り出る。効果音・BGM はそのまま。
-export const LINES_OFF = true;
-export const linesOff = () => LINES_OFF && !(typeof location !== 'undefined' && /(?:^|[?&])lines=on(?:&|$)/.test(location.search || ''));
+// [2026-12-20] 本人「僚機のセリフなど　無線やAIとのコミュニケーションを復帰」→ 戻した（LINES_OFF=false）。?lines=off で止めた状態を確かめられる
+export const LINES_OFF = false;
+const _q = () => (typeof location !== 'undefined' ? (location.search || '') : '');
+export const linesOff = () => (LINES_OFF ? !/(?:^|[?&])lines=on(?:&|$)/.test(_q()) : /(?:^|[?&])lines=off(?:&|$)/.test(_q()));
 const L = (s, en, ja) => ({ s, en, ja });
 // [2026-12-14] 僚機（ハル・リン）のセリフを切る設定。一時停止画面の字幕の列で切り替え、端末に保存
 export const WING_CUT_KEY = 'roman.wingcut';
@@ -94,6 +96,22 @@ const COOLDOWN = { laser_clear: 6, laser_after: 20, wing_kill_haru: 8, wing_kill
 // [2026-12-13] 僚機の顔（ui/faces/*.webp、ユーザー支給の絵を16枚に切り分けたもの）。字幕の名前の左に小さく、通信らしく暗くノイズを混ぜて出す（css #subs .face）
 // どの絵が誰か：赤髪＝ハル、銀髪＝リン（仮。逆なら FACE_OF の2つを入れ替えるだけ）
 export const FACE_OF = { L2: 'haru', L3: 'rin' };
+// [2026-12-20] 本人「僚機顔写真は隠したまま　代わりに青と赤の狩枠用意　仮のヘルメット姿（顔見えない）を表示させて」：
+//   顔の絵の代わりに、仮の枠（ハル＝青、リン＝赤）と顔の見えないヘルメット姿（バイザーを下ろした絵、SVG で作る）を出す。?faces=photo で前の顔の絵
+export const FACE_HELMET = !/(?:^|[?&])faces=photo(?:&|$)/.test(typeof location !== 'undefined' ? (location.search || '') : '');
+const HELMET_FRAME = { haru: '#3f8cff', rin: '#ff4a4a' };
+function helmetSvg(who) {
+  const c = HELMET_FRAME[who] || '#9aa';
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='#0a1216'/>`
+    + `<path d='M8 64 C10 50 20 46 32 46 C44 46 54 50 56 64 Z' fill='#2a3138'/>`
+    + `<path d='M14 34 C14 18 22 10 32 10 C42 10 50 18 50 34 C50 42 46 47 32 47 C18 47 14 42 14 34 Z' fill='#d9dde2'/>`
+    + `<path d='M17 30 C18 22 25 19 32 19 C39 19 46 22 47 30 C47 36 42 39 32 39 C22 39 17 36 17 30 Z' fill='#11181e'/>`
+    + `<path d='M21 25 C25 21 31 20 36 21' stroke='#7fb8d8' stroke-width='2' fill='none' opacity='0.7'/>`
+    + `<path d='M14 34 h-3 v6 h4 Z M50 34 h3 v6 h-4 Z' fill='#9aa3ab'/>`
+    + `<rect x='28' y='11' width='8' height='6' rx='2' fill='${c}'/>`
+    + `<rect x='1.5' y='1.5' width='61' height='61' rx='4' fill='none' stroke='${c}' stroke-width='3'/></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
 const FACE_FILE = {
   haru: { calm: ['haru_calm'], smile: ['haru_happy'], grin: ['haru_wink'], shout: ['haru_shout'], surprise: ['haru_surprise'], serious: ['haru_serious'], strain: ['haru_strain'], pain: ['haru_pain'] },
   rin: { calm: ['rin_neutral'], smile: ['rin_smile', 'rin_smile2'], grin: ['rin_smile2'], shout: ['rin_shout'], surprise: ['rin_surprise'], serious: ['rin_serious'], strain: ['rin_strain'], pain: ['rin_pain'] },
@@ -156,13 +174,13 @@ export class Radio {
     if (!name) { f.classList.remove('on'); this.faceNow = null; return; }
     const sp = SPK[line.s]; if (sp) f.style.color = sp.color;
     if (name !== this.faceNow) {
-      this.faceImg.src = `ui/faces/${name}.webp`; this.faceNow = name;
+      this.faceImg.src = FACE_HELMET ? helmetSvg(FACE_OF[line.s]) : `ui/faces/${name}.webp`; this.faceNow = name;
       f.classList.remove('glitch'); void f.offsetWidth; f.classList.add('glitch');
     }
     f.classList.add('on');
   }
   /** 顔の絵を先に読んでおく（16枚・合わせて約180KB） */
-  preloadFaces() { if (this.facesLoaded) return; this.facesLoaded = true; for (const w in FACE_FILE) for (const m in FACE_FILE[w]) for (const n of FACE_FILE[w][m]) { const i = new Image(); i.src = `ui/faces/${n}.webp`; } }
+  preloadFaces() { if (this.facesLoaded || FACE_HELMET) return; this.facesLoaded = true; for (const w in FACE_FILE) for (const m in FACE_FILE[w]) for (const n of FACE_FILE[w][m]) { const i = new Image(); i.src = `ui/faces/${n}.webp`; } }
   pickVoices() {
     const all = this.synth.getVoices().filter(v => /^en[-_]/i.test(v.lang) || /^en$/i.test(v.lang));
     if (!all.length) return;
