@@ -39,6 +39,21 @@ if (tag === 'default') {
   const x = d[d.length - 1] || {};
   rep('weapon_data', !!(x.wpn && typeof x.wpn.msl === 'number' && /READY|CHG|COOL|FIRE/.test(x.wpn.lz) && Array.isArray(x.wingSt)), JSON.stringify(x.wpn) + ' wing=' + JSON.stringify(x.wingSt));
 }
+// [2026-12-20] 低い横長（1249×560）・アサルトフォームの視野（66°）でも、左右の計器画面の下の縁が画面に入る
+{ const THREE = await import('three'); const cam = C.camera, fakeP = { accelLocal: new THREE.Vector3(), angVel: new THREE.Vector3(), vibration: 0 }, sh = { x: 0, y: 0, z: 0 };
+  let worst = 9;
+  for (const fov of [72, 66]) {
+    cam.fov = fov; cam.aspect = 1249 / 560; cam.updateProjectionMatrix();
+    for (let i = 0; i < 120; i++) C.updateHead(1 / 30, fakeP, sh);
+    C.scene.updateMatrixWorld(true); cam.updateMatrixWorld(true);
+    for (const name of ['left', 'right']) {
+      const tex = C.mfds[name].tex; let mesh = null; C.rig.traverse((o) => { if (o.isMesh && o.material && o.material.map === tex) mesh = o; });
+      const pos = mesh.geometry.attributes.position, v = new THREE.Vector3();
+      for (let k = 0; k < pos.count; k++) { v.fromBufferAttribute(pos, k).multiplyScalar(1.25); mesh.localToWorld(v); v.project(cam); worst = Math.min(worst, v.y); }   // 1.25倍＝枠の分
+    }
+  }
+  rep('panel_fits_low_wide', worst > -1, `lowest NDC y=${worst.toFixed(3)} (−1 が画面の下の端)`);
+}
 rep('no_errors', errs.length === 0, `errors=${errs.length} ${errs.slice(0, 2).join(' | ')}`);
 console.log(`SUB_OK=${all}`);
 process.exit(0);

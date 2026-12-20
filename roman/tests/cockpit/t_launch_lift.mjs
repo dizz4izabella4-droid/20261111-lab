@@ -25,6 +25,7 @@ const poll0 = G.input.poll.bind(G.input); let inj = {};
 G.input.poll = (f) => { poll0(f); Object.assign(G.input.out, inj); };
 const until = async (fn, n = 3000) => { for (let i = 0; i < n && !fn(); i++) await raf(1); return fn(); };
 await until(() => S.mode === 'prep' && S.lift && S.lift !== 'pending', 2000);
+const said = []; { const s0 = G.radio.say.bind(G.radio); G.radio.say = (k, ...r) => { said.push([k, S.lift && S.lift.step]); return s0(k, ...r); }; }
 const L = S.lift, C = G.cockpit, steps = [], subs = new Set(); let t0 = S.t, auxDark = null, osSeen = false, radarBeforeLeft = false;
 rep('lift_starts', !!(L && L.active) && G.player.pos.y < 30 && L.step === 'aux', `mode=${S.mode} y=${G.player.pos.y.toFixed(1)} step=${L.step}`);
 for (let i = 0; i < 1500 && !L.done; i++) {
@@ -41,6 +42,8 @@ rep('stage_order', steps.join('>') === 'aux>os>inst>video>order>rise>done', step
 rep('aux_only', auxDark === true, `auxDark=${auxDark}`);
 rep('os_screen', osSeen, `os=${osSeen}`);
 rep('one_by_one', [0, 1, 2, 3, 4].every((n) => subs.has(n)) && !radarBeforeLeft, `subs=${[...subs].join(',')} radarBeforeLeft=${radarBeforeLeft}`);
+const sv = said.find((x) => x[0] === 'video_on'), sg = said.find((x) => x[0] === 'lift_go');
+rep('radio_lines', !!sv && sv[1] === 'video' && !!sg && sg[1] === 'order', JSON.stringify(said));
 rep('arrive_time', L.done && tA > 38 && tA < 42 && Math.abs(G.player.pos.y - 49.5) < 0.6 && !C.seq && !C.auxLamps.visible && C.hud360.tl.mesh.visible, `t=${tA.toFixed(2)}s y=${G.player.pos.y.toFixed(1)} seq=${!!C.seq}`);
 G.step(30, 1 / 30); rep('wait_clearance', S.mode === 'prep', `mode=${S.mode} (deck ${S.t - S.taxiDoneT})`);
 G.step(60, 1 / 30); window.__inj = null;

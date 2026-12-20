@@ -1075,3 +1075,8 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 無線：「メイン動力起動」はレーダーが点くとき。移動の指示（CTRL lift_go）と外の映像（AI video_on）は ChatGPT の台本待ちで今は無音（paste/GPT_boot_sequence_lines_paste.txt）。
 - 試験 tests/cockpit/t_launch_lift.mjs（段階の順・補助照明だけ・OS・一つずつ・約40秒で甲板・許可待ち・発進）、t_lift_spearpoint.mjs（暗いうちから任務説明・Enter で飛ばす）、t_backup_panel.mjs。
 - 2026-12-20 写真（Chi・LAUNCH43）を受けて修正：OS の段階で全周の画面のタイルが1枚だけ明るく点いていた（boot=0 だと番号 0 付近のタイルが黒くならない）→ 消えている間は boot=−0.1。全周の画面の表示（左右の飛行データ・方位のテープ）も暗いはずの段階で出ていた → MonitorHud.setShown で外の映像が入ってから出す（seq の hud）。SPEARPOINT の Enter 後の字幕は試験では消えている（radio.clear）→ 写真で再確認。
+
+## 計器盤の下が切れる問題・発艦の無線2本（2026-12-20）
+- 本人「表示が切れてる問題　最優先で直して」。低い横長の画面（Chi：1249×560）やアサルトフォーム（縦の視野66°）で、左右の計器画面の下の縁（視線から約36.5°下）が画面の下で切れていた（12/19 以前から）。cockpit.updateHead で、縦の視野の半分が 36.5°＋1.5° に足りない分だけ操縦席の台（rig）を上へ傾ける（ふだんの 72°・横長でない画面では約2°以内）。試験 t_backup_panel.mjs の panel_fits_low_wide（直す前は画面の下 −1.175、直した後 −0.977）。
+- 新しいパネル（?panel=new）ではレーダーの支え（青白く光って浮いて見えた棒）を出さない。
+- 発艦の無線：本人「管制2.外1採用」→ video_on（AI「外部映像、表示開始。」・外の映像の段階）、lift_go（管制「ランサー1、第1カタパルトへ上昇開始。」・移動の指示の段階）。radio.js と conversation/lines.json（voiced:false、声は未収録）。SPEARPOINT では任務説明が終わっているときだけ。

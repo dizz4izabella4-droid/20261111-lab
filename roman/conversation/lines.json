@@ -1540,5 +1540,27 @@
 "voiced": true
 }
 ]
+],
+"video_on": [
+[
+{
+"id": "video_on_a_0",
+"s": "AI",
+"en": "External video online.",
+"ja": "外部映像、表示開始。",
+"voiced": false
+}
+]
+],
+"lift_go": [
+[
+{
+"id": "lift_go_a_0",
+"s": "CTRL",
+"en": "Lancer One, we are raising you to catapult one.",
+"ja": "ランサー1、第1カタパルトへ上昇開始。",
+"voiced": false
+}
+]
 ]
 }
