@@ -367,7 +367,8 @@ export function buildCanyon(THREE, mats, q = {}) {
   // ---- 4a. Wall segments (48 x 200 m, 3 prebuilt LOD index buffers) ----
   // [2026-12-20] 本人「谷の壁を調べて」「今のうちに作って」：谷の壁と谷底の面は全部外向き（壁は岩の側、谷底は下向き）で、片面の材質なので谷の中や上から見ると描かれていなかった。
   //   ?snowwall=new で三角形の並び（遠近の3段すべて。update の差し替えも同じ配列）と光の向きを谷の内側へ。入口のふた・氷の滝は変えない。既定は今のまま（写真で前後を比べてから既定にする）
-  const WALL_IN = typeof location !== 'undefined' && /[?&]snowwall=new(&|$)/.test(location.search || '');
+  //   [2026-12-20] Chi の同じ角度の前後写真（snowcam=1/2/3、静止で60 FPS）で壁と谷底がつながって見えるのを確かめたので、内向きを既定に。?snowwall=old で前の向き
+  const WALL_IN = !(typeof location !== 'undefined' && /[?&]snowwall=old(&|$)/.test(location.search || ''));
   const wallLodIndices = [
     buildGridIndices(THREE, SEG.rows, SEG.cols, W.lodStrides[0], WALL_IN),
     buildGridIndices(THREE, SEG.rows, SEG.cols, W.lodStrides[1], WALL_IN),

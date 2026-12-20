@@ -55,7 +55,7 @@ function jumpGroups(dests) {
       ['雪原：遠くの山の板なし（?snowfix=nocards）', 'dest=canyon&snowcam=2&snowfix=nocards'],
       ['雪原：遠くの山の板の端をぼかす前（?snowcards=old）', 'dest=canyon&snowcam=2&snowcards=old'],
       ['雪原：洞窟の黒い箱にも霧（?snowfix=cavefog）', 'dest=canyon&snowcam=3&snowfix=cavefog'],
-      ['雪原：谷の壁と谷底を内向きに（?snowwall=new）', 'dest=canyon&snowcam=3&snowwall=new'],
+      ['雪原：谷の壁と谷底の前の向き（?snowwall=old）', 'dest=canyon&snowcam=3&snowwall=old'],
       ['ミサイル：前の撃ち方（押した瞬間に32発、?missile=old）', 'missile=old'],
       ['武器：12/19 の改良の前（レーザー・拡散・ホーミング、?weapons=old）', 'weapons=old'],
       ['フリーフライト：前の的の数（?freetgt=old）', 'freetgt=old'],
