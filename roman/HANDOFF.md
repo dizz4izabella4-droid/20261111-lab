@@ -1061,3 +1061,8 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - データは main.js の mfdData に wpn・wingSt・alt（地上の舞台だけ地面からの高さ、宇宙は null）を追加。描くのは cockpit.js の _buildPanel／_drawPanel。
 - 実機の前後写真で良くなったと確かめるまで既定にしない。`?cockpit=old` のときは常に前のまま。試験 tests/cockpit/t_backup_panel.mjs。
 - 2026-12-20 写真（Chi・P3/P4）を受けて ?panel=new を修正：内側のランプ（BOOST・HEAT）がレーダーの後ろに隠れていた → 左右のランプを外へ（x ±0.28、幅0.27）。レーダーの縁が太く白く光りすぎ → 細く暗めに。PROX は甲板の上では点けない（25 m 未満）。ランプは状態が変わったときだけ描き直す。
+
+## SPEARPOINT にも電源オン→昇降（2026-12-20）
+- 本人「スピアポイントとフリーフライトくらいは」「電源オンからの昇降ね」「入れて」→ main.js の出撃準備で昇降を使う条件に curStart()==='m1' を追加（NO ORDERS と同じ。帰艦のあとは今まで通り甲板から）。
+- 任務説明の無線は暗闇の中から流れ、説明が終わるか Enter で飛ばすまで発進しない（もとの taxiOK と briefDone の条件のまま）。?launch=old で甲板歩き。
+- 試験用に window.__game.startEp(start) を追加。試験 tests/cockpit/t_lift_spearpoint.mjs。

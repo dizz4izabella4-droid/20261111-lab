@@ -627,7 +627,8 @@ async function boot() {
     S.taxi = S.range ? null : 'pending'; S.taxiFrom = fromLand; S.taxiHold = false; S.keepBoot = !!fromLand;
     // [2026-12-19] NO ORDERS のはじめ（帰艦のあとではない）：甲板を歩く代わりに、甲板の下の昇降路から上がる（?launch=old で今までの甲板歩き）
     if (S.lift) { S.lift.end(); S.lift = null; }
-    if (!fromLand && !S.range && !LAUNCH_OLD && curStart() === 'free') { S.taxi = null; S.lift = 'pending'; }
+    // [2026-12-20] 本人「スピアポイントとフリーフライトくらいは」「電源オンからの昇降ね」「入れて」→ SPEARPOINT（m1）のはじめも昇降路から（任務説明は暗闇の中から流れ、終わるか Enter で飛ばすまで発進しない）
+    if (!fromLand && !S.range && !LAUNCH_OLD && (curStart() === 'free' || curStart() === 'm1')) { S.taxi = null; S.lift = 'pending'; }
     const landAt = fromLand ? player.pos.clone() : null, landQ = fromLand ? player.quat.clone() : null;
     player.reset();
     if (fromLand) { player.pos.copy(landAt); player.quat.copy(landQ); }   // 帰艦のあと：止まった所・向きのまま
@@ -2721,7 +2722,7 @@ async function boot() {
   startBtn.disabled = false;
   if (shoot) shoot.ready();   // [2026-12-16] 撮影：?shoot=demo（お手本）・?shoot=play（撮影ツールの再生役）ならここで場面へ
   try { if (sessionStorage.getItem('roman.openEp')) { sessionStorage.removeItem('roman.openEp'); epOpen(true); } } catch (_) {}   // [2026-12-13] 「各話選択へ」で戻ってきたとき
-  window.__game = { startNoOrders: () => { S.episode = epByStart('free').id; return startFree(); }, get radar() { return radar; }, get shoot() { return shoot; }, get mission() { return mission; }, arms, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
+  window.__game = { startNoOrders: () => { S.episode = epByStart('free').id; return startFree(); }, startEp: (st) => { S.episode = epByStart(st).id; return EP_ENTRY[st] ? EP_ENTRY[st].enter(EPG) : startFree(); }, get radar() { return radar; }, get shoot() { return shoot; }, get mission() { return mission; }, arms, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
 boot().catch((e) => { console.error(e); tlog.note('boot', e && e.message); loadMsg.textContent = 'ERROR: ' + e.message; });
