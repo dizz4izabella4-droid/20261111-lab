@@ -167,6 +167,8 @@ body.ms #edge{box-shadow:inset 0 0 90px rgba(255,170,40,.28),inset 0 0 0 2px rgb
 #padmap .pcol{position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px;width:165px}
 #padmap .pcol.l{left:8px}
 #padmap .pcol.r{right:8px;align-items:flex-end;text-align:right}
+/* [2026-12-20] Chi：低い画面（1249×560）で右の操作ガイドの下段が武器の表示（#wpn、画面中央から150px下）に重なっていた → 低い画面では左右の列を #wpn の少し上で終わるように */
+@media (max-height:760px){#padmap .pcol{top:auto;bottom:calc(50% - 138px);transform:none;max-height:calc(50% + 128px);overflow:hidden}}
 #padmap .pi{display:flex;align-items:center;gap:6px;padding:2px 6px;background:rgba(0,0,0,.28);border:1px solid var(--hud-dim);opacity:.62;line-height:1.25}
 #padmap .pcol.r .pi{flex-direction:row-reverse}
 #padmap .pi b{font-weight:400;min-width:24px;text-align:center;color:#fff;border:1px solid var(--hud);padding:0 3px}

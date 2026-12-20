@@ -49,10 +49,10 @@ if (tag === 'default') {
     for (const name of ['left', 'right']) {
       const tex = C.mfds[name].tex; let mesh = null; C.rig.traverse((o) => { if (o.isMesh && o.material && o.material.map === tex) mesh = o; });
       const pos = mesh.geometry.attributes.position, v = new THREE.Vector3();
-      for (let k = 0; k < pos.count; k++) { v.fromBufferAttribute(pos, k).multiplyScalar(1.25); mesh.localToWorld(v); v.project(cam); worst = Math.min(worst, v.y); }   // 1.25倍＝枠の分
+      for (let k = 0; k < pos.count; k++) { v.fromBufferAttribute(pos, k).multiplyScalar(1.3); mesh.localToWorld(v); v.project(cam); worst = Math.min(worst, v.y); }   // 1.25倍＝枠の分
     }
   }
-  rep('panel_fits_low_wide', worst > -1, `lowest NDC y=${worst.toFixed(3)} (−1 が画面の下の端)`);
+  rep('panel_fits_low_wide', worst > -0.93, `lowest NDC y=${worst.toFixed(3)} （−1 が画面の下の端。下に余白 −0.93 より上）`);
 }
 rep('no_errors', errs.length === 0, `errors=${errs.length} ${errs.slice(0, 2).join(' | ')}`);
 console.log(`SUB_OK=${all}`);
