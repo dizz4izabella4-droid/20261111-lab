@@ -151,7 +151,7 @@ export class Cockpit {
       const rsm = scrM(d.tex); if (!PANEL_OLD) { rsm.transparent = true; rsm.alphaTest = 0.02; }   // [2026-12-20] 丸いレーダー：四隅は透明
       g.add(new THREE.Mesh(new THREE.PlaneGeometry(RADAR_W, RADAR_W), rsm));
       if (PANEL_OLD) { const bz = new THREE.Mesh(new THREE.BoxGeometry(RADAR_W + 0.03, RADAR_W + 0.03, 0.02), darkM); bz.position.z = -0.012; g.add(bz); }
-      else { const rg = new THREE.Mesh(new THREE.TorusGeometry(RADAR_W * 0.5, 0.004, 6, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.4, 0.95) })); rg.position.z = -0.002; g.add(rg); g.scale.setScalar(1.12); }   // 光る細い丸い縁・少し大きく
+      else { const rg = new THREE.Mesh(new THREE.TorusGeometry(RADAR_W * 0.5, 0.0022, 6, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.85, 0.6) })); rg.position.z = -0.002; g.add(rg); g.scale.setScalar(1.12); }   // 光る細い丸い縁・少し大きく
       const st = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.02), frameM); st.position.set(0, -RADAR_W / 2 - 0.05, -0.03); g.add(st);
       g.position.set(0, -RADAR_D * Math.sin(RADAR_PITCH), -RADAR_D * Math.cos(RADAR_PITCH)); g.lookAt(0, 0, 0);
       rig.add(g); this.mfds.center = d; this.radarG = g;
@@ -195,7 +195,7 @@ export class Cockpit {
     const put = (tex, w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), scrM(tex)); m.position.set(x, y, z); m.lookAt(0, 0, 0); rig.add(m); return m; };
     const lw = IS_PHONE ? 256 : 512;
     P.lampL = panelTex(lw, lw / 8); P.lampR = panelTex(lw, lw / 8);
-    put(P.lampL.tex, 0.3, 0.0375, -0.25, -0.392, -0.88); put(P.lampR.tex, 0.3, 0.0375, 0.25, -0.392, -0.88);
+    put(P.lampL.tex, 0.27, 0.0338, -0.28, -0.392, -0.88); put(P.lampR.tex, 0.27, 0.0338, 0.28, -0.392, -0.88);   // [2026-12-20 写真] 内側のランプがレーダーの後ろに隠れた → 外へ
     const gs = IS_PHONE ? 64 : 128;
     P.att = panelTex(gs, gs); P.spd = panelTex(gs, gs); P.alt = panelTex(gs, gs);
     for (const [t, sz, x] of [[P.att, 0.06, -0.125], [P.spd, 0.034, 0.113], [P.alt, 0.034, 0.149]]) { const m = put(t.tex, sz, sz, x, -0.475, -0.82); m.material.transparent = true; m.material.alphaTest = 0.02; }
@@ -203,13 +203,14 @@ export class Cockpit {
   _drawPanel(data) {
     const P = this.panel; if (!P) return;
     const k = this.panelK == null ? 1 : this.panelK, test = k > 0.12 && k < 0.4;
-    const on = [!!data.warn || data.hull < 30 || data.shield < 30, data.hull < 30, data.shield < 30, !!data.boostLock, !!(data.wpn && data.wpn.over), !!(data.wpn && data.wpn.msl > 0), !!data.drift, data.prox != null && data.prox < 60];
+    const on = [!!data.warn || data.hull < 30 || data.shield < 30, data.hull < 30, data.shield < 30, !!data.boostLock, !!(data.wpn && data.wpn.over), !!(data.wpn && data.wpn.msl > 0), !!data.drift, data.prox != null && data.prox < 25 && !data.onDeck];
     const lamp = (T, from) => { const { ctx, w, h } = T; ctx.setTransform(w / 512, 0, 0, h / 64, 0, 0); ctx.fillStyle = '#08100d'; ctx.fillRect(0, 0, 512, 64);
       for (let i = 0; i < 4; i++) { const [lab, col] = LAMPS[from + i], lit = k >= 0.12 && (test || on[from + i]), x = 8 + i * 126;
         ctx.fillStyle = lit ? col : '#1c2420'; ctx.fillRect(x, 10, 116, 44); ctx.strokeStyle = '#3a4640'; ctx.lineWidth = 3; ctx.strokeRect(x, 10, 116, 44);
         ctx.fillStyle = lit ? '#10140f' : '#56625b'; ctx.font = 'bold 22px "Share Tech Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText(lab, x + 58, 40); }
       ctx.textAlign = 'left'; ctx.setTransform(1, 0, 0, 1, 0, 0); T.tex.needsUpdate = true; };
-    lamp(P.lampL, 0); lamp(P.lampR, 4);
+    const key = (test ? 'T' : k < 0.12 ? 'O' : on.map(Number).join(''));   // ランプは変わったときだけ描き直す
+    if (key !== P.lampKey) { P.lampKey = key; lamp(P.lampL, 0); lamp(P.lampR, 4); }
     const sweep = k < 0.4 ? 0 : k < 0.7 ? Math.sin((k - 0.4) / 0.3 * Math.PI) : null;   // 針の点検（一往復）
     const dial = (T, label, val, max, ticks) => { const { ctx, w } = T; ctx.setTransform(w / 128, 0, 0, w / 128, 0, 0); ctx.clearRect(0, 0, 128, 128);
       ctx.fillStyle = '#0a0e0c'; ctx.beginPath(); ctx.arc(64, 64, 62, 0, 7); ctx.fill(); ctx.strokeStyle = '#5a6660'; ctx.lineWidth = 4; ctx.stroke();
