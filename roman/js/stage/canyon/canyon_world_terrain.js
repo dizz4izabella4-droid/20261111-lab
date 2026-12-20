@@ -118,7 +118,8 @@ export function mergeGeometries(THREE, geos, withColor = false) {
 /**
  * Build a grid index buffer for a (rows x cols) vertex grid with given stride (1, 2, or 4).
  */
-export function buildGridIndices(THREE, rows, cols, stride) {
+/** flip：三角形の表裏を逆にする（[2026-12-19] 谷の壁だけで使う。既定 false は今までどおり。氷の滝も同じ関数） */
+export function buildGridIndices(THREE, rows, cols, stride, flip = false) {
   const rSteps = Math.floor((rows - 1) / stride);
   const cSteps = Math.floor((cols - 1) / stride);
   const count = rSteps * cSteps * W.triIdxPerQuad;
@@ -133,8 +134,8 @@ export function buildGridIndices(THREE, rows, cols, stride) {
       const b = r0 + c + stride;
       const d = r1 + c;
       const e = r1 + c + stride;
-      arr[k++] = a; arr[k++] = d; arr[k++] = b;
-      arr[k++] = b; arr[k++] = d; arr[k++] = e;
+      if (flip) { arr[k++] = a; arr[k++] = b; arr[k++] = d; arr[k++] = b; arr[k++] = e; arr[k++] = d; }
+      else { arr[k++] = a; arr[k++] = d; arr[k++] = b; arr[k++] = b; arr[k++] = d; arr[k++] = e; }
     }
   }
   return new THREE.BufferAttribute(arr, 1);
@@ -198,7 +199,7 @@ export function isInStrataBand(t) {
 /**
  * Build one 200 m canyon wall segment with 3 shared LOD index buffers.
  */
-export function buildWallSegment(THREE, segIdx, lodIndices, mat, pc) {
+export function buildWallSegment(THREE, segIdx, lodIndices, mat, pc, inward = false) {
   const tier = pc ? TIER.pc : TIER.phone;
   const sStart = segIdx * SEG.len;
   const vCount = SEG.rows * SEG.cols;
@@ -268,7 +269,7 @@ export function buildWallSegment(THREE, segIdx, lodIndices, mat, pc) {
     }
   }
 
-  computeGridNormals(positions, normals, SEG.rows, SEG.cols, 1);
+  computeGridNormals(positions, normals, SEG.rows, SEG.cols, inward ? -1 : 1);   // [2026-12-19] inward：光の向きも谷の内側へ（三角形の並びは lodIndices 側で反転）
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, V3S));

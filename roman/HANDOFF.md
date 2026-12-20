@@ -1044,3 +1044,5 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 2026-12-19 雪原（WHITE VEIN）の撮影用：固定カメラ ?snowcam=1（谷の縁）・2（遠くの山）・3（谷の中）と、見比べ用 ?snowfix=nocards（遠くの山の板を消す）・cardfade（板の端をぼかす）・cavefog（洞窟の黒い箱にも霧）。ふだんの見た目は変えない。原因の一覧は project-files orbital/reports/2026-12-19_snowfield_causes.md。
 
 - 2026-12-19 夜 雪原：遠くの山の板3枚の左右15%と下10%を透明へぼかすのを既定にした（公開版の同じ角度の写真 snowcam=2 で、板の四角い端が消えて山は残るのを確認）。?snowcards=old で前の見た目。洞窟の霧（?snowfix=cavefog）は写真で違いが見えず、既定にしない。
+
+- 2026-12-20 雪原：谷の壁と谷底の面は全部外向きで、片面の材質なので谷の中や上から見ると描かれていなかった（報告 project-files orbital/reports/2026-12-20_canyon_walls_analysis.md）。?snowwall=new で三角形の並び（遠近3段すべて）と光の向きを内側へ。既定は今のまま（同じ角度の写真で前後を比べてから既定にする）。入口のふた・氷の滝は変えない。
