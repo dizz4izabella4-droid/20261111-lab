@@ -2194,7 +2194,7 @@ async function boot() {
       warn: S.warn === 'IMPACT' ? '' : S.warn,
       // [2026-12-20] 予備計器・右の画面の武器の状態・僚機ランプ・高度（地上の舞台だけ。宇宙は null）
       wpn: { msl: weapons.lockTotal || 0, lz: weapons.lz.state === 'fire' ? 'FIRE' : weapons.lz.state === 'charge' ? 'CHG' : weapons.lz.cool > 0 ? 'COOL' : 'READY', heat: arms.ndHeat || 0, over: (arms.ndOver || 0) > 0, orb: arms.orbChg >= 0 ? 'CHG' + arms.orbLv : arms.orbCool > 0 ? 'COOL' : 'READY' },
-      wingSt: wing.map(w => w.state), alt: mfdAlt(),
+      wingSt: wing.map(w => w.state), alt: mfdAlt(), onDeck: S.mode === 'prep' || S.mode === 'launch',
     };
   }
 
