@@ -1869,7 +1869,7 @@ async function boot() {
     if (input.hit('KeyH')) $('help').classList.toggle('hidden');
     if (input.hit('KeyP')) mlog('画質：' + quality.label(quality.cycle()), 'g');
 
-    if (S.lift && S.lift !== 'pending' && S.mode !== 'prep') { S.lift.end(); S.lift = null; if (cockpit.radarG) cockpit.radarG.visible = true; }   // [2026-12-19] 発進・場面を離れたら片付ける
+    if (S.lift && S.lift !== 'pending' && S.mode !== 'prep') { S.lift.end(); S.lift = null; if (cockpit.radarG) cockpit.radarG.visible = true; cockpit.setPanelBoot(1); }   // [2026-12-19] 発進・場面を離れたら片付ける
     if (S.mode === 'prep') {
       if (S.keepBoot) { cockpit.setBoot(1.07); S.bootSnd = S.said1 = true; }   // [2026-12-16] 帰艦のあと：計器はついたまま（起動の音・無線はなし）
       else cockpit.setBoot(clamp((S.t - 0.4) / 2.0, 0, 1) * 1.07);
@@ -1890,6 +1890,7 @@ async function boot() {
         player.pos.set(CARRIER.catX[0], S.lift.y, CARRIER.catStartZ); player.quat.identity(); player.vel.set(0, 0, 0);
         cockpit.setBoot(S.lift.done ? 1.07 : S.lift.boot);
         if (cockpit.radarG) cockpit.radarG.visible = S.lift.done || S.lift.boot > 0.04;   // 真っ暗の間はレーダーも消えている
+        cockpit.setPanelBoot(S.lift.done ? 1 : Math.min(1, S.lift.boot / 1.07));   // [2026-12-20] 予備計器：ランプの点検 → 針 → 画面
         if (ev && ev.rise) { audio.beep(220, 0.5, 0.05); input.rumble(0.25, 0.15, 400); shake.add(0.06); }
         if (ev && !S.lift.done) shake.add(dt * 0.04);
         if (ev && ev.arrived) { audio.clunk(); shake.add(0.12); S.taxiHold = !!inp.boost; S.taxiDoneT = S.t; }
@@ -2146,6 +2147,12 @@ async function boot() {
     if (ember && ember.active && S.mode === 'flight' && ember.guideTarget) { const gt = ember.guideTarget(_emberGT); if (gt && gt.pos) _rObj.push(gt.pos); }
     for (const p of _rObj) radarPush(iq, p, 'obj', 0, true);
   }
+  function mfdAlt() {   // [2026-12-20] 予備の高度計：地上の舞台では地面からの高さ、それ以外は null
+    const D = S.dest; if (!D || !D.base) return null;
+    const lx = player.pos.x - D.base.x, lz = player.pos.z - D.base.z, ly = player.pos.y - D.base.y;
+    const sh = S.stageHost ? S.stageHost.groundAt(lx, lz, ly) : null, gh = D.ground ? D.ground(lx, lz, ly) : null, h = (sh != null && (gh == null || sh >= gh)) ? sh : gh;
+    return h == null ? null : Math.max(0, ly - h);
+  }
   function mfdData() {
     radarT -= 1;
     if (radarT <= 0) {
@@ -2185,6 +2192,9 @@ async function boot() {
       speed: player.speed, g: player.g, drift: player.drift, throttle: player.throttle,
       shield: player.shield, hull: player.hull, boost: player.boost, boostLock: player.boostLock,
       warn: S.warn === 'IMPACT' ? '' : S.warn,
+      // [2026-12-20] 予備計器・右の画面の武器の状態・僚機ランプ・高度（地上の舞台だけ。宇宙は null）
+      wpn: { msl: weapons.lockTotal || 0, lz: weapons.lz.state === 'fire' ? 'FIRE' : weapons.lz.state === 'charge' ? 'CHG' : weapons.lz.cool > 0 ? 'COOL' : 'READY', heat: arms.ndHeat || 0, over: (arms.ndOver || 0) > 0, orb: arms.orbChg >= 0 ? 'CHG' + arms.orbLv : arms.orbCool > 0 ? 'COOL' : 'READY' },
+      wingSt: wing.map(w => w.state), alt: mfdAlt(),
     };
   }
 

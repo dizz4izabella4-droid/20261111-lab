@@ -12,6 +12,11 @@ const _lq = new THREE.Quaternion(), _le = new THREE.Euler(0, 0, 0, 'YXZ');
 export const RADAR_PITCH = 25.25 * Math.PI / 180, RADAR_D = 0.78, RADAR_W = 2 * RADAR_D * Math.tan(5.25 * Math.PI / 180);
 // ?cockpit=old で前の 3 枚（見比べ用）
 export const CENTER_RADAR_OLD = typeof location !== 'undefined' && /[?&]cockpit=old(&|$)/.test(location.search || '');
+// [2026-12-20] 本人「この絵で作って」（Gemini G56c）「男ってのは、計器はあればあるだけ嬉しい」「３６０度ディスプレイが死んでも見えないといけない情報」：
+//   下の台に予備計器（警告ランプ8個・丸い計器3つ）、レーダーは丸く少し大きく、右の画面の固定4行を武器の状態に。実機の写真で確かめるまでは ?panel=new のときだけ
+export const PANEL_OLD = CENTER_RADAR_OLD || !(typeof location !== 'undefined' && /[?&]panel=new(&|$)/.test(location.search || ''));   // 試すときは ?panel=new（既定は今のまま）
+const LAMPS = [['CAUTION', '#ffb347'], ['HULL', '#ff5050'], ['SHIELD', '#7fd3ff'], ['BOOST', '#ffb347'], ['HEAT', '#ff7a3a'], ['LOCK', '#7dffc8'], ['FA OFF', '#ffb347'], ['PROX', '#ff5050']];
+function panelTex(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return { c, ctx: c.getContext('2d'), tex, w, h }; }
 
 function mfd(size = 512) {
   const c = document.createElement('canvas'); c.width = c.height = size;
@@ -143,11 +148,14 @@ export class Cockpit {
       mk('left', -0.25, -0.49, -0.83, 0.16); mk('right', 0.25, -0.49, -0.83, 0.16);
       const d = mfd(IS_PHONE ? 256 : 512);
       const g = new THREE.Group();
-      g.add(new THREE.Mesh(new THREE.PlaneGeometry(RADAR_W, RADAR_W), scrM(d.tex)));
-      const bz = new THREE.Mesh(new THREE.BoxGeometry(RADAR_W + 0.03, RADAR_W + 0.03, 0.02), darkM); bz.position.z = -0.012; g.add(bz);
+      const rsm = scrM(d.tex); if (!PANEL_OLD) { rsm.transparent = true; rsm.alphaTest = 0.02; }   // [2026-12-20] 丸いレーダー：四隅は透明
+      g.add(new THREE.Mesh(new THREE.PlaneGeometry(RADAR_W, RADAR_W), rsm));
+      if (PANEL_OLD) { const bz = new THREE.Mesh(new THREE.BoxGeometry(RADAR_W + 0.03, RADAR_W + 0.03, 0.02), darkM); bz.position.z = -0.012; g.add(bz); }
+      else { const rg = new THREE.Mesh(new THREE.TorusGeometry(RADAR_W * 0.5, 0.004, 6, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.4, 0.95) })); rg.position.z = -0.002; g.add(rg); g.scale.setScalar(1.12); }   // 光る細い丸い縁・少し大きく
       const st = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.02), frameM); st.position.set(0, -RADAR_W / 2 - 0.05, -0.03); g.add(st);
       g.position.set(0, -RADAR_D * Math.sin(RADAR_PITCH), -RADAR_D * Math.cos(RADAR_PITCH)); g.lookAt(0, 0, 0);
-      rig.add(g); this.mfds.center = d; this.radarG = g;   // [2026-12-19] 発艦演出の真っ暗の間はレーダーも消す（main.js の S.lift）
+      rig.add(g); this.mfds.center = d; this.radarG = g;
+      if (!PANEL_OLD) this._buildPanel(rig, scrM);   // [2026-12-19] 発艦演出の真っ暗の間はレーダーも消す（main.js の S.lift）
     }
 
     // armrest consoles + control grips (they move with the inputs)
@@ -179,6 +187,49 @@ export class Cockpit {
 
   setEnvironment(env) { this.scene.environment = env; }
   setBoot(v) { this.monitor.uniforms.boot.value = v; }
+  /** [2026-12-20] 予備計器の起動（0〜1）。発艦演出で順に点く：ランプの点検 → 針 → 画面。ふだんは 1 */
+  setPanelBoot(k) { this.panelK = k; }
+  /** [2026-12-20] 予備計器：警告ランプ（左右に4個ずつ）と丸い計器（左に予備の姿勢、右に速度と高度）。台の黒い面に、目に向けて置く */
+  _buildPanel(rig, scrM) {
+    this.panelK = 1; const P = this.panel = {};
+    const put = (tex, w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), scrM(tex)); m.position.set(x, y, z); m.lookAt(0, 0, 0); rig.add(m); return m; };
+    const lw = IS_PHONE ? 256 : 512;
+    P.lampL = panelTex(lw, lw / 8); P.lampR = panelTex(lw, lw / 8);
+    put(P.lampL.tex, 0.3, 0.0375, -0.25, -0.392, -0.88); put(P.lampR.tex, 0.3, 0.0375, 0.25, -0.392, -0.88);
+    const gs = IS_PHONE ? 64 : 128;
+    P.att = panelTex(gs, gs); P.spd = panelTex(gs, gs); P.alt = panelTex(gs, gs);
+    for (const [t, sz, x] of [[P.att, 0.06, -0.125], [P.spd, 0.034, 0.113], [P.alt, 0.034, 0.149]]) { const m = put(t.tex, sz, sz, x, -0.475, -0.82); m.material.transparent = true; m.material.alphaTest = 0.02; }
+  }
+  _drawPanel(data) {
+    const P = this.panel; if (!P) return;
+    const k = this.panelK == null ? 1 : this.panelK, test = k > 0.12 && k < 0.4;
+    const on = [!!data.warn || data.hull < 30 || data.shield < 30, data.hull < 30, data.shield < 30, !!data.boostLock, !!(data.wpn && data.wpn.over), !!(data.wpn && data.wpn.msl > 0), !!data.drift, data.prox != null && data.prox < 60];
+    const lamp = (T, from) => { const { ctx, w, h } = T; ctx.setTransform(w / 512, 0, 0, h / 64, 0, 0); ctx.fillStyle = '#08100d'; ctx.fillRect(0, 0, 512, 64);
+      for (let i = 0; i < 4; i++) { const [lab, col] = LAMPS[from + i], lit = k >= 0.12 && (test || on[from + i]), x = 8 + i * 126;
+        ctx.fillStyle = lit ? col : '#1c2420'; ctx.fillRect(x, 10, 116, 44); ctx.strokeStyle = '#3a4640'; ctx.lineWidth = 3; ctx.strokeRect(x, 10, 116, 44);
+        ctx.fillStyle = lit ? '#10140f' : '#56625b'; ctx.font = 'bold 22px "Share Tech Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText(lab, x + 58, 40); }
+      ctx.textAlign = 'left'; ctx.setTransform(1, 0, 0, 1, 0, 0); T.tex.needsUpdate = true; };
+    lamp(P.lampL, 0); lamp(P.lampR, 4);
+    const sweep = k < 0.4 ? 0 : k < 0.7 ? Math.sin((k - 0.4) / 0.3 * Math.PI) : null;   // 針の点検（一往復）
+    const dial = (T, label, val, max, ticks) => { const { ctx, w } = T; ctx.setTransform(w / 128, 0, 0, w / 128, 0, 0); ctx.clearRect(0, 0, 128, 128);
+      ctx.fillStyle = '#0a0e0c'; ctx.beginPath(); ctx.arc(64, 64, 62, 0, 7); ctx.fill(); ctx.strokeStyle = '#5a6660'; ctx.lineWidth = 4; ctx.stroke();
+      if (k >= 0.4) { ctx.strokeStyle = '#e9e2c8'; ctx.lineWidth = 2; for (let i = 0; i <= ticks; i++) { const a = Math.PI * 0.75 + i / ticks * Math.PI * 1.5; ctx.beginPath(); ctx.moveTo(64 + Math.cos(a) * 52, 64 + Math.sin(a) * 52); ctx.lineTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); ctx.stroke(); }
+        ctx.fillStyle = '#e9e2c8'; ctx.font = '16px "Share Tech Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText(label, 64, 100);
+        const f = sweep != null ? sweep : clamp(val / max, 0, 1), a = Math.PI * 0.75 + f * Math.PI * 1.5;
+        ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(64, 64); ctx.lineTo(64 + Math.cos(a) * 46, 64 + Math.sin(a) * 46); ctx.stroke(); ctx.textAlign = 'left'; }
+      ctx.setTransform(1, 0, 0, 1, 0, 0); T.tex.needsUpdate = true; };
+    dial(P.spd, 'SPD', data.speed || 0, 600, 12);
+    dial(P.alt, 'ALT', data.alt == null ? 0 : data.alt, 2000, 10);
+    { const { ctx, w } = P.att; ctx.setTransform(w / 128, 0, 0, w / 128, 0, 0); ctx.clearRect(0, 0, 128, 128);
+      ctx.save(); ctx.beginPath(); ctx.arc(64, 64, 60, 0, 7); ctx.clip(); ctx.fillStyle = '#0a0e0c'; ctx.fillRect(0, 0, 128, 128);
+      if (k >= 0.4) { ctx.translate(64, 64); ctx.rotate(-(data.bank || 0)); const off = clamp((sweep != null ? sweep * 0.5 : (data.pitch || 0)) / (Math.PI / 2), -1, 1) * 56;
+        ctx.fillStyle = '#3d7fb0'; ctx.fillRect(-120, -120 + off, 240, 120); ctx.fillStyle = '#7a5a33'; ctx.fillRect(-120, off, 240, 120);
+        ctx.strokeStyle = '#f2f2f2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-120, off); ctx.lineTo(120, off); ctx.stroke(); ctx.setTransform(w / 128, 0, 0, w / 128, 0, 0);
+        ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(30, 64); ctx.lineTo(54, 64); ctx.lineTo(64, 72); ctx.lineTo(74, 64); ctx.lineTo(98, 64); ctx.stroke();
+        ctx.fillStyle = '#e9e2c8'; ctx.font = '14px "Share Tech Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText('STBY ATT', 64, 112); ctx.textAlign = 'left'; }
+      ctx.restore(); ctx.strokeStyle = '#5a6660'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(64, 64, 61, 0, 7); ctx.stroke();
+      ctx.setTransform(1, 0, 0, 1, 0, 0); P.att.tex.needsUpdate = true; }
+  }
 
   /** grips follow the pilot's inputs */
   updateControls(inp, throttle) {
@@ -228,6 +279,7 @@ export class Cockpit {
     if (this.mfdTimer > 0) return;
     this.mfdTimer = 1 / 12;
     drawRadar(this.mfds.center, data, this.time);
+    if (this.panel) this._drawPanel(data);
     if (this.mfds.left) drawADI(this.mfds.left, data, this.time);
     if (this.mfds.right) drawStatus(this.mfds.right, data, this.time);
     this.monitor.uniforms.tint.value.set(data.form === 'ms' ? 0.62 : 0.35, data.form === 'ms' ? 0.45 : 0.42, data.form === 'ms' ? 0.2 : 0.45);
@@ -253,6 +305,8 @@ function drawRadar(d, data, t) {
   //   画像が 256（スマホ）でも 512 と同じ絵になるよう、512 の座標で描いて縮める。?cockpit=old は前の細さ
   const { ctx } = d; const s = 512, K = CENTER_RADAR_OLD ? 1 : 1.9;
   ctx.setTransform(d.size / s, 0, 0, d.size / s, 0, 0);
+  const round = !PANEL_OLD;   // [2026-12-20] 丸いレーダー：円の外は透明
+  if (round) { ctx.clearRect(0, 0, s, s); ctx.save(); ctx.beginPath(); ctx.arc(s / 2, s / 2, s * 0.5, 0, 7); ctx.clip(); }
   frame(ctx, s, CENTER_RADAR_OLD ? 'TAC  2.5KM' : '');
   const cx = s / 2, cy = CENTER_RADAR_OLD ? s / 2 + 20 : s / 2, R = s * (CENTER_RADAR_OLD ? 0.42 : 0.46), range = 2500;
   ctx.strokeStyle = GD; ctx.lineWidth = 2 * K;
@@ -275,6 +329,7 @@ function drawRadar(d, data, t) {
   ctx.fillStyle = G; ctx.beginPath(); ctx.moveTo(cx, cy - 12 * K); ctx.lineTo(cx + 9 * K, cy + 10 * K); ctx.lineTo(cx, cy + 5 * K); ctx.lineTo(cx - 9 * K, cy + 10 * K); ctx.fill();
   if (CENTER_RADAR_OLD) { ctx.font = '20px "Share Tech Mono", monospace'; ctx.fillStyle = G; ctx.fillText(`OBJ ${String(data.radar.length).padStart(3, '0')}`, s - 120, 32); }
   scan(ctx, s);
+  if (round) ctx.restore();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
@@ -358,7 +413,11 @@ function drawStatus(d, data, t) {
   ctx.fillStyle = data.boostLock ? RED : G; ctx.fillRect(88, s - 48, 146 * data.boost, 14);
   ctx.fillStyle = G;
   const blink = Math.sin(t * 10) > 0;
-  const sys = [['ENG', 'OK', G], ['RCS', 'OK', G], ['WPN', 'SAFE', GD], ['COM', 'LNK', G]];
+  const W = data.wpn, wingC = ['#3f8cff', '#ff4a4a'];
+  const sys = (PANEL_OLD || !W) ? [['ENG', 'OK', G], ['RCS', 'OK', G], ['WPN', 'SAFE', GD], ['COM', 'LNK', G]]   // [2026-12-20] 新しいパネル：固定の4行を武器の本当の状態に
+    : [['MSL', `L${String(W.msl).padStart(2, '0')}`, W.msl ? AMB : G], ['LZR', W.lz, W.lz === 'READY' ? G : AMB], ['SPR', W.over ? 'OVHT' : `${Math.round(W.heat * 100)}%`, W.over ? RED : W.heat >= 0.7 ? AMB : G], ['HOM', W.orb, W.orb === 'READY' ? G : AMB]];
+  if (!PANEL_OLD && data.wingSt) data.wingSt.slice(0, 2).forEach((st, i) => { ctx.fillStyle = st === 'docked' ? '#333' : wingC[i]; ctx.beginPath(); ctx.arc(s - 150 + i * 30, 30, 9, 0, 7); ctx.fill(); });
+  if (!PANEL_OLD && data.home) { const a = Math.atan2(data.home.x, -data.home.z); ctx.save(); ctx.translate(s - 50, 30); ctx.rotate(a); ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(9, 10); ctx.lineTo(-9, 10); ctx.closePath(); ctx.fill(); ctx.restore(); }
   sys.forEach(([a, b, c], i) => { ctx.fillStyle = GD; ctx.fillText(a, s - 150, s - 160 + i * 32); ctx.fillStyle = c; ctx.fillText(b, s - 90, s - 160 + i * 32); });
   if (data.warn && blink) { ctx.fillStyle = RED; ctx.font = '28px "Share Tech Mono", monospace'; ctx.fillText(data.warn, 22, 72); }
   scan(ctx, s);
