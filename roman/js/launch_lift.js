@@ -1,23 +1,26 @@
-// [2026-12-19] NO ORDERS の発艦イベント（試作・試験版のみ）。本人「それで作って」（G55 の合格7枚が目標）
-//   真っ暗 → レーダー起動 → 甲板の下の昇降路を上がりながら全周の画面がまん中から点く → 甲板（第1カタパルト）→ 今のカタパルト発進
-//   ・新しいステージ・描画の段は足さない。昇降路は小さな箱（内側を描く板4枚＋床）と1枚の絵（canvas）だけ。全周の画面は画面の上の黒いタイル（DOM）
-//   ・ブースト（SHIFT／RT）を押している間は6倍速。操作できるまでの時間は今の甲板歩き（約15.5秒、早足5.1秒）より短い（約7秒、早送り約1.5秒）
-//   ・?launch=old で今の甲板歩き。他の話は今までどおり
+// [2026-12-19] NO ORDERS の発艦イベント。本人「それで作って」（G55 の合格7枚が目標）
+// [2026-12-20] 本人「スクランブル発進じゃないんだから」「通常発艦はさ　時間をかけたい」「補助照明だけから入り　中央のコンソールにOSの起動画面　一つずつ点灯した後、
+//   スクリーンの映像が入る、発艦位置に移動の指示があり、昇降、発艦許可の後、出撃」→ 段階ごとにじっくり（約43秒）。SPEARPOINT も同じ（main.js）。
+//   1 補助照明だけ → 2 中央の丸い画面に OS の起動画面（仮。G57 のコンセプト画が来たら差し替え）→ 3 ランプの点検・左の画面・右の画面・計器の針・レーダーが一つずつ
+//   → 4 全周の画面に外の映像（前からあるタイルの起動）→ 5 発艦位置へ移動の指示（昇降機の固定が外れる音）→ 6 昇降（10秒）→ 甲板で発艦許可 → ブーストで出撃
+//   ・Enter で甲板の許可待ちまで飛ばす（ブーストの早送りはなし）。秒数は LIFT の表で変えられる。?launch=old で前の甲板歩き
+//   ・昇降路は小さな箱（内側を描く板4枚＋床）と1枚の絵（canvas）だけ（12/19 のまま）
 import * as THREE from 'three';
-import { RADAR_PITCH } from './cockpit.js';
 
 export const LAUNCH_OLD = typeof location !== 'undefined' && /[?&]launch=old(&|$)/.test(location.search || '');
 export const LIFT = {
-  dark: 0.6,      // 真っ暗（計器も消えている）
-  power: 1.2,     // 計器・レーダーが立ち上がる
-  live: 0.8,      // レーダーが回り出す。画面はまだ黒い
-  rise: 4.0,      // 昇降路を上がる時間
+  aux: 4.0,       // 1 補助照明だけ（計器も全周の画面も消えている）
+  os: 8.0,        // 2 中央の丸い画面に OS の起動画面
+  inst: 10.0,     // 3 計器が一つずつ：ランプの点検 → 左の画面 → 右の画面 → 計器の針 → レーダー（5等分）
+  video: 4.0,     // 4 全周の画面に外の映像（タイルが一枚ずつ点く）
+  order: 4.0,     // 5 発艦位置へ移動の指示（無線は台本待ち）・昇降機の固定が外れる
+  rise: 10.0,     // 6 昇降路を上がる
+  deck: 2.5,      // 甲板に着いてから発艦許可（無線）と発進の案内まで
   depth: 30,      // 上がる高さ（m）：甲板の下 depth m から
-  openAt: 0.2, openDur: 1.8,   // 上がり始めて openAt 秒から openDur 秒かけて全周の画面がまん中から点く
-  fast: 6,        // ブーストを押している間の倍率
-  cols: 12, rows: 7,
   shaft: [16, 20],  // 昇降路の幅（x）・奥行き（z）（m）
 };
+const STEPS = ['aux', 'os', 'inst', 'video', 'order', 'rise'];
+export function liftTotal() { return STEPS.reduce((a, k) => a + LIFT[k], 0); }
 
 function shaftTex(phone) {
   const s = phone ? 128 : 256, c = document.createElement('canvas'); c.width = c.height = s;
@@ -32,11 +35,11 @@ function shaftTex(phone) {
 }
 
 export class LaunchLift {
-  /** o: { scene, x, z, deckY（甲板の上面）, posY（甲板に立ったときの自機の高さ）, phone, canvas（WebGL の canvas。黒いタイルはこの直後に置く） } */
+  /** o: { scene, x, z, deckY（甲板の上面）, posY（甲板に立ったときの自機の高さ）, phone } */
   constructor(o) {
     Object.assign(this, o);
-    this.active = false; this.done = false; this.t = 0; this.boot = 0; this.y = o.posY;
-    this.group = null; this.wrap = null; this.tiles = [];
+    this.active = false; this.done = false; this.t = 0; this.y = o.posY; this.step = 'aux'; this.stepK = 0;
+    this.group = null;
   }
   _build() {
     const [W, D] = LIFT.shaft, H = this.deckY - (this.posY - LIFT.depth) + 12, tex = shaftTex(this.phone);
@@ -53,63 +56,45 @@ export class LaunchLift {
     this.plat = plat; this.group = new THREE.Group(); this.group.add(box, plat, rim);
     this.group.visible = false; this.scene.add(this.group);
   }
-  _buildWrap(camera) {
-    if (typeof document === 'undefined' || !document.createElement) return;
-    const w = document.createElement('div'); w.className = 'liftwrap';
-    Object.assign(w.style, { position: 'fixed', left: '0', top: '0', right: '0', bottom: '0', pointerEvents: 'none', display: 'none' });
-    for (let r = 0; r < LIFT.rows; r++) for (let c = 0; c < LIFT.cols; c++) {
-      const e = document.createElement('div');
-      Object.assign(e.style, { position: 'absolute', left: (c * 100 / LIFT.cols) + '%', top: (r * 100 / LIFT.rows) + '%', width: (100 / LIFT.cols + 0.05) + '%', height: (100 / LIFT.rows + 0.05) + '%',
-        background: '#000', boxShadow: 'inset 0 0 0 1px rgba(70,100,120,0.22)', transition: 'opacity .35s, box-shadow .2s' });
-      const cx = (c + 0.5) / LIFT.cols - 0.5, cy = (r + 0.5) / LIFT.rows - 0.5;
-      e._d = Math.hypot(cx * 1.6, cy) / Math.hypot(0.8, 0.5);   // まん中から外へ（0〜1）
-      e._c = c; e._r = r; w.appendChild(e); this.tiles.push(e);
-    }
-    if (this.canvas && this.canvas.after) this.canvas.after(w); else if (document.body && document.body.appendChild) document.body.appendChild(w);
-    this.wrap = w;
-  }
-  /** レーダーの画面にかかるタイルは最初から開けておく（全周の画面が黒い間もレーダーは見える） */
-  _holeTiles(camera) {
-    const vf = (camera && camera.fov ? camera.fov : 66) * Math.PI / 360, asp = camera && camera.aspect ? camera.aspect : 16 / 9;
-    const ty = (a) => 0.5 + Math.tan(a) / Math.tan(vf) * 0.5, tx = (a) => 0.5 + Math.tan(a) / (Math.tan(vf) * asp) * 0.5;
-    const y0 = ty(RADAR_PITCH - 7.5 * Math.PI / 180), y1 = ty(RADAR_PITCH + 7.5 * Math.PI / 180), x0 = tx(-8 * Math.PI / 180), x1 = tx(8 * Math.PI / 180);
-    for (const e of this.tiles) {
-      const l = e._c / LIFT.cols, r = (e._c + 1) / LIFT.cols, t = e._r / LIFT.rows, b = (e._r + 1) / LIFT.rows;
-      e._hole = r > x0 && l < x1 && b > y0 && t < y1;
-    }
-  }
-  start(camera) {
+  start() {
     if (!this.group) this._build();
-    if (!this.wrap) this._buildWrap(camera);
-    this._holeTiles(camera);
-    this.active = true; this.done = false; this.t = 0; this.boot = 0; this.y = this.posY - LIFT.depth; this._opened = false;
+    this.active = true; this.done = false; this.t = 0; this.y = this.posY - LIFT.depth; this.step = 'aux'; this.stepK = 0;
     this.group.visible = true; this.plat.position.set(this.x, this.y - 9.2, this.z);
-    if (this.wrap) { this.wrap.style.display = 'block'; for (const e of this.tiles) { e._op = e._hole; e.style.opacity = e._hole ? '0' : '1'; e.style.boxShadow = 'inset 0 0 0 1px rgba(70,100,120,0.22)'; } }
     return this;
   }
-  /** 毎フレーム。fast：ブーストを押している。返り値：{ power: 計器が点き始めた, rise: 上がり始めた, arrived: 甲板に着いた } */
-  update(dt, fast = false) {
-    const ev = { power: false, rise: false, arrived: false };
+  /** 今の段階と、その段階の中の進み（0〜1） */
+  _where(t) { let a = 0; for (const k of STEPS) { if (t < a + LIFT[k]) return [k, (t - a) / LIFT[k]]; a += LIFT[k]; } return ['done', 1]; }
+  /** 毎フレーム。skip：Enter（甲板まで飛ばす）。返り値：{ step: 段階が変わったらその名前, sub: 計器の小さな段（0〜4）が変わったらその番号, rise, arrived } */
+  update(dt, skip = false) {
+    const ev = { step: null, sub: null, rise: false, arrived: false };
     if (!this.active || this.done) return ev;
-    const L = LIFT, t0 = this.t; this.t += dt * (fast ? L.fast : 1);
-    const tP = L.dark, tL = tP + L.power, tR = tL + L.live, tA = tR + L.rise;
-    if (t0 < tP && this.t >= tP) ev.power = true;
-    if (t0 < tR && this.t >= tR) ev.rise = true;
-    this.boot = Math.min(1, Math.max(0, (this.t - tP) / L.power)) * 1.07;
-    const k = Math.min(1, Math.max(0, (this.t - tR) / L.rise)), e = k * k * (3 - 2 * k);
-    this.y = this.posY - L.depth * (1 - e);
+    const total = liftTotal(), [s0, k0] = this._where(this.t);
+    this.t = skip ? total : this.t + dt;
+    const [s1, k1] = this._where(this.t);
+    if (s1 !== s0) { ev.step = s1; if (s1 === 'rise') ev.rise = true; }
+    if (s1 === 'inst') { const a = s0 === 'inst' ? Math.floor(k0 * 5) : -1, b = Math.floor(k1 * 5); if (b !== a) ev.sub = b; }
+    this.step = s1; this.stepK = k1;
+    const k = s1 === 'rise' ? k1 : s1 === 'done' ? 1 : 0, e = k * k * (3 - 2 * k);
+    this.y = this.posY - LIFT.depth * (1 - e);
     this.plat.position.y = this.y - 9.2;
-    if (this.wrap) {   // 全周の画面：まん中から外へ、縁が光ってから開く
-      const o = Math.max(0, (this.t - tR - L.openAt) / L.openDur);
-      for (const el of this.tiles) {
-        if (el._op) continue;
-        if (o >= el._d) { el._op = true; el.style.boxShadow = 'inset 0 0 0 2px rgba(120,230,255,0.95)'; el.style.opacity = '0'; }
-      }
-    }
-    if (this.t >= tA) { this.done = true; ev.arrived = true; this.y = this.posY; this._hideWrap(); }
+    if (this.t >= total) { this.done = true; ev.arrived = true; this.y = this.posY; this.step = 'done'; }
     return ev;
   }
-  _hideWrap() { if (this.wrap) this.wrap.style.display = 'none'; }
+  /** 段階から計器の点き方を出す（cockpit.setSeq へ渡す） */
+  seq() {
+    const s = this.step, k = this.stepK, order = STEPS.indexOf(s), after = (n) => s === 'done' || order > STEPS.indexOf(n);
+    const sub = s === 'inst' ? Math.floor(k * 5) : after('inst') ? 5 : -1;   // 0 ランプ点検, 1 左, 2 右, 3 針, 4 レーダー
+    return {
+      power: s === 'aux' ? 0 : s === 'os' ? 0.15 : s === 'inst' ? 0.15 + 0.85 * k : 1,
+      aux: s !== 'done',
+      os: s === 'os' ? k : null,
+      lamps: sub < 0 ? 'off' : sub === 0 ? 'test' : 'live',
+      left: sub >= 1, right: sub >= 2,
+      dials: sub < 3 ? 'off' : sub === 3 ? Math.min(1, (k * 5 - 3)) : 'live',
+      radar: sub >= 4,
+      canopy: s === 'video' ? k * 1.07 : after('video') ? 1.07 : 0,
+    };
+  }
   /** 発進したら・場面を離れたら片付ける（昇降路は隠すだけ） */
-  end() { this.active = false; this._hideWrap(); if (this.group) this.group.visible = false; }
+  end() { this.active = false; if (this.group) this.group.visible = false; }
 }

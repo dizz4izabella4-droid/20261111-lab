@@ -39,6 +39,9 @@ export class Cockpit {
     this.fill = new THREE.PointLight(0xffe2b8, 0.25, 2.5, 2); this.fill.position.set(0, 0.6, 0.2); S.add(this.fill);
     this.glowL = new THREE.PointLight(0x7fe9ff, 0.12, 1.2, 2); this.glowL.position.set(0, -0.3, -0.45); S.add(this.glowL);
     this.warnL = new THREE.PointLight(0xff3020, 0.0, 3, 2); this.warnL.position.set(0, 0.2, 0.1); S.add(this.warnL);
+    // [2026-12-20] 起動の段階（launch_lift.js）：補助照明（琥珀色）。ふだんは消えている
+    this.auxL = new THREE.PointLight(0xffa040, 0.0, 2.2, 2); this.auxL.position.set(0, -0.25, -0.5); S.add(this.auxL);
+    this._pow = { env: this.scene.environmentIntensity, fill: this.fill.intensity, glow: this.glowL.intensity }; this.seq = null;
 
     // ---------- materials
     const frameM = new THREE.MeshStandardMaterial({ color: 0x2b2f36, metalness: 0.7, roughness: 0.42, map: t.cockpit.map, bumpMap: t.cockpit.bump, bumpScale: 0.5 });
@@ -123,6 +126,9 @@ export class Cockpit {
     add(cg, consoleM, rig);
     const stem = add(new THREE.CylinderGeometry(0.05, 0.07, 1.0, 12), frameM, rig); stem.position.set(0, -1.1, -0.9);
     const lip = add(new THREE.BoxGeometry(0.8, 0.004, 0.004), ledM, rig); lip.position.set(0, -0.388, -0.915);
+    { const am = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.1, 0.3) }); this.auxLamps = new THREE.Group();   // [2026-12-20] 補助照明：台の縁の小さな琥珀色の灯り（起動の間だけ）
+      for (const x of [-0.38, -0.3, -0.18, 0.18, 0.3, 0.38]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.005, 0.006), am); m.position.set(x, -0.384, -0.912); this.auxLamps.add(m); }
+      this.auxLamps.visible = false; rig.add(this.auxLamps); }
     this.mfds = {};
     const scrM = (tex) => new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.2, 1.2, 1.2) });
     const mk = (name, x, y, z, w) => {
@@ -189,6 +195,13 @@ export class Cockpit {
   setBoot(v) { this.monitor.uniforms.boot.value = v; }
   /** [2026-12-20] 予備計器の起動（0〜1）。発艦演出で順に点く：ランプの点検 → 針 → 画面。ふだんは 1 */
   setPanelBoot(k) { this.panelK = k; }
+  /** [2026-12-20] 起動の段階（launch_lift.js の seq()）。null でふだんどおり。{ power 0〜1, aux, os(0〜1|null), lamps 'off'|'test'|'live', left, right, dials 'off'|0〜1|'live', radar } */
+  setSeq(q) {
+    this.seq = q || null; const p = q ? q.power : 1, P = this._pow;
+    this.scene.environmentIntensity = P.env * (0.06 + 0.94 * p); this.fill.intensity = P.fill * p; this.glowL.intensity = P.glow * p;
+    this.auxL.intensity = q && q.aux ? 0.22 * (1 - 0.6 * p) : 0; this.auxLamps.visible = !!(q && q.aux);
+    if (!q) this.mfdTimer = 0;
+  }
   /** [2026-12-20] 予備計器：警告ランプ（左右に4個ずつ）と丸い計器（左に予備の姿勢、右に速度と高度）。台の黒い面に、目に向けて置く */
   _buildPanel(rig, scrM) {
     this.panelK = 1; const P = this.panel = {};
@@ -202,19 +215,20 @@ export class Cockpit {
   }
   _drawPanel(data) {
     const P = this.panel; if (!P) return;
-    const k = this.panelK == null ? 1 : this.panelK, test = k > 0.12 && k < 0.4;
+    const q = this.seq, k = this.panelK == null ? 1 : this.panelK;
+    const test = q ? q.lamps === 'test' : k > 0.12 && k < 0.4, lampOff = q ? q.lamps === 'off' : k < 0.12;
+    const dialOff = q ? q.dials === 'off' : k < 0.4, sweep = q ? (typeof q.dials === 'number' ? Math.sin(q.dials * Math.PI) : null) : k < 0.4 ? 0 : k < 0.7 ? Math.sin((k - 0.4) / 0.3 * Math.PI) : null;
     const on = [!!data.warn || data.hull < 30 || data.shield < 30, data.hull < 30, data.shield < 30, !!data.boostLock, !!(data.wpn && data.wpn.over), !!(data.wpn && data.wpn.msl > 0), !!data.drift, data.prox != null && data.prox < 25 && !data.onDeck];
     const lamp = (T, from) => { const { ctx, w, h } = T; ctx.setTransform(w / 512, 0, 0, h / 64, 0, 0); ctx.fillStyle = '#08100d'; ctx.fillRect(0, 0, 512, 64);
-      for (let i = 0; i < 4; i++) { const [lab, col] = LAMPS[from + i], lit = k >= 0.12 && (test || on[from + i]), x = 8 + i * 126;
+      for (let i = 0; i < 4; i++) { const [lab, col] = LAMPS[from + i], lit = !lampOff && (test || on[from + i]), x = 8 + i * 126;
         ctx.fillStyle = lit ? col : '#1c2420'; ctx.fillRect(x, 10, 116, 44); ctx.strokeStyle = '#3a4640'; ctx.lineWidth = 3; ctx.strokeRect(x, 10, 116, 44);
         ctx.fillStyle = lit ? '#10140f' : '#56625b'; ctx.font = 'bold 22px "Share Tech Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText(lab, x + 58, 40); }
       ctx.textAlign = 'left'; ctx.setTransform(1, 0, 0, 1, 0, 0); T.tex.needsUpdate = true; };
-    const key = (test ? 'T' : k < 0.12 ? 'O' : on.map(Number).join(''));   // ランプは変わったときだけ描き直す
+    const key = (test ? 'T' : lampOff ? 'O' : on.map(Number).join(''));   // ランプは変わったときだけ描き直す
     if (key !== P.lampKey) { P.lampKey = key; lamp(P.lampL, 0); lamp(P.lampR, 4); }
-    const sweep = k < 0.4 ? 0 : k < 0.7 ? Math.sin((k - 0.4) / 0.3 * Math.PI) : null;   // 針の点検（一往復）
     const dial = (T, label, val, max, ticks) => { const { ctx, w } = T; ctx.setTransform(w / 128, 0, 0, w / 128, 0, 0); ctx.clearRect(0, 0, 128, 128);
       ctx.fillStyle = '#0a0e0c'; ctx.beginPath(); ctx.arc(64, 64, 62, 0, 7); ctx.fill(); ctx.strokeStyle = '#5a6660'; ctx.lineWidth = 4; ctx.stroke();
-      if (k >= 0.4) { ctx.strokeStyle = '#e9e2c8'; ctx.lineWidth = 2; for (let i = 0; i <= ticks; i++) { const a = Math.PI * 0.75 + i / ticks * Math.PI * 1.5; ctx.beginPath(); ctx.moveTo(64 + Math.cos(a) * 52, 64 + Math.sin(a) * 52); ctx.lineTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); ctx.stroke(); }
+      if (!dialOff) { ctx.strokeStyle = '#e9e2c8'; ctx.lineWidth = 2; for (let i = 0; i <= ticks; i++) { const a = Math.PI * 0.75 + i / ticks * Math.PI * 1.5; ctx.beginPath(); ctx.moveTo(64 + Math.cos(a) * 52, 64 + Math.sin(a) * 52); ctx.lineTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); ctx.stroke(); }
         ctx.fillStyle = '#e9e2c8'; ctx.font = '16px "Share Tech Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText(label, 64, 100);
         const f = sweep != null ? sweep : clamp(val / max, 0, 1), a = Math.PI * 0.75 + f * Math.PI * 1.5;
         ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(64, 64); ctx.lineTo(64 + Math.cos(a) * 46, 64 + Math.sin(a) * 46); ctx.stroke(); ctx.textAlign = 'left'; }
@@ -223,7 +237,7 @@ export class Cockpit {
     dial(P.alt, 'ALT', data.alt == null ? 0 : data.alt, 2000, 10);
     { const { ctx, w } = P.att; ctx.setTransform(w / 128, 0, 0, w / 128, 0, 0); ctx.clearRect(0, 0, 128, 128);
       ctx.save(); ctx.beginPath(); ctx.arc(64, 64, 60, 0, 7); ctx.clip(); ctx.fillStyle = '#0a0e0c'; ctx.fillRect(0, 0, 128, 128);
-      if (k >= 0.4) { ctx.translate(64, 64); ctx.rotate(-(data.bank || 0)); const off = clamp((sweep != null ? sweep * 0.5 : (data.pitch || 0)) / (Math.PI / 2), -1, 1) * 56;
+      if (!dialOff) { ctx.translate(64, 64); ctx.rotate(-(data.bank || 0)); const off = clamp((sweep != null ? sweep * 0.5 : (data.pitch || 0)) / (Math.PI / 2), -1, 1) * 56;
         ctx.fillStyle = '#3d7fb0'; ctx.fillRect(-120, -120 + off, 240, 120); ctx.fillStyle = '#7a5a33'; ctx.fillRect(-120, off, 240, 120);
         ctx.strokeStyle = '#f2f2f2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-120, off); ctx.lineTo(120, off); ctx.stroke(); ctx.setTransform(w / 128, 0, 0, w / 128, 0, 0);
         ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(30, 64); ctx.lineTo(54, 64); ctx.lineTo(64, 72); ctx.lineTo(74, 64); ctx.lineTo(98, 64); ctx.stroke();
@@ -279,10 +293,11 @@ export class Cockpit {
     this.mfdTimer -= dt;
     if (this.mfdTimer > 0) return;
     this.mfdTimer = 1 / 12;
-    drawRadar(this.mfds.center, data, this.time);
+    const q = this.seq;   // [2026-12-20] 起動の段階：消えている画面は黒、中央は OS の起動画面（仮）
+    if (q && q.os != null) drawOS(this.mfds.center, q.os, this.time); else if (q && !q.radar) blank(this.mfds.center, !PANEL_OLD); else drawRadar(this.mfds.center, data, this.time);
     if (this.panel) this._drawPanel(data);
-    if (this.mfds.left) drawADI(this.mfds.left, data, this.time);
-    if (this.mfds.right) drawStatus(this.mfds.right, data, this.time);
+    if (this.mfds.left) { if (q && !q.left) blank(this.mfds.left); else drawADI(this.mfds.left, data, this.time); }
+    if (this.mfds.right) { if (q && !q.right) blank(this.mfds.right); else drawStatus(this.mfds.right, data, this.time); }
     this.monitor.uniforms.tint.value.set(data.form === 'ms' ? 0.62 : 0.35, data.form === 'ms' ? 0.45 : 0.42, data.form === 'ms' ? 0.2 : 0.45);
     for (const k in this.mfds) this.mfds[k].tex.needsUpdate = true;
   }
@@ -301,6 +316,28 @@ function frame(ctx, s, title) {
 }
 function scan(ctx, s) { ctx.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = 0; y < s; y += 3) ctx.fillRect(0, y, s, 1); }
 
+/** [2026-12-20] 消えている画面（真っ黒）。round：丸いレーダーなら円の外は透明 */
+function blank(d, round = false) {
+  const { ctx, size: S } = d; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, S, S);
+  ctx.fillStyle = '#010202'; if (round) { ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2, 0, 7); ctx.fill(); } else ctx.fillRect(0, 0, S, S);
+  d.tex.needsUpdate = true;
+}
+/** [2026-12-20] 中央の丸い画面の OS の起動画面（仮：G57 のコンセプト画が来たら見た目を合わせる）。p：0〜1 */
+const OS_LOG = ['POST ............ OK', 'CORE  FUSION BUS  OK', 'AVIONICS LINK .... OK', 'SENSOR ARRAY ..... OK', 'FCS  MODE  OF/AF .. OK', 'IFF  ALBATROSS ... OK'];
+function drawOS(d, p, t) {
+  const { ctx, size: S } = d, s = 512; ctx.setTransform(S / s, 0, 0, S / s, 0, 0); ctx.clearRect(0, 0, s, s);
+  const round = !PANEL_OLD; ctx.save(); ctx.beginPath(); if (round) ctx.arc(256, 256, 256, 0, 7); else ctx.rect(0, 0, s, s); ctx.clip();
+  ctx.fillStyle = '#020806'; ctx.fillRect(0, 0, s, s);
+  const a = Math.min(1, p * 5);   // 紋章と名前が先に浮かぶ
+  ctx.globalAlpha = a; ctx.strokeStyle = '#7dffc8'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(256, 92); ctx.lineTo(306, 172); ctx.lineTo(256, 152); ctx.lineTo(206, 172); ctx.closePath(); ctx.stroke();
+  ctx.fillStyle = '#c9ffe9'; ctx.font = 'bold 44px "Share Tech Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText('LANCER OS', 256, 228);
+  ctx.globalAlpha = 1; ctx.font = '19px "Share Tech Mono", monospace'; ctx.fillStyle = '#5fe0a8'; ctx.textAlign = 'left';
+  const n = Math.max(0, Math.min(OS_LOG.length, Math.floor((p - 0.15) / 0.7 * OS_LOG.length + 1)));
+  for (let i = 0; i < n; i++) ctx.fillText(OS_LOG[i], 122, 272 + i * 26);
+  if (n < OS_LOG.length && p > 0.15 && Math.sin(t * 10) > 0) ctx.fillRect(122, 260 + n * 26, 12, 16);   // カーソル
+  ctx.strokeStyle = '#7dffc8'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(256, 256, round ? 240 : 230, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); ctx.stroke();   // 縁の輪
+  ctx.restore(); ctx.textAlign = 'left'; ctx.setTransform(1, 0, 0, 1, 0, 0); d.tex.needsUpdate = true;
+}
 function drawRadar(d, data, t) {
   // [2026-12-19] 中央1枚になったので、目印と線を太く・大きく（画面上は約 100 ピクセル四方でも読めるように）。
   //   画像が 256（スマホ）でも 512 と同じ絵になるよう、512 の座標で描いて縮める。?cockpit=old は前の細さ

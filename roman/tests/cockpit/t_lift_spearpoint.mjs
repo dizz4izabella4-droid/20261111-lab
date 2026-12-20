@@ -1,4 +1,4 @@
-// [2026-12-20] 実地：SPEARPOINT のはじめも電源オン→昇降路（甲板歩きなし）。任務説明が終わるまで発進しない／Enter で飛ばすと発進できる／エラーなし。?launch=old は甲板歩きのまま
+// [2026-12-20] 実地：SPEARPOINT のはじめも通常発艦（段階ごと）。任務説明は暗いうちから流れる／Enter で昇降も説明も飛ばして発進できる／エラーなし。?launch=old は甲板歩きのまま
 // Run: node tests/cockpit/t_lift_spearpoint.mjs <roman>
 import path from 'node:path';
 import fs from 'node:fs';
@@ -36,14 +36,14 @@ if (tag === 'old') {
   await until(() => S.lift && S.lift !== 'pending', 200);
   const L = S.lift;
   rep('lift_starts', !!(L && L.active) && !S.taxi && G.player.pos.y < 30, `lift=${!!L} taxi=${!!S.taxi} y=${G.player.pos.y.toFixed(1)} episode=${S.episode}`);
-  await until(() => L.done, 4000);
-  rep('arrive', L.done && Math.abs(G.player.pos.y - 49.5) < 0.6, `y=${G.player.pos.y.toFixed(1)}`);
-  await raf(30); inj = { boost: true }; await raf(20);
-  const briefing = !G.mission.briefDone();
-  rep('waits_for_brief', !briefing || S.mode === 'prep', `briefDone=${!briefing} mode=${S.mode}`);
-  inj = {}; G.mission.skipBrief(); await raf(30); inj = { boost: true }; await until(() => S.mode === 'launch', 300);
-  rep('launch_after_skip', S.mode === 'launch', `mode=${S.mode}`);
-  inj = {}; await raf(5);
+  G.step(240, 1 / 30);
+  rep('brief_in_dark', !L.done && L.step !== 'aux' && !G.mission.briefDone(), `step=${L.step} briefDone=${G.mission.briefDone()}`);
+  globalThis.__fireWin('keydown', { code: 'Enter', key: 'Enter' }); G.step(2, 1 / 30); globalThis.__fireWin('keyup', { code: 'Enter', key: 'Enter' });
+  rep('enter_skips', L.done && Math.abs(G.player.pos.y - 49.5) < 0.6 && G.mission.briefDone(), `done=${L.done} y=${G.player.pos.y.toFixed(1)} briefDone=${G.mission.briefDone()}`);
+  G.step(100, 1 / 30);
+  for (let i = 0; i < 60 && S.mode !== 'launch'; i++) { window.__inj = { boost: true }; G.step(1, 1 / 30); }
+  rep('launch', S.mode === 'launch', `mode=${S.mode}`);
+  G.step(5, 1 / 30);
   rep('lift_hidden', !S.lift && !L.group.visible, `lift=${!!S.lift} shaft=${L.group.visible}`);
 }
 rep('no_errors', errs.length === 0, `errors=${errs.length} ${errs.slice(0, 2).join(' | ')}`);

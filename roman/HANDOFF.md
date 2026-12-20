@@ -1066,3 +1066,11 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 本人「スピアポイントとフリーフライトくらいは」「電源オンからの昇降ね」「入れて」→ main.js の出撃準備で昇降を使う条件に curStart()==='m1' を追加（NO ORDERS と同じ。帰艦のあとは今まで通り甲板から）。
 - 任務説明の無線は暗闇の中から流れ、説明が終わるか Enter で飛ばすまで発進しない（もとの taxiOK と briefDone の条件のまま）。?launch=old で甲板歩き。
 - 試験用に window.__game.startEp(start) を追加。試験 tests/cockpit/t_lift_spearpoint.mjs。
+
+## 通常発艦を段階ごとにじっくり（2026-12-20、NO ORDERS・SPEARPOINT）
+- 本人「スクランブル発進じゃないんだから」「通常発艦はさ　時間をかけたい」「補助照明だけから入り　中央のコンソールにOSの起動画面　一つずつ点灯した後、スクリーンの映像が入る、発艦位置に移動の指示があり、昇降、発艦許可の後、出撃」。
+- js/launch_lift.js の LIFT 表：aux 4 → os 8 → inst 10（ランプの点検・左の画面・右の画面・計器の針・レーダーを2秒ずつ）→ video 4（全周の画面のタイル起動）→ order 4（昇降機の固定が外れる音）→ rise 10 → deck 2.5（甲板で launch_ready の無線＝発艦許可）。合計約43秒。
+- LaunchLift.seq() が段階を { power, aux, os, lamps, left, right, dials, radar, canopy } にして cockpit.setSeq() へ。cockpit は補助照明（琥珀色の点光源＋台の縁の小さな灯り6つ）、操縦席の明るさ（power）、消えている画面は黒、中央は drawOS（仮の OS 起動画面「LANCER OS」。G57 のコンセプト画が来たら見た目を合わせる）。
+- Enter で甲板の許可待ちまで飛ばす（SPEARPOINT では同じ Enter で任務説明も飛ぶ）。ブーストの早送りはやめた。?launch=old で前の甲板歩き。12/19 の画面の上の黒いタイル（DOM）は操縦席まで隠すのでやめ、全周の画面の起動はもとのタイルの起動（monitor の boot）。
+- 無線：「メイン動力起動」はレーダーが点くとき。移動の指示（CTRL lift_go）と外の映像（AI video_on）は ChatGPT の台本待ちで今は無音（paste/GPT_boot_sequence_lines_paste.txt）。
+- 試験 tests/cockpit/t_launch_lift.mjs（段階の順・補助照明だけ・OS・一つずつ・約40秒で甲板・許可待ち・発進）、t_lift_spearpoint.mjs（暗いうちから任務説明・Enter で飛ばす）、t_backup_panel.mjs。

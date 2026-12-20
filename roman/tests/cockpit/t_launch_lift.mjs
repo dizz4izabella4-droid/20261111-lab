@@ -1,4 +1,4 @@
-// [2026-12-19] 実地：NO ORDERS の発艦イベント（真っ暗→レーダー起動→昇降路→甲板→カタパルト発進）。時間・早送り・発進・エラーなし
+// [2026-12-20] 実地：NO ORDERS の通常発艦（段階ごとにじっくり）：補助照明 → OS → 計器が一つずつ → 外の映像 → 移動の指示 → 昇降 → 甲板で許可 → 発進。Enter で甲板まで飛ばす。エラーなし
 // Run: node tests/cockpit/t_radar_live.mjs <roman>
 import path from 'node:path';
 import fs from 'node:fs';
@@ -25,18 +25,27 @@ const poll0 = G.input.poll.bind(G.input); let inj = {};
 G.input.poll = (f) => { poll0(f); Object.assign(G.input.out, inj); };
 const until = async (fn, n = 3000) => { for (let i = 0; i < n && !fn(); i++) await raf(1); return fn(); };
 await until(() => S.mode === 'prep' && S.lift && S.lift !== 'pending', 2000);
-const L = S.lift, y0 = G.player.pos.y;
-rep('lift_starts', !!(L && L.active) && y0 < 30 && L.wrap && L.wrap.style.display === 'block', `mode=${S.mode} y=${y0.toFixed(1)} wrap=${L && L.wrap ? L.wrap.style.display : '-'}`);
-const holes = L.tiles.filter((e) => e._hole).length;
-rep('radar_hole', holes > 0 && holes < 12, `holeTiles=${holes}/${L.tiles.length}`);
-// 何も押さずに待つ：約6.6秒で甲板へ（今の甲板歩きは約15.5秒）
-const t0 = S.t; await until(() => L.done, 4000); const tA = S.t - t0;
-rep('arrive_time', L.done && tA > 5.5 && tA < 8 && Math.abs(G.player.pos.y - 49.5) < 0.6, `t=${tA.toFixed(2)}s y=${G.player.pos.y.toFixed(1)}`);
-rep('wrap_open', L.tiles.every((e) => e._op) && L.wrap.style.display === 'none', `open=${L.tiles.filter((e) => e._op).length}`);
-await until(() => S.t > 3.2 && S.t - S.taxiDoneT > 0.4, 600);
-inj = { boost: true }; await until(() => S.mode === 'launch', 300);
+const L = S.lift, C = G.cockpit, steps = [], subs = new Set(); let t0 = S.t, auxDark = null, osSeen = false, radarBeforeLeft = false;
+rep('lift_starts', !!(L && L.active) && G.player.pos.y < 30 && L.step === 'aux', `mode=${S.mode} y=${G.player.pos.y.toFixed(1)} step=${L.step}`);
+for (let i = 0; i < 1500 && !L.done; i++) {
+  G.step(1, 1 / 30); const q = C.seq;
+  if (steps[steps.length - 1] !== L.step) { steps.push(L.step); await raf(4); }   // 段階ごとに数フレーム描く（OS の画面・黒い画面・ランプを実際に描く）
+  if (L.step === 'aux' && auxDark == null) auxDark = q && q.power === 0 && q.aux && C.auxLamps.visible && q.canopy === 0 && !q.left && !q.radar;
+  if (L.step === 'os' && q && q.os != null) osSeen = true;
+  if (q && q.radar && !q.left) radarBeforeLeft = true;
+  if (L.step === 'inst') subs.add(Math.floor(L.stepK * 5));
+}
+const tA = S.t - t0;
+rep('stage_order', steps.join('>') === 'aux>os>inst>video>order>rise>done', steps.join('>'));
+rep('aux_only', auxDark === true, `auxDark=${auxDark}`);
+rep('os_screen', osSeen, `os=${osSeen}`);
+rep('one_by_one', [0, 1, 2, 3, 4].every((n) => subs.has(n)) && !radarBeforeLeft, `subs=${[...subs].join(',')} radarBeforeLeft=${radarBeforeLeft}`);
+rep('arrive_time', L.done && tA > 38 && tA < 42 && Math.abs(G.player.pos.y - 49.5) < 0.6 && !C.seq && !C.auxLamps.visible, `t=${tA.toFixed(2)}s y=${G.player.pos.y.toFixed(1)} seq=${!!C.seq}`);
+G.step(30, 1 / 30); rep('wait_clearance', S.mode === 'prep', `mode=${S.mode} (deck ${S.t - S.taxiDoneT})`);
+G.step(60, 1 / 30); window.__inj = null;
+for (let i = 0; i < 60 && S.mode !== 'launch'; i++) { window.__inj = { boost: true }; G.step(1, 1 / 30); }
 rep('launch', S.mode === 'launch', `mode=${S.mode}`);
-inj = {}; await raf(5);
+G.step(5, 1 / 30);
 rep('lift_hidden', !S.lift && !L.group.visible, `lift=${!!S.lift} shaft=${L.group.visible}`);
 rep('no_errors', globalThis.__errs.length === 0, `errors=${globalThis.__errs.length} ${globalThis.__errs.slice(0, 2).join(' | ').slice(0, 300)}`);
 console.log(`ALL_PASSED=${all}`);
