@@ -1074,3 +1074,4 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - Enter で甲板の許可待ちまで飛ばす（SPEARPOINT では同じ Enter で任務説明も飛ぶ）。ブーストの早送りはやめた。?launch=old で前の甲板歩き。12/19 の画面の上の黒いタイル（DOM）は操縦席まで隠すのでやめ、全周の画面の起動はもとのタイルの起動（monitor の boot）。
 - 無線：「メイン動力起動」はレーダーが点くとき。移動の指示（CTRL lift_go）と外の映像（AI video_on）は ChatGPT の台本待ちで今は無音（paste/GPT_boot_sequence_lines_paste.txt）。
 - 試験 tests/cockpit/t_launch_lift.mjs（段階の順・補助照明だけ・OS・一つずつ・約40秒で甲板・許可待ち・発進）、t_lift_spearpoint.mjs（暗いうちから任務説明・Enter で飛ばす）、t_backup_panel.mjs。
+- 2026-12-20 写真（Chi・LAUNCH43）を受けて修正：OS の段階で全周の画面のタイルが1枚だけ明るく点いていた（boot=0 だと番号 0 付近のタイルが黒くならない）→ 消えている間は boot=−0.1。全周の画面の表示（左右の飛行データ・方位のテープ）も暗いはずの段階で出ていた → MonitorHud.setShown で外の映像が入ってから出す（seq の hud）。SPEARPOINT の Enter 後の字幕は試験では消えている（radio.clear）→ 写真で再確認。

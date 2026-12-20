@@ -92,7 +92,8 @@ export class LaunchLift {
       left: sub >= 1, right: sub >= 2,
       dials: sub < 3 ? 'off' : sub === 3 ? Math.min(1, (k * 5 - 3)) : 'live',
       radar: sub >= 4,
-      canopy: s === 'video' ? k * 1.07 : after('video') ? 1.07 : 0,
+      canopy: s === 'video' ? -0.1 + k * 1.17 : after('video') ? 1.07 : -0.1,   // 0 だと「番号 0 付近のタイル」が1枚だけ点いてしまう（写真）ので、消えている間は −0.1
+      hud: s === 'done' || (s === 'video' && k > 0.6) || order > STEPS.indexOf('video'),   // 全周の画面の表示（左右の飛行データ・方位）は映像が入ってから
     };
   }
   /** 発進したら・場面を離れたら片付ける（昇降路は隠すだけ） */
