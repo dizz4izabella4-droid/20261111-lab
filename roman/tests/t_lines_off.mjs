@@ -10,7 +10,8 @@ const report = (n, ok, d = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} | ${n}$
 const rs = fs.readFileSync(path.join(R, 'js/radio.js'), 'utf8');
 const css = fs.readFileSync(path.join(R, 'css/style.css'), 'utf8');
 const mj = fs.readFileSync(path.join(R, 'js/main.js'), 'utf8');
-report('1 止める印', /export const LINES_OFF = true;/.test(rs) && /lines=on/.test(rs));
+// [2026-12-20] 本人「無線やAIとのコミュニケーションを復帰」：既定は戻した。止める仕組みは ?lines=off で残す
+report('1 戻した・止める切り替えは残す', /export const LINES_OFF = false;/.test(rs) && /lines=off/.test(rs) && /lines=on/.test(rs));
 report('2 声を止める', /this\.voiceOn = !linesOff\(\);/.test(rs) && /setVoice\(on\) \{ this\.voiceOn = !!on && !linesOff\(\);/.test(rs));
 report('3 字幕を隠す', /classList\.add\('linesOff'\)/.test(rs) && /body\.linesOff #subs\{display:none!important\}/.test(css)
   && /_log\(line, sp, voiceUrl\) \{ if \(!this\.onLine \|\| linesOff\(\)\) return;/.test(rs) && /!toSubs && !radioLinesOff\(\)/.test(mj));

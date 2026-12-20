@@ -1077,3 +1077,8 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - ?launch=old で今の甲板歩き。他の話・帰艦のあとは今まで通り。試験 tests/cockpit/t_launch_lift.mjs（window.__game.startNoOrders を使う）。
 
 - 2026-12-19 夜 雪原：遠くの山の板3枚の左右15%と下10%を透明へぼかすのを既定にした（公開版の同じ角度の写真 snowcam=2 で、板の四角い端が消えて山は残るのを確認）。?snowcards=old で前の見た目。洞窟の霧（?snowfix=cavefog）は写真で違いが見えず、既定にしない。
+
+## 無線・僚機の台詞を戻した（2026-12-20）
+- 本人「僚機のセリフなど　無線やAIとのコミュニケーションを復帰　僚機顔写真は隠したまま　代わりに青と赤の狩枠用意　仮のヘルメット姿（顔見えない）を表示させて」。
+- radio.js LINES_OFF=false（字幕と声が戻る）。?lines=off で止めた状態。
+- 字幕の左の顔の絵は出さず、仮の枠（ハル＝青 #3f8cff、リン＝赤 #ff4a4a）とバイザーを下ろしたヘルメット姿（radio.js helmetSvg、SVG を data URL で）。?faces=photo で前の顔の絵。コンセプト project-files orbital/concept/2026-12-20_wing_helmet_placeholders.png。実機未確認（字幕がレーダーと重ならないかも未確認）。
