@@ -42,6 +42,7 @@ export class Cockpit {
     this.warnL = new THREE.PointLight(0xff3020, 0.0, 3, 2); this.warnL.position.set(0, 0.2, 0.1); S.add(this.warnL);
     // [2026-12-20] 起動の段階（launch_lift.js）：補助照明（琥珀色）。ふだんは消えている
     this.auxL = new THREE.PointLight(0xffa040, 0.0, 2.2, 2); this.auxL.position.set(0, -0.25, -0.5); S.add(this.auxL);
+    this.auxF = new THREE.PointLight(0xff9a40, 0.0, 1.6, 2); this.auxF.position.set(0, -0.75, -0.35); S.add(this.auxF);   // 足元の暖かい光
     this._pow = { env: this.scene.environmentIntensity, fill: this.fill.intensity, glow: this.glowL.intensity }; this.seq = null;
 
     // ---------- materials
@@ -127,8 +128,9 @@ export class Cockpit {
     add(cg, consoleM, rig);
     const stem = add(new THREE.CylinderGeometry(0.05, 0.07, 1.0, 12), frameM, rig); stem.position.set(0, -1.1, -0.9);
     const lip = add(new THREE.BoxGeometry(0.8, 0.004, 0.004), ledM, rig); lip.position.set(0, -0.388, -0.915);
-    { const am = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.1, 0.3) }); this.auxLamps = new THREE.Group();   // [2026-12-20] 補助照明：台の縁の小さな琥珀色の灯り（起動の間だけ）
-      for (const x of [-0.38, -0.3, -0.18, 0.18, 0.3, 0.38]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.005, 0.006), am); m.position.set(x, -0.384, -0.912); this.auxLamps.add(m); }
+    { const am = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.8, 0.22) }); this.auxLamps = new THREE.Group();   // [2026-12-20] 補助照明（G57 の1枚目）：台の上の縁と下の縁に沿った細い琥珀色の線（起動の間だけ）
+      const up = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.0025, 0.003), am); up.position.set(0, -0.3855, -0.917); this.auxLamps.add(up);
+      const lo = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.0025, 0.003), am); lo.position.set(0, -0.628, -0.797); this.auxLamps.add(lo);
       this.auxLamps.visible = false; rig.add(this.auxLamps); }
     this.mfds = {};
     const scrM = (tex) => new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.2, 1.2, 1.2) });
@@ -200,7 +202,7 @@ export class Cockpit {
   setSeq(q) {
     this.seq = q || null; const p = q ? q.power : 1, P = this._pow;
     this.scene.environmentIntensity = P.env * (0.06 + 0.94 * p); this.fill.intensity = P.fill * p; this.glowL.intensity = P.glow * p;
-    this.auxL.intensity = q && q.aux ? 0.22 * (1 - 0.6 * p) : 0; this.auxLamps.visible = !!(q && q.aux);
+    this.auxL.intensity = q && q.aux ? 0.22 * (1 - 0.6 * p) : 0; this.auxF.intensity = q && q.aux ? 0.18 * (1 - 0.6 * p) : 0; this.auxLamps.visible = !!(q && q.aux);
     this.hud360.setShown(!q || q.hud);
     if (!q) this.mfdTimer = 0;
   }
@@ -328,21 +330,27 @@ function blank(d, round = false) {
   ctx.fillStyle = '#010202'; if (round) { ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2, 0, 7); ctx.fill(); } else ctx.fillRect(0, 0, S, S);
   d.tex.needsUpdate = true;
 }
-/** [2026-12-20] 中央の丸い画面の OS の起動画面（仮：G57 のコンセプト画が来たら見た目を合わせる）。p：0〜1 */
-const OS_LOG = ['POST ............ OK', 'CORE  FUSION BUS  OK', 'AVIONICS LINK .... OK', 'SENSOR ARRAY ..... OK', 'FCS  MODE  OF/AF .. OK', 'IFF  ALBATROSS ... OK'];
+/** [2026-12-20] 中央の丸い画面の OS の起動画面。本人「OS画面も作って」→ G57 の2枚目に合わせた：括弧の中の槍の穂先の紋章、大きな「LANCER OS」、起動の文字5行、
+ *  縁は明るい太い弧と細い溝の二重＋目盛り・薄い十字線。p：0〜1（紋章と名前 → 文字が1行ずつ → 縁の弧が一周） */
+const OS_LOG = ['INITIALIZING KERNEL...', 'CORE AVIONICS: LOADED', 'POWER BUS: NOMINAL', 'SYS CHECK: COMPLETE', 'READY FOR SYSTEM BOOT'];
 function drawOS(d, p, t) {
-  const { ctx, size: S } = d, s = 512; ctx.setTransform(S / s, 0, 0, S / s, 0, 0); ctx.clearRect(0, 0, s, s);
-  const round = !PANEL_OLD; ctx.save(); ctx.beginPath(); if (round) ctx.arc(256, 256, 256, 0, 7); else ctx.rect(0, 0, s, s); ctx.clip();
-  ctx.fillStyle = '#020806'; ctx.fillRect(0, 0, s, s);
-  const a = Math.min(1, p * 5);   // 紋章と名前が先に浮かぶ
-  ctx.globalAlpha = a; ctx.strokeStyle = '#7dffc8'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(256, 92); ctx.lineTo(306, 172); ctx.lineTo(256, 152); ctx.lineTo(206, 172); ctx.closePath(); ctx.stroke();
-  ctx.fillStyle = '#c9ffe9'; ctx.font = 'bold 44px "Share Tech Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText('LANCER OS', 256, 228);
-  ctx.globalAlpha = 1; ctx.font = '19px "Share Tech Mono", monospace'; ctx.fillStyle = '#5fe0a8'; ctx.textAlign = 'left';
+  const { ctx, size: S } = d, s = 512, c = 256; ctx.setTransform(S / s, 0, 0, S / s, 0, 0); ctx.clearRect(0, 0, s, s);
+  const round = !PANEL_OLD; ctx.save(); ctx.beginPath(); if (round) ctx.arc(c, c, c, 0, 7); else ctx.rect(0, 0, s, s); ctx.clip();
+  const bg = ctx.createRadialGradient(c, c * 0.9, 20, c, c, c); bg.addColorStop(0, '#0b3a26'); bg.addColorStop(1, '#03140c'); ctx.fillStyle = bg; ctx.fillRect(0, 0, s, s);
+  const R = round ? 236 : 226, G = '#6dffb0', GD = 'rgba(109,255,176,0.22)';
+  ctx.strokeStyle = GD; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(c - R + 30, c); ctx.lineTo(c - 150, c); ctx.moveTo(c + 150, c); ctx.lineTo(c + R - 30, c); ctx.moveTo(c, c + 160); ctx.lineTo(c, c + R - 30); ctx.stroke();   // 薄い十字線
+  ctx.lineWidth = 2; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, r0 = R - (i % 6 ? 10 : 20); ctx.beginPath(); ctx.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); ctx.lineTo(c + Math.cos(a) * (R - 4), c + Math.sin(a) * (R - 4)); ctx.stroke(); }   // 目盛り
+  ctx.strokeStyle = GD; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(c, c, R + 8, 0, 7); ctx.stroke();   // 細い溝
+  ctx.shadowColor = G; ctx.shadowBlur = 18; ctx.strokeStyle = G; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(c, c, R + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); ctx.stroke();   // 明るい太い弧
+  const a = Math.min(1, p * 5); ctx.globalAlpha = a; ctx.shadowBlur = 14;
+  ctx.lineWidth = 9; ctx.lineJoin = 'miter'; ctx.beginPath(); ctx.moveTo(c - 52, 72); ctx.lineTo(c - 92, 118); ctx.lineTo(c - 52, 164); ctx.moveTo(c + 52, 72); ctx.lineTo(c + 92, 118); ctx.lineTo(c + 52, 164); ctx.stroke();   // 括弧 ‹ ›
+  ctx.fillStyle = G; ctx.beginPath(); ctx.moveTo(c, 58); ctx.lineTo(c + 26, 120); ctx.lineTo(c + 9, 112); ctx.lineTo(c, 178); ctx.lineTo(c - 9, 112); ctx.lineTo(c - 26, 120); ctx.closePath(); ctx.fill();   // 槍の穂先
+  ctx.font = 'bold 58px "Share Tech Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText('LANCER OS', c, 250);
+  ctx.globalAlpha = 1; ctx.shadowBlur = 6; ctx.font = '20px "Share Tech Mono", monospace'; ctx.textAlign = 'left';
   const n = Math.max(0, Math.min(OS_LOG.length, Math.floor((p - 0.15) / 0.7 * OS_LOG.length + 1)));
-  for (let i = 0; i < n; i++) ctx.fillText(OS_LOG[i], 122, 272 + i * 26);
-  if (n < OS_LOG.length && p > 0.15 && Math.sin(t * 10) > 0) ctx.fillRect(122, 260 + n * 26, 12, 16);   // カーソル
-  ctx.strokeStyle = '#7dffc8'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(256, 256, round ? 240 : 230, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); ctx.stroke();   // 縁の輪
-  ctx.restore(); ctx.textAlign = 'left'; ctx.setTransform(1, 0, 0, 1, 0, 0); d.tex.needsUpdate = true;
+  for (let i = 0; i < n; i++) ctx.fillText(OS_LOG[i], 136, 292 + i * 27);
+  if (n < OS_LOG.length && p > 0.15 && Math.sin(t * 10) > 0) ctx.fillRect(136, 278 + n * 27, 12, 18);   // カーソル
+  ctx.restore(); ctx.shadowBlur = 0; ctx.textAlign = 'left'; ctx.setTransform(1, 0, 0, 1, 0, 0); d.tex.needsUpdate = true;
 }
 function drawRadar(d, data, t) {
   // [2026-12-19] 中央1枚になったので、目印と線を太く・大きく（画面上は約 100 ピクセル四方でも読めるように）。
