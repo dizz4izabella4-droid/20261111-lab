@@ -368,14 +368,17 @@ export function buildCanyon(THREE, mats, q = {}) {
   }
 
   // ---- 4a. Wall segments (48 x 200 m, 3 prebuilt LOD index buffers) ----
+  // [2026-12-20] 本人「谷の壁を調べて」「今のうちに作って」：谷の壁と谷底の面は全部外向き（壁は岩の側、谷底は下向き）で、片面の材質なので谷の中や上から見ると描かれていなかった。
+  //   ?snowwall=new で三角形の並び（遠近の3段すべて。update の差し替えも同じ配列）と光の向きを谷の内側へ。入口のふた・氷の滝は変えない。既定は今のまま（写真で前後を比べてから既定にする）
+  const WALL_IN = typeof location !== 'undefined' && /[?&]snowwall=new(&|$)/.test(location.search || '');
   const wallLodIndices = [
-    buildGridIndices(THREE, SEG.rows, SEG.cols, W.lodStrides[0]),
-    buildGridIndices(THREE, SEG.rows, SEG.cols, W.lodStrides[1]),
-    buildGridIndices(THREE, SEG.rows, SEG.cols, W.lodStrides[2]),
+    buildGridIndices(THREE, SEG.rows, SEG.cols, W.lodStrides[0], WALL_IN),
+    buildGridIndices(THREE, SEG.rows, SEG.cols, W.lodStrides[1], WALL_IN),
+    buildGridIndices(THREE, SEG.rows, SEG.cols, W.lodStrides[2], WALL_IN),
   ];
   const segments = [];
   for (let i = 0; i < SEG.count; i++) {
-    const seg = buildWallSegment(THREE, i, wallLodIndices, mats.ice, pc);
+    const seg = buildWallSegment(THREE, i, wallLodIndices, mats.ice, pc, WALL_IN);
     segments.push(seg);
     group.add(seg.mesh);
     ownedGeos.push(seg.geo);

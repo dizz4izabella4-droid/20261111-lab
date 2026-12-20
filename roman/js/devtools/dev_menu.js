@@ -62,6 +62,7 @@ function jumpGroups(dests) {
       ['雪原：遠くの山の板なし（?snowfix=nocards）', 'dest=canyon&snowcam=2&snowfix=nocards'],
       ['雪原：遠くの山の板の端をぼかす前（?snowcards=old）', 'dest=canyon&snowcam=2&snowcards=old'],
       ['雪原：洞窟の黒い箱にも霧（?snowfix=cavefog）', 'dest=canyon&snowcam=3&snowfix=cavefog'],
+      ['雪原：谷の壁と谷底を内向きに（?snowwall=new）', 'dest=canyon&snowcam=3&snowwall=new'],
       ['雪原：雪面の影なし（?snowdbg=noshadow）', 'dest=canyon&snowdbg=noshadow'],
       ['撮影：お手本の自動操縦（?shoot=demo&scene=ace_of）', 'shoot=demo&scene=ace_of'],
       ['撮影：操作記録の再生（ふだんは撮影ツールから。?shoot=play）', 'shoot=play'],
