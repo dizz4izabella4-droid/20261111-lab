@@ -33,8 +33,8 @@ if (tag === 'default') {
 } else {
   rep('built', !!(C.panel && C.panel.lampL && C.panel.att && C.panel.spd && C.panel.alt) && Math.abs(C.radarG.scale.x - 1.12) < 1e-6, `panel=${!!C.panel} scale=${C.radarG.scale.x}`);
   await until(() => S.mode === 'prep' && S.lift && S.lift !== 'pending', 2000);
-  const seen = new Set(); await until(() => { const k = C.panelK; seen.add(k < 0.12 ? 'off' : k < 0.4 ? 'test' : k < 0.7 ? 'sweep' : k < 1 ? 'on' : 'full'); return S.lift && S.lift.done; }, 4000);
-  rep('boot_order', ['off', 'test', 'sweep', 'full'].every((x) => seen.has(x)), [...seen].join(','));
+  const seen = new Set(); for (let i = 0; i < 1500 && !(S.lift && S.lift.done); i++) { G.step(1, 1 / 30); const q = C.seq; seen.add(!q ? 'full' : q.lamps === 'off' ? 'off' : q.lamps === 'test' ? 'test' : typeof q.dials === 'number' ? 'sweep' : 'on'); } G.step(2, 1 / 30); if (!C.seq) seen.add('full');
+  rep('boot_order', ['off', 'test', 'sweep', 'on', 'full'].every((x) => seen.has(x)), [...seen].join(','));
   const d = []; const um = C.updateMFD.bind(C); C.updateMFD = (dt, x) => { d.push(x); return um(dt, x); }; await raf(10);
   const x = d[d.length - 1] || {};
   rep('weapon_data', !!(x.wpn && typeof x.wpn.msl === 'number' && /READY|CHG|COOL|FIRE/.test(x.wpn.lz) && Array.isArray(x.wingSt)), JSON.stringify(x.wpn) + ' wing=' + JSON.stringify(x.wingSt));

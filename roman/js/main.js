@@ -87,7 +87,7 @@ import { LAYOUT } from './hakoniwa.js';
 import { MissionM1 } from './mission_m1.js';
 import { GrazeCombo, GRAZE } from './graze.js';   // [2026-12-16] すれすれ通過のコンボ
 import { DeckTaxi } from './taxi.js';
-import { LaunchLift, LAUNCH_OLD } from './launch_lift.js';   // [2026-12-19] NO ORDERS の発艦イベント（試作）   // [2026-12-16] 甲板を歩いてカタパルトへ（いきなり射出位置へワープしない）
+import { LaunchLift, LIFT, LAUNCH_OLD } from './launch_lift.js';   // [2026-12-19] NO ORDERS の発艦イベント（試作）   // [2026-12-16] 甲板を歩いてカタパルトへ（いきなり射出位置へワープしない）
 import { PadNav } from './padnav.js';   // [2026-12-14] メニューをコントローラーで   // [2026-12-11] 初回任務
 
 const $ = (id) => document.getElementById(id);
@@ -1870,7 +1870,7 @@ async function boot() {
     if (input.hit('KeyH')) $('help').classList.toggle('hidden');
     if (input.hit('KeyP')) mlog('画質：' + quality.label(quality.cycle()), 'g');
 
-    if (S.lift && S.lift !== 'pending' && S.mode !== 'prep') { S.lift.end(); S.lift = null; if (cockpit.radarG) cockpit.radarG.visible = true; cockpit.setPanelBoot(1); }   // [2026-12-19] 発進・場面を離れたら片付ける
+    if (S.lift && S.lift !== 'pending' && S.mode !== 'prep') { S.lift.end(); S.lift = null; cockpit.setSeq(null); cockpit.setPanelBoot(1); }   // [2026-12-19] 発進・場面を離れたら片付ける
     if (S.mode === 'prep') {
       if (S.keepBoot) { cockpit.setBoot(1.07); S.bootSnd = S.said1 = true; }   // [2026-12-16] 帰艦のあと：計器はついたまま（起動の音・無線はなし）
       else cockpit.setBoot(clamp((S.t - 0.4) / 2.0, 0, 1) * 1.07);
@@ -1885,19 +1885,22 @@ async function boot() {
         if (ev.step) { audio.step?.(inp.boost ? 1 : 0.75); shake.add(inp.boost ? 0.045 : 0.03); }
         if (ev.arrived) { player.vel.set(0, 0, 0); player.pos.y = DECK_POS_Y; audio.clunk(); shake.add(0.12); S.taxiHold = !!inp.boost; S.taxiDoneT = S.t; }
       }
-      if (S.lift === 'pending') { S.lift = lift.start(camera); S.taxiDoneT = 0; }
-      if (S.lift) {   // [2026-12-19] 発艦イベント：真っ暗→レーダー起動→昇降路を上がる→甲板。ブーストで早送り
-        const ev = S.lift.done ? null : S.lift.update(dt, !!inp.boost);
+      if (S.lift === 'pending') { S.lift = lift.start(camera); S.taxiDoneT = 0; S.bootSnd = S.said1 = true; }   // 起動の音と「メイン動力起動」は段階に合わせて鳴らす
+      if (S.lift) {   // [2026-12-19] 発艦イベント [2026-12-20] 段階ごとにじっくり（launch_lift.js）。Enter で甲板まで飛ばす
+        const ev = S.lift.done ? null : S.lift.update(dt, input.hit('Enter') || input.hit('NumpadEnter'));
         player.pos.set(CARRIER.catX[0], S.lift.y, CARRIER.catStartZ); player.quat.identity(); player.vel.set(0, 0, 0);
-        cockpit.setBoot(S.lift.done ? 1.07 : S.lift.boot);
-        if (cockpit.radarG) cockpit.radarG.visible = S.lift.done || S.lift.boot > 0.04;   // 真っ暗の間はレーダーも消えている
-        cockpit.setPanelBoot(S.lift.done ? 1 : Math.min(1, S.lift.boot / 1.07));   // [2026-12-20] 予備計器：ランプの点検 → 針 → 画面
+        const q = S.lift.done ? null : S.lift.seq();
+        cockpit.setSeq(q); cockpit.setBoot(q ? q.canopy : 1.07); if (!q) cockpit.setPanelBoot(1);
+        if (ev && ev.step === 'os') audio.beep(520, 0.25, 0.035);
+        if (ev && ev.sub != null && ev.sub < 5) { audio.beep(700 + ev.sub * 120, 0.12, 0.03); if (ev.sub === 4) radio.say('boot', 2, true); }   // 計器が一つ点くたびに短い音。レーダーで「メイン動力起動」
+        if (ev && ev.step === 'video') audio.beep(900, 0.3, 0.03);
+        if (ev && ev.step === 'order') { audio.clunk(); shake.add(0.08); input.rumble(0.2, 0.1, 300); }   // 昇降機の固定が外れる（移動の指示の無線は台本待ち）
         if (ev && ev.rise) { audio.beep(220, 0.5, 0.05); input.rumble(0.25, 0.15, 400); shake.add(0.06); }
-        if (ev && !S.lift.done) shake.add(dt * 0.04);
+        if (ev && S.lift.step === 'rise' && !S.lift.done) shake.add(dt * 0.04);
         if (ev && ev.arrived) { audio.clunk(); shake.add(0.12); S.taxiHold = !!inp.boost; S.taxiDoneT = S.t; }
       }
       if (S.taxiHold && !inp.boost) S.taxiHold = false;
-      const taxiOK = (!S.taxi || (S.taxi.done === true && S.t - S.taxiDoneT > 0.6)) && (!S.lift || (S.lift.done && S.t - S.taxiDoneT > 0.3)) && !S.taxiHold;
+      const taxiOK = (!S.taxi || (S.taxi.done === true && S.t - S.taxiDoneT > 0.6)) && (!S.lift || (S.lift.done && S.t - S.taxiDoneT > LIFT.deck)) && !S.taxiHold;
       if (S.t > 2.4 && taxiOK && !S.said2) { S.said2 = true; if (!inM1()) radio.say('launch_ready', 2, true); }
       if (inM1()) { mission.prepUpdate(dt); if (!mission.briefDone() && (input.hit('Enter') || input.hit('NumpadEnter'))) mission.skipBrief(); }   // [2026-12-11] 初回任務：甲板で艦長の語り（Enter で飛ばす）
       const emBrief = !(ember && ember.active) || ember.preLaunch(dt);   // [2026-12-15] EMBER LINE：発艦前の説明（救難信号まで）が終わってから発艦
@@ -1906,7 +1909,7 @@ async function boot() {
       if (ready) prompt = 'SHIFT／RT（ブースト）でカタパルト発進';
       else if (!emBrief) prompt = '任務説明中…';
       if (inM1()) prompt = mission.prompt();
-      if (!taxiOK && (!inM1() || mission.briefDone()) && emBrief) prompt = S.taxiHold ? 'ブーストを一度はなしてください' : S.lift ? '発艦準備中　SHIFT／RT（ブースト）で早送り' : 'カタパルトへ移動中　SHIFT／RT（ブースト）で早足';
+      if (!taxiOK && (!inM1() || mission.briefDone()) && emBrief) prompt = S.taxiHold ? 'ブーストを一度はなしてください' : S.lift ? (S.lift.done ? '発艦許可を待っています' : '発艦準備中　Enter で甲板まで飛ばす') : 'カタパルトへ移動中　SHIFT／RT（ブースト）で早足';
       player.throttle = clamp(player.throttle + inp.throttleDelta * dt * 0.6, 0, 1);
       player.prevVel.copy(player.vel); player.postStep(dt);
       if (ready && (inp.boost)) {
