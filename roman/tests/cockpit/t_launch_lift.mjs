@@ -30,7 +30,8 @@ rep('lift_starts', !!(L && L.active) && G.player.pos.y < 30 && L.step === 'aux',
 for (let i = 0; i < 1500 && !L.done; i++) {
   G.step(1, 1 / 30); const q = C.seq;
   if (steps[steps.length - 1] !== L.step) { steps.push(L.step); await raf(4); }   // 段階ごとに数フレーム描く（OS の画面・黒い画面・ランプを実際に描く）
-  if (L.step === 'aux' && auxDark == null) auxDark = q && q.power === 0 && q.aux && C.auxLamps.visible && q.canopy === 0 && !q.left && !q.radar;
+  if (L.step === 'aux' && auxDark == null) auxDark = q && q.power === 0 && q.aux && C.auxLamps.visible && C.monitor.uniforms.boot.value < 0 && !C.hud360.tl.mesh.visible && !C.hud360.tape.mesh.visible && !q.left && !q.radar;
+  if (L.step === 'os' && (C.monitor.uniforms.boot.value >= 0 || C.hud360.tl.mesh.visible)) auxDark = false;   // OS の段階でも全周の画面とその表示は消えたまま
   if (L.step === 'os' && q && q.os != null) osSeen = true;
   if (q && q.radar && !q.left) radarBeforeLeft = true;
   if (L.step === 'inst') subs.add(Math.floor(L.stepK * 5));
@@ -40,7 +41,7 @@ rep('stage_order', steps.join('>') === 'aux>os>inst>video>order>rise>done', step
 rep('aux_only', auxDark === true, `auxDark=${auxDark}`);
 rep('os_screen', osSeen, `os=${osSeen}`);
 rep('one_by_one', [0, 1, 2, 3, 4].every((n) => subs.has(n)) && !radarBeforeLeft, `subs=${[...subs].join(',')} radarBeforeLeft=${radarBeforeLeft}`);
-rep('arrive_time', L.done && tA > 38 && tA < 42 && Math.abs(G.player.pos.y - 49.5) < 0.6 && !C.seq && !C.auxLamps.visible, `t=${tA.toFixed(2)}s y=${G.player.pos.y.toFixed(1)} seq=${!!C.seq}`);
+rep('arrive_time', L.done && tA > 38 && tA < 42 && Math.abs(G.player.pos.y - 49.5) < 0.6 && !C.seq && !C.auxLamps.visible && C.hud360.tl.mesh.visible, `t=${tA.toFixed(2)}s y=${G.player.pos.y.toFixed(1)} seq=${!!C.seq}`);
 G.step(30, 1 / 30); rep('wait_clearance', S.mode === 'prep', `mode=${S.mode} (deck ${S.t - S.taxiDoneT})`);
 G.step(60, 1 / 30); window.__inj = null;
 for (let i = 0; i < 60 && S.mode !== 'launch'; i++) { window.__inj = { boost: true }; G.step(1, 1 / 30); }

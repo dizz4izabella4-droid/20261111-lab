@@ -200,6 +200,7 @@ export class Cockpit {
     this.seq = q || null; const p = q ? q.power : 1, P = this._pow;
     this.scene.environmentIntensity = P.env * (0.06 + 0.94 * p); this.fill.intensity = P.fill * p; this.glowL.intensity = P.glow * p;
     this.auxL.intensity = q && q.aux ? 0.22 * (1 - 0.6 * p) : 0; this.auxLamps.visible = !!(q && q.aux);
+    this.hud360.setShown(!q || q.hud);
     if (!q) this.mfdTimer = 0;
   }
   /** [2026-12-20] 予備計器：警告ランプ（左右に4個ずつ）と丸い計器（左に予備の姿勢、右に速度と高度）。台の黒い面に、目に向けて置く */

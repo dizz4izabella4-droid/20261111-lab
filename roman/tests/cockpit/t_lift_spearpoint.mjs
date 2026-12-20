@@ -40,7 +40,9 @@ if (tag === 'old') {
   rep('brief_in_dark', !L.done && L.step !== 'aux' && !G.mission.briefDone(), `step=${L.step} briefDone=${G.mission.briefDone()}`);
   globalThis.__fireWin('keydown', { code: 'Enter', key: 'Enter' }); G.step(2, 1 / 30); globalThis.__fireWin('keyup', { code: 'Enter', key: 'Enter' });
   rep('enter_skips', L.done && Math.abs(G.player.pos.y - 49.5) < 0.6 && G.mission.briefDone(), `done=${L.done} y=${G.player.pos.y.toFixed(1)} briefDone=${G.mission.briefDone()}`);
-  G.step(100, 1 / 30);
+  G.step(10, 1 / 30);
+  rep('subtitle_cleared', !G.radio.el.classList.contains('on') && !G.radio.cur, `sub_on=${G.radio.el.classList.contains('on')} cur=${!!G.radio.cur} face=${G.radio.faceEl && G.radio.faceEl.classList.contains('on')}`);
+  G.step(90, 1 / 30);
   for (let i = 0; i < 60 && S.mode !== 'launch'; i++) { window.__inj = { boost: true }; G.step(1, 1 / 30); }
   rep('launch', S.mode === 'launch', `mode=${S.mode}`);
   G.step(5, 1 / 30);

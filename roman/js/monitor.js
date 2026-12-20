@@ -53,6 +53,12 @@ export class MonitorHud {
     for (let i = 0; i < 14; i++) this.stream.push(`${hexs()} ${hexs()} ${hexs()}`);
     this.deco = { reactor: 98, cool: 41, cpu: 22 };
   }
+  /** [2026-12-20] 起動の段階：全周の画面が点くまでは表示も出さない（写真で、暗いはずの段階に左右の表示が見えていた） */
+  setShown(on) {
+    on = !!on; if (this.shown === on) return; this.shown = on;
+    for (const p of [this.tl, this.tr, this.tape]) p.mesh.visible = on;
+    for (const p of [this.left, this.right]) p.mesh.visible = on && !this.minimal;
+  }
   // 最小UI: 飛行データ・推進系は小さく薄く、TLM・LOGは隠す
   setMinimal(on) {
     this.minimal = !!on;
