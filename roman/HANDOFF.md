@@ -1054,3 +1054,9 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 本人「僚機のセリフなど　無線やAIとのコミュニケーションを復帰　僚機顔写真は隠したまま　代わりに青と赤の狩枠用意　仮のヘルメット姿（顔見えない）を表示させて」。
 - radio.js LINES_OFF=false（字幕と声が戻る）。?lines=off で止めた状態。
 - 字幕の左の顔の絵は出さず、仮の枠（ハル＝青 #3f8cff、リン＝赤 #ff4a4a）とバイザーを下ろしたヘルメット姿（radio.js helmetSvg、SVG を data URL で）。?faces=photo で前の顔の絵。コンセプト project-files orbital/concept/2026-12-20_wing_helmet_placeholders.png。実機未確認（字幕がレーダーと重ならないかも未確認）。
+
+## 予備計器パネル（G56c、2026-12-20、試験用の切り替え・既定は今のまま）
+- `?panel=new` のときだけ：レーダーを丸く（四隅は透明・光る細い縁・1.12倍）、下の台に警告ランプ8個（左 CAUTION/HULL/SHIELD/BOOST、右 HEAT/LOCK/FA OFF/PROX）、丸い計器3つ（左＝予備の姿勢 STBY ATT、右＝SPD・ALT）。右の画面の固定4行（ENG/RCS/WPN/COM）を武器の本当の状態（MSL ロック数・LZR・SPR 熱・HOM）に、上に僚機ランプ（ハル青・リン赤）。
+- 発艦演出（昇降機）の起動に合わせて順に点く：ランプの点検（全点灯）→ 針の一往復 → 実際の値（cockpit.setPanelBoot）。
+- データは main.js の mfdData に wpn・wingSt・alt（地上の舞台だけ地面からの高さ、宇宙は null）を追加。描くのは cockpit.js の _buildPanel／_drawPanel。
+- 実機の前後写真で良くなったと確かめるまで既定にしない。`?cockpit=old` のときは常に前のまま。試験 tests/cockpit/t_backup_panel.mjs。

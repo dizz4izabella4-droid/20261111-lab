@@ -48,6 +48,7 @@ function jumpGroups(dests) {
       ['ステージの負荷試験（?stress=1）', 'stress=1'],
       ['地面の向き：直す前の計算（?terrainfix=old）', 'dest=landship&terrainfix=old'],
       ['操縦席：前の計器画面3枚（?cockpit=old）', 'cockpit=old'],
+      ['操縦席：予備計器の新しいパネル（?panel=new・試験）', 'panel=new'],
       ['発艦：前の甲板歩き（NO ORDERS、?launch=old）', 'launch=old'],
       ['雪原：固定カメラ1・谷の縁（?snowcam=1）', 'dest=canyon&snowcam=1'],
       ['雪原：固定カメラ2・遠くの山（?snowcam=2）', 'dest=canyon&snowcam=2'],
