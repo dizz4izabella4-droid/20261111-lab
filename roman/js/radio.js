@@ -22,6 +22,9 @@ export const isWingLine = (l) => !!l && WING_IDS.has(l.s);
 // each key: list of variants; each variant: a sequence of lines (an exchange)
 export const LINES = {
   boot: [[L('AI', 'Main generator online. All systems nominal.', 'メイン動力起動。全システム正常。')]],
+  // [2026-12-20] 通常発艦の段階（launch_lift.js）。台本は ChatGPT、本人「管制2.外1採用」。声は未収録（字幕だけ）
+  video_on: [[L('AI', 'External video online.', '外部映像、表示開始。')]],
+  lift_go: [[L('CTRL', 'Lancer One, we are raising you to catapult one.', 'ランサー1、第1カタパルトへ上昇開始。')]],
   launch_ready: [[
     L('CTRL', 'Lancer One, catapult one is yours. Deck is clear. Launch at your discretion.', 'ランサー1、第1カタパルトを譲渡。デッキクリア。発進のタイミングは任せる。'),
   ]],

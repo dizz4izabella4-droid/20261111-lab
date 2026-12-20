@@ -1893,8 +1893,9 @@ async function boot() {
         cockpit.setSeq(q); cockpit.setBoot(q ? q.canopy : 1.07); if (!q) cockpit.setPanelBoot(1);
         if (ev && ev.step === 'os') audio.beep(520, 0.25, 0.035);
         if (ev && ev.sub != null && ev.sub < 5) { audio.beep(700 + ev.sub * 120, 0.12, 0.03); if (ev.sub === 4) radio.say('boot', 2, true); }   // 計器が一つ点くたびに短い音。レーダーで「メイン動力起動」
-        if (ev && ev.step === 'video') audio.beep(900, 0.3, 0.03);
-        if (ev && ev.step === 'order') { audio.clunk(); shake.add(0.08); input.rumble(0.2, 0.1, 300); }   // 昇降機の固定が外れる（移動の指示の無線は台本待ち）
+        const sayOk = !inM1() || mission.briefDone();   // SPEARPOINT では任務説明が終わっていれば
+        if (ev && ev.step === 'video') { audio.beep(900, 0.3, 0.03); if (sayOk) radio.say('video_on', 2, true); }   // [2026-12-20] 「外部映像、表示開始。」
+        if (ev && ev.step === 'order') { audio.clunk(); shake.add(0.08); input.rumble(0.2, 0.1, 300); if (sayOk) radio.say('lift_go', 2, true); }   // 昇降機の固定が外れる・管制「第1カタパルトへ上昇開始。」
         if (ev && ev.rise) { audio.beep(220, 0.5, 0.05); input.rumble(0.25, 0.15, 400); shake.add(0.06); }
         if (ev && S.lift.step === 'rise' && !S.lift.done) shake.add(dt * 0.04);
         if (ev && ev.arrived) { audio.clunk(); shake.add(0.12); S.taxiHold = !!inp.boost; S.taxiDoneT = S.t; }
