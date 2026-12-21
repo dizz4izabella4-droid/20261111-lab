@@ -37,36 +37,59 @@
   document.head.append(style);
   document.body.append(toggle, status);
 
-  let track, enabled = false;
+  const key = 'camp-world.bgm.choice-v1';
+  const explicitOff = () => {
+    try { return localStorage.getItem(key) === 'off'; } catch { return false; }
+  };
+  let wanted = !explicitOff();
+  let track, pending, playing = false;
+  let triedInput = false, triedStart = false;
   const render = () => {
-    toggle.textContent = enabled ? 'BGM：オン' : 'BGM：オフ';
-    toggle.setAttribute('aria-pressed', String(enabled));
+    toggle.textContent = !wanted ? 'BGM：オフ' : playing ? 'BGM：オン' : 'BGM：開始待ち';
+    toggle.setAttribute('aria-pressed', String(wanted));
   };
-  const stop = () => {
-    enabled = false;
+  function stop() {
+    pending = undefined;
     track?.pause();
+    playing = false;
     render();
-  };
-  const fail = () => {
-    if (!enabled) return;
-    stop();
-    status.textContent = 'BGMを再生できませんでした';
-    track.removeAttribute('src'); track.load(); track.remove(); track = undefined;
-  };
-  function activate() {
-    status.textContent = '';
-    if (enabled) { stop(); return; }
+  }
+  function tryPlay() {
+    if (!wanted || document.hidden || playing || pending) return;
     if (!track) {
       track = document.createElement('audio');
       track.hidden = true; track.loop = true; track.preload = 'none';
       track.src = new URL('bgm/' + stage + '.mp3', script.src).href;
-      track.addEventListener('error', fail);
+      track.addEventListener('playing', () => {
+        if (!wanted || document.hidden) {stop(); return;}
+        playing = true;
+        status.textContent = '';
+        render();
+      });
       document.body.append(track);
     }
-    enabled = true;
-    render();
-    const pending = track;
-    track.play().catch(err => { if (err.name !== 'AbortError' && track === pending) fail(); });
+    const request = track.play();
+    pending = request;
+    request.then(() => {
+      if (pending === request) pending = undefined;
+    }).catch(error => {
+      if (pending !== request) return;
+      pending = undefined;
+      if (!wanted || error.name === 'AbortError') return;
+      if (error.name !== 'NotAllowedError') {
+        status.textContent = 'BGMを再生できませんでした';
+        track.remove(); track = undefined;
+      }
+      playing = false;
+      render();
+    });
+  }
+  function activate() {
+    wanted = !wanted;
+    try { localStorage.setItem(key, wanted ? 'on' : 'off'); } catch {}
+    status.textContent = '';
+    if (wanted) {render();tryPlay();}
+    else stop();
   }
   let firstTouch, handlingTouch = -Infinity;
   toggle.addEventListener('pointerdown', e => {
@@ -85,13 +108,56 @@
     e.stopPropagation();
     if (e.detail === 0 || performance.now() - handlingTouch >= 450) activate();
   });
+  function normalInteraction(e) {
+    if (!wanted || playing || triedInput || !e.isTrusted || e.defaultPrevented ||
+        e.target?.closest?.('#camp-bgm-toggle, a[href], input, textarea, select, [contenteditable]')) return;
+    if (e.type === 'keydown' && (e.repeat || e.ctrlKey || e.altKey || e.metaKey ||
+        ['Escape','Tab','Shift','Control','Alt','Meta','KeyB'].includes(e.code))) return;
+    // Use the first genuine activated control, not an inert gamepad polling frame.
+    if (navigator.userActivation && !navigator.userActivation.isActive) return;
+    triedInput = true;
+    if (!playing) { if (pending) stop(); tryPlay(); }
+  }
+  document.addEventListener('pointerup', normalInteraction, true);
+  document.addEventListener('click', normalInteraction, true);
   document.addEventListener('keydown', e => {
     if (!e.defaultPrevented && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey &&
         e.code === 'KeyB' && !e.target?.closest?.('input, textarea, select, [contenteditable]')) {
       e.preventDefault(); activate();
-    }
-  });
+    } else normalInteraction(e);
+  }, true);
+
+  // If the existing start screen closes from controller input, attempt once.
+  // Browsers that don't grant activation to gamepads still need a touch/key.
+  const panel = document.getElementById('start') || document.getElementById('overlay');
+  const onSceneStart = () => {
+    if (triedStart || !(document.body.hasAttribute('data-fc-started') ||
+        document.body.hasAttribute('data-started') || panel?.hidden ||
+        panel?.style.display === 'none' || panel?.classList.contains('hidden'))) return;
+    triedStart = true;
+    observer.disconnect();
+    if (!triedInput && wanted && !playing) tryPlay();
+  };
+  const observer = new MutationObserver(onSceneStart);
+  const attrs = {attributes:true,attributeFilter:['hidden','class','style','data-started','data-fc-started']};
+  observer.observe(document.body, attrs);
+  if (panel) observer.observe(panel, attrs);
   window.addEventListener('pagehide', stop);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  window.addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    wanted = !explicitOff(); render();
+    if (wanted) tryPlay();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop();
+    else if (wanted && (playing || !triedInput || navigator.userActivation?.hasBeenActive)) tryPlay();
+  });
+  window.addEventListener('storage', e => {
+    if (e.key !== key) return;
+    wanted = !explicitOff(); render();
+    if (!wanted) stop();
+    else if (!document.hidden) tryPlay();
+  });
   render();
+  tryPlay();
 })();
