@@ -60,6 +60,23 @@ if (tag === 'default') {
       const pos = mesh.geometry.attributes.position, v = new THREE.Vector3(); for (let k = 0; k < pos.count; k++) { v.fromBufferAttribute(pos, k).multiplyScalar(1.3); mesh.localToWorld(v); v.project(cam); worst = Math.min(worst, v.y); } } }
   rep('panel_fits_low_wide', worst > -0.93, `lowest NDC y=${worst.toFixed(3)} （−1 が画面の下の端。下に余白 −0.93 より上）`);
 }
+// [2026-12-21] 本人の白線の指摘：左右の計器画面が台に隠れていた。目の位置から画面の上の点（9×9）を見て、最初に当たるのがその画面自身であること
+{ const THREE = await import('three'); const cam = C.camera; cam.fov = 72; cam.aspect = 1249 / 560; cam.updateProjectionMatrix();
+  C.headPos.set(0, 0, 0); C.headVel.set(0, 0, 0); C.headRot.set(0, 0, 0); cam.position.set(0, 0, 0); cam.quaternion.identity();
+  C.scene.updateMatrixWorld(true); cam.updateMatrixWorld(true);
+  const rc = new THREE.Raycaster(); let seen = 0, all = 0; const blockers = new Set();
+  for (const name of ['left', 'right']) {
+    const tex = C.mfds[name].tex; let mesh = null; C.rig.traverse((o) => { if (o.isMesh && o.material && o.material.map === tex) mesh = o; });
+    const w = mesh.geometry.parameters.width, v = new THREE.Vector3();
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) {
+      v.set((i / 8 - 0.5) * w * 0.96, (j / 8 - 0.5) * w * 0.96, 0); mesh.localToWorld(v);
+      rc.set(cam.position, v.clone().sub(cam.position).normalize());
+      const hit = rc.intersectObjects(C.rig.children, true).find((h) => h.object.visible && h.object.material && h.object.material.visible !== false && !(h.object.material.transparent && h.object.material.opacity < 0.05));
+      all++; if (hit && hit.object === mesh) seen++; else if (hit) blockers.add(hit.object.geometry.type);
+    }
+  }
+  rep('side_screens_unblocked', seen === all, `見えている点 ${seen}/${all}　手前にある物：${[...blockers].join(',') || 'なし'}`);
+}
 rep('no_errors', errs.length === 0, `errors=${errs.length} ${errs.slice(0, 2).join(' | ')}`);
 console.log(`SUB_OK=${all}`);
 process.exit(0);
