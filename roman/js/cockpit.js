@@ -19,6 +19,7 @@ const SIDE_K = typeof location !== 'undefined' && /[?&]sidemfd=old(&|$)/.test(lo
 const SIDE_BEZEL_OLD = typeof location !== 'undefined' && /[?&]sidebezel=old(&|$)/.test(location.search || '');
 const SIDE_CONSOLE_SHAPED = !SIDE_BEZEL_OLD && !CENTER_RADAR_OLD && SIDE_K < 1 && !(typeof location !== 'undefined' && /[?&]sideconsole=old(&|$)/.test(location.search || ''));
 const WIDE_GAUGE = !(typeof location !== 'undefined' && /[?&]widegauge=old(&|$)/.test(location.search || ''));
+const LOWER_CENTER_LCD = !(typeof location !== 'undefined' && /[?&]centerlcd=old(&|$)/.test(location.search || ''));
 const PANEL_BOTTOM_DEG = 38.5;   // [2026-12-20] 左右の計器画面の下の縁（枠と下のボタン込み）の視線からの角度。写真でまだ下端に接していたので 36.5→38.5、余白も 1.5→2.5
 const LAMPS = [['CAUTION', '#ffb347'], ['HULL', '#ff5050'], ['SHIELD', '#7fd3ff'], ['BOOST', '#ffb347'], ['HEAT', '#ff7a3a'], ['LOCK', '#7dffc8'], ['FA OFF', '#ffb347'], ['PROX', '#ff5050']];
 function panelTex(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return { c, ctx: c.getContext('2d'), tex, w, h }; }
@@ -214,8 +215,14 @@ export class Cockpit {
       g.add(new THREE.Mesh(new THREE.PlaneGeometry(radarFaceW, radarFaceW), rsm));
       if (PANEL_OLD) { const bz = new THREE.Mesh(new THREE.BoxGeometry(RADAR_W + 0.03, RADAR_W + 0.03, 0.02), darkM); bz.position.z = -0.012; g.add(bz); }
       else { const rg = new THREE.Mesh(new THREE.TorusGeometry(RADAR_W * 0.5, 0.0022, 6, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.85, 0.6) })); rg.position.z = -0.002; g.add(rg); g.scale.setScalar(1.12); }   // 光る細い丸い縁・少し大きく
-      const st = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.02), frameM); st.position.set(0, -RADAR_W / 2 - 0.05, -0.03); if (PANEL_OLD) g.add(st);   // [2026-12-20] 新しいパネルでは支えを出さない（スマホの写真で青白い棒が浮いて見えた）
-      g.position.set(0, -RADAR_D * Math.sin(RADAR_PITCH), -RADAR_D * Math.cos(RADAR_PITCH)); g.lookAt(0, 0, 0);
+      const lowerPanel = LOWER_CENTER_LCD && PANEL_OLD;
+      if (PANEL_OLD && !lowerPanel) {
+        const st = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.02), frameM);
+        st.position.set(0, -RADAR_W / 2 - 0.05, -0.03); g.add(st);
+      }
+      // Only the displayed LCD assembly is moved; its texture and size remain as-is.
+      const facePitch = RADAR_PITCH + (lowerPanel ? 2.75 * Math.PI / 180 : 0);
+      g.position.set(0, -RADAR_D * Math.sin(facePitch), -RADAR_D * Math.cos(facePitch)); g.lookAt(0, 0, 0);
       rig.add(g); this.mfds.center = d; this.radarG = g;
       if (!PANEL_OLD) this._buildPanel(rig, scrM);   // [2026-12-19] 発艦演出の真っ暗の間はレーダーも消す（main.js の S.lift）
     }
