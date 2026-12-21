@@ -17,6 +17,7 @@ export const CENTER_RADAR_OLD = typeof location !== 'undefined' && /[?&]cockpit=
 export const PANEL_OLD = CENTER_RADAR_OLD || !(typeof location !== 'undefined' && /[?&]panel=new(&|$)/.test(location.search || ''));   // 試すときは ?panel=new（既定は今のまま）
 const SIDE_K = typeof location !== 'undefined' && /[?&]sidemfd=old(&|$)/.test(location.search || '') ? 1 : 0.9;   // ?sidemfd=old で前の位置（比べる用）   // [2026-12-21] 左右の計器画面を目の方向へ寄せる割合（見える位置と大きさは変わらない）
 const SIDE_BEZEL_OLD = typeof location !== 'undefined' && /[?&]sidebezel=old(&|$)/.test(location.search || '');
+const SIDE_CONSOLE_SHAPED = !SIDE_BEZEL_OLD && !CENTER_RADAR_OLD && SIDE_K < 1 && !(typeof location !== 'undefined' && /[?&]sideconsole=old(&|$)/.test(location.search || ''));
 const PANEL_BOTTOM_DEG = 38.5;   // [2026-12-20] 左右の計器画面の下の縁（枠と下のボタン込み）の視線からの角度。写真でまだ下端に接していたので 36.5→38.5、余白も 1.5→2.5
 const LAMPS = [['CAUTION', '#ffb347'], ['HULL', '#ff5050'], ['SHIELD', '#7fd3ff'], ['BOOST', '#ffb347'], ['HEAT', '#ff7a3a'], ['LOCK', '#7dffc8'], ['FA OFF', '#ffb347'], ['PROX', '#ff5050']];
 function panelTex(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return { c, ctx: c.getContext('2d'), tex, w, h }; }
@@ -125,11 +126,13 @@ export class Cockpit {
     // front console arm with the three MFDs
     const prof = new THREE.Shape();
     [[-1.10, -0.44], [-0.92, -0.39], [-0.86, -0.44], [-0.80, -0.63], [-0.88, -0.69], [-1.14, -0.57]].forEach(([x, y], i) => i ? prof.lineTo(x, y) : prof.moveTo(x, y));
-    const cg = new THREE.ExtrudeGeometry(prof, { depth: 0.86, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2 });
-    cg.rotateY(-Math.PI / 2); cg.translate(0.43, 0, 0);
+    // Preserve the original center, not the side portions that clash with the display planes.
+    const consoleWidth = SIDE_CONSOLE_SHAPED ? 0.226 : 0.86;
+    const cg = new THREE.ExtrudeGeometry(prof, { depth: consoleWidth, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2 });
+    cg.rotateY(-Math.PI / 2); cg.translate(consoleWidth / 2, 0, 0);
     add(cg, consoleM, rig);
     const stem = add(new THREE.CylinderGeometry(0.05, 0.07, 1.0, 12), frameM, rig); stem.position.set(0, -1.1, -0.9);
-    const lip = add(new THREE.BoxGeometry(0.8, 0.004, 0.004), ledM, rig); lip.position.set(0, -0.388, -0.915);
+    const lip = add(new THREE.BoxGeometry(0.8, 0.004, 0.004), ledM, rig); lip.position.set(0, SIDE_CONSOLE_SHAPED ? -0.426 : -0.388, -0.915);
     { const am = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.8, 0.22) }); this.auxLamps = new THREE.Group();   // [2026-12-20] 補助照明（G57 の1枚目）：台の上の縁と下の縁に沿った細い琥珀色の線（起動の間だけ）
       const up = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.0025, 0.003), am); up.position.set(0, -0.3855, -0.917); this.auxLamps.add(up);
       const lo = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.0025, 0.003), am); lo.position.set(0, -0.628, -0.797); this.auxLamps.add(lo);
@@ -142,22 +145,45 @@ export class Cockpit {
       const d = mfd(512);
       const g = new THREE.Group();
       g.add(new THREE.Mesh(new THREE.PlaneGeometry(w, w), scrM(d.tex)));
+      const shapedSide = SIDE_CONSOLE_SHAPED && name !== 'center';
       const sideMount = name !== 'center' && !CENTER_RADAR_OLD && !SIDE_BEZEL_OLD && SIDE_K < 1;
-      // 座面は既存の計器と同じローカル座標。背面だけ延ばし、黒い台につなげる。
-      const depth = sideMount ? 0.12 : 0.02;
-      const bz = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, w + 0.04, depth), darkM);
-      bz.position.z = -0.002 - depth / 2; g.add(bz);
-      if (sideMount) {
-        const ring = (outer, inner, mat, z) => {
-          const a = outer / 2, b = inner / 2;
-          const sh = new THREE.Shape(); sh.moveTo(-a, -a); sh.lineTo(a, -a); sh.lineTo(a, a); sh.lineTo(-a, a); sh.closePath();
-          const hole = new THREE.Path(); hole.moveTo(-b, -b); hole.lineTo(-b, b); hole.lineTo(b, b); hole.lineTo(b, -b); hole.closePath();
-          sh.holes.push(hole);
-          const panel = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat);
-          panel.position.z = z; g.add(panel);
-        };
-        ring(w + 0.04, w - 0.002, sideFaceM, -0.001);
-        ring(w + 0.04, w + 0.036, sideEdgeM, -0.0005);
+      if (shapedSide) {
+        // New physical cheeks of the instrument deck. The surface lies on the existing
+        // display plane, and the central extrusion overlaps the tapered inner shoulder.
+        const sign = x < 0 ? -1 : 1;
+        const outline = [[-0.132,-0.114],[0.128,-0.103],[0.156,-0.071],[0.145,0.076],[0.109,0.115],[-0.141,0.113],[-0.153,0.068],[-0.151,-0.078]]
+          .map(([u,v])=>[u*sign,v]);
+        if (sign < 0) outline.reverse();
+        const shape = new THREE.Shape();
+        outline.forEach(([u,v],i)=>i?shape.lineTo(u,v):shape.moveTo(u,v)); shape.closePath();
+        const h = w / 2 + 0.015;
+        const opening = new THREE.Path();
+        opening.moveTo(-h,-h); opening.lineTo(-h,h); opening.lineTo(h,h); opening.lineTo(h,-h); opening.closePath();
+        shape.holes.push(opening);
+        const housing = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, {
+          depth: 0.16, bevelEnabled: true, bevelThickness: 0.007, bevelSize: 0.003, bevelSegments: 2, steps: 1
+        }), consoleM);
+        housing.position.z = -0.162; g.add(housing);
+        // Screen is flush with the same dark panel and the square buttons remain in
+        // their original integral row, without a duplicate ring or highlights.
+        const backing = new THREE.Mesh(new THREE.BoxGeometry(w + 0.033,w + 0.033,0.047), darkM);
+        backing.position.z = -0.026; g.add(backing);
+      } else {
+        const depth = sideMount ? 0.12 : 0.02;
+        const bz = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, w + 0.04, depth), darkM);
+        bz.position.z = -0.002 - depth / 2; g.add(bz);
+        if (sideMount) {
+          const ring = (outer, inner, mat, z) => {
+            const a = outer / 2, b = inner / 2;
+            const sh = new THREE.Shape(); sh.moveTo(-a, -a); sh.lineTo(a, -a); sh.lineTo(a, a); sh.lineTo(-a, a); sh.closePath();
+            const hole = new THREE.Path(); hole.moveTo(-b, -b); hole.lineTo(-b, b); hole.lineTo(b, b); hole.lineTo(b, -b); hole.closePath();
+            sh.holes.push(hole);
+            const panel = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat);
+            panel.position.z = z; g.add(panel);
+          };
+          ring(w + 0.04, w - 0.002, sideFaceM, -0.001);
+          ring(w + 0.04, w + 0.036, sideEdgeM, -0.0005);
+        }
       }
       const bm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.009, 0.007), new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.5, metalness: 0.3, emissive: 0x112218 }), 20);
       let i = 0; const m4 = new THREE.Matrix4();
