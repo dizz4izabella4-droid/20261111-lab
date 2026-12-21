@@ -52,6 +52,12 @@ if (tag === 'default') {
       for (let k = 0; k < pos.count; k++) { v.fromBufferAttribute(pos, k).multiplyScalar(1.3); mesh.localToWorld(v); v.project(cam); worst = Math.min(worst, v.y); }   // 1.25倍＝枠の分
     }
   }
+  // 飛行中の G：頭が上へ 0.15m・前へ 0.1m 動いても（いちばん計器盤が下へ逃げる向き）
+  { cam.fov = 66; cam.updateProjectionMatrix(); for (let i = 0; i < 60; i++) { C.headVel.set(0, 0, 0); C.headPos.set(0, 0.15, -0.1); C.panelLift = C.panelLift || 0;
+      const hp = C.headPos.clone(); C.updateHead(1 / 30, fakeP, sh); C.headPos.copy(hp); C.camera.position.copy(hp); }
+    C.scene.updateMatrixWorld(true); cam.updateMatrixWorld(true);
+    for (const name of ['left', 'right']) { const tex = C.mfds[name].tex; let mesh = null; C.rig.traverse((o) => { if (o.isMesh && o.material && o.material.map === tex) mesh = o; });
+      const pos = mesh.geometry.attributes.position, v = new THREE.Vector3(); for (let k = 0; k < pos.count; k++) { v.fromBufferAttribute(pos, k).multiplyScalar(1.3); mesh.localToWorld(v); v.project(cam); worst = Math.min(worst, v.y); } } }
   rep('panel_fits_low_wide', worst > -0.93, `lowest NDC y=${worst.toFixed(3)} （−1 が画面の下の端。下に余白 −0.93 より上）`);
 }
 rep('no_errors', errs.length === 0, `errors=${errs.length} ${errs.slice(0, 2).join(' | ')}`);

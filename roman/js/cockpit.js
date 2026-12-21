@@ -277,8 +277,10 @@ export class Cockpit {
     if (this.lookYaw || this.lookPitch) this.headQuat.premultiply(_lq.setFromEuler(_le.set(this.lookPitch, this.lookYaw, 0, 'YXZ')));
     // [2026-12-20] 本人「表示が切れてる問題　最優先で直して」：低い横長の画面やアサルトフォーム（縦の視野が狭い）で、下の計器盤（左右の画面の下の端）が画面の下で切れていた。
     //   計器盤の下の端は視線から約36.5°下。縦の視野の半分がそれより狭いときは、操縦席の台ごと（rig）その差だけ上へ傾けて収める（ふだんの 72° の視野・横長でない画面では 0）
-    const need = PANEL_BOTTOM_DEG + 2.5, half = this.camera.fov / 2;
-    this.panelLift = damp(this.panelLift || 0, Math.max(0, need - half) * Math.PI / 180, 6, dt); this.rig.rotation.x = this.panelLift;
+    // [2026-12-21] 本人（Chi 経由）：飛行中にまだ下が切れる。飛行中は G で頭が最大 0.15m 動く（上・前へ動くと計器盤は画面の下へ逃げる）ので、その分も足して傾ける
+    const hy = this.headPos.y + vy, hz = this.headPos.z, b0 = Math.atan2(0.558, 0.787), bE = Math.atan2(0.558 + Math.max(0, hy), 0.787 + Math.min(0, hz));
+    const need = PANEL_BOTTOM_DEG + 2.5 + Math.max(0, bE - b0) * 1.7 * 180 / Math.PI, half = this.camera.fov / 2;
+    this.panelLift = damp(this.panelLift || 0, Math.max(0, need - half) * Math.PI / 180, 10, dt); this.rig.rotation.x = this.panelLift;
     this.camera.position.set(this.headPos.x + vx, this.headPos.y + vy, this.headPos.z);
     this.camera.quaternion.copy(this.headQuat);
   }
