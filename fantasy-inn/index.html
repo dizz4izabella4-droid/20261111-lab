@@ -2,9 +2,9 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>樹上の宿（v5 窓辺の一室・オフライン）</title>
-<meta name="claude:search" content="夜の森の古い大樹に建つ小さな木骨の宿を、一人称で歩いて訪ねる3Dの小品。焚き火とテントの野営地から、幹に沿う外階段を登り、踊り場を経て小さなテラスへ出ると、さっきの焚き火を見下ろせる。月の青に霞む針葉樹と、窓明かりや火の琥珀色の対比が見どころの、Three.jsで作った探索型のウォーキングシーン。テラスから目線を上げると、谷の先に幾重にも淡く青む尾根が見える。宿の扉から急な木の階段を上った2階の一室で、窓辺から同じ焚き火を見下ろせる。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>樹上の宿</title>
+<meta name="description" content="夜の森の古い大樹に建つ小さな木骨の宿を、一人称で歩いて訪ねる3Dの小品。焚き火とテントの野営地から、幹に沿う外階段を登り、踊り場を経て小さなテラスへ出ると、さっきの焚き火を見下ろせる。月の青に霞む針葉樹と、窓明かりや火の琥珀色の対比が見どころの、Three.jsで作った探索型のウォーキングシーン。テラスから目線を上げると、谷の先に幾重にも淡く青む尾根が見える。宿の扉を入ると小さな帳場があり、急な木の階段を上った2階の客室にはベッドがあって、窓辺から同じ焚き火を見下ろせる。見晴らしから吊り橋を渡った先の木の上の台からは、月を背にした大樹と宿が見える。">
 <style>
 :root{color-scheme:dark;--ink:#efe6d6;--dim:#b9b0a2;--amber:#f2b35e}
 *{box-sizing:border-box;min-width:0}
@@ -18,7 +18,7 @@ background:radial-gradient(ellipse at 50% 60%,rgba(8,12,24,.35),rgba(3,5,10,.82)
 #title .box{text-align:center;padding:28px 34px;max-width:540px}
 #title h1{font-size:44px;line-height:1.1;margin:0 0 10px;font-weight:600;letter-spacing:.08em}
 #title p{margin:6px 0;color:var(--dim)}
-#title .go{margin-top:22px;display:inline-block;padding:10px 26px;border:1px solid rgba(242,179,94,.7);border-radius:999px;color:var(--amber);background:#0c1222d9;font:inherit;min-height:44px;cursor:pointer}
+#title .go{margin-top:22px;display:inline-block;padding:10px 26px;border:1px solid rgba(242,179,94,.7);border-radius:999px;color:var(--amber)}
 #title .keys{margin-top:18px;font-size:13px;color:#9d968a}
 #load{font-size:13px;color:#9d968a;margin-top:10px}
 #steps{position:absolute;left:16px;bottom:14px;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--dim);
@@ -41,16 +41,17 @@ background:rgba(10,12,18,.62);color:var(--ink);font-size:15px;opacity:0;transiti
     <h1>樹上の宿</h1>
     <p>焚き火のそばから、古い大樹の外階段を登って<br>小さなテラスへ。そこから同じ火を見下ろして、また地上へ。</p>
     <button type="button" class="go" id="go">はじめる</button>
-    <p class="mobile-guide">スマホ：左で移動・右をなぞって見回す<br>コントローラー：左スティックで移動・右スティックで視点</p>
-    <div class="keys">W A S D／矢印キー：移動　マウス：見回す　Shift：速く歩く<br>M：音のオン・オフ　L：月明かりのオン・オフ（比較用）　F：FPS表示　Esc：一時停止</div>
+    <p class="mobile-guide">スマホ：左のパッドで移動・右をなぞって見回す<br>コントローラー：左スティックで移動・右スティックで視点</p>
+    <div class="keys">W A S D／矢印キー：移動　マウス：見回す　Shift：速く歩く<br>M：音のオン・オフ　L：月明かりのオン・オフ（比較用）　F：FPS表示　Esc：マウス操作を解除</div>
     <div id="load">読み込み中…</div>
   </div></div>
   <div id="steps"><span id="s0">地上</span><i>→</i><span id="s1">中ほど</span><i>→</i><span id="s2">テラス</span><i>→</i><span id="s3">地上</span></div>
   <div id="toast"></div>
   <div id="info"></div>
   <div id="cross"></div>
-  <div id="hint">実験版</div>
+
 </div>
+
 <style>
 .mobile-guide{display:none}
 #go,#view,#hud button{touch-action:manipulation}
@@ -81,7 +82,6 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
 }
 </style>
 <script src="../fantasy-controls/controls-v1.js"></script>
-
 <script>
 (() => {
   var __defProp = Object.defineProperty;
@@ -31691,7 +31691,7 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
     }
   };
 
-  // build/main5.js
+  // build/main9.js
   var FOG_START = 22;
   ShaderChunk.fog_fragment = `#ifdef USE_FOG
   #ifdef FOG_EXP2
@@ -31705,13 +31705,15 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
     sceneId: "treetop-inn",
     defaultEntry: "camp-side",
     entries: {
-      "camp-side": { pos: [4.5, 0, 18.5], yaw: 0.303, pitch: 0.3, note: "\u4EEE\u30AD\u30E3\u30F3\u30D7\u306E\u711A\u304D\u706B\u308F\u304D\uFF08\u65E2\u5B9A\uFF09" },
-      "from-campfire": { pos: [-9.4, 0, 25], yaw: -0.3, pitch: 0.12, note: "CAMPFIRE\u5074\u306E\u5C0F\u9053\u304B\u3089\u5230\u7740" },
-      "from-littlesquare": { pos: [26, 0, 4.4], yaw: 1.42, pitch: 0.18, note: "The Little Square\u5074\u306E\u5C0F\u9053\u304B\u3089\u5230\u7740" },
-      "terrace": { pos: [-3.42, 10, 5.83], yaw: 2.96, pitch: -0.85, note: "\u30C6\u30E9\u30B9\u306E\u898B\u6674\u3089\u3057\uFF1A\u711A\u304D\u706B\u3092\u898B\u4E0B\u308D\u3059\uFF08\u78BA\u8A8D\u7528\uFF09" },
-      "terrace-ridges": { pos: [-4.22, 10, 5.2], yaw: 2.556, pitch: 0.02, note: "\u30C6\u30E9\u30B9\u306E\u898B\u6674\u3089\u3057\uFF1A\u76EE\u7DDA\u3092\u4E0A\u3052\u3066\u5C3E\u6839\u3092\u898B\u308B\uFF08\u78BA\u8A8D\u7528\uFF09" },
-      "inn-door": { pos: [-0.85, 10, 4.55], yaw: 0, pitch: 0, note: "\u5BBF\u306E\u6249\u306E\u524D\uFF08\u30C6\u30E9\u30B9\u5074\u3001\u78BA\u8A8D\u7528\uFF09" },
-      "window-seat": { pos: [-0.85, 12.15, 3.52], yaw: 2.85, pitch: -0.8, note: "2\u968E\u306E\u7A93\u8FBA\uFF1A\u7A93\u304B\u3089\u5730\u4E0A\u306E\u711A\u304D\u706B\u3092\u898B\u4E0B\u308D\u3059\uFF08\u78BA\u8A8D\u7528\uFF09" }
+      "camp-side": { pos: [4.5, 0, 18.5], yaw: 0.303, pitch: 0.3 },
+      "from-campfire": { pos: [-9.4, 0, 25], yaw: -0.3, pitch: 0.12 },
+      "from-littlesquare": { pos: [26, 0, 4.4], yaw: 1.42, pitch: 0.18 },
+      "terrace": { pos: [-3.42, 10, 5.83], yaw: 2.96, pitch: -0.85 },
+      "terrace-ridges": { pos: [-4.22, 10, 5.2], yaw: 2.556, pitch: 0.02 },
+      "inn-door": { pos: [-0.85, 10, 4.55], yaw: 0, pitch: 0 },
+      "window-seat": { pos: [-0.85, 12.15, 3.52], yaw: 2.85, pitch: -0.48 },
+      "bridge": { pos: [3.45, 10, 4.91], yaw: -2.53, pitch: -0.05 },
+      "lookout-tree": { pos: [10.81, 10, 15.38], yaw: 0.6125, pitch: 0.24 }
     },
     exits: [
       { id: "to-campfire", center: [-10.6, 27.6], radius: 1.8, target: { scene: "campfire", entry: "from-treetop-inn" }, label: "\u3053\u306E\u5148\u306F CAMPFIRE\uFF08\u672A\u63A5\u7D9A\uFF09" },
@@ -31765,6 +31767,16 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
   var DK = { y: 10, t0: ST.ue - 2 * TAU, span: 4.189, tl: 2, rOut: 5.6, rLook: 7 };
   DK.t1 = DK.t0 + DK.span;
   DK.rin = trunkR(10) + 0.15;
+  var BR = { ang: Math.atan2(0.818, 0.575), rA: 5.6, rC: 20.6, pR: 2.6, halfW: 0.55, sag: 0.55, tR: 0.82 };
+  BR.ux = Math.cos(BR.ang);
+  BR.uz = Math.sin(BR.ang);
+  BR.A = [BR.ux * BR.rA, BR.uz * BR.rA];
+  BR.C = [BR.ux * BR.rC, BR.uz * BR.rC];
+  BR.B = [BR.C[0] - BR.ux * BR.pR, BR.C[1] - BR.uz * BR.pR];
+  BR.L = BR.rC - BR.pR - BR.rA;
+  BR.openA = (BR.halfW + 0.05) / BR.rA;
+  BR.openC = 0.62 / BR.pR;
+  var bridgeY = (s) => DK.y - BR.sag * Math.sin(Math.PI * Math.min(1, Math.max(0, s / BR.L)));
   var INN = { x0: -1.9, x1: 1.9, z0: 0.2, z1: 4, wallH: 4.2, ridge: 1.95 };
   var ROOM = {
     x0: -1.7,
@@ -31775,13 +31787,17 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
     door: { x0: -1.39, x1: -0.31, h: 2 },
     st: { x0: -0.25, x1: 1.45, z0: 2.95, z1: 3.78, n: 8 },
     // 正面の壁ぎわを右へ登る8段
-    win: { x0: -1.55, x1: -0.15, y0: 2.45, y1: 3.75 },
+    win: { x0: -1.55, x1: -0.15, y0: 2.33, y1: 3.75 },
     // 2階正面左の窓（高さは宿の床から）
     blocks: [
       { lvl: 0, r: [-1.44, 2.78, -1.26, 3.8] },
       // 内開きの扉
-      { lvl: 1, r: [-1.7, 1.55, -1.12, 2.45] },
-      // 机（窓のそば）
+      { lvl: 1, r: [-1.7, 1.45, -0.8, 3.12] },
+      // ベッド（左の壁ぎわ、頭は幹の側。足もとを窓から離し、窓辺の正面に立てるように）
+      { lvl: 1, r: [-0.76, 1.55, -0.44, 1.92] },
+      // 枕元の台
+      { lvl: 0, r: [-1.7, 1.55, -1.12, 2.45] },
+      // 1階の帳場（受付台）
       { lvl: 1, r: [1.22, 1.3, 1.7, 2.2] }
     ]
   };
@@ -31895,6 +31911,12 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
     }
     return h;
   }
+  var CAMP_PATH = [[[4.3, 18.6], [1.6, 15], [-0.4, 10.2], [-1.3, 6.4], [-1.55, 3.9]], [[-2.6, 11.4], [-0.4, 10.2]], [[-1.3, 6.4], [-5, 8.4], [-7.2, 9.9]]];
+  function campPathDist(x, z) {
+    let d = 1e9;
+    for (const p of CAMP_PATH) for (let i = 0; i < p.length - 1; i++) d = Math.min(d, segDist(x, z, p[i], p[i + 1]));
+    return d;
+  }
   function groundWalk(x, z) {
     return Math.hypot(x, z) < 21.5 || pathDist(x, z) < 1.25;
   }
@@ -31915,7 +31937,7 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
     let d = th - DK.t0;
     d = (d % TAU + TAU) % TAU;
     if (d <= DK.span) {
-      const ta = DK.t0 + d, look2 = ta >= DK.tl, ro = (look2 ? DK.rLook : DK.rOut) - PR;
+      const ta = DK.t0 + d, look2 = ta >= DK.tl, ro = (look2 ? DK.rLook : DK.rOut) - PR + (Math.abs(ta - BR.ang) * r < BR.halfW - PR ? PR + 0.25 : 0);
       if (r >= DK.rin + 0.12 && r <= ro) {
         let ok = true;
         const si = stairIn(10);
@@ -31929,6 +31951,17 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
       }
     }
     if (x > INN.x0 && x < INN.x1 && z > INN.z0 && z < INN.z1 + PR + 0.05) roomSurfaces(x, z, r, out);
+    {
+      const dx = x - BR.A[0], dz = z - BR.A[1], sA = dx * BR.ux + dz * BR.uz, dL = -dx * BR.uz + dz * BR.ux;
+      if (sA >= -0.25 && sA <= BR.L + 0.25 && Math.abs(dL) <= BR.halfW - PR) {
+        const y = bridgeY(sA);
+        out.push({ y, under: y - 0.3, kind: 6 });
+      }
+    }
+    {
+      const px2 = x - BR.C[0], pz2 = z - BR.C[1], pr = Math.hypot(px2, pz2);
+      if (pr <= BR.pR - PR && pr >= BR.tR + 0.15 + PR) out.push({ y: DK.y, under: DK.y - 0.45, kind: 7 });
+    }
     return out;
   }
   var _sl = [];
@@ -31979,10 +32012,10 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
     return moved;
   }
   var app = document.body;
+  var renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   var control = window.FantasyControls;
-  var mobilePlay = !!control?.mobile;
-  var renderer = new WebGLRenderer({ antialias: !mobilePlay, powerPreference: mobilePlay ? "low-power" : "high-performance" });
-  var pixelRatio = control?.pixelRatio(2) ?? Math.min(window.devicePixelRatio || 1, 2);
+  var LITE = !!control?.mobile || matchMedia("(pointer: coarse)").matches || /[?&]lite\b/.test(location.search);
+  var pixelRatio = control?.pixelRatio(LITE ? 1.25 : 2) ?? Math.min(window.devicePixelRatio || 1, LITE ? 1.25 : 2);
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
@@ -32400,10 +32433,19 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
   moonLight.target.position.set(0, 4, 5);
   scene.add(moonLight, moonLight.target);
   moonLight.castShadow = true;
-  moonLight.shadow.mapSize.set(mobilePlay ? 1024 : 2048, mobilePlay ? 1024 : 2048);
+  moonLight.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048);
   Object.assign(moonLight.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 10, far: 140 });
   moonLight.shadow.bias = -4e-4;
   moonLight.shadow.normalBias = 0.04;
+  function postLanternAt(p) {
+    const g = new GB();
+    g.tint(0.8).beam(V(p.x, p.y - 1.15, p.z), V(p.x, p.y + 0.3, p.z), 0.1, 0.1);
+    g.box(p.x, p.y + 0.3, p.z, 0.3, 0.06, 0.3);
+    scene.add(g.mesh(timberMat));
+    const b = new Mesh(new SphereGeometry(0.06, 12, 8), new MeshBasicMaterial({ color: new Color(4.5, 2.5, 1) }));
+    b.position.copy(p).add(V(0, 0.06, 0));
+    scene.add(b);
+  }
   function warmLight(p, intensity, dist = 0) {
     const l = new PointLight(16752720, intensity, dist, 2);
     l.position.copy(p);
@@ -32441,7 +32483,8 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
       const pd = pathDist(x, z), fd = Math.hypot(x - FIRE.x, z - FIRE.z), r = Math.hypot(x, z);
       const n = fbm3(x * 0.25, 2.2, z * 0.25, 3), m = fbm3(x * 0.07, 5.5, z * 0.07, 3);
       let c = [0.2 + n * 0.08, 0.24 + n * 0.1 + m * 0.06, 0.13 + n * 0.05];
-      const dirt = Math.max(smooth(1.6, 0.4, pd), smooth(5.2, 1.5, fd), smooth(3.6, 2.4, r) * 0.7, smooth(-0.05, -0.3, m) * 0.35);
+      const cpd = campPathDist(x, z) + 0.25 * noise3(x * 0.8, 7.7, z * 0.8);
+      const dirt = Math.max(smooth(1.6, 0.4, pd), smooth(5.2, 1.5, fd), smooth(3.6, 2.4, r) * 0.7, smooth(-0.05, -0.3, m) * 0.35, smooth(0.95, 0.35, cpd) * 0.9);
       const dc = [0.22 + n * 0.06, 0.165 + n * 0.045, 0.11 + n * 0.03];
       c = c.map((v, k) => v + (dc[k] - v) * dirt);
       const far = smooth(30, 90, r), fc = [0.07 + n * 0.03, 0.1 + m * 0.04, 0.085];
@@ -32541,7 +32584,43 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
       CLUSTERS.push({ p: e.clone().add(V(0, 0.5, 0)), s: 2.2 + R() * 0.8 });
     }
   }
-  CLUSTERS.push({ p: V(0.6, 24.5, 0.4), s: 3.4 }, { p: V(-3.5, 23.5, -3), s: 3 }, { p: V(4, 22.8, -3.5), s: 3 });
+  CLUSTERS.push(
+    { p: V(0.9, 23.2, 0.9), s: 3.2 },
+    // 見晴らし台から振り返ったとき、月が樹冠の上に抜けるよう少し下げた
+    { p: V(-3.5, 23.5, -3), s: 3 },
+    { p: V(4, 22.8, -3.5), s: 3 }
+  );
+  {
+    const [cx, cz] = BR.C, len = 19.5;
+    const pts = [];
+    for (let y = -1; y <= 18.5; y += 1.3) pts.push(V(cx + Math.sin(y * 0.18) * 0.12, y, cz + Math.cos(y * 0.21) * 0.1));
+    const g = barkTube(
+      pts,
+      (t, a) => {
+        const y = -1 + t * len;
+        let r = 0.82 + 0.55 * Math.exp(-Math.max(y, 0) / 1.1);
+        if (y > 12) r *= 1 - 0.5 * smooth(12, 18.5, y);
+        if (y > 17.6) r *= Math.max(0.06, 1 - (y - 17.6) / 0.9);
+        return r * (1 + 0.04 * Math.sin(a * 3 + y));
+      },
+      { radial: 72, ringStep: 0.16, depth: 0.09, seed: 7.7, moss: true, freq: 1.4 }
+    );
+    const m = new Mesh(g, barkMat);
+    m.castShadow = m.receiveShadow = true;
+    m.name = "tree2";
+    scene.add(m);
+    blockMeshes.push(m);
+    addObst(cx, cz, 1.45);
+    for (const [deg, y0, rr, yy] of [[40, 13.2, 6.5, 17], [150, 13.8, 6, 17.6], [305, 13, 6.8, 16.6], [10, 14.4, 5.2, 18.2], [95, 15, 4.6, 19]]) {
+      const a = deg * Math.PI / 180, lp = [V(cx, y0, cz), V(cx + Math.cos(a) * rr * 0.35, y0 + 0.9, cz + Math.sin(a) * rr * 0.35), V(cx + Math.cos(a) * rr * 0.7, (y0 + yy) / 2 + 0.6, cz + Math.sin(a) * rr * 0.7), V(cx + Math.cos(a) * rr, yy, cz + Math.sin(a) * rr)];
+      const lg = barkTube(lp, (t) => 0.36 * (1 - t) + 0.07, { radial: 18, ringStep: 0.22, depth: 0.04, moss: true });
+      const lm = new Mesh(lg, barkMat);
+      lm.castShadow = true;
+      scene.add(lm);
+      CLUSTERS.push({ p: lp[3].clone().add(V(0, 0.9, 0)), s: 2.4 }, { p: lp[2].clone().add(V(0, 1.4, 0)), s: 1.9 });
+    }
+    CLUSTERS.push({ p: V(cx, 19.6, cz), s: 2.8 });
+  }
   var leafTex = canvasTex(512, 512, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     const r = rng(33);
@@ -32733,9 +32812,68 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
     const si10 = stairIn(10);
     railAlong((t) => ({ p: polar(si10 + ST.W - 0.07 + t * (DK.rOut - si10 - ST.W), DK.t0, 10), out: radial(DK.t0 + Math.PI / 2) }), 0, 1, { len: DK.rOut - si10 - ST.W });
     railAlong((t) => ({ p: polar(trunkR(10) - 0.1 + t * (si10 - trunkR(10) + 0.03), DK.t0, 10), out: radial(DK.t0 + Math.PI / 2) }), 0, 1, { len: 0.7 });
-    railAlong((u) => ({ p: polar(DK.rOut - 0.07, u, 10), out: radial(u) }), DK.t0, DK.tl, { len: (DK.tl - DK.t0) * DK.rOut });
+    railAlong((u) => ({ p: polar(DK.rOut - 0.07, u, 10), out: radial(u) }), DK.t0, BR.ang - BR.openA, { len: (BR.ang - BR.openA - DK.t0) * DK.rOut });
+    railAlong((u) => ({ p: polar(DK.rOut - 0.07, u, 10), out: radial(u) }), BR.ang + BR.openA, DK.tl, { len: (DK.tl - BR.ang - BR.openA) * DK.rOut });
     railAlong((t) => ({ p: polar(DK.rOut - 0.07 + t * (DK.rLook - DK.rOut), DK.tl, 10), out: radial(DK.tl - Math.PI / 2) }), 0, 1, { len: 1 });
     railAlong((u) => ({ p: polar(DK.rLook - 0.07, u, 10), out: radial(u) }), DK.tl, DK.t1, { len: (DK.t1 - DK.tl) * DK.rLook });
+    {
+      const lat = V(-BR.uz, 0, BR.ux), fwd = V(BR.ux, 0, BR.uz), at = (sA, dl, dy = 0) => V(BR.A[0] + BR.ux * sA + lat.x * dl, bridgeY(sA) + dy, BR.A[1] + BR.uz * sA + lat.z * dl);
+      for (let sA = -0.15; sA <= BR.L + 0.15; sA += 0.26) {
+        const p0 = at(sA, -BR.halfW - 0.08, -0.035), p1 = at(sA, BR.halfW + 0.08, -0.035);
+        tread.tint(0.75 + R() * 0.35).beam(p0, p1, 0.22, 0.05, V(0, 1, 0), 0.9);
+      }
+      for (const sd of [-1, 1]) {
+        const low = [], top = [], mid = [], outs = [];
+        for (let k = 0; k <= 40; k++) {
+          const sA = -0.3 + (BR.L + 0.6) * k / 40;
+          low.push(at(sA, sd * (BR.halfW + 0.05), -0.08));
+          top.push(at(sA, sd * (BR.halfW + 0.05), 0.95 + 0.25 * Math.sin(Math.PI * k / 40)));
+          mid.push(at(sA, sd * (BR.halfW + 0.05), 0.5 + 0.12 * Math.sin(Math.PI * k / 40)));
+          outs.push(lat);
+        }
+        struct.tint(0.6).sweep(low, outs, 0.05, 0.05, 0.8);
+        rail.tintRGB(0.85, 0.78, 0.66).sweep(top, outs, 0.025, 0.025, 1.5);
+        rail.sweep(mid, outs, 0.02, 0.02, 1.5);
+        for (let k = 1; k < 40; k += 2) {
+          const a = low[k], b = top[k];
+          rail.tintRGB(0.8, 0.74, 0.62).beam(a, b, 0.018, 0.018, fwd);
+        }
+        for (const sA of [-0.2, BR.L + 0.2]) {
+          const b = at(sA, sd * (BR.halfW + 0.12), 0);
+          struct.tint(0.75).beam(V(b.x, b.y - 0.4, b.z), V(b.x, b.y + 1.35, b.z), 0.16, 0.16, fwd);
+        }
+      }
+    }
+    {
+      const [cx, cz] = BR.C, y = DK.y, pg = new GB(), sg = new GB();
+      const off = V(cx, 0, cz), Pp = (r, a, yy) => polar(r, a, yy).add(off);
+      for (let a = 0; a < TAU - 1e-6; a += 0.22 / BR.pR) pg.tint(0.78 + R() * 0.32).sector(BR.tR - 0.2, BR.pR, a - 15e-4, Math.min(TAU, a + 0.22 / BR.pR), y - 0.07, y, 2, 0.9);
+      const pm = pg.mesh(woodMat);
+      pm.position.copy(off);
+      pm.name = "platform";
+      scene.add(pm);
+      walkMeshes.push(pm);
+      const rim = [], ro = [];
+      for (let a = 0; a <= TAU + 1e-6; a += 0.08) {
+        rim.push(Pp(BR.pR - 0.07, a, y - 0.22));
+        ro.push(radial(a));
+      }
+      struct.tint(0.7).sweep(rim, ro, 0.08, 0.3, 0.8);
+      for (let k = 0; k < 8; k++) {
+        const a = k / 8 * TAU + 0.2, bp = [], bo = [];
+        for (let t = 0; t <= 1.0001; t += 0.1) {
+          bp.push(Pp(BR.tR - 0.1 + t * (BR.pR - 0.3 - BR.tR), a, y - 2 + Math.sin(t * Math.PI / 2) * 1.78));
+          bo.push(radial(a + Math.PI / 2));
+        }
+        struct.tint(0.6).sweep(bp, bo, 0.08, 0.1, 0.8);
+        struct.beam(Pp(BR.tR - 0.15, a, y - 0.2), Pp(BR.pR - 0.1, a, y - 0.2), 0.1, 0.22);
+      }
+      const back = BR.ang + Math.PI;
+      railAlong((u) => ({ p: Pp(BR.pR - 0.07, u, y), out: radial(u) }), back + BR.openC, back + TAU - BR.openC, { len: (TAU - 2 * BR.openC) * BR.pR });
+      const lp = Pp(BR.pR - 0.07, back + 0.9, 0);
+      postLanternAt(V(lp.x, y + 1.17, lp.z));
+      warmLight(Pp(BR.pR - 0.4, back + 0.9, y + 1.25), 2.2);
+    }
     railAlong((t) => ({ p: polar(DK.rLook - 0.07 - t * (DK.rLook - trunkR(10) + 0.2), DK.t1, 10), out: radial(DK.t1 + Math.PI / 2) }), 0, 1, { len: DK.rLook - trunkR(10) });
     const tm = tread.mesh(woodMat);
     tm.name = "treads";
@@ -32850,7 +32988,7 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
         }
       });
       const cm = new MeshStandardMaterial({ map: ct, color: 10125936, emissive: 16754784, emissiveMap: ct, emissiveIntensity: 0.22, side: DoubleSide, roughness: 0.95 });
-      for (const [xa, xb] of [[W.x0, W.x0 + 0.22], [W.x1 - 0.22, W.x1]]) {
+      for (const [xa, xb] of [[W.x0, W.x0 + 0.22]]) {
         const c = new Mesh(new PlaneGeometry(xb - xa, h + 0.15), cm);
         c.position.set((xa + xb) / 2, Y + cy + 0.03, z1 - 0.24);
         scene.add(c);
@@ -32909,9 +33047,75 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
       sr.tint(0.85).box(S.x0 - 0.03, Y + U + 0.9, (S.z0 + Rm.z1) / 2, 0.06, 0.06, Rm.z1 - S.z0);
       sr.box(S.x0 - 0.03, Y + U + 0.45, S.z0 + 0.03, 0.07, 0.9, 0.07);
       sr.box((S.x0 + S.x1 - 0.21) / 2, Y + U + 0.9, S.z0 - 0.02, S.x1 - 0.21 - S.x0, 0.06, 0.06);
-      const [dx0, dz0, dx1, dz1] = Rm.blocks[1].r, [bx0, bz0, bx1, bz1] = Rm.blocks[2].r;
-      fu.tint(0.95).box((dx0 + dx1) / 2, Y + U + 0.74, (dz0 + dz1) / 2, dx1 - dx0, 0.05, dz1 - dz0);
-      for (const [xx, zz] of [[dx0 + 0.05, dz0 + 0.05], [dx1 - 0.05, dz0 + 0.05], [dx0 + 0.05, dz1 - 0.05], [dx1 - 0.05, dz1 - 0.05]]) fu.tint(0.7).box(xx, Y + U + 0.36, zz, 0.06, 0.72, 0.06);
+      const [bx0, bz0, bx1, bz1] = Rm.blocks[4].r;
+      {
+        const [x0b, z0b, x1b, z1b] = Rm.blocks[1].r, cx = (x0b + x1b) / 2, w = x1b - x0b, l = z1b - z0b, Yb = Y + U;
+        fu.tint(0.85).box(cx, Yb + 0.2, (z0b + z1b) / 2, w, 0.12, l);
+        for (const [xx, zz] of [[x0b + 0.05, z0b + 0.05], [x1b - 0.05, z0b + 0.05], [x0b + 0.05, z1b - 0.05], [x1b - 0.05, z1b - 0.05]]) fu.tint(0.7).box(xx, Yb + 0.15, zz, 0.08, 0.3, 0.08);
+        fu.tint(0.8).box(cx, Yb + 0.55, z0b + 0.03, w + 0.04, 0.9, 0.06);
+        fu.box(cx, Yb + 0.38, z1b - 0.03, w + 0.04, 0.5, 0.06);
+        const cloth = (k) => new MeshStandardMaterial({ color: k, roughness: 0.95 });
+        const mat = new Mesh(new BoxGeometry(w - 0.08, 0.16, l - 0.12), cloth(15327695));
+        mat.position.set(cx, Yb + 0.34, (z0b + z1b) / 2);
+        scene.add(mat);
+        const qt = canvasTex(256, 256, (ctx) => {
+          const cols = ["#8a5a46", "#a87a58", "#56647a", "#c2ab84", "#7a6252", "#9a6a52", "#6a7686", "#cfbf9e"];
+          const r = rng(17);
+          for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) {
+            ctx.fillStyle = cols[r() * cols.length | 0];
+            ctx.fillRect(x * 18.3, y * 18.3, 18.3, 18.3);
+            ctx.strokeStyle = "rgba(60,40,28,.35)";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x * 18.3 + 0.5, y * 18.3 + 0.5, 17.3, 17.3);
+          }
+        });
+        qt.wrapS = qt.wrapT = ClampToEdgeWrapping;
+        const quilt = new Mesh(new BoxGeometry(w + 0.02, 0.06, l * 0.68), new MeshStandardMaterial({ map: qt, roughness: 0.95 }));
+        quilt.position.set(cx, Yb + 0.44, z1b - l * 0.34 - 0.06);
+        scene.add(quilt);
+        for (const sd of [-1, 1]) {
+          const flap = new Mesh(new BoxGeometry(0.04, 0.22, l * 0.68), quilt.material);
+          flap.position.set(cx + sd * (w / 2 + 0.01), Yb + 0.33, quilt.position.z);
+          scene.add(flap);
+        }
+        const pillow = new Mesh(new BoxGeometry(w - 0.22, 0.12, 0.36), cloth(15920092));
+        pillow.position.set(cx, Yb + 0.48, z0b + 0.3);
+        scene.add(pillow);
+      }
+      {
+        const [nx0, nz0, nx1, nz1] = Rm.blocks[2].r;
+        fu.tint(0.85).box((nx0 + nx1) / 2, Y + U + 0.27, (nz0 + nz1) / 2, nx1 - nx0, 0.54, nz1 - nz0);
+      }
+      {
+        const rug = new Mesh(new PlaneGeometry(1.3, 0.8), new MeshStandardMaterial({ color: 8011564, roughness: 1, map: canvasTex(128, 64, (ctx) => {
+          ctx.fillStyle = "#c9b48a";
+          ctx.fillRect(0, 0, 128, 64);
+          ctx.fillStyle = "#8a3d2a";
+          ctx.fillRect(6, 6, 116, 52);
+          ctx.fillStyle = "#c9b48a";
+          ctx.fillRect(14, 14, 100, 36);
+          ctx.fillStyle = "#3e5670";
+          ctx.fillRect(22, 22, 84, 20);
+        }) }));
+        rug.rotation.x = -Math.PI / 2;
+        rug.position.set(0.25, Y + U + 6e-3, 2.3);
+        scene.add(rug);
+      }
+      {
+        const [cx0, cz0, cx1, cz1] = Rm.blocks[3].r, ccx = (cx0 + cx1) / 2, ccz = (cz0 + cz1) / 2;
+        fu.tint(0.9).box(ccx, Y + 1, ccz, cx1 - cx0 + 0.06, 0.06, cz1 - cz0 + 0.06);
+        fu.tint(0.75).box(ccx + 0.02, Y + 0.48, ccz, cx1 - cx0 - 0.08, 0.96, cz1 - cz0 - 0.04);
+        fu.tint(0.55).box(ccx + 0.1, Y + 1.045, ccz - 0.12, 0.26, 0.03, 0.34);
+        fu.tint(0.6).box(Rm.x0 + 0.03, Y + 1.7, ccz + 0.55, 0.03, 0.34, 0.6);
+        const bell = new Mesh(new SphereGeometry(0.05, 14, 8, 0, TAU, 0, Math.PI / 2), new MeshStandardMaterial({ color: 13214282, metalness: 0.9, roughness: 0.3 }));
+        bell.position.set(ccx + 0.12, Y + 1.03, ccz + 0.22);
+        scene.add(bell);
+        for (let k = 0; k < 4; k++) {
+          const key = new Mesh(new BoxGeometry(0.015, 0.09, 0.025), bell.material);
+          key.position.set(Rm.x0 + 0.06, Y + 1.66, ccz + 0.33 + k * 0.14);
+          scene.add(key);
+        }
+      }
       fu.tint(0.9).box((bx0 + bx1) / 2, Y + U + 0.42, (bz0 + bz1) / 2, bx1 - bx0, 0.07, bz1 - bz0);
       for (const zz of [bz0 + 0.1, bz1 - 0.1]) fu.tint(0.7).box((bx0 + bx1) / 2, Y + U + 0.2, zz, bx1 - bx0 - 0.06, 0.4, 0.07);
       const fm = fl.mesh(inWood, true, true);
@@ -32928,13 +33132,13 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
       scene.add(um);
       blockMeshes.push(um);
       const shade = new Mesh(new CylinderGeometry(0.07, 0.12, 0.16, 16, 1, true), new MeshStandardMaterial({ color: 0, emissive: 16761466, emissiveIntensity: 1.4, side: DoubleSide }));
-      shade.position.set(-1.42, Y + U + 0.98, 1.85);
+      shade.position.set(-0.6, Y + U + 0.7, 1.73);
       scene.add(shade);
       const base = new Mesh(new CylinderGeometry(0.015, 0.05, 0.22, 8), timberMat);
-      base.position.set(-1.42, Y + U + 0.87, 1.85);
+      base.position.set(-0.6, Y + U + 0.59, 1.73);
       scene.add(base);
       const l1 = new PointLight(16757864, 1.6, 2.6, 2);
-      l1.position.set(-1.42, Y + U + 1, 1.85);
+      l1.position.set(-0.6, Y + U + 0.75, 1.73);
       scene.add(l1);
       const hangLamp = (x, y, z, I, d) => {
         const h = new Mesh(new SphereGeometry(0.07, 12, 8), new MeshBasicMaterial({ color: new Color(3.2, 1.9, 0.9) }));
@@ -32962,6 +33166,10 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
       const glass = new Mesh(new BoxGeometry(0.15, 0.28, 0.15), new MeshStandardMaterial({ color: 0, emissive: 16756832, emissiveIntensity: 0.8, transparent: true, opacity: 0.5 }));
       glass.position.copy(p).add(V(0, 0.05, 0));
       scene.add(glass);
+      const halo = new Sprite(new SpriteMaterial({ map: glowTex, color: new Color(1.1, 0.62, 0.26), blending: AdditiveBlending, depthWrite: false, transparent: true }));
+      halo.position.copy(p).add(V(0, 0.05, 0));
+      halo.scale.setScalar(1.1);
+      scene.add(halo);
       return b;
     };
     lantern(V(-1.72, Y + 1.85, z1 + 0.22));
@@ -32990,13 +33198,27 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
     const pf = polar(4.15, 1.97, 0);
     addObst(pf.x, pf.z, 0.15);
     postLantern(V(pf.x, 1.25, pf.z));
-    warmLight(V(pf.x, 1.4, pf.z), 3);
+    warmLight(V(pf.x, 1.4, pf.z), 4);
     postLantern(polar(ST.landOut - 0.07, (ST.u1 + ST.u2) / 2, 6.1));
     warmLight(polar(ST.landOut - 0.3, (ST.u1 + ST.u2) / 2, 6.2), 2.6);
-    for (const u of [ST.us + 2.45, ST.u2 + 2.65]) {
+    for (const [u, lit] of [[ST.us + 1.25, 0], [ST.us + 2.45, 2], [ST.us + 3.65, 1], [ST.u2 + 0.95, 0], [ST.u2 + 2.65, 2], [ST.u2 + 3.7, 1]]) {
       const y = rampY(u), si = stepInfo(u), ro = stairIn(si.y) + ST.W - 0.07;
       postLantern(polar(ro, u, y + 1.17));
-      warmLight(polar(ro - 0.3, u, y + 1.25), 2.2);
+      if (lit === 2 || lit === 1 && !LITE) {
+        const L = warmLight(polar(ro - 0.3, u, y + 1.25), 2.2);
+        if (lit === 1) L.distance = 7;
+      }
+    }
+    if (!LITE) {
+      const L = warmLight(V(-2, 1.3, 6.2), 3.4);
+      L.distance = 9;
+    }
+    {
+      const p = polar(3.95, 1.38, 0);
+      addObst(p.x, p.z, 0.15);
+      postLantern(V(p.x, 0.95, p.z));
+      const L = warmLight(V(p.x - 0.1, 1.05, p.z - 0.35), 5);
+      L.distance = 7;
     }
     postLantern(polar(DK.rOut - 0.07, DK.t0 + 0.12, 11.15));
     warmLight(polar(DK.rOut - 0.4, DK.t0 + 0.12, 11.2), 2.4);
@@ -33089,7 +33311,7 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
     scene.add(disc);
     fireLight = new PointLight(16752736, 28, 0, 2);
     fireLight.position.set(FIRE.x, 1.25, FIRE.z);
-    fireLight.castShadow = !mobilePlay;
+    fireLight.castShadow = true;
     fireLight.shadow.mapSize.set(1024, 1024);
     fireLight.shadow.bias = -3e-3;
     fireLight.shadow.camera.near = 0.3;
@@ -33225,7 +33447,7 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
       const k = 110 + n * 140;
       return [k * 0.8, k, k * 0.85];
     });
-    const mat = new MeshStandardMaterial({ map: needleTex, vertexColors: true, color: 2242350, roughness: 1, flatShading: false });
+    const mat = new MeshStandardMaterial({ map: needleTex, vertexColors: true, color: 3164479, roughness: 1, flatShading: false });
     const GH = [16, 22, 12, 19, 15];
     const geos = [coniferGeo(1, 8, GH[0], 3.3), coniferGeo(2, 10, GH[1], 3.7), coniferGeo(3, 7, GH[2], 2.8), coniferGeo(4, 9, GH[3], 3), coniferGeo(5, 8, GH[4], 3.6)];
     const groups = geos.map(() => []);
@@ -33373,7 +33595,7 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
       });
       scene.add(im);
     };
-    const ok = (x, z) => Math.hypot(x - FIRE.x, z - FIRE.z) > 3.2 && pathDist(x, z) > 1.4 && Math.hypot(x - TENT.x, z - TENT.z) > 2.2 && Math.hypot(x, z) > 2.8;
+    const ok = (x, z) => Math.hypot(x - FIRE.x, z - FIRE.z) > 3.2 && pathDist(x, z) > 1.4 && campPathDist(x, z) > 0.8 && Math.hypot(x - TENT.x, z - TENT.z) > 2.2 && Math.hypot(x, z) > 2.8;
     const ferns = [], lups = [], grass = [];
     for (let i = 0; i < 1100; i++) {
       const a = R() * TAU, r = 3 + Math.pow(R(), 0.6) * 30, x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -33440,8 +33662,8 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
   var composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   var bloom = new UnrealBloomPass(new Vector2(innerWidth, innerHeight), 0.55, 0.6, 0.9);
+  if (LITE) bloom.resolution.set(innerWidth / 2, innerHeight / 2);
   composer.addPass(bloom);
-  bloom.enabled = !mobilePlay;
   composer.addPass(new OutputPass());
   function resize() {
     camera.aspect = innerWidth / innerHeight;
@@ -33485,7 +33707,6 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
   addEventListener("keyup", (e) => {
     keys[e.code] = false;
   });
-  addEventListener("blur", () => { keys = {}; dragging = false; });
   var $ = (id) => document.getElementById(id);
   var showInfo = false;
   var started = false;
@@ -33506,8 +33727,8 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
       lastY = e.clientY;
     }
   });
-  canvasEl.addEventListener("pointerdown", (e) => {
-    if (!started || e.pointerType !== "mouse") return;
+  canvasEl.addEventListener("mousedown", (e) => {
+    if (!started) return;
     if (!locked) {
       tryLock();
       dragging = true;
@@ -33515,8 +33736,7 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
       lastY = e.clientY;
     }
   });
-  addEventListener("pointerup", () => dragging = false);
-  addEventListener("pointercancel", () => dragging = false);
+  addEventListener("mouseup", () => dragging = false);
   document.addEventListener("pointerlockchange", () => {
     locked = document.pointerLockElement === canvasEl;
     $("cross").style.display = locked ? "block" : "none";
@@ -33529,15 +33749,15 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
     } catch (e) {
     }
   }
-  function begin(fromMouse = false) {
+  function enter(usingMouse) {
     if (!ready || started) return;
     started = true;
-    document.body.dataset.fcStarted = "";
+    document.body.dataset.fcStarted = "1";
     $("title").style.display = "none";
-    if (fromMouse && !mobilePlay) tryLock();
+    if (usingMouse && !control?.mobile) tryLock();
     startSound();
   }
-  $("title").addEventListener("click", (e) => begin(e.isTrusted && (e.pointerType === "mouse" || e.detail > 0 && !e.sourceCapabilities?.firesTouchEvents && !e.pointerType)));
+  $("go").addEventListener("click", e => enter(e.detail > 0));
   var prog = { step: 1, t0: performance.now() };
   function setStep(n) {
     prog.step = n;
@@ -33566,8 +33786,13 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
     }
     if (player.kind === 5 && !prog.inRoom) {
       prog.inRoom = true;
-      toast("\u5BBF\u306E\u4E2D", 2);
+      toast("\u5BBF\u306E\u5E33\u5834", 2);
     }
+    if (player.kind === 5 && player.lvl === 1 && !prog.inGuest) {
+      prog.inGuest = true;
+      toast("\u5BA2\u5BA4", 2);
+    }
+    if (player.kind !== 5 || player.lvl !== 1) prog.inGuest = false;
     if (player.kind !== 5) prog.inRoom = false;
     const atWin = player.kind === 5 && player.lvl === 1 && player.z > ROOM.z1 - PR - 0.3 && player.x > ROOM.win.x0 - 0.2 && player.x < ROOM.win.x1 + 0.2;
     if (atWin && !prog.atWin) {
@@ -33576,6 +33801,12 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
       toast("\u7A93\u8FBA \u2015 \u4E0B\u306B\u3055\u3063\u304D\u306E\u711A\u304D\u706B", 3);
     }
     if (!atWin) prog.atWin = false;
+    if (player.kind === 6 && prog.lastKind !== 6) toast("\u540A\u308A\u6A4B", 1.5);
+    if (player.kind === 7 && prog.lastKind !== 7) {
+      prog.sawLookout = true;
+      toast("\u898B\u6674\u3089\u3057\u53F0 \u2015 \u632F\u308A\u8FD4\u308B\u3068\u3001\u5BBF\u3068\u6708", 3.5);
+    }
+    prog.lastKind = player.kind;
     for (const ex of SCENE_LINKS.exits) {
       if (Math.hypot(player.x - ex.center[0], player.z - ex.center[1]) < ex.radius) {
         if (!ex._shown) {
@@ -33667,15 +33898,20 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
   var lowT = 0;
   function stepPlayer(dt, input) {
     const sp = (input.run ? 4 : 2.4) * dt;
-    let f = (input.fw ? 1 : 0) - (input.bk ? 1 : 0) + (input.z || 0), s = (input.rt ? 1 : 0) - (input.lf ? 1 : 0) + (input.x || 0);
+    let f = (input.fw ? 1 : 0) - (input.bk ? 1 : 0), s = (input.rt ? 1 : 0) - (input.lf ? 1 : 0), mag = 1;
+    if (input.af !== void 0 && Math.hypot(input.af, input.as) > 0.12) {
+      f = input.af;
+      s = input.as;
+      mag = Math.min(1, Math.hypot(f, s));
+    }
     if (input.turn) player.yaw -= input.turn * 1.8 * dt;
     const l = Math.hypot(f, s);
     let moving = false;
     if (l > 0) {
-      f /= Math.max(1, l);
-      s /= Math.max(1, l);
+      f /= l;
+      s /= l;
       const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
-      const dx = (-sy * f + cy * s) * sp, dz = (-cy * f - sy * s) * sp;
+      const dx = (-sy * f + cy * s) * sp * mag, dz = (-cy * f - sy * s) * sp * mag;
       moving = moveStep(player, dx, dz);
     }
     player.eyeY += (player.feet - player.eyeY) * (1 - Math.exp(-dt * 13));
@@ -33731,11 +33967,10 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
     const extra = control?.read(canvasEl, dt);
-    if (!started && extra?.action) begin();
-    else if (started) {
-      if (extra?.reset) { spawn(location.hash.slice(1)); setStep(1); }
+    if (!started && extra?.action) enter(false);
+    if (started) {
+      const input = { fw: keys.KeyW || keys.ArrowUp, bk: keys.KeyS || keys.ArrowDown, lf: keys.KeyA, rt: keys.KeyD, run: keys.ShiftLeft || keys.ShiftRight, turn: (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), af: extra?.z, as: extra?.x };
       if (extra) look(extra.lookX, extra.lookY);
-      const input = { fw: keys.KeyW || keys.ArrowUp, bk: keys.KeyS || keys.ArrowDown, lf: keys.KeyA, rt: keys.KeyD, run: keys.ShiftLeft || keys.ShiftRight, turn: (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), x: extra?.x, z: extra?.z };
       stepPlayer(dt, input);
       updateProgress();
     }
@@ -33762,14 +33997,16 @@ html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
       } else lowT = 0;
       if (showInfo) $("info").textContent = `FPS ${fps.toFixed(0)}  \u89E3\u50CF\u5EA6\u500D\u7387 ${pixelRatio.toFixed(2)}
 \u4F4D\u7F6E ${player.x.toFixed(1)}, ${player.feet.toFixed(2)}, ${player.z.toFixed(1)}
-\u5E8A ${["\u5730\u9762", "\u968E\u6BB5(\u4E0B)", "\u8E0A\u308A\u5834", "\u968E\u6BB5(\u4E0A)", "\u30C6\u30E9\u30B9", "\u5BBF\u306E\u4E2D"][player.kind]}
+\u5E8A ${["\u5730\u9762", "\u968E\u6BB5(\u4E0B)", "\u8E0A\u308A\u5834", "\u968E\u6BB5(\u4E0A)", "\u30C6\u30E9\u30B9", "\u5BBF\u306E\u4E2D", "\u540A\u308A\u6A4B", "\u898B\u6674\u3089\u3057\u53F0"][player.kind]}
 \u63CF\u753B ${renderer.info.render.calls} calls / ${(renderer.info.render.triangles / 1e3).toFixed(0)}k tris`;
     }
   }
   var ready = false;
   var TEST = new URLSearchParams(location.search).has("test");
   window.TIH = {
+    LITE,
     ROOM,
+    BR,
     moonFill: (k) => {
       MOON_FILL.value.copy(MOON_FILL_ON).multiplyScalar(k);
     },
