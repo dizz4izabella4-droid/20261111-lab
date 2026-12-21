@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>地方税窓口｜採点保留デモ</title>
+<style>
+:root{color-scheme:light;font:16px/1.65 system-ui,sans-serif;color:#1e302c;background:#eef3ee}body{margin:0}main{max-width:42rem;margin:auto;padding:clamp(.9rem,4vw,2.2rem)}a{color:#165748}h1,h2{line-height:1.25}h1{font-size:clamp(1.7rem,5vw,2.6rem);margin:.35rem 0}.card{margin:1rem 0;padding:1.15rem;background:#fff;border:1px solid #a6c3b7;border-radius:.8rem}.tag{font-size:.86rem;font-weight:bold;color:#385a51;margin-bottom:.1rem}.option{display:flex;gap:.55rem;align-items:center;min-height:44px;border-bottom:1px solid #d9e7df}.quiet{font-size:.9rem;color:#405850}fieldset{border:0;padding:0;min-inline-size:0}label{cursor:pointer}legend{font-weight:bold}button,select{font:inherit;min-height:44px;max-width:100%}button{border:0;border-radius:.4rem;padding:.4rem .75rem;background:#1c6255;color:#fff;cursor:pointer;margin-top:.75rem}button:disabled{background:#657770}select{padding:.35rem;border-radius:.4rem;border:1px solid #496a60;background:#fff;color:#1e302c}.hold{border-left:5px solid #8e6223;background:#fffaed}.graded{border-left:5px solid #27705e}:focus-visible{outline:3px solid #347ab0;outline-offset:3px}[hidden]{display:none}
+</style></head><body><main>
+<a href="../../20261111/lab-learning-tools/">← 学習アプリ用ツール</a>
+<p class="tag">実験 ／ 学習アプリ用ツール</p><h1>地方税窓口｜採点保留デモ</h1>
+<p>架空の自治体・年度を使った、採点の切り替えを試す公開デモです。実際の税務や申告の案内ではありません。公開用に独自実装しており、非公開の業務用部品は含みません。</p>
+<section class="card"><label for="variant">試す教材版</label><br><select id="variant"><option value="graded">年度の根拠と承認を確認済み（架空）</option><option value="year">年度の根拠が未確認</option><option value="review">別担当の承認待ち</option></select></section>
+<section class="card"><h2>1　資料</h2><p>架空2092年度の町民税申告が受け付けられたか、窓口で照会を受けました。相手が持参した控えは架空2091年度のもので、2092年度の受付記録はまだ照合していません。</p></section>
+<section class="card"><h2>2　演習</h2><form id="question"><fieldset><legend>この窓口で次に何をしますか？</legend>
+<label class="option"><input type="radio" name="answer" value="1" required>控えだけで、対象年度の受付済みとする</label>
+<label class="option"><input type="radio" name="answer" value="2" required>控えの年度と照会したい年度を分け、対象年度の受付記録を確かめる</label>
+<label class="option"><input type="radio" name="answer" value="3" required>年度が違うので、対象年度は未提出と断定する</label>
+</fieldset><button id="submit" type="submit" disabled>回答を確認</button></form></section>
+<section id="result" class="card" hidden aria-live="polite"><h2 id="verdict" tabindex="-1"></h2><p id="detail"></p><button type="button" id="reset">やり直す</button></section>
+<p id="total" aria-live="polite">採点対象：0問 ／ 正解：—</p><p class="quiet">回答は保存・送信しません。教材版の切り替えや再読み込みで初期化します。</p><noscript>JavaScriptが無効なため、採点できません。</noscript>
+</main><script>
+'use strict';
+(() => {
+ const get=id=>document.getElementById(id), mode=get('variant'), form=get('question'), panel=get('result'), verdict=get('verdict'), detail=get('detail'), total=get('total'), submit=get('submit');
+ const cases=Object.freeze({graded:Object.freeze({year:true,approved:true}),year:Object.freeze({year:false,approved:false}),review:Object.freeze({year:true,approved:false})});
+ const blank='採点対象：0問 ／ 正解：—';
+ function reset(){form.reset(); for(const x of form.elements)x.disabled=false; panel.hidden=true;panel.className='card';verdict.textContent='';detail.textContent='';total.textContent=blank;}
+ mode.addEventListener('change',reset);
+ get('reset').addEventListener('click',()=>{reset();form.querySelector('input').focus()});
+ form.addEventListener('submit',e=>{
+  e.preventDefault();
+  const selected=form.querySelector('input:checked'), basis=cases[mode.value];if(!selected||submit.disabled)return;
+  if(basis?.year===true&&basis.approved===true){
+   const correct=selected.value==='2';
+   verdict.textContent=correct?'正解':'不正解';detail.textContent='正答：控えと照会対象の年度を分け、対象年度の受付記録を確かめる。この架空例では、前年の控えから対象年度の受付の有無は判断できません。';
+   total.textContent='採点対象：1問 ／ 正解：'+(correct?1:0)+'問';panel.classList.add('graded');
+  }else{
+   verdict.textContent='採点保留';
+   detail.textContent=(basis?.year===true?'別担当の承認がまだありません。':'対象年度の根拠が確認できていません。')+' 正誤は表示せず、集計の分母に入れません。';
+   total.textContent=blank;panel.classList.add('hold');
+  }
+  for(const x of form.elements)x.disabled=true;panel.hidden=false;verdict.focus();
+ });
+ reset();
+})();
+</script></body></html>
