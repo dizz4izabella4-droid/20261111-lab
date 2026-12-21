@@ -18,6 +18,7 @@ export const PANEL_OLD = CENTER_RADAR_OLD || !(typeof location !== 'undefined' &
 const SIDE_K = typeof location !== 'undefined' && /[?&]sidemfd=old(&|$)/.test(location.search || '') ? 1 : 0.9;   // ?sidemfd=old で前の位置（比べる用）   // [2026-12-21] 左右の計器画面を目の方向へ寄せる割合（見える位置と大きさは変わらない）
 const SIDE_BEZEL_OLD = typeof location !== 'undefined' && /[?&]sidebezel=old(&|$)/.test(location.search || '');
 const SIDE_CONSOLE_SHAPED = !SIDE_BEZEL_OLD && !CENTER_RADAR_OLD && SIDE_K < 1 && !(typeof location !== 'undefined' && /[?&]sideconsole=old(&|$)/.test(location.search || ''));
+const WIDE_GAUGE = !(typeof location !== 'undefined' && /[?&]widegauge=old(&|$)/.test(location.search || ''));
 const PANEL_BOTTOM_DEG = 38.5;   // [2026-12-20] 左右の計器画面の下の縁（枠と下のボタン込み）の視線からの角度。写真でまだ下端に接していたので 36.5→38.5、余白も 1.5→2.5
 const LAMPS = [['CAUTION', '#ffb347'], ['HULL', '#ff5050'], ['SHIELD', '#7fd3ff'], ['BOOST', '#ffb347'], ['HEAT', '#ff7a3a'], ['LOCK', '#7dffc8'], ['FA OFF', '#ffb347'], ['PROX', '#ff5050']];
 function panelTex(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return { c, ctx: c.getContext('2d'), tex, w, h }; }
@@ -144,7 +145,9 @@ export class Cockpit {
     const mk = (name, x, y, z, w) => {
       const d = mfd(512);
       const g = new THREE.Group();
-      g.add(new THREE.Mesh(new THREE.PlaneGeometry(w, w), scrM(d.tex)));
+      // Visual surface only: leave clearance inside the existing button row.
+      const faceW = WIDE_GAUGE && SIDE_CONSOLE_SHAPED && name !== 'center' ? w + 0.012 : w;
+      g.add(new THREE.Mesh(new THREE.PlaneGeometry(faceW, faceW), scrM(d.tex)));
       const shapedSide = SIDE_CONSOLE_SHAPED && name !== 'center';
       const sideMount = name !== 'center' && !CENTER_RADAR_OLD && !SIDE_BEZEL_OLD && SIDE_K < 1;
       if (shapedSide) {
@@ -206,7 +209,9 @@ export class Cockpit {
       const d = mfd(IS_PHONE ? 256 : 512);
       const g = new THREE.Group();
       const rsm = scrM(d.tex); if (!PANEL_OLD) { rsm.transparent = true; rsm.alphaTest = 0.02; }   // [2026-12-20] 丸いレーダー：四隅は透明
-      g.add(new THREE.Mesh(new THREE.PlaneGeometry(RADAR_W, RADAR_W), rsm));
+      // Fit inside the existing square well without moving its bezel.
+      const radarFaceW = WIDE_GAUGE && PANEL_OLD ? RADAR_W + 0.024 : RADAR_W;
+      g.add(new THREE.Mesh(new THREE.PlaneGeometry(radarFaceW, radarFaceW), rsm));
       if (PANEL_OLD) { const bz = new THREE.Mesh(new THREE.BoxGeometry(RADAR_W + 0.03, RADAR_W + 0.03, 0.02), darkM); bz.position.z = -0.012; g.add(bz); }
       else { const rg = new THREE.Mesh(new THREE.TorusGeometry(RADAR_W * 0.5, 0.0022, 6, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.85, 0.6) })); rg.position.z = -0.002; g.add(rg); g.scale.setScalar(1.12); }   // 光る細い丸い縁・少し大きく
       const st = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.02), frameM); st.position.set(0, -RADAR_W / 2 - 0.05, -0.03); if (PANEL_OLD) g.add(st);   // [2026-12-20] 新しいパネルでは支えを出さない（スマホの写真で青白い棒が浮いて見えた）
