@@ -2235,6 +2235,8 @@ async function boot() {
     const raw = (now - last) / 1000; let dt = Math.min(0.05, raw); S.rawDt = Math.min(0.1, raw > 0 ? raw : 0); last = now; // [CINE G22]
     const sf = shoot ? shoot.frameBegin(raw) : null;   // [2026-12-16] 撮影ツールの再生・書き出し：時間の進め方を決める（skip＝このコマは描かない）
     if (sf && sf.skip) return;
+    // Location music follows the active scenery, never preloads while disabled.
+    if (!S.destLoading) bgm.setLocation(!S.title && S.mode === 'flight' ? (S.dest?.gate?.d?.id || 'space') : null);
     bgm.update(Math.min(0.1, raw), radio.speaking() && !S.title && !S.paused);   // [2026-12-11 試遊] 声が鳴っているときだけ下げる
     if (touch) { touch.show(!S.title && !S.paused && !input.realPad); touch.setForm(player.form, S.mode); touch.setSet(input.wset || "A"); }
     if (raw > 0 && raw < 1) { const P = S.perf; P.fps += (1 / raw - P.fps) * 0.1; P.ms += (raw * 1000 - P.ms) * 0.1; }
@@ -2609,10 +2611,17 @@ async function boot() {
     audio.init(); bgm.set(S.title ? 'title' : 'flight');
     if (AIV && AIV.clipUrls && MEM0.voicePreload) setTimeout(() => audio.preload([...new Set(AIV.clipUrls())]), 1500); };   // [2026-12-13] 軽い段階・スマホは先読みしない（全部で約80MB）   // [2026-12-09] 機体AIの声の部品を先読み
   for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, bgmKick, { once: true });
-  const bv = $('bgmVol'), bo = $('bgmOn');
-  bv.value = Math.round(bgm.vol * 100); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF';
+  const bv = $('bgmVol'), bgmButtons = [$('bgmOn'), $('titleBgm')];
+  const syncBgm = () => {
+    for (const button of bgmButtons) {
+      button.textContent = bgm.on ? 'BGM ON' : 'BGM OFF';
+      button.setAttribute('aria-pressed', String(bgm.on));
+    }
+  };
+  const toggleBgm = () => { audio.init(); bgm.toggle(); syncBgm(); };
+  bv.value = Math.round(bgm.vol * 100); syncBgm();
   bv.addEventListener('input', () => bgm.setVolume(bv.value / 100));
-  bo.addEventListener('click', () => { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; });
+  for (const button of bgmButtons) button.addEventListener('click', toggleBgm);
   $('uiBtn').addEventListener('click', toggleUi); applyUi();
   // [2026-12-15] 開発者モードだけ：一時停止画面で EMBER LINE（イカロス）の街の上の雲の天井を切り替える（いまのまま／薄い／高く薄く／なし）
   { const row = $('cloudPause'); S.devCloud = 'now';
@@ -2716,7 +2725,7 @@ async function boot() {
     }).catch((e) => mlog(`ストーリーボード：storyboards/${name}.json が読めません（${e.message}）`, 'w'));
   }
   $('bgmbox').addEventListener('click', (e) => e.stopPropagation());   // 触っても再開しない
-  addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) { bgm.toggle(); bo.textContent = bgm.on ? 'BGM ON' : 'BGM OFF'; } });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) toggleBgm(); });
 
   // initial pose on deck for the title fly-by
   setupLaunch(); S.mode = 'title';
