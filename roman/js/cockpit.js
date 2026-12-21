@@ -16,6 +16,7 @@ export const CENTER_RADAR_OLD = typeof location !== 'undefined' && /[?&]cockpit=
 //   下の台に予備計器（警告ランプ8個・丸い計器3つ）、レーダーは丸く少し大きく、右の画面の固定4行を武器の状態に。実機の写真で確かめるまでは ?panel=new のときだけ
 export const PANEL_OLD = CENTER_RADAR_OLD || !(typeof location !== 'undefined' && /[?&]panel=new(&|$)/.test(location.search || ''));   // 試すときは ?panel=new（既定は今のまま）
 const SIDE_K = typeof location !== 'undefined' && /[?&]sidemfd=old(&|$)/.test(location.search || '') ? 1 : 0.9;   // ?sidemfd=old で前の位置（比べる用）   // [2026-12-21] 左右の計器画面を目の方向へ寄せる割合（見える位置と大きさは変わらない）
+const SIDE_BEZEL_OLD = typeof location !== 'undefined' && /[?&]sidebezel=old(&|$)/.test(location.search || '');
 const PANEL_BOTTOM_DEG = 38.5;   // [2026-12-20] 左右の計器画面の下の縁（枠と下のボタン込み）の視線からの角度。写真でまだ下端に接していたので 36.5→38.5、余白も 1.5→2.5
 const LAMPS = [['CAUTION', '#ffb347'], ['HULL', '#ff5050'], ['SHIELD', '#7fd3ff'], ['BOOST', '#ffb347'], ['HEAT', '#ff7a3a'], ['LOCK', '#7dffc8'], ['FA OFF', '#ffb347'], ['PROX', '#ff5050']];
 function panelTex(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return { c, ctx: c.getContext('2d'), tex, w, h }; }
@@ -135,11 +136,29 @@ export class Cockpit {
       this.auxLamps.visible = false; rig.add(this.auxLamps); }
     this.mfds = {};
     const scrM = (tex) => new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.2, 1.2, 1.2) });
+    const sideFaceM = new THREE.MeshBasicMaterial({ color: 0x242c32 });
+    const sideEdgeM = new THREE.MeshBasicMaterial({ color: 0x4a5961 });
     const mk = (name, x, y, z, w) => {
       const d = mfd(512);
       const g = new THREE.Group();
       g.add(new THREE.Mesh(new THREE.PlaneGeometry(w, w), scrM(d.tex)));
-      const bz = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, w + 0.04, 0.02), darkM); bz.position.z = -0.012; g.add(bz);
+      const sideMount = name !== 'center' && !CENTER_RADAR_OLD && !SIDE_BEZEL_OLD && SIDE_K < 1;
+      // 座面は既存の計器と同じローカル座標。背面だけ延ばし、黒い台につなげる。
+      const depth = sideMount ? 0.12 : 0.02;
+      const bz = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, w + 0.04, depth), darkM);
+      bz.position.z = -0.002 - depth / 2; g.add(bz);
+      if (sideMount) {
+        const ring = (outer, inner, mat, z) => {
+          const a = outer / 2, b = inner / 2;
+          const sh = new THREE.Shape(); sh.moveTo(-a, -a); sh.lineTo(a, -a); sh.lineTo(a, a); sh.lineTo(-a, a); sh.closePath();
+          const hole = new THREE.Path(); hole.moveTo(-b, -b); hole.lineTo(-b, b); hole.lineTo(b, b); hole.lineTo(b, -b); hole.closePath();
+          sh.holes.push(hole);
+          const panel = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat);
+          panel.position.z = z; g.add(panel);
+        };
+        ring(w + 0.04, w - 0.002, sideFaceM, -0.001);
+        ring(w + 0.04, w + 0.036, sideEdgeM, -0.0005);
+      }
       const bm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.009, 0.007), new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.5, metalness: 0.3, emissive: 0x112218 }), 20);
       let i = 0; const m4 = new THREE.Matrix4();
       for (let k = 0; k < 5; k++) { const o = -w / 2 + w * (k + 0.5) / 5;
