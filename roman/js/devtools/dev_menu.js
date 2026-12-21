@@ -52,6 +52,7 @@ function jumpGroups(dests) {
       ['地面の向き：直す前の計算（?terrainfix=old）', 'dest=landship&terrainfix=old'],
       ['操縦席：前の計器画面3枚（?cockpit=old）', 'cockpit=old'],
       ['操縦席：予備計器の新しいパネル（?panel=new・試験）', 'panel=new'],
+      ['操縦席：左右の計器画面を前の位置に（?sidemfd=old・比べる用）', 'sidemfd=old'],
       ['発艦：前の甲板歩き（NO ORDERS、?launch=old）', 'launch=old'],
       ['ミサイル：前の撃ち方（押した瞬間に32発、?missile=old）', 'missile=old'],
       ['武器：12/19 の改良の前（レーザー・拡散・ホーミング、?weapons=old）', 'weapons=old'],
