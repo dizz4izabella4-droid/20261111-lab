@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>空舟の停留所</title>
 <meta name="claude:search" content="雨上がりの夕暮れ、崖の上の古い待合室から桟橋へ歩いて出る一人称の3D風景。濡れた石畳に灯りが細く映り、桟橋の先で足下が開けて雲海と遠い断崖が見える。WASDとマウスで歩いて見回す、静かな散策型のファンタジー風景。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +15,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
 </style>
 </head>
 <body>
-<a href="../fantasy-world/#destinations" aria-label="旅の入口へ戻る" style="position:fixed;top:12px;right:12px;z-index:10000;padding:8px 12px;border-radius:6px;background:#141c2beb;border:1px solid #ffffff44;color:#fff2dc;font:600 13px system-ui,sans-serif;text-decoration:none">← 旅の入口</a>
+<a href="../fantasy-world/#destinations" aria-label="旅の入口へ戻る" style="position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:10000;padding:8px 12px;border-radius:6px;background:#141c2beb;border:1px solid #ffffff44;color:#fff2dc;font:600 13px system-ui,sans-serif;text-decoration:none">← 旅の入口</a>
 <style>
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#0b0f1c,#1d2238 60%,#3a2c34);z-index:5;transition:opacity .8s}
@@ -49,6 +49,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:cros
       <span><kbd>E</kbd></span><span>ベンチに腰掛ける／立つ</span>
       <span><kbd>M</kbd>・<kbd>Q</kbd></span><span>音のあり・なし／画質の切り替え</span>
     </div>
+    <p class="mobile-guide">スマホ：左で移動・右をなぞって見回す<br>コントローラー：左スティックで移動・右スティックで視点<br>ベンチでは「座る・立つ」で操作</p>
     <button id="go" disabled>歩きはじめる</button>
   </div>
 </div>
@@ -56,6 +57,35 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:cros
 <div id="hud"><button id="m" aria-pressed="true">音：あり</button><button id="q">画質：高</button></div>
 <div id="dbg" hidden></div>
 
+<style>
+.mobile-guide{display:none}
+#go,#view,#hud button{touch-action:manipulation}
+@media(pointer:coarse),(hover:none){
+  #title,#overlay{z-index:45}
+  #loading{z-index:46}
+  #overlay{place-items:end start;padding-bottom:max(20px,env(safe-area-inset-bottom));overflow-y:auto;touch-action:pan-y}
+  #overlay .keys,#title .keys{display:none}
+  #overlay .mobile-guide,#title .mobile-guide{display:block;margin-bottom:.65rem}
+  body[data-fc-started] #hud{right:auto;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));bottom:auto}
+  body[data-fc-started] #steps{left:max(12px,env(safe-area-inset-left));bottom:calc(138px + env(safe-area-inset-bottom))}
+  #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
+}
+html.fantasy-touch #title,html.fantasy-touch #overlay{z-index:45}
+html.fantasy-touch #title .keys,html.fantasy-touch #overlay .keys{display:none}
+html.fantasy-touch #title .mobile-guide,html.fantasy-touch #overlay .mobile-guide{display:block}
+html.fantasy-touch #loading{z-index:46}
+html.fantasy-touch body[data-fc-started] #hud{right:auto;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));bottom:auto}
+html.fantasy-touch body[data-fc-started] #steps{left:max(12px,env(safe-area-inset-left));bottom:calc(138px + env(safe-area-inset-bottom))}
+html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
+@media(max-height:470px) and (pointer:coarse){
+  #overlay,#title{font-size:13px}
+  #overlay{padding-block:8px;place-items:center start}
+  #overlay h1,#title h1{font-size:clamp(24px,6vw,34px)}
+  #title .box{padding-block:10px}
+  #title .go{margin-top:7px}
+}
+</style>
+<script src="../fantasy-controls/controls-v1.js"></script>
 <script src="station.js" defer></script>
 </body>
 </html>

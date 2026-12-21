@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>樹上の宿（v5 窓辺の一室・オフライン）</title>
 <meta name="claude:search" content="夜の森の古い大樹に建つ小さな木骨の宿を、一人称で歩いて訪ねる3Dの小品。焚き火とテントの野営地から、幹に沿う外階段を登り、踊り場を経て小さなテラスへ出ると、さっきの焚き火を見下ろせる。月の青に霞む針葉樹と、窓明かりや火の琥珀色の対比が見どころの、Three.jsで作った探索型のウォーキングシーン。テラスから目線を上げると、谷の先に幾重にも淡く青む尾根が見える。宿の扉から急な木の階段を上った2階の一室で、窓辺から同じ焚き火を見下ろせる。">
 <style>
@@ -18,7 +18,7 @@ background:radial-gradient(ellipse at 50% 60%,rgba(8,12,24,.35),rgba(3,5,10,.82)
 #title .box{text-align:center;padding:28px 34px;max-width:540px}
 #title h1{font-size:44px;line-height:1.1;margin:0 0 10px;font-weight:600;letter-spacing:.08em}
 #title p{margin:6px 0;color:var(--dim)}
-#title .go{margin-top:22px;display:inline-block;padding:10px 26px;border:1px solid rgba(242,179,94,.7);border-radius:999px;color:var(--amber)}
+#title .go{margin-top:22px;display:inline-block;padding:10px 26px;border:1px solid rgba(242,179,94,.7);border-radius:999px;color:var(--amber);background:#0c1222d9;font:inherit;min-height:44px;cursor:pointer}
 #title .keys{margin-top:18px;font-size:13px;color:#9d968a}
 #load{font-size:13px;color:#9d968a;margin-top:10px}
 #steps{position:absolute;left:16px;bottom:14px;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--dim);
@@ -35,12 +35,13 @@ background:rgba(10,12,18,.62);color:var(--ink);font-size:15px;opacity:0;transiti
 </style>
 </head>
 <body>
-<a href="../fantasy-world/#destinations" aria-label="旅の入口へ戻る" style="position:fixed;top:12px;right:12px;z-index:10000;padding:8px 12px;border-radius:6px;background:#141c2beb;border:1px solid #ffffff44;color:#fff2dc;font:600 13px system-ui,sans-serif;text-decoration:none">← 旅の入口</a>
+<a href="../fantasy-world/#destinations" aria-label="旅の入口へ戻る" style="position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:10000;padding:8px 12px;border-radius:6px;background:#141c2beb;border:1px solid #ffffff44;color:#fff2dc;font:600 13px system-ui,sans-serif;text-decoration:none">← 旅の入口</a>
 <div id="ui">
   <div id="title"><div class="box">
     <h1>樹上の宿</h1>
     <p>焚き火のそばから、古い大樹の外階段を登って<br>小さなテラスへ。そこから同じ火を見下ろして、また地上へ。</p>
-    <div class="go" id="go">クリックしてはじめる</div>
+    <button type="button" class="go" id="go">はじめる</button>
+    <p class="mobile-guide">スマホ：左で移動・右をなぞって見回す<br>コントローラー：左スティックで移動・右スティックで視点</p>
     <div class="keys">W A S D／矢印キー：移動　マウス：見回す　Shift：速く歩く<br>M：音のオン・オフ　L：月明かりのオン・オフ（比較用）　F：FPS表示　Esc：一時停止</div>
     <div id="load">読み込み中…</div>
   </div></div>
@@ -50,6 +51,36 @@ background:rgba(10,12,18,.62);color:var(--ink);font-size:15px;opacity:0;transiti
   <div id="cross"></div>
   <div id="hint">実験版</div>
 </div>
+<style>
+.mobile-guide{display:none}
+#go,#view,#hud button{touch-action:manipulation}
+html.fantasy-touch body:not([data-fc-started]) #ui{z-index:46}
+@media(pointer:coarse),(hover:none){
+  #title,#overlay{z-index:45}
+  #loading{z-index:46}
+  #overlay{place-items:end start;padding-bottom:max(20px,env(safe-area-inset-bottom));overflow-y:auto;touch-action:pan-y}
+  #overlay .keys,#title .keys{display:none}
+  #overlay .mobile-guide,#title .mobile-guide{display:block;margin-bottom:.65rem}
+  body[data-fc-started] #hud{right:auto;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));bottom:auto}
+  body[data-fc-started] #steps{left:max(12px,env(safe-area-inset-left));bottom:calc(138px + env(safe-area-inset-bottom))}
+  #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
+}
+html.fantasy-touch #title,html.fantasy-touch #overlay{z-index:45}
+html.fantasy-touch #title .keys,html.fantasy-touch #overlay .keys{display:none}
+html.fantasy-touch #title .mobile-guide,html.fantasy-touch #overlay .mobile-guide{display:block}
+html.fantasy-touch #loading{z-index:46}
+html.fantasy-touch body[data-fc-started] #hud{right:auto;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));bottom:auto}
+html.fantasy-touch body[data-fc-started] #steps{left:max(12px,env(safe-area-inset-left));bottom:calc(138px + env(safe-area-inset-bottom))}
+html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
+@media(max-height:470px) and (pointer:coarse){
+  #overlay,#title{font-size:13px}
+  #overlay{padding-block:8px;place-items:center start}
+  #overlay h1,#title h1{font-size:clamp(24px,6vw,34px)}
+  #title .box{padding-block:10px}
+  #title .go{margin-top:7px}
+}
+</style>
+<script src="../fantasy-controls/controls-v1.js"></script>
 
 <script>
 (() => {
@@ -31948,8 +31979,10 @@ background:rgba(10,12,18,.62);color:var(--ink);font-size:15px;opacity:0;transiti
     return moved;
   }
   var app = document.body;
-  var renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  var pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  var control = window.FantasyControls;
+  var mobilePlay = !!control?.mobile;
+  var renderer = new WebGLRenderer({ antialias: !mobilePlay, powerPreference: mobilePlay ? "low-power" : "high-performance" });
+  var pixelRatio = control?.pixelRatio(2) ?? Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
@@ -32367,7 +32400,7 @@ background:rgba(10,12,18,.62);color:var(--ink);font-size:15px;opacity:0;transiti
   moonLight.target.position.set(0, 4, 5);
   scene.add(moonLight, moonLight.target);
   moonLight.castShadow = true;
-  moonLight.shadow.mapSize.set(2048, 2048);
+  moonLight.shadow.mapSize.set(mobilePlay ? 1024 : 2048, mobilePlay ? 1024 : 2048);
   Object.assign(moonLight.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 10, far: 140 });
   moonLight.shadow.bias = -4e-4;
   moonLight.shadow.normalBias = 0.04;
@@ -33056,7 +33089,7 @@ background:rgba(10,12,18,.62);color:var(--ink);font-size:15px;opacity:0;transiti
     scene.add(disc);
     fireLight = new PointLight(16752736, 28, 0, 2);
     fireLight.position.set(FIRE.x, 1.25, FIRE.z);
-    fireLight.castShadow = true;
+    fireLight.castShadow = !mobilePlay;
     fireLight.shadow.mapSize.set(1024, 1024);
     fireLight.shadow.bias = -3e-3;
     fireLight.shadow.camera.near = 0.3;
@@ -33408,6 +33441,7 @@ background:rgba(10,12,18,.62);color:var(--ink);font-size:15px;opacity:0;transiti
   composer.addPass(new RenderPass(scene, camera));
   var bloom = new UnrealBloomPass(new Vector2(innerWidth, innerHeight), 0.55, 0.6, 0.9);
   composer.addPass(bloom);
+  bloom.enabled = !mobilePlay;
   composer.addPass(new OutputPass());
   function resize() {
     camera.aspect = innerWidth / innerHeight;
@@ -33451,6 +33485,7 @@ background:rgba(10,12,18,.62);color:var(--ink);font-size:15px;opacity:0;transiti
   addEventListener("keyup", (e) => {
     keys[e.code] = false;
   });
+  addEventListener("blur", () => { keys = {}; dragging = false; });
   var $ = (id) => document.getElementById(id);
   var showInfo = false;
   var started = false;
@@ -33471,8 +33506,8 @@ background:rgba(10,12,18,.62);color:var(--ink);font-size:15px;opacity:0;transiti
       lastY = e.clientY;
     }
   });
-  canvasEl.addEventListener("mousedown", (e) => {
-    if (!started) return;
+  canvasEl.addEventListener("pointerdown", (e) => {
+    if (!started || e.pointerType !== "mouse") return;
     if (!locked) {
       tryLock();
       dragging = true;
@@ -33480,7 +33515,8 @@ background:rgba(10,12,18,.62);color:var(--ink);font-size:15px;opacity:0;transiti
       lastY = e.clientY;
     }
   });
-  addEventListener("mouseup", () => dragging = false);
+  addEventListener("pointerup", () => dragging = false);
+  addEventListener("pointercancel", () => dragging = false);
   document.addEventListener("pointerlockchange", () => {
     locked = document.pointerLockElement === canvasEl;
     $("cross").style.display = locked ? "block" : "none";
@@ -33493,13 +33529,15 @@ background:rgba(10,12,18,.62);color:var(--ink);font-size:15px;opacity:0;transiti
     } catch (e) {
     }
   }
-  $("title").addEventListener("click", () => {
-    if (!ready) return;
+  function begin(fromMouse = false) {
+    if (!ready || started) return;
     started = true;
+    document.body.dataset.fcStarted = "";
     $("title").style.display = "none";
-    tryLock();
+    if (fromMouse && !mobilePlay) tryLock();
     startSound();
-  });
+  }
+  $("title").addEventListener("click", (e) => begin(e.isTrusted && (e.pointerType === "mouse" || e.detail > 0 && !e.sourceCapabilities?.firesTouchEvents && !e.pointerType)));
   var prog = { step: 1, t0: performance.now() };
   function setStep(n) {
     prog.step = n;
@@ -33629,13 +33667,13 @@ background:rgba(10,12,18,.62);color:var(--ink);font-size:15px;opacity:0;transiti
   var lowT = 0;
   function stepPlayer(dt, input) {
     const sp = (input.run ? 4 : 2.4) * dt;
-    let f = (input.fw ? 1 : 0) - (input.bk ? 1 : 0), s = (input.rt ? 1 : 0) - (input.lf ? 1 : 0);
+    let f = (input.fw ? 1 : 0) - (input.bk ? 1 : 0) + (input.z || 0), s = (input.rt ? 1 : 0) - (input.lf ? 1 : 0) + (input.x || 0);
     if (input.turn) player.yaw -= input.turn * 1.8 * dt;
     const l = Math.hypot(f, s);
     let moving = false;
     if (l > 0) {
-      f /= l;
-      s /= l;
+      f /= Math.max(1, l);
+      s /= Math.max(1, l);
       const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
       const dx = (-sy * f + cy * s) * sp, dz = (-cy * f - sy * s) * sp;
       moving = moveStep(player, dx, dz);
@@ -33692,8 +33730,12 @@ background:rgba(10,12,18,.62);color:var(--ink);font-size:15px;opacity:0;transiti
   function frame() {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
-    if (started) {
-      const input = { fw: keys.KeyW || keys.ArrowUp, bk: keys.KeyS || keys.ArrowDown, lf: keys.KeyA, rt: keys.KeyD, run: keys.ShiftLeft || keys.ShiftRight, turn: (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0) };
+    const extra = control?.read(canvasEl, dt);
+    if (!started && extra?.action) begin();
+    else if (started) {
+      if (extra?.reset) { spawn(location.hash.slice(1)); setStep(1); }
+      if (extra) look(extra.lookX, extra.lookY);
+      const input = { fw: keys.KeyW || keys.ArrowUp, bk: keys.KeyS || keys.ArrowDown, lf: keys.KeyA, rt: keys.KeyD, run: keys.ShiftLeft || keys.ShiftRight, turn: (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), x: extra?.x, z: extra?.z };
       stepPlayer(dt, input);
       updateProgress();
     }

@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>朝凪の鏡湖 v5</title>
 <meta name="claude:search" content="朝の湖畔を一人称で歩く3D風景。白樺と低い草の小道を抜けて岸の一枚岩まで出ると、薄桃色の空と遠い雪山が鏡のような水面に上下対称に映る。WASDとマウスで歩いて見回す、静かな散策型の風景。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +15,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
 </style>
 </head>
 <body>
-<a href="../fantasy-world/#destinations" aria-label="旅の入口へ戻る" style="position:fixed;top:12px;right:12px;z-index:10000;padding:8px 12px;border-radius:6px;background:#141c2beb;border:1px solid #ffffff44;color:#fff2dc;font:600 13px system-ui,sans-serif;text-decoration:none">← 旅の入口</a>
+<a href="../fantasy-world/#destinations" aria-label="旅の入口へ戻る" style="position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:10000;padding:8px 12px;border-radius:6px;background:#141c2beb;border:1px solid #ffffff44;color:#fff2dc;font:600 13px system-ui,sans-serif;text-decoration:none">← 旅の入口</a>
 <style>
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#8fa7d6,#d9c8d6 55%,#f6dcd5);z-index:5;transition:opacity .8s}
@@ -47,12 +47,42 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:cros
       <span>マウス</span><span>見回す（<kbd>Esc</kbd>でカーソルを戻す）</span>
       <span><kbd>Q</kbd></span><span>画質の切り替え</span>
     </div>
+    <p class="mobile-guide">スマホ：左で移動・右をなぞって見回す<br>コントローラー：左スティックで移動・右スティックで視点</p>
     <div class="row"><button id="go" class="btn" disabled>小道から歩く</button><button id="view" class="btn sub" disabled>展望点から見る（確認用）</button></div>
   </div>
 </div>
 <div id="hud"><button id="q">画質：高</button></div>
 <div id="dbg" hidden></div>
-<!-- オフライン版：three.js r170 と全コードを1ファイルに同梱 -->
+<!-- オフライン版：three.js r170 と全コードを1ファイルに同梱 --><style>
+.mobile-guide{display:none}
+#go,#view,#hud button{touch-action:manipulation}
+@media(pointer:coarse),(hover:none){
+  #title,#overlay{z-index:45}
+  #loading{z-index:46}
+  #overlay{place-items:end start;padding-bottom:max(20px,env(safe-area-inset-bottom));overflow-y:auto;touch-action:pan-y}
+  #overlay .keys,#title .keys{display:none}
+  #overlay .mobile-guide,#title .mobile-guide{display:block;margin-bottom:.65rem}
+  body[data-fc-started] #hud{right:auto;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));bottom:auto}
+  body[data-fc-started] #steps{left:max(12px,env(safe-area-inset-left));bottom:calc(138px + env(safe-area-inset-bottom))}
+  #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
+}
+html.fantasy-touch #title,html.fantasy-touch #overlay{z-index:45}
+html.fantasy-touch #title .keys,html.fantasy-touch #overlay .keys{display:none}
+html.fantasy-touch #title .mobile-guide,html.fantasy-touch #overlay .mobile-guide{display:block}
+html.fantasy-touch #loading{z-index:46}
+html.fantasy-touch body[data-fc-started] #hud{right:auto;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));bottom:auto}
+html.fantasy-touch body[data-fc-started] #steps{left:max(12px,env(safe-area-inset-left));bottom:calc(138px + env(safe-area-inset-bottom))}
+html.fantasy-touch #hint.on{bottom:calc(142px + env(safe-area-inset-bottom))}
+@media(max-height:470px) and (pointer:coarse){
+  #overlay,#title{font-size:13px}
+  #overlay{padding-block:8px;place-items:center start}
+  #overlay h1,#title h1{font-size:clamp(24px,6vw,34px)}
+  #title .box{padding-block:10px}
+  #title .go{margin-top:7px}
+}
+</style>
+<script src="../fantasy-controls/controls-v1.js"></script>
+
 <script>
 (() => {
   var __defProp = Object.defineProperty;
@@ -33977,9 +34007,9 @@ float shoreZ(float x){
   };
   function buildWater(scene, quality = 0.6) {
     const geo = new PlaneGeometry(9e3, 6e3);
-    const pr = Math.min(devicePixelRatio || 1, 2);
+    const pr = control?.pixelRatio(2) ?? Math.min(devicePixelRatio || 1, 2);
     const w = Math.round(innerWidth * quality * pr), h = Math.round(innerHeight * quality * pr);
-    const water = new Reflector(geo, { shader: WaterShader, textureWidth: w, textureHeight: h, clipBias: 0.02, multisample: 4 });
+    const water = new Reflector(geo, { shader: WaterShader, textureWidth: w, textureHeight: h, clipBias: 0.02, multisample: mobilePlay ? 0 : 4 });
     water.material.transparent = true;
     water.material.depthWrite = false;
     water.renderOrder = 1;
@@ -33992,7 +34022,7 @@ float shoreZ(float x){
     return {
       water,
       setQuality(q) {
-        const pr2 = Math.min(devicePixelRatio || 1, 2), W = Math.round(innerWidth * q * pr2), H = Math.round(innerHeight * q * pr2);
+        const pr2 = control?.pixelRatio(2) ?? Math.min(devicePixelRatio || 1, 2), W = Math.round(innerWidth * q * pr2), H = Math.round(innerHeight * q * pr2);
         water.getRenderTarget().setSize(W, H);
         water.material.uniforms.uTexel.value.set(1 / W, 1 / H);
       },
@@ -34076,8 +34106,12 @@ float shoreZ(float x){
       this.sitting = { seat: s, back: this.pos.clone() };
       this.yaw = s.yaw;
     }
-    update(dt) {
-      let f = 0, r = 0, turn = 0;
+    update(dt, extra) {
+      let f = extra?.z || 0, r = extra?.x || 0, turn = 0;
+      if (extra) {
+        this.yaw -= extra.lookX * 22e-4;
+        this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - extra.lookY * 22e-4));
+      }
       const k = this.keys;
       if (k.has("KeyW")) f += 1;
       if (k.has("KeyS")) f -= 1;
@@ -34101,7 +34135,7 @@ float shoreZ(float x){
       } else {
         const run = k.has("ShiftLeft") || k.has("ShiftRight");
         const sp = run ? 2.6 : 1.35;
-        const len = Math.hypot(f, r) || 1;
+        const len = Math.max(1, Math.hypot(f, r));
         const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
         const dx = (f * sy - r * cy) / len * sp * dt, dz = (f * cy + r * sy) / len * sp * dt;
         const bx = this.pos.x, bz = this.pos.z;
@@ -34143,20 +34177,25 @@ float shoreZ(float x){
     if (el) el.textContent = t;
   };
   var frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+  var control = window.FantasyControls;
+  var mobilePlay = !!control?.mobile;
   var QUALITY = {
-    high: { pr: Math.min(devicePixelRatio || 1, 2), shadows: true, refl: 0.75 },
+    high: { pr: control?.pixelRatio(2) ?? Math.min(devicePixelRatio || 1, 2), shadows: true, refl: 0.75 },
     mid: { pr: 1, shadows: false, refl: 0.4 }
   };
-  var qName = "high";
+  var defaultQuality = mobilePlay ? "mid" : "high";
+  var qualityKey = mobilePlay ? "kyoko.quality.touch" : "kyoko.quality";
+  var qName = defaultQuality;
   try {
-    qName = localStorage.getItem("kyoko.quality") || "high";
+    const saved = localStorage.getItem(qualityKey);
+    if (saved === "high" || saved === "mid") qName = saved;
   } catch (e) {
   }
   async function main() {
     status("\u671D\u306E\u5149\u3092\u5F85\u3063\u3066\u3044\u307E\u3059\u2026");
     await frame();
     const canvas2 = $("c");
-    const renderer = new WebGLRenderer({ canvas: canvas2, antialias: true, powerPreference: "high-performance" });
+    const renderer = new WebGLRenderer({ canvas: canvas2, antialias: !mobilePlay, powerPreference: mobilePlay ? "low-power" : "high-performance" });
     renderer.setSize(innerWidth, innerHeight);
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.92;
@@ -34228,7 +34267,7 @@ float shoreZ(float x){
       lake.setQuality(q.refl);
       $("q").textContent = qName === "high" ? "\u753B\u8CEA\uFF1A\u9AD8" : "\u753B\u8CEA\uFF1A\u4E2D";
       try {
-        localStorage.setItem("kyoko.quality", qName);
+        localStorage.setItem(qualityKey, qName);
       } catch (e) {
       }
     };
@@ -34255,25 +34294,30 @@ float shoreZ(float x){
       } catch (e) {
       }
     };
-    const begin = (spot) => {
+    const mouseIntent = (e) => !!e?.isTrusted && (e.pointerType === "mouse" || e.detail > 0 && !e.sourceCapabilities?.firesTouchEvents && !e.pointerType);
+    const begin = (spot, e) => {
+      if (started) return;
       if (spot) enter(spot);
       started = true;
+      document.body.dataset.fcStarted = "";
       player.enabled = true;
       overlay.classList.add("gone");
-      lock();
+      overlay.inert = true;
+      if (!mobilePlay && mouseIntent(e)) lock();
     };
-    $("go").addEventListener("click", () => begin(null));
-    $("view").addEventListener("click", () => begin("shore_rock_view"));
-    canvas2.addEventListener("click", () => {
-      if (started && document.pointerLockElement !== canvas2) lock();
+    $("go").addEventListener("click", (e) => begin(null, e));
+    $("view").addEventListener("click", (e) => begin("shore_rock_view", e));
+    canvas2.addEventListener("click", (e) => {
+      if (started && !mobilePlay && mouseIntent(e) && document.pointerLockElement !== canvas2) lock();
     });
     let drag = null;
     canvas2.addEventListener("pointerdown", (e) => {
-      if (document.pointerLockElement !== canvas2) drag = { x: e.clientX, y: e.clientY };
+      if (e.pointerType === "mouse" && document.pointerLockElement !== canvas2) drag = { x: e.clientX, y: e.clientY };
     });
-    addEventListener("pointerup", () => drag = null);
+    addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") drag = null; });
+    addEventListener("pointercancel", (e) => { if (e.pointerType === "mouse") drag = null; });
     addEventListener("pointermove", (e) => {
-      if (!drag || document.pointerLockElement === canvas2) return;
+      if (!drag || e.pointerType !== "mouse" || document.pointerLockElement === canvas2) return;
       player.yaw -= (e.clientX - drag.x) * 4e-3;
       player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - (e.clientY - drag.y) * 4e-3));
       drag = { x: e.clientX, y: e.clientY };
@@ -34297,7 +34341,12 @@ float shoreZ(float x){
     const step = (dt) => {
       time += dt;
       wind.value = time;
-      if (started) player.update(dt);
+      const extra = control?.read(canvas2, dt);
+      if (!started && extra?.action) begin(null);
+      else if (started) {
+        if (extra?.reset) enter(location.hash.slice(1) || DEFAULT_ENTRY);
+        player.update(dt, extra);
+      }
       sun.target.position.set(player.pos.x, 0, player.pos.z + 6);
       sun.position.copy(sun.target.position).add(new Vector3(SUN_DIR.x * 50, 34, SUN_DIR.z * 50));
       sky.update(time, camera);
