@@ -995,9 +995,12 @@ async function boot() {
    *  p=1（段が上がった・ぶつからずに終わった・ぶつかって切れた）：毎回。ほかの僚機の台詞が話し中なら、その後に続けて言う（追加無線の雑談の最中は割り込まず言わない）
    *  p<1（1回ずつのかすめ）：その確率で、しかも無線が空いていて前の僚機の反応から6秒あいているときだけ
    *  同じ場面の台詞は、全部を一度ずつ使い切るまで同じものを出さない（radio.js の say） */
+  // [2026-12-21] 本人「ギリギリ音声　僚機なし設定以外は全部鳴るように」：僚機が編隊にいれば、初回任務・訓練・自由飛行を問わず鳴らす（前は初回任務・訓練・射撃場では鳴らさなかった）。
+  //   1回ずつのかすめも確率をやめて毎回（無線が話し中なら重ねず、その回は飛ばす＝声が溜まって遅れないように）。段が上がった・終わり・切れたは今まで通り。
+  //   僚機なし（編隊にいない）・物語の場面の消音（evtQuiet）・本人の消音設定（radio 側）はそのまま
   function grazeSay(key, p = 1) {
-    if (inM1() || S.range || (tut && tut.active) || S.mode !== 'flight' || !withWing() || evtQuiet()) return false;
-    if (p < 1) return wingSay(key, 1, p);
+    if (S.mode !== 'flight' || !wing.some((w) => w.state === 'formation') || evtQuiet()) return false;
+    if (p < 1) { const ok = radio.say(key, 1); if (ok) S.wingReactT = S.time + 6; return ok; }   // 1：話し中なら捨てる
     if (radio.episodeActive()) return false;
     const ok = radio.say(key, 1.5);   // 1.5：雑談は打ち切らない（2以上で打ち切る）、話し中でも後ろに並ぶ（1以下だと捨てる）
     if (ok) S.wingReactT = S.time + 6;
