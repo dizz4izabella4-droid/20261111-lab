@@ -30,10 +30,10 @@ export class Bgm {
   constructor(audio) {
     this.audio = audio; this.scene = null; this.track = null; this.slots = [];
     this.order = Object.keys(TRACKS).filter(k => !TRACKS[k].scene); this.idx = -1;   // 飛行用の曲の順番
-    this.vol = 0.4; this.on = false; this.location = null; this.duck = 1; this.started = false;
+    this.vol = 0.4; this.on = true; this.location = null; this.duck = 1; this.started = false;
     this.cineK = 1; // [CINE G21]
     this._fadeMult = 1; this._fadeTarget = 1; this._fadeRate = 0; this._held = false; // [EMBER G3]
-    try { const v = parseFloat(localStorage.getItem('roman.bgmVol')); if (!isNaN(v)) this.vol = Math.min(1, Math.max(0, v)); this.on = localStorage.getItem('roman.bgmOptIn') === '1'; } catch (e) {}
+    try { const v = parseFloat(localStorage.getItem('roman.bgmVol')); if (!isNaN(v)) this.vol = Math.min(1, Math.max(0, v)); this.on = localStorage.getItem('roman.bgmOptIn') !== '0'; } catch (e) {}
   }
   save() { try { localStorage.setItem('roman.bgmVol', String(this.vol)); localStorage.setItem('roman.bgmOptIn', this.on ? '1' : '0'); } catch (e) {} }
   _slot(i) {
@@ -95,7 +95,7 @@ export class Bgm {
   }
   /** [2026-12-11 試遊] 出撃に入ったら曲をいったん消す（タイトルの曲を止める）。発艦したら main.js が set() で次の曲を始める */
   stop() { for (const s of this.slots) if (s) s.target = 0; this.started = false; }
-  setVolume(v) { this.vol = Math.min(1, Math.max(0, v)); this.save(); }
+  setVolume(v) { this.vol = Math.min(1, Math.max(0, v)); try { localStorage.setItem('roman.bgmVol', String(this.vol)); } catch (e) {} }
   toggle(on) {
     this.on = on === undefined ? !this.on : on;
     this.save();
