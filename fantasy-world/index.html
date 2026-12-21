@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#151a24">
+<meta name="description" content="森の宿、雪峰の湖、雲の上の桟橋。五つの歩ける3D風景を巡る。">
+<title>風景を巡る旅｜3D制作</title>
+<style>
+:root{color-scheme:dark;--ink:#f4ead7;--sand:#e5bd84;--muted:#c8c2bc;--bg:#111722;--line:#ffffff26;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}[hidden]{display:none!important}a{color:inherit;text-decoration:none}a:focus-visible,button:focus-visible{outline:3px solid #edc887;outline-offset:4px}
+.hero{min-height:490px;min-height:min(70svh,660px);display:flex;align-items:end;background-image:linear-gradient(90deg,#141923f5 2%,#151b28cb 43%,#17182424 84%),linear-gradient(0deg,#111722 1%,#10162004 49%),url('visuals/dock.webp');background-position:center,center,center 53%;background-size:cover;border-bottom:1px solid var(--line)}
+.inner,.catalog,.footer{width:min(1120px,calc(100% - 64px));margin:auto}.hero .inner{margin-bottom:78px}.eyebrow,.kicker{font-size:.75rem;font-weight:700;letter-spacing:.16em;color:var(--sand)}h1,h2,h3{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif}h1{font-size:clamp(2.35rem,6vw,5.4rem);line-height:1.07;margin:.4em 0 .24em;font-weight:600;text-wrap:balance}p{line-height:1.75}.hero p{max-width:34em;color:var(--muted)}nav a,.cta,.back{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);padding:.65rem .95rem;border-radius:.45rem;background:#182131;color:var(--ink);font:inherit;cursor:pointer}.cta{background:#e8c18c;color:#211c18;border-color:transparent;font-weight:800;margin-top:.45rem}.back:hover,.cta:hover{filter:brightness(1.13)}.catalog{padding:34px 0 54px}.catalog h2{font-size:clamp(1.5rem,3vw,2.1rem);margin:0 0 .45rem}.hint{margin:0 0 1.5rem;color:var(--muted)}.cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:15px}.card{grid-column:span 2;display:block;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#1a2230;transition:border-color .16s,transform .16s;position:relative}.card:nth-last-child(-n+2){grid-column:span 3}.card:hover{transform:translateY(-3px);border-color:#efc08b}.card img{width:100%;aspect-ratio:2.13;display:block;object-fit:cover}.card-body{position:relative;padding:16px 20px 18px}.card h3{margin:.42rem 2rem .18rem 0;font-size:1.18rem}.card p{margin:0;color:var(--muted);font-size:.85rem}.arr{position:absolute;right:18px;top:32px;color:var(--sand)}.footer{border-top:1px solid var(--line);padding:18px 0 26px;color:var(--muted);font-size:.8rem}
+@media(max-width:720px){.inner,.catalog,.footer{width:calc(100% - 32px)}.hero{min-height:400px;background-image:linear-gradient(0deg,#111722 2%,#151b28ac 66%,#17182430),url('visuals/dock.webp')}.hero .inner{margin-bottom:38px}.card,.card:nth-last-child(-n+2){grid-column:span 3}.card-body{padding:12px}.card h3{font-size:1rem}.arr{display:none}}
+@media(max-width:410px){.cards{grid-template-columns:1fr}.card,.card:nth-last-child(-n+2){grid-column:auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="home">
+ <header class="hero"><div class="inner"><span class="eyebrow">IZ のおもちゃ箱 ／ 実験・3D制作</span><h1>風景を巡る旅</h1><p>木立の向こう、灯りの先、雲の上。<br>五つの風景から、次に歩きたい場所を選ぶ。</p><a class="cta" href="#destinations">行き先を見る ↓</a></div></header>
+ <main class="catalog" id="destinations" tabindex="-1"><h2>五つの行き先</h2><p class="hint">Mac・PC向け。各地から「旅の入口」へ戻れます。</p><div class="cards">
+ <a class="card" href="../fantasy-inn/"><img src="visuals/inn.webp" alt="" width="760" height="356"><div class="card-body"><span class="kicker">森・夜</span><h3>樹上の宿</h3><p>灯りのともる宿と、木の上の窓辺。</p><span class="arr" aria-hidden="true">↗</span></div></a>
+ <a class="card" href="../fantasy-lake/"><img src="visuals/lake.webp" alt="" width="760" height="356"><div class="card-body"><span class="kicker">水辺・朝</span><h3>朝凪の鏡湖</h3><p>白樺の小道を抜け、雪峰が映る岸へ。</p><span class="arr" aria-hidden="true">↗</span></div></a>
+ <a class="card" href="../fantasy-station/"><img src="visuals/station.webp" alt="" width="760" height="356"><div class="card-body"><span class="kicker">雲上・展望</span><h3>空舟の停留所</h3><p>桟橋の先から、雲の海を見渡す。</p><span class="arr" aria-hidden="true">↗</span></div></a>
+ <a class="card" href="../fantasy-arcade/"><img src="visuals/arcade.webp" alt="" width="760" height="356" loading="lazy"><div class="card-body"><span class="kicker">街・夕暮れ ／ 原画</span><h3>灯籠のアーケード</h3><p>琥珀色の灯籠をくぐり、青い広場へ。</p><span class="arr" aria-hidden="true">↗</span></div></a>
+ <a class="card" href="../fantasy-dock/"><img src="visuals/dock.webp" alt="" width="760" height="356" loading="lazy"><div class="card-body"><span class="kicker">港・夕暮れ ／ 原画</span><h3>空舟の整備桟橋</h3><p>木梁の向こうに、出航前の空舟。</p><span class="arr" aria-hidden="true">↗</span></div></a>
+ </div></main>
+ <footer class="footer">3D試作集。表紙と「原画」表記はコンセプトアートです。</footer>
+</div>
+</body>
+</html>
