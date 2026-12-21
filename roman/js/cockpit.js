@@ -15,6 +15,7 @@ export const CENTER_RADAR_OLD = typeof location !== 'undefined' && /[?&]cockpit=
 // [2026-12-20] 本人「この絵で作って」（Gemini G56c）「男ってのは、計器はあればあるだけ嬉しい」「３６０度ディスプレイが死んでも見えないといけない情報」：
 //   下の台に予備計器（警告ランプ8個・丸い計器3つ）、レーダーは丸く少し大きく、右の画面の固定4行を武器の状態に。実機の写真で確かめるまでは ?panel=new のときだけ
 export const PANEL_OLD = CENTER_RADAR_OLD || !(typeof location !== 'undefined' && /[?&]panel=new(&|$)/.test(location.search || ''));   // 試すときは ?panel=new（既定は今のまま）
+const SIDE_K = 0.9;   // [2026-12-21] 左右の計器画面を目の方向へ寄せる割合（見える位置と大きさは変わらない）
 const PANEL_BOTTOM_DEG = 38.5;   // [2026-12-20] 左右の計器画面の下の縁（枠と下のボタン込み）の視線からの角度。写真でまだ下端に接していたので 36.5→38.5、余白も 1.5→2.5
 const LAMPS = [['CAUTION', '#ffb347'], ['HULL', '#ff5050'], ['SHIELD', '#7fd3ff'], ['BOOST', '#ffb347'], ['HEAT', '#ff7a3a'], ['LOCK', '#7dffc8'], ['FA OFF', '#ffb347'], ['PROX', '#ff5050']];
 function panelTex(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return { c, ctx: c.getContext('2d'), tex, w, h }; }
@@ -154,7 +155,9 @@ export class Cockpit {
     if (CENTER_RADAR_OLD) { mk('left', -0.25, -0.49, -0.83, 0.16); mk('center', 0, -0.5, -0.815, 0.18); mk('right', 0.25, -0.49, -0.83, 0.16); }
     else {
       // [2026-12-19] 本人「台の形状そのままでいいから・・・　レーダーだけ直して左右は前のでいいから」「前より悪くするのだけやめてください」：左右の計器画面は前のまま戻す（位置・中身とも）。直したのは中央のレーダーだけ
-      mk('left', -0.25, -0.49, -0.83, 0.16); mk('right', 0.25, -0.49, -0.83, 0.16);
+      // [2026-12-21] 本人「計器直す」（案1）：前の位置のままだと左右の画面が 12/19 の台の前の面に数cm埋まり、台の黒い面が画面の大部分を隠していた。
+      //   目から見た位置と大きさは同じまま（目の方向へ SIDE_K 倍）、台より手前に出す
+      const K = SIDE_K; mk('left', -0.25 * K, -0.49 * K, -0.83 * K, 0.16 * K); mk('right', 0.25 * K, -0.49 * K, -0.83 * K, 0.16 * K);
       const d = mfd(IS_PHONE ? 256 : 512);
       const g = new THREE.Group();
       const rsm = scrM(d.tex); if (!PANEL_OLD) { rsm.transparent = true; rsm.alphaTest = 0.02; }   // [2026-12-20] 丸いレーダー：四隅は透明
