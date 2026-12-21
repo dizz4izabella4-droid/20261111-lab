@@ -2109,6 +2109,7 @@ function open(e){if(!allowed()||dlg.open)return;openedBy=e.currentTarget;trail=[
 ['af-title','af-end'].forEach(function(k){$(k).addEventListener('click',open);});
 $('af-close').addEventListener('click',function(){dlg.close();});
 back.addEventListener('click',up);
+dlg.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!e.repeat)up();}});
 dlg.addEventListener('cancel',function(e){e.preventDefault();up();});
 dlg.addEventListener('close',function(){trail=[];mode='';body.replaceChildren();if(openedBy&&!openedBy.hidden)openedBy.focus({preventScroll:true});});
 window.AFTERWORD={
