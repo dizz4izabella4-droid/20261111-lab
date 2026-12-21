@@ -2733,6 +2733,10 @@ async function boot() {
   requestAnimationFrame(frame);
   loadMsg.textContent = 'READY';
   startBtn.disabled = false;
+  // The quality choice may already have unlocked audio; otherwise the regular start gesture does so.
+  if (bgm.on && (navigator.userActivation?.hasBeenActive || navigator.getAutoplayPolicy?.('audiocontext') === 'allowed')) {
+    audio.init(); bgm.set('title');
+  }
   if (shoot) shoot.ready();   // [2026-12-16] 撮影：?shoot=demo（お手本）・?shoot=play（撮影ツールの再生役）ならここで場面へ
   try { if (sessionStorage.getItem('roman.openEp')) { sessionStorage.removeItem('roman.openEp'); epOpen(true); } } catch (_) {}   // [2026-12-13] 「各話選択へ」で戻ってきたとき
   window.__game = { startNoOrders: () => { S.episode = epByStart('free').id; return startFree(); }, startEp: (st) => { S.episode = epByStart(st).id; return EP_ENTRY[st] ? EP_ENTRY[st].enter(EPG) : startFree(); }, get radar() { return radar; }, get shoot() { return shoot; }, get mission() { return mission; }, arms, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
