@@ -203,6 +203,15 @@
       "blob": "c60bf0850da7bf02e3b1c27ac14865d571ab58d6",
       "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-red-sand/",
       "capture_sha256": "0de637e5f00463997d15eb4a4f6203f14bfc40f35fb7b8db251239558a0581cf"
+    },
+    "fantasy-moss-forest": {
+      "label": "苔むす原生林",
+      "description": "大樹の根、苔むす倒木と小川を木漏れ日の中で巡る。",
+      "version": "v1",
+      "image": "preview-moss-forest-v1.webp",
+      "blob": "04675596b9442452dd6e63e5909b0729fd089a49",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-moss-forest/",
+      "capture_sha256": "de2b8a73f96821cf0cebd6a1b7ff3229b0cc13a57ca930349287c98aa070a3d5"
     }
   }
 }

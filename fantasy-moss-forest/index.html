@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>苔むす原生林</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#1c2417;color:#f6f3e4;font:14px/1.6 "Hiragino Sans","Yu Gothic",Meiryo,"Noto Sans JP",sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}#c:active{cursor:grabbing}
+#load{position:fixed;inset:0;z-index:50;display:grid;place-content:center;text-align:center;background:linear-gradient(#8f9c6c,#3c4a2b 62%,#1f2918);transition:opacity .8s}#load.done{opacity:0;pointer-events:none}#load b{font:500 30px/1.4 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.12em}#load p{margin:8px 0 0}
+#veil{position:fixed;inset:0;z-index:30;background:#1c2417;opacity:0;transition:opacity .4s;pointer-events:none}
+.b,#go{font:inherit;font-size:13px;color:inherit;text-decoration:none;min-height:44px;padding:0 15px;border:1px solid #f6f3e440;border-radius:8px;background:#1b2413b8;display:inline-flex;align-items:center;cursor:pointer;touch-action:manipulation}.b:hover,#go:hover{background:#2c3a1ed9}.b:focus-visible,#go:focus-visible{outline:2px solid #f6f3e4;outline-offset:2px}
+nav{position:fixed;z-index:40;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));display:flex;gap:8px;pointer-events:none}nav>*{pointer-events:auto}nav i{flex:1;pointer-events:none}
+#go{position:fixed;z-index:40;left:50%;bottom:calc(24% + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:15px;padding:0 22px}#go[hidden]{display:none}
+#help{position:fixed;left:16px;bottom:12px;font-size:13px;text-shadow:0 1px 4px #000c;pointer-events:none;animation:f 1.5s 12s forwards}@keyframes f{to{opacity:0}}.touch #help{display:none}
+.clean nav,.clean #help,.clean .ft-control{display:none}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="苔むす原生林。歩いて見回せる3Dの風景"></canvas>
+<nav><a class="b" href="../fantasy-world/#destinations">旅の入口へ</a><i></i><button class="b" id="home">最初の場所</button><button class="b" id="q">画質</button></nav>
+<button id="go" hidden></button><div id="help">W A S D：歩く　ドラッグ：見回す　Shift：早歩き　R：最初の場所　H：表示を消す</div><div id="veil"></div>
+<div id="load"><b>苔むす原生林</b><p id="say">読み込んでいます</p></div>
+<script src="controls.js"></script><script type="module">
+try {
+const names=["data-00.txt", "data-01.txt", "data-02.txt", "data-03.txt", "data-04.txt", "data-05.txt", "data-06.txt", "data-07.txt", "data-08.txt", "data-09.txt", "data-10.txt", "data-11.txt", "data-12.txt", "data-13.txt", "data-14.txt", "data-15.txt", "data-16.txt", "data-17.txt", "data-18.txt", "data-19.txt", "data-20.txt", "data-21.txt", "data-22.txt", "data-23.txt"];
+const raw=(await Promise.all(names.map(async name=>{const r=await fetch(name);if(!r.ok)throw Error(name+': '+r.status);return r.text()}))).join('');
+const parsed=new DOMParser().parseFromString(raw,'text/html');
+for(const n of parsed.querySelectorAll('script[type="application/octet-stream"]')){document.body.append(n);}
+await import('./scene.js');
+}catch(e){console.error(e);document.getElementById('say').textContent='読み込めませんでした：'+e.message;window.mossError=String(e);}
+</script><script src="moss-bgm.js"></script>
+</body></html>
