@@ -219,6 +219,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 .viewer-src{margin:10px 0 0;font-size:12.5px;color:#7a7264}
 .viewer-src[hidden]{display:none}
 
+/* 起動導線のみ。既存本文・読後画面・人物欄には適用しない。 */
+#cover-library{background:#101114;align-items:flex-start;overflow-y:auto;overscroll-behavior:contain}
+#cover-library>.cover-box{margin:auto 0;width:min(100%,560px);padding:20px}
+#cover-library [hidden]{display:none!important}
+#opening-title h1{margin-bottom:30px}
+#opening-heading:focus,#opening-cast-heading:focus{outline:none}
+.opening-people{display:grid;gap:10px;margin:18px auto;text-align:left}
+.opening-person{display:grid;grid-template-columns:84px 1fr;align-items:start;gap:12px;padding:12px;border:1px solid #343944;border-radius:9px;background:#23272d}
+.opening-person img{display:block;width:84px;height:84px;object-fit:cover;border-radius:6px}
+.opening-person h2{font-size:17px;margin:0 0 4px}
+.opening-person p{font-size:15px;line-height:1.6;margin:0;color:#d6d9df}
+.opening-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:14px 0 0}
+.opening-actions .ghost{margin:0;min-height:44px}
+@media(max-width:375px){#cover-library>.cover-box{padding:14px}.opening-person{grid-template-columns:66px 1fr;gap:9px;padding:9px}.opening-person img{width:66px;height:66px}.opening-person p{font-size:14px}}
+@media(max-height:450px) and (min-width:550px){#cover-library>.cover-box{width:min(100%,820px);padding:12px}.opening-people{grid-template-columns:1fr 1fr;margin:10px auto}.opening-actions{margin-top:8px}.opening-person{padding:10px;grid-template-columns:72px 1fr}.opening-person img{width:72px;height:72px}}
+
 </style>
 <!--IZ-GAME-BASE:START-->
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -590,9 +606,25 @@ button{font:inherit;color:inherit;cursor:pointer}
   </div>
   <div class="cover" id="cover-library">
     <div class="cover-box">
+      <section id="opening-title">
+        <h1 id="opening-heading" tabindex="-1">地下書庫（仮）</h1>
+        <button type="button" class="primary" id="opening-start">開始</button>
+        <p class="opening-actions"><button type="button" class="ghost" id="opening-resume" hidden>続きから読む</button></p>
+      </section>
+      <section id="opening-cast" hidden>
+        <h1 id="opening-cast-heading" tabindex="-1">登場人物</h1>
+        <div class="opening-people">
+          <article class="opening-person"><img id="opening-nina" alt="ニーナ" width="100" height="100"><div><h2>ニーナ</h2><p>田舎の分署に勤める警察官。真面目で、住民や事件にまっすぐ向き合う。</p></div></article>
+          <article class="opening-person"><img id="opening-ellis" alt="エリス" width="100" height="100"><div><h2>エリス</h2><p>分署の地下書庫を任される記録係。人付き合いはそつなくこなすが、一人で静かに記録を読むのを好む。</p></div></article>
+        </div>
+        <div class="opening-actions"><button type="button" class="ghost" id="opening-cast-back">タイトルへ戻る</button><button type="button" class="primary" id="opening-next">次へ</button></div>
+      </section>
+      <section id="opening-list" hidden>
       <h1 id="lib-title">地下書庫</h1>
       <p class="sub" id="lib-sub"></p>
       <ul class="ep-list" id="ep-list" aria-label="話の一覧"></ul>
+      <p class="opening-actions"><button type="button" class="ghost" id="opening-list-cast">登場人物</button><button type="button" class="ghost" id="opening-list-title">タイトルへ戻る</button></p>
+      </section>
     </div>
   </div>
   <div class="cover" id="cover-title" hidden>
@@ -1906,6 +1938,7 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
     tocPop(false);
     E.paint();
     PN.view.cover('title', false); PN.view.cover('end', false); PN.view.cover('library', true);
+    if(PN.opening)PN.opening.show('list',false);
     $('toc-btn').hidden = true;
     var b = document.querySelector('#ep-list .ep-btn'); if (b) b.focus({ preventScroll: true });
   };
@@ -2127,6 +2160,23 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
     PN.$('btn-restart').addEventListener('click', function (e) { e.stopPropagation(); PN.player.start(); });
     var errs = PN.episodes.init();
     if (errs.length) { PN.view.errors(errs); return; }
+
+    /* 物語データ・しおり形式を変更せず、既存ライブラリ表紙内の3画面を切り替える。 */
+    var O=PN.opening={}, $=PN.$;
+    O.show=function(which,focus){
+      ['title','cast','list'].forEach(function(k){$('opening-'+k).hidden=k!==which});
+      var resume=PN.episodes.listed().filter(function(ep){var r=PN.episodes.record(ep.episodeId);return r.bookmark>1&&(!r.total||r.bookmark<r.total)}).sort(function(a,b){return (PN.episodes.record(b.episodeId).updated||0)-(PN.episodes.record(a.episodeId).updated||0)})[0];
+      $('opening-resume').hidden=!resume;
+      $('opening-resume').onclick=function(){if(!resume)return;PN.episodes.open(resume.episodeId).then(function(errs){if(!errs.length&&!$('btn-resume').hidden)$('btn-resume').click()})};
+      $('cover-library').scrollTop=0;
+      if(focus!==false){var el=which==='title'?$('opening-heading'):which==='cast'?$('opening-cast-heading'):document.querySelector('#ep-list .ep-btn');if(el)el.focus({preventScroll:true})}
+    };
+    try{var entry=JSON.parse($('ep-taigan-eighteen-reading-v1').textContent);['nina','ellis'].forEach(function(k){var src=entry.characters[k].face;if(/^data:image\/(webp|png|jpeg);base64,/.test(src))$('opening-'+k).src=src})}catch(e){}
+    $('opening-start').onclick=function(){O.show('cast')};
+    $('opening-cast-back').onclick=function(){O.show('title')};
+    $('opening-next').onclick=function(){O.show('list')};
+    $('opening-list-cast').onclick=function(){O.show('cast')};
+    $('opening-list-title').onclick=function(){O.show('title')};
     var h = location.hash, m;
     /* 確認用: #selftest と #goto8 は一覧の先頭の話で動かす（自己確認の間は記録しない）。#ep=<episodeId> でその話のタイトルから */
     var first = PN.episodes.listed()[0];
@@ -2146,6 +2196,7 @@ var PN = window.PN = { version: '0.1.0', SAVE_VERSION: 1 };
     }
     if ((m = /^#ep=([\w.-]+)$/.exec(h))) { PN.episodes.open(m[1]); return; }
     PN.episodes.showLibrary();
+    PN.opening.show('title');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
