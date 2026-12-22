@@ -28,7 +28,7 @@ a small{display:inline-block;color:#c2d8d1;font-size:.76rem;font-weight:500}
   <p>キャンプの世界を歩く。各地の写真は3D内の実画です。気になる風景から旅を始めよう。</p>
   <nav aria-label="行き先">
     <ul role="list">
-      <li><a href="../fantasy-inn/">樹上の宿</a></li>
+      <li><a href="../fantasy-inn/">樹上の宿 <small>v10</small></a></li>
       <li><a href="../fantasy-lake/">朝凪の鏡湖</a></li>
       <li><a href="../fantasy-station/">空舟の停留所</a></li>
       <li><a href="../fantasy-arcade/">灯籠のアーケード</a></li>
@@ -57,7 +57,7 @@ a small{display:inline-block;color:#c2d8d1;font-size:.76rem;font-weight:500}
   const known = new Map();
   const items = document.querySelectorAll('#destinations nav a');
   for (const a of items) known.set(new URL(a.href).pathname.split('/').filter(Boolean).pop(),a);
-  fetch('./preview-index.json').then(r=>{if(!r.ok) throw new Error('preview');return r.json()}).then(d=>{
+  fetch('./preview-index.json',{cache:'no-cache'}).then(r=>{if(!r.ok) throw new Error('preview');return r.json()}).then(d=>{
     for (const [id,entry] of Object.entries(d.stages||{})) {
       const a=known.get(id);if(!a)continue;
       const img=document.createElement('span');img.className='stage-preview';img.setAttribute('role','img');img.setAttribute('aria-label',entry.label+'の実際の3D画面（'+entry.version+'）');img.style.backgroundImage='url('+new URL(entry.image||d.atlas,location.href)+')';img.style.backgroundSize=entry.image?'cover':d.columns*100+'% '+d.rows*100+'%';img.style.backgroundPosition=entry.image?'center':(entry.x/(d.columns-1)*100)+'% '+(entry.y/(d.rows-1)*100)+'%';a.prepend(img);

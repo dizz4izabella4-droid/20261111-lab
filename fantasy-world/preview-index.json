@@ -6,13 +6,12 @@
   "stages": {
     "fantasy-inn": {
       "label": "樹上の宿",
-      "description": "焚き火のそばから、月明かりに浮かぶ大樹の宿へ。",
-      "version": "v9",
-      "x": 0,
-      "y": 0,
-      "blob": "f9f8dbc14c7cb020da99502c01d7ad2596c308e3",
+      "description": "焚き火のそばから、月明かりに浮かぶ大樹の宿へ。樹皮、枝葉、谷の遠景を磨き直したv10。",
+      "version": "v10",
+      "blob": "998e3bf910265cab045ebcf4c10f0e53822a375c",
       "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-inn/",
-      "capture_sha256": "2e3a747a8370a89d2806301ce889465dd9d04d01d02bda5b6fab24018056896c"
+      "capture_sha256": "c8d57028b8a2f29ca35f035247c11115ebb059ce9833cba6d879d59f8d0fb239",
+      "image": "preview-inn-v10.webp"
     },
     "fantasy-lake": {
       "label": "朝凪の鏡湖",
