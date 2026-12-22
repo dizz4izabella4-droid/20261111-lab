@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>範囲外の確認ページ</title>
+<body style="font:15px/1.7 system-ui;margin:2em;max-width:40em">
+<h1>範囲外の確認ページ</h1>
+<p>このページは player/ の外にあります。旅プレイヤーのサービスワーカーに横取りされていなければ、下に「管理されていません」と出ます。</p>
+<p id="r">確認中…</p>
+<p><a href="player/index.html">旅プレイヤーへ</a></p>
+<script>
+const r = document.getElementById('r');
+if (!('serviceWorker' in navigator)) r.textContent = 'この環境ではサービスワーカーを使えません';
+else navigator.serviceWorker.getRegistrations().then(regs => {
+  const mine = navigator.serviceWorker.controller;
+  r.textContent = (mine ? '× 管理されています：' + mine.scriptURL : '○ 管理されていません（横取りなし）') +
+    '　／　このサイトの登録：' + (regs.map(x => x.scope).join(', ') || 'なし');
+});
+</script>
+</body>
+</html>
