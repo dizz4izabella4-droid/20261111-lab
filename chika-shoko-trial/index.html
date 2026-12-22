@@ -506,6 +506,29 @@ button{font:inherit;color:inherit;cursor:pointer}
  .af-pub-line:not(.af-pub-narration){grid-template-columns:44px minmax(0,1fr)}
 }
 
+
+/* スマホ：絵の縦横比を保ち全体を表示。余った横幅は既存の状況表示・操作に使用する。 */
+@media (max-width:600px) and (orientation:portrait){
+ .lay-phone .bgarea{flex-basis:clamp(118px,16.6dvh,142px);background:#16181d}
+ .lay-phone .bg{inset:0 40% 0 0;background-color:#171b21;background-size:contain;background-repeat:no-repeat}
+ .lay-phone.narrow .status{left:60%;right:0;top:0;bottom:0;display:grid;grid-template-columns:42px minmax(0,1fr);align-content:center;gap:3px;padding:24px 6px 4px;background:#16181d;font-size:11px}
+ .lay-phone.narrow .status .st-time,.lay-phone.narrow .status .st-place,.lay-phone.narrow .status .st-scene{grid-column:1/-1;margin:0;line-height:1.25}
+ .lay-phone.narrow .status .lay-btn{margin:0;padding:3px 4px;font-size:11px;min-height:30px}
+ .lay-phone.narrow .status .toc-btn[hidden]+.lay-btn{grid-column:1/-1}
+ .lay-phone .bg-label{left:calc(60% + 6px);top:auto;bottom:3px;max-width:39%;font-size:10px}
+ .lay-phone .face{background-size:contain;background-repeat:no-repeat;background-color:#23272d}
+ .af-pub-line:not(.af-pub-narration) img{object-fit:contain!important}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ .lay-pc .bgarea{background:#16181d}
+ .lay-pc .bg{inset:0 64% 0 0;background-color:#171b21;background-size:contain;background-repeat:no-repeat}
+ .lay-pc .status{left:36%;right:0;top:0;bottom:0;align-content:center;flex-wrap:wrap;padding:6px 44px 6px 10px;gap:5px;background:#16181d}
+ .lay-pc .status .st-scene{margin:0}.lay-pc .status .toc-btn{margin-left:0}.lay-pc .status .toc-btn+.lay-btn{margin-left:0}
+ .lay-pc .bg-label{left:calc(36% + 10px);top:auto;bottom:2px;max-width:62%;font-size:10px}
+ .lay-pc .face{background-size:contain;background-repeat:no-repeat;background-color:#23272d}
+ .af-pub-line:not(.af-pub-narration) img{object-fit:contain!important}
+}
+
 </style>
 </head>
 <body>
