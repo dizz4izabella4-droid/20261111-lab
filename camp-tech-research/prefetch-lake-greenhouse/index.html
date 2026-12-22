@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>鏡湖の小道と温室｜先読み接続研究</title>
+<meta name="claude:search" content="白樺の林の坂を上り、石の温室の扉を抜けて白い花の木まで歩く3D風景。隣の景色を裏で用意し、整うと扉がひとりでに開く。読み込み方式の比較と往復の計測もできる、接続技術の試作。">
+<style>
+:root{--ink:#fbf5e8;--paper:rgba(38,34,40,.62);--rose:#e7a6a0;--line:rgba(255,246,228,.45)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#c9b4bd;color:var(--ink);font:16px/1.7 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:3px;min-height:44px;padding:.35em 1.1em;cursor:pointer}
+button:focus-visible{outline:2px solid var(--rose);outline-offset:3px}button[disabled]{opacity:.6;cursor:default}button[aria-pressed=true]{background:var(--rose);color:#2b1f22;border-color:var(--rose)}
+#title{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;padding:max(28px,6vh) max(24px,6vw);background:linear-gradient(0deg,rgba(40,32,40,.82),rgba(60,48,56,.25) 60%,rgba(60,48,56,.05));transition:opacity .7s}
+#title.gone{opacity:0;pointer-events:none}h1{font-weight:600;font-size:clamp(28px,4.6vw,50px);line-height:1.25;margin:0 0 .3em;letter-spacing:.04em}#title p{margin:0 0 .5em;max-width:36em}#title .k{font-size:14px;opacity:.88;margin-bottom:1.4em}#go{align-self:flex-start;min-width:12em}
+#msg{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:36;background:var(--paper);border:1px solid var(--line);border-radius:3px;padding:.5em 1.1em;max-width:min(90vw,34em);display:none;gap:.8em;align-items:center}#msg.on{display:flex}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--paper);padding:.4em 1em;border-radius:3px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}#toast.on{opacity:1}
+#labbtn{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:37;font-size:14px}
+#lab{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:37;display:none;background:rgba(28,25,32,.84);border:1px solid var(--line);border-radius:3px;padding:12px 14px;max-width:min(calc(100vw - 110px),470px);max-height:66vh;overflow:auto;font:13px/1.6 system-ui,"Hiragino Sans",sans-serif}
+body.lab #title.gone~#lab{display:block}#hud{white-space:pre-wrap;font-variant-numeric:tabular-nums;margin:0 0 10px}.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.row button{font-size:13px;padding:.2em .8em}#out{width:100%;height:110px;margin-top:8px;font:11px/1.4 ui-monospace,monospace;background:#17141a;color:#eee;border:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#tech-return{position:fixed;top:max(12px,env(safe-area-inset-top));right:calc(94px + env(safe-area-inset-right));z-index:41;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:3px;min-height:44px;padding:.35em .7em;text-decoration:none;display:flex;align-items:center;font-size:13px;touch-action:manipulation}#tech-return:focus-visible{outline:2px solid var(--rose)}</style></head><body>
+<a id="tech-return" href="../">← 技術研究一覧</a><canvas id="c" tabindex="0" aria-label="鏡湖の林から温室へ続く道。歩いて見回す3Dの景色"></canvas>
+<div id="title"><h1>鏡湖の小道と温室</h1><p>林の坂を上ると、石の温室が立っています。扉は、向こうの景色が整うとひとりでに開きます。</p><p class="k">歩く：WASD・矢印／左下のパッド／左スティック　見回す：マウス・Q E／画面右側／右スティック　走る：Shift</p><button id="go" disabled>朝の林を用意しています…</button></div>
+<div id="msg" role="status"><span></span><button id="again" hidden>もう一度</button></div><div id="toast" role="status"></div>
+<button id="labbtn" title="P キー">計測</button>
+<div id="lab"><pre id="hud"></pre><div class="row"><button data-mode="stream">先読み＋解放</button><button data-mode="sync">扉の前で作る</button><button data-mode="eager">最初に全部</button></div><div class="row"><button id="run">3往復を計測</button><button id="copy">数字を写す</button><button id="fail">次を失敗させる</button></div><textarea id="out" hidden readonly aria-label="計測結果"></textarea></div>
+<script id="wk" type="text/plain"></script><script>(async()=>{try{const get=async(names)=>(await Promise.all(names.map(async n=>{const r=await fetch(n);if(!r.ok)throw Error(n+': '+r.status);return r.text()}))).join('');document.getElementById('wk').textContent=await get(['worker-0.txt','worker-1.txt']);for(const names of [['controls-0.txt'],['main-0.txt','main-1.txt']]){const e=document.createElement('script');e.textContent=await get(names);document.body.append(e)}}catch(e){console.error(e);document.getElementById('go').textContent='開けませんでした：'+e.message}})()</script>
+</body></html>
