@@ -460,6 +460,52 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(max-width:450px){.af-pub-line{grid-template-columns:58px minmax(0,1fr);gap:8px;padding:.65rem;min-height:96px}.af-pub-line img{width:58px!important;height:76px}.af-pub-nav{flex-wrap:wrap}.af-pub-nav button{min-width:96px}.af-pub-count{font-size:.88em}}
 @media(max-width:350px){.af-pub-line:not(.af-pub-narration){grid-template-columns:44px minmax(0,1fr);gap:6px}.af-pub-line:not(.af-pub-narration) img{width:44px!important;height:56px}.af-pub-line:not(.af-pub-narration)>div{display:contents}.af-pub-line:not(.af-pub-narration) .af-pub-speaker{align-self:center}.af-pub-line:not(.af-pub-narration) p{grid-column:1/-1}.af-pub-nav{flex-wrap:nowrap;gap:.25rem}.af-pub-nav button{min-width:74px;padding:.4rem .45rem!important}.af-pub-count{white-space:nowrap}}
 @media(max-height:600px){.af-pub-scene img{max-height:21vh!important}.af-pub-scene{margin:.35rem 0}.af-pub-line{margin:.5rem 0}.af-pub-nav{margin:.45rem 0}}
+
+/* スマホ読書優先：背景・人物画像を小さくし、本文を広く。PC配置の通常画面は変更しない。 */
+@media (max-width:600px) and (orientation:portrait){
+ .app.lay-phone{grid-template-rows:minmax(0,1fr) clamp(110px,18dvh,152px)}
+ .lay-phone .bgarea{flex:0 0 clamp(88px,16.6dvh,142px)}
+ .lay-phone .textbox{flex:1 1 auto;height:auto;min-height:0}
+ .lay-phone .page-wrap{padding:14px 13px 6px}
+ .lay-phone .page{font-size:16px;line-height:1.85}
+ .lay-phone .person{grid-template-columns:32px minmax(0,1fr);gap:7px;padding:5px}
+ .lay-phone .face{width:32px;height:32px;font-size:15px}
+ .lay-phone.narrow .cast,.lay-phone.narrow .items{padding:6px 10px}
+ .lay-phone.narrow .ctl{min-height:44px}
+ .lay-phone .controls{gap:6px;padding:5px 9px 6px}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ .app.lay-pc{grid-template-columns:minmax(0,3fr) minmax(165px,1fr)}
+ .lay-pc .bgarea{flex:0 0 clamp(64px,25dvh,120px)}
+ .lay-pc .textbox{flex:1 1 auto;height:auto;min-height:0}
+ .lay-pc .page-wrap{padding:10px 14px 4px}
+ .lay-pc .page{font-size:16px;line-height:1.8}
+ .lay-pc .person{grid-template-columns:40px minmax(0,1fr);gap:6px;padding:5px}
+ .lay-pc .face{width:40px;height:40px;font-size:15px}
+ .lay-pc .cast,.lay-pc .items{padding:8px}
+ .lay-pc .ctl{min-height:44px}
+}
+
+
+@media (max-width:600px) and (orientation:portrait){
+ .lay-phone.narrow .item-list li,.lay-phone.narrow .ext-list li{margin-bottom:3px}
+ .lay-phone.narrow .item-btn{min-height:40px;padding:5px 8px;gap:5px;font-size:13px}
+ .lay-phone.narrow .person .nm{font-size:14px}
+ .lay-phone.narrow .person ul{margin-top:3px}
+ .af-pub-scene img{max-height:18dvh!important}
+ .af-pub-line:not(.af-pub-narration){grid-template-columns:44px minmax(0,1fr);gap:6px;min-height:0;padding:.6rem}
+ .af-pub-line:not(.af-pub-narration) img{width:44px!important;height:56px}
+ .af-pub-line:not(.af-pub-narration)>div{display:contents}
+ .af-pub-line:not(.af-pub-narration) .af-pub-speaker{align-self:center}
+ .af-pub-line:not(.af-pub-narration) p{grid-column:1/-1}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ .af-pub-scene img{max-height:16dvh!important}
+ .af-pub-line{min-height:0}
+ .af-pub-line img{width:44px!important;height:56px}
+ .af-pub-line:not(.af-pub-narration){grid-template-columns:44px minmax(0,1fr)}
+}
+
 </style>
 </head>
 <body>
