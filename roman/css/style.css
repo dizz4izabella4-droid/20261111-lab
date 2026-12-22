@@ -194,9 +194,12 @@ body.ms #padmap .pi.hit{background:rgba(255,193,90,.3)}
 #touch .tz{position:absolute;top:56px;bottom:0;pointer-events:auto;touch-action:none}
 #touch .tzL{left:0;width:42%}
 #touch .tzR{right:0;width:58%}
-/* 左スティックの置き場所の目安（触っていない間だけ薄く出す） */
-#touch .tghost{position:absolute;left:calc(var(--sl) + 28px + var(--u) * .4);bottom:calc(var(--sb) + 26px + var(--u) * .4);width:calc(var(--u) * 2);height:calc(var(--u) * 2);
-  border-radius:50%;border:2px dashed rgba(120,220,255,.22);pointer-events:none;transition:opacity .2s}
+/* 左スティックの置き場所（触っていない間）。[2026-12-22] 薄い点線（22%）だけで、Galaxy で「左側が表示されない」と言われたので、右のボタンと同じ濃さの台座＋つまみにした。
+   外側の暗い縁は、雪原・雲など明るい背景でも見えるように */
+#touch .tghost{position:absolute;left:calc(var(--sl) + 28px + var(--u) * .4);bottom:calc(var(--sb) + 30px);width:calc(var(--u) * 2);height:calc(var(--u) * 2);
+  box-sizing:border-box;border-radius:50%;border:2px solid rgba(120,220,255,.7);background:rgba(10,30,40,.38);box-shadow:0 0 0 1.5px rgba(0,15,25,.5);pointer-events:none;transition:opacity .2s}
+#touch .tgk{position:absolute;inset:0;margin:auto;width:calc(var(--u) * .9);height:calc(var(--u) * .9);box-sizing:border-box;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font:600 calc(13px * var(--s))/1 'Hiragino Sans',system-ui,sans-serif;color:#cff;background:rgba(20,70,90,.6);border:1.5px solid rgba(120,240,255,.8)}
 #touch .tzL.held .tghost{opacity:0}
 #touch b{position:relative;pointer-events:auto;touch-action:none;width:var(--u);height:var(--u);border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;
   font:600 calc(13px * var(--s))/1.1 'Hiragino Sans',system-ui,sans-serif;letter-spacing:.02em;color:#cff;background:rgba(10,30,40,.42);border:1.5px solid rgba(120,220,255,.55);

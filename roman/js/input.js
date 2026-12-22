@@ -53,6 +53,9 @@ export class Input {
         this.stick.x = x; this.stick.y = y;
       }
     });
+    // [2026-12-22] 最後に使ったのが指かマウスか（requestLock で使う）
+    this.ptrType = '';
+    for (const ev of ['pointerdown', 'pointermove']) addEventListener(ev, (e) => { this.ptrType = e.pointerType; }, true);
     addEventListener('wheel', (e) => { this.wheel += Math.sign(e.deltaY); }, { passive: true });
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === this.canvas;
@@ -62,6 +65,9 @@ export class Input {
   }
   requestLock() {
     this.centerStick(); this.absHold = 24;   // [2026-12-14] 始め・再開のたびに操縦桿を真ん中に戻す
+    // [2026-12-22] 指で遊んでいるときはマウスを固定しない。Galaxy の標準ブラウザと Android の Chrome（144〜）は指のタップでも固定が効いてしまい、
+    //   その間タッチの位置が動かない値になって、左右のスティックが指の所に出ず、倒しても効かなかった（iPhone は固定そのものが無いので起きない）
+    if (this.touch && this.ptrType !== 'mouse') return;
     try { const p = this.canvas.requestPointerLock && this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* iframe may forbid */ }
   }
   centerStick() { this.stick.x = 0; this.stick.y = 0; }

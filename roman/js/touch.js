@@ -27,7 +27,7 @@ export class TouchControls {
     this.steerMode = true; this.yawBtn = 0; this.seen = []; this.rel = [];   // 短いタップの取りこぼし対策（下の pad() を参照）   // 巡航の右スティック左右 → LB/RB
     const root = this.root = document.createElement('div'); root.id = 'touch';
     root.innerHTML = `
-      <div class="tz tzL"><i class="tghost"></i></div><div class="tz tzR"></div>
+      <div class="tz tzL"><i class="tghost"><i class="tgk"></i></i></div><div class="tz tzR"></div>
       <div class="tbar tbarL"><b data-b="up" class="sm">着艦</b></div>
       <b id="tPause">Ⅱ</b>
       <div class="tbar tbarR"><b data-b="y" class="sm xf">変形</b></div>
@@ -71,6 +71,7 @@ export class TouchControls {
         if (![...this.sticks.values()].some(t => t.side === side)) el.classList.remove('held');
       };
       el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+      el.addEventListener('lostpointercapture', end);   // [2026-12-22] 端末の戻る操作などで指が途切れたときも、必ず待機中の表示へ戻す
     };
     zone(root.querySelector('.tzL'), 'L'); zone(root.querySelector('.tzR'), 'R');
     root.querySelectorAll('b[data-b]').forEach((b) => {
@@ -110,13 +111,19 @@ export class TouchControls {
     this.setForm('cruise');
   }
   setSize(v) { this.size = v; this.root.style.setProperty('--s', v); }
-  show(on) { if (on === this.active) return; this.active = on; this.root.classList.toggle('on', on); document.body.classList.toggle('touchmode', on); }
+  show(on) { if (on === this.active) return; this.active = on; if (!on) this.dropSticks(); this.root.classList.toggle('on', on); document.body.classList.toggle('touchmode', on); }
+  /** [2026-12-22] 触っている途中のスティックを全部離す（画面ボタンを隠すとき。倒れたまま・目安が消えたままにしない） */
+  dropSticks() {
+    for (const s of this.sticks.values()) s.base.remove();
+    this.sticks.clear(); this.axes.fill(0); this.root.querySelectorAll('.tz').forEach(z => z.classList.remove('held'));
+  }
   /** 形態（'cruise' | 'ms'）でボタンの名前と並びを切り替える。毎フレーム呼んでよい */
   setForm(form, mode) {
     form = form === 'ms' ? 'ms' : 'cruise';
     if (form !== this.form) {
       this.form = form; const L = LABEL[form];
       this.root.querySelectorAll('[data-k]').forEach(b => { b.innerHTML = L[b.dataset.k]; });
+      this.root.querySelector('.tgk').textContent = form === 'ms' ? '移動' : '向き';   // 左スティックの名前
       this.root.classList.toggle('ms', form === 'ms'); this.root.classList.toggle('cruise', form !== 'ms');
     }
     if (mode !== this.mode) { this.mode = mode; this.root.dataset.mode = mode || ''; }
