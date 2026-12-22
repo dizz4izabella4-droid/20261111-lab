@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><title>王道の森 v1</title>
-<meta name="claude:search" content="王道の森 v1。木漏れ日の差す昼の森の小道を、分かれ道まで歩ける3Dの散歩ページ。大きなブナとオーク、シダ、苔むした岩。キーボード、マウス、タッチ、ゲームパッドで操作する。">
+<html lang="ja"><head><meta charset="utf-8"><title>王道の森 v2</title>
+<meta name="claude:search" content="王道の森 v2。木漏れ日の差す昼の森の小道を、分かれ道まで歩ける3Dの散歩ページ。大きなブナとオーク、シダ、苔むした岩。キーボード、マウス、タッチ、ゲームパッドで操作する。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -13,9 +13,9 @@ button{font:inherit;font-size:13px;min-height:40px;padding:0 14px;border:0;borde
 #meter{position:fixed;left:16px;top:16px;font-size:13px;text-shadow:0 1px 3px #000;display:none;pointer-events:none}.metered #meter{display:block}
 #stick{position:fixed;width:104px;height:104px;margin:-52px;border-radius:50%;background:rgba(255,255,240,.16);border:1px solid rgba(255,255,240,.4);opacity:0;pointer-events:none;transition:opacity .2s}#knob{position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,240,.6)}
 .clean #ui,.clean #help{opacity:0;pointer-events:none;animation:none}.t{display:none}.touch .t{display:inline}.touch .k{display:none}
-</style><meta name="camp-release" content="forest-v1"><style>#forest-return{position:fixed;z-index:11000;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));min-height:44px;display:flex;align-items:center;padding:0 12px;border-radius:20px;background:#1c2610c9;color:#fffdf2;text-decoration:none;border:1px solid #ffffff55;font:600 13px system-ui,sans-serif;touch-action:manipulation}#forest-return:focus-visible{outline:2px solid white}.clean #forest-return,.clean #camp-bgm-toggle,.clean #camp-bgm-status{display:none}#meter{top:68px}#ui button{min-height:44px}@media(max-width:700px){#ui{top:60px;right:12px;flex-wrap:wrap;justify-content:flex-end}#meter{top:116px}}</style></head><body>
+</style><meta name="camp-release" content="forest-v2"><style>#forest-return{position:fixed;z-index:11000;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));min-height:44px;display:flex;align-items:center;padding:0 12px;border-radius:20px;background:#1c2610c9;color:#fffdf2;text-decoration:none;border:1px solid #ffffff55;font:600 13px system-ui,sans-serif;touch-action:manipulation}#forest-return:focus-visible{outline:2px solid white}.clean #forest-return,.clean #camp-bgm-toggle,.clean #camp-bgm-status{display:none}#meter{top:68px}#ui button{min-height:44px}@media(max-width:700px){#ui{top:60px;right:12px;flex-wrap:wrap;justify-content:flex-end}#meter{top:116px}}</style></head><body>
 <canvas id="c" tabindex="0" aria-label="歩ける森の3D画面"></canvas><div id="stick"><div id="knob"></div></div><div id="meter"></div>
-<div id="help"><span class="k">W A S D：歩く　ドラッグ：見回す　Shift：早歩き　R：最初の場所　H：表示を消す</span><span class="t">左側をなぞる：歩く　右側をなぞる：見回す</span></div>
+<div id="help"><span class="k">W A S D：歩く　ドラッグ：見回す　Shift：早歩き　R：最初の場所　H：表示を消す</span><span class="t">左側をなぞる：歩く　右側をなぞる：その向きを見る</span></div>
 <div id="ui"><button id="r">最初の場所</button><button id="m">計測</button><button id="q">画質</button></div>
 <a id="forest-return" href="../fantasy-world/#destinations">← 旅の入口</a><div id="load"><b>王道の森</b><p id="say">読み込んでいます</p></div>
 <script type="application/octet-stream" id="leaf_c"></script>
