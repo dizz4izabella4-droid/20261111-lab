@@ -7,22 +7,25 @@
 <meta name="description" content="歩ける3D風景の一覧。">
 <title>風景を巡る旅｜3D制作</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#111722;color:#f4ead7}
-body{margin:0}
-main{width:min(35rem,calc(100% - 2.5rem));margin:clamp(2rem,8vw,5rem) auto}
-h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(2rem,7vw,3rem);line-height:1.2;margin:0 0 .65rem}
-p{color:#c8c2bc;line-height:1.7;margin:0 0 1.5rem}
-ul{margin:0;padding:0;list-style:none;border-top:1px solid #ffffff26}
-li{border-bottom:1px solid #ffffff26}
-a{display:block;color:#edc887;padding:.8rem .15rem;text-underline-offset:.22em}
-a:hover{color:#fff4db}
-a:focus-visible{outline:2px solid #edc887;outline-offset:2px;border-radius:.15rem}
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#102025;color:#f6f2e8}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#23433f 0,transparent 34rem),#102025}
+main{width:min(76rem,calc(100% - 2rem));margin:clamp(2rem,5vw,4rem) auto}
+h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(2rem,6vw,3.75rem);line-height:1.15;margin:0 0 .5rem;display:flex;gap:.5em;align-items:center}h1 svg{width:1.1em;height:1.1em;color:#b8ded0;flex:none}
+p{color:#c4d7d2;line-height:1.7;margin:0 0 1.5rem}
+ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1rem;margin:0;padding:0;list-style:none}
+li{min-width:0}
+a{display:flex;flex-direction:column;height:100%;overflow:hidden;color:#f6f2e8;background:#19343a;border:1px solid #6eac9f;border-radius:12px;text-decoration:none;padding:.85rem;font-weight:650;font-size:1.05rem;gap:.35rem;line-height:1.45}
+a:hover{border-color:#e7c681;background:#254a4d;color:#fffdf6;box-shadow:0 6px 24px #0005}
+a:focus-visible{outline:3px solid #f5ce83;outline-offset:3px}
+a small{display:inline-block;color:#c2d8d1;font-size:.76rem;font-weight:500} 
+.stage-preview{display:block;width:100%;aspect-ratio:16/9;border-radius:7px;background-color:#25464a;background-repeat:no-repeat;border:1px solid #b1d3c444;overflow:hidden}
+.stage-sub{display:block;color:#c2d8d1;font-size:.8rem;font-weight:450;line-height:1.45}.stage-cta{font-size:.82rem;color:#e7ce99;margin-top:auto}
+@media(max-width:540px){main{width:calc(100% - 1.25rem)}ul{gap:.75rem}a{padding:.65rem}}
 </style>
 </head>
 <body>
 <main id="destinations">
-  <h1>風景を巡る旅</h1>
-  <p>3Dステージ一覧</p>
+  <h1><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="m30 16-4 12-12 5 5-12Z" fill="currentColor" fill-opacity=".3"/><path d="M24 3v4M24 41v4M3 24h4M41 24h4"/></svg>風景を巡る旅</h1>
+  <p>キャンプの世界を歩く。各地の写真は3D内の実画です。気になる風景から旅を始めよう。</p>
   <nav aria-label="行き先">
     <ul role="list">
       <li><a href="../fantasy-inn/">樹上の宿</a></li>
@@ -48,5 +51,20 @@ a:focus-visible{outline:2px solid #edc887;outline-offset:2px;border-radius:.15re
     </ul>
   </nav>
 </main>
+<script>
+(function(){
+  const known = new Map();
+  const items = document.querySelectorAll('#destinations nav a');
+  for (const a of items) known.set(new URL(a.href).pathname.split('/').filter(Boolean).pop(),a);
+  fetch('./preview-index.json').then(r=>{if(!r.ok) throw new Error('preview');return r.json()}).then(d=>{
+    for (const [id,entry] of Object.entries(d.stages||{})) {
+      const a=known.get(id);if(!a)continue;
+      const img=document.createElement('span');img.className='stage-preview';img.setAttribute('role','img');img.setAttribute('aria-label',entry.label+'の実際の3D画面（'+entry.version+'）');img.style.backgroundImage='url('+new URL(entry.image||d.atlas,location.href)+')';img.style.backgroundSize=entry.image?'cover':d.columns*100+'% '+d.rows*100+'%';img.style.backgroundPosition=entry.image?'center':(entry.x/(d.columns-1)*100)+'% '+(entry.y/(d.rows-1)*100)+'%';a.prepend(img);
+      const sub=document.createElement('span');sub.className='stage-sub';sub.textContent=(entry.description || '3Dの実際の画面')+'｜実画 '+entry.version;a.append(sub);
+      const cta=document.createElement('span');cta.className='stage-cta';cta.textContent='この景色を歩く ›';a.append(cta);
+    }
+  }).catch(()=>{});
+})();
+</script>
 </body>
 </html>
