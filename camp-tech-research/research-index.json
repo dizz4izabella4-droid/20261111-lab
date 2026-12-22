@@ -1,0 +1,207 @@
+{
+  "schema": "camp-3d-research-evidence.v1",
+  "disclaimer": "Research only, not finished scenes. Author-reported metrics and independent measurements are distinguished. Real M4/Safari/physical mobile and controller performance not established except where explicitly reported.",
+  "records": [
+    {
+      "id": 12,
+      "version": "v1",
+      "path": "stone-kit/",
+      "status": "published",
+      "independent": {
+        "triangles_lod": [
+          120559,
+          29518,
+          6542
+        ],
+        "parts": 71,
+        "GL_errors": 0
+      },
+      "limitations": [
+        "Unverified real device performance",
+        "No full scene adoption"
+      ]
+    },
+    {
+      "id": 13,
+      "version": "v1",
+      "path": "meadow-kit/",
+      "status": "published",
+      "independent": {
+        "triangles_near_standard": 4210000,
+        "triangles_near_lite": 1220000,
+        "GLB_structure_count": 19,
+        "verified_download_sha": true,
+        "touch4": true
+      },
+      "limitations": [
+        "Hard narrow leaves",
+        "Uniform distance",
+        "Dark backfaces",
+        "Real device not tested"
+      ]
+    },
+    {
+      "id": 14,
+      "version": "v0.1",
+      "path": "wood-bridge/",
+      "status": "published",
+      "independent": {
+        "walk_bidirectional_each_m": 6.8,
+        "bridge_m": 6.3,
+        "bank_delta_m": 0.5,
+        "anchor_export_restore": "equal",
+        "triangles_std": 7992,
+        "triangles_lite_mid": 2584,
+        "touch4": true
+      },
+      "limitations": [
+        "No stone/braces collision",
+        "No footsteps",
+        "Real scene connection unverified"
+      ]
+    },
+    {
+      "id": 15,
+      "version": "v1",
+      "path": "weathered-rock/",
+      "status": "published",
+      "independent": {
+        "LOD_distances_m": [
+          2,
+          7,
+          15,
+          30,
+          60,
+          8,
+          2
+        ],
+        "draw_assets_lite": 180,
+        "draw_assets_standard": 330,
+        "release_files_byte_equal": 15,
+        "touch4": true,
+        "return_link": true
+      },
+      "limitations": [
+        "Cliff box forms and repetition",
+        "Lite blur",
+        "No real-device performance"
+      ]
+    },
+    {
+      "id": 16,
+      "version": "v1",
+      "path": "stairs/",
+      "status": "published",
+      "independent": {
+        "auto_step_count": 6000,
+        "walk_m": 260,
+        "max_eye_step_cm": 2.17,
+        "touch4": true,
+        "return_link": true,
+        "rapid_touch_return_timeout_count": 1
+      },
+      "author": {
+        "walk_roundtrip_m": 96,
+        "automatic_steps": 400000,
+        "C_acceleration_m_per_s2": 4.3,
+        "C_smoothing_distance_m": 0.55
+      },
+      "evidence_scope": "Prototype metrics only. No universal comfort/safety thresholds for non-VR walking identified. Dorado 2014 author abstract only, HMD/gamepad, ramp proposal not a monitor staircase threshold.",
+      "primary_sources": [
+        {
+          "doi": "10.1109/3DUI.2014.6798841",
+          "scope": "Dorado 2014 author abstract only; HMD/gamepad/ramp proposal"
+        },
+        {
+          "doi": "10.1518/001872008X250755",
+          "scope": "Stoffregen 2008 ordinary console game incidence, not stairs"
+        },
+        {
+          "doi": "10.1016/j.apergo.2009.11.007",
+          "scope": "Bos 2010 rendered/external FOV, no universal threshold"
+        },
+        {
+          "doi": "10.1016/j.apergo.2018.03.015",
+          "scope": "HMD vs monitor perturbation, not stair threshold"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "version": "v1",
+      "path": "texture-seam-repeat/",
+      "status": "published",
+      "independent": {
+        "image_px": [
+          800,
+          800
+        ],
+        "tile_count": [
+          8,
+          8
+        ],
+        "luma_shift_px": 100,
+        "correlation_raw_mode5": {
+          "soil": [
+            0.999405,
+            0.003894
+          ],
+          "leaves": [
+            0.9999996,
+            0.001728
+          ],
+          "moss": [
+            0.999997,
+            -0.002333
+          ],
+          "rock": [
+            0.999036,
+            0.003014
+          ]
+        },
+        "rebuild_byte_equal": true,
+        "return_link": true
+      },
+      "author": {
+        "processing_ratio": 2.2
+      },
+      "limitations": [
+        "Wide natural ground only, not cobbles/planks",
+        "Repetition metric not perceptual quality",
+        "Generated F04/F05 raw tile adoption HOLD",
+        "Real device performance unknown"
+      ]
+    },
+    {
+      "id": 12,
+      "version": "v2",
+      "path": "stone-kit-v2/",
+      "status": "published",
+      "preserves": "stone-kit/",
+      "independent": {
+        "roof_pitch_deg": [
+          35,
+          55
+        ],
+        "touch4": true,
+        "return_link": true,
+        "controls_source_equal_v1": true
+      },
+      "author": {
+        "compatible_tests": 139,
+        "lite_full_scene_ms_v1": [
+          395,
+          407
+        ],
+        "lite_full_scene_ms_v2": [
+          445,
+          480
+        ]
+      },
+      "limitations": [
+        "v1 remains available",
+        "Real device not tested"
+      ]
+    }
+  ]
+}
