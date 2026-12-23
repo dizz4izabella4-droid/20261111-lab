@@ -1,0 +1,57 @@
+{
+ "roads": {
+  "E1": {
+   "length": 294.89,
+   "gradePct": 9.62,
+   "targetPct": 10,
+   "verdict": "良",
+   "bridges": []
+  },
+  "E2": {
+   "length": 288.42,
+   "gradePct": 7.95,
+   "targetPct": 10,
+   "verdict": "良",
+   "bridges": [
+    {
+     "len": 11.996,
+     "target": 16,
+     "allow": 22,
+     "deckSlopePct": 14.2
+    }
+   ]
+  },
+  "E3": {
+   "length": 590.62,
+   "gradePct": 13.06,
+   "targetPct": 13,
+   "verdict": "良",
+   "bridges": []
+  },
+  "E4": {
+   "length": 661.79,
+   "gradePct": 16.03,
+   "targetPct": 16,
+   "verdict": "良",
+   "bridges": [
+    {
+     "len": 10.495,
+     "target": 10,
+     "allow": 16,
+     "deckSlopePct": 13.8
+    }
+   ]
+  }
+ },
+ "trials": {
+  "tried": 96,
+  "良": 72,
+  "注意": 7,
+  "不可": 17,
+  "bridges": 45,
+  "bridgeOverAllow": 0,
+  "trailBridges": 20,
+  "trailBridgeOverTarget": 20,
+  "trailBridgeMax": 13.06
+ }
+}

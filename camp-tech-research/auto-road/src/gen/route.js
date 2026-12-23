@@ -2,6 +2,10 @@
 import { ss, clamp, lerp, vn, fbm, segNear, angDiff, dirOf, yawOf, r3, rngOf, hashStr } from './util.js';
 export const RULE = { // 接続の決めごと。拠点の種類でなく道の種類で変える
   road: { label: '街道', grade: .10, width: 2.4, turn: 7, earth: 3.2, bridge: 16 }, lane: { label: '草の道', grade: .13, width: 1.7, turn: 5, earth: 2.4, bridge: 12 }, trail: { label: '山道', grade: .16, width: 1.5, turn: 4, earth: 2.6, bridge: 10 } };
+// RULE の grade・bridge は設計目標。厳密な上限ではない。合否はここの許容値で決める（理由は README「目標と許容」）
+export const TOL = { gradeOk: 1.02, gradeStop: 1.35, bridgeStop: 6, bridgeSeek: 9 }; // 勾配は目標に掛ける倍率、橋は目標に足す m
+export const gradeLevel = (g, rule) => g > rule.grade * TOL.gradeOk ? g > rule.grade * TOL.gradeStop ? 2 : 1 : 0; // 0 良・1 注意・2 不可
+export const bridgeLevel = (len, rule) => len > rule.bridge + TOL.bridgeStop ? 2 : 0;
 export const CLIMATE = { T: .0024, M: .0045 }; // 1m あたり変えてよい気候の量（0〜1 の目盛り）
 const DIR = [[1, 0], [2, 1], [1, 1], [1, 2], [0, 1], [-1, 2], [-1, 1], [-2, 1], [-1, 0], [-2, -1], [-1, -1], [-1, -2], [0, -1], [1, -2], [1, -1], [2, -1]].map(([x, z]) => [x, z, Math.hypot(x, z), Math.atan2(z, x)]);
 const G = 5;
@@ -21,7 +25,7 @@ function astar(W, A, B, rule, seed, o) {
     for (let t = -2; t <= 2; t++) { const nd = (d + t + 16) % 16, [dx, dz, L] = DIR[nd]; let ni = i + dx, nj = j + dz; if (ni < 1 || nj < 1 || ni >= nx - 1 || nj >= nz - 1) continue; let len = L * G, cost = 0, nq = nj * nx + ni;
       const hop = L > 2 && (F[(j + (dz / 2 | 0)) * nx + i + (dx / 2 | 0)] === 1 || F[(j + dz - (dz / 2 | 0)) * nx + i + dx - (dx / 2 | 0)] === 1); // 2マス進む手で川を飛び越えない
       if (hop || !free(ni, nj)) { // 川なら、まっすぐ渡れる橋を試す
-        if (!hop && F[nq] !== 1) continue; if (t !== 0 || o.noBridge) { blockedWater = 1; continue; } let m = 1, ok = false; for (; m <= 5; m++) { ni = i + dx * m; nj = j + dz * m; if (ni < 1 || nj < 1 || ni >= nx - 1 || nj >= nz - 1) break; nq = nj * nx + ni; if (F[nq] === 0) { ok = true; break; } if (F[nq] !== 1) break; } len = L * G * m; if (!ok || len > rule.bridge + 9 || Math.abs(H[nq] - H[q]) > 1.7) { blockedWater = 1; continue; } cost += 42 + len * 2.2; }
+        if (!hop && F[nq] !== 1) continue; if (t !== 0 || o.noBridge) { blockedWater = 1; continue; } let m = 1, ok = false; for (; m <= 5; m++) { ni = i + dx * m; nj = j + dz * m; if (ni < 1 || nj < 1 || ni >= nx - 1 || nj >= nz - 1) break; nq = nj * nx + ni; if (F[nq] === 0) { ok = true; break; } if (F[nq] !== 1) break; } len = L * G * m; if (!ok || len > rule.bridge + TOL.bridgeSeek || Math.abs(H[nq] - H[q]) > 1.7) { blockedWater = 1; continue; } cost += 42 + len * 2.2; }
       const g = Math.abs(H[nq] - H[q]) / len, over = Math.max(0, g / rule.grade - 1); if (over > 1.1) continue; cost += len * ((K[q] + K[nq]) * .5 + 1.5 * (g / rule.grade) ** 2 + 30 * over * over + over * 7) + [0, 1.6, 7][Math.abs(t)] * (rule.turn / 5) * (len < 6 ? 1.3 : 1);
       const nc = nq * 16 + nd, v = best[c] + cost; if (v < best[nc] - 1e-4) { best[nc] = v; from[nc] = c; hp.push(v + h0(ni, nj), nc); } } }
   if (end < 0) return { fail: blockedWater ? 'water' : 'blocked', it }; const P = []; for (let c = end; c >= 0; c = from[c]) { const q = c >> 4; P.push([x0 + (q % nx) * G, z0 + (q / nx | 0) * G]); } return { P: P.reverse(), it };
@@ -36,7 +40,7 @@ export function planEdge(W, edge, A, B, opt = {}) {
   if (simple) { const d = Math.hypot(A.x - B.x, A.z - B.z) * .4, a = portOut(A, d), b = portOut(B, d); line = []; for (let i = 0; i <= 60; i++) { const t = i / 60, u = 1 - t; line.push([u * u * u * A.x + 3 * u * u * t * a[0] + 3 * u * t * t * b[0] + t * t * t * B.x, u * u * u * A.z + 3 * u * u * t * a[1] + 3 * u * t * t * b[1] + t * t * t * B.z]); } }
   else { const stops = [A, ...vias.map(v => ({ via: v })), B]; let raw = []; let prev = A;
     for (let i = 1; i < stops.length; i++) { let to = stops[i]; if (to.via) { const nx = stops[i + 1].via || [stops[i + 1].x, stops[i + 1].z], yaw = yawOf(nx[0] - prev.x, nx[1] - prev.z); to = { x: to.via[0], z: to.via[1], yaw: yaw + Math.PI, viaYaw: yaw }; }
-      const r = astar(W, prev, to, rule, seed + i, { id: edge.id, ...opt, avoid: ov.avoid }); it += r.it; if (r.fail) return { id: edge.id, ok: false, verdict: '不可', reason: r.fail, notes: [r.fail === 'water' ? '川を渡れる場所がない（橋の長さの上限を超える、または橋を禁止している）' : '勾配の上限内で通れる道がない、または敷地や別の道にふさがれている'] };
+      const r = astar(W, prev, to, rule, seed + i, { id: edge.id, ...opt, avoid: ov.avoid }); it += r.it; if (r.fail) return { id: edge.id, ok: false, verdict: '不可', reason: r.fail, notes: [r.fail === 'water' ? '川を渡れる場所がない（橋の長さが許容を超える、または橋を禁止している）' : '勾配の条件に合う道が見つからない、または敷地や別の道にふさがれている'] };
       raw.push([prev.x, prev.z], ...r.P); prev = to.via === undefined && to.viaYaw === undefined ? to : { x: to.x, z: to.z, yaw: to.viaYaw }; } raw.push([B.x, B.z]); line = raw; }
   let P = resample(line, 2.5); { const wet = (p) => { const [d, , w] = W.river(p[0], p[1]); return d < w + 5; }, near = (p, i, n = P.length) => i < 3 || i > n - 4; P = smooth(P, simple ? 0 : 16, (p, i) => near(p, i) || wet(p)); }
   // 橋の区間はまっすぐに
@@ -44,7 +48,7 @@ export function planEdge(W, edge, A, B, opt = {}) {
   // 両端は口の向きにそろえる
   for (const [p, rev] of [[A, 0], [B, 1]]) for (let k = 0; k < 10; k++) { const i = rev ? P.length - 1 - k : k, q = portOut(p, k * 1.5); P[i] = [lerp(q[0], P[i][0], ss(3, 10, k)), lerp(q[1], P[i][1], ss(3, 10, k))]; }
   if (!simple) P = smooth(P, 3, (p, i) => i < 3 || i > P.length - 4 || bridges.some(b => i >= b.i0 && i <= b.i1));
-  // 縦断：地面に沿わせてから、勾配の上限に収める
+  // 縦断：地面に沿わせてから、勾配の目標に近づける
   const n = P.length, h = P.map(p => W.pre(p[0], p[1])), S = [0]; for (let i = 1; i < n; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
   let y = h.slice(); const fix = new Map([[0, A.y], [1, A.y], [n - 1, B.y], [n - 2, B.y]]);
   for (const b of bridges) { const wy = Math.max(W.river(...P[b.i0])[1], W.river(...P[Math.round((b.i0 + b.i1) / 2)])[1], W.river(...P[b.i1])[1]) + 1.25; fix.set(b.i0, Math.max(wy, h[b.i0])); fix.set(b.i1, Math.max(wy, h[b.i1])); }
@@ -60,11 +64,11 @@ export function planEdge(W, edge, A, B, opt = {}) {
   let dT = 0, dM = 0; const cl = []; for (let i = 0; i < n; i += 6) cl.push(W.climate(P[i][0], P[i][1])); const win = 4; for (let i = win; i < cl.length; i++) { const L = S[i * 6] - S[(i - win) * 6]; dT = Math.max(dT, Math.abs(cl[i][0] - cl[i - win][0]) / L); dM = Math.max(dM, Math.abs(cl[i][1] - cl[i - win][1]) / L); }
   const direct = Math.hypot(A.x - B.x, A.z - B.z), m = { length: r3(S[n - 1]), direct: r3(direct), detour: r3(S[n - 1] / direct), grade: r3(gm), cut: r3(cut), fill: r3(fill), minRadius: r3(tmin), turnTotal: r3(turn), bridges: bridges.length, dT: r3(dT * 100), dM: r3(dM * 100), search: it };
   let lv = 0; const say = (l, t) => { lv = Math.max(lv, l); notes.push(t); };
-  if (gm > g * 1.02) say(gm > g * 1.35 ? 2 : 1, `勾配 ${(gm * 100).toFixed(1)}% が${rule.label}の上限 ${(g * 100).toFixed(0)}% を超える（始点から約${S[at].toFixed(0)}m）`);
+  const gl = gradeLevel(gm, rule); if (gl) say(gl, `勾配 ${(gm * 100).toFixed(1)}% が${rule.label}の目標 ${(g * 100).toFixed(0)}% の許容を超える（始点から約${S[at].toFixed(0)}m）`);
   if (Math.max(cut, fill) > rule.earth) say(Math.max(cut, fill) > rule.earth * 2 ? 2 : 1, `切り盛りが最大 ${Math.max(cut, fill).toFixed(1)}m（目安 ${rule.earth}m まで）`);
   if (dT > CLIMATE.T * 1.6) say(dT > CLIMATE.T * 3 ? 2 : 1, `寒暖が 100m あたり ${(dT * 100).toFixed(2)} 変わる（目安 ${(CLIMATE.T * 160).toFixed(2)} まで）`);
   if (S[n - 1] / direct > 2.1) say(1, `遠回りが直線の ${(S[n - 1] / direct).toFixed(1)}倍になる。口の向きか位置を見直すと短くなる`);
-  if (bridges.some(b => b.len > rule.bridge + 6)) say(2, `橋が ${Math.max(...bridges.map(b => b.len)).toFixed(0)}m になる（上限 ${rule.bridge}m）`);
+  if (bridges.some(b => bridgeLevel(b.len, rule))) say(2, `橋が ${Math.max(...bridges.map(b => b.len)).toFixed(0)}m になる（目標 ${rule.bridge}m、許容 ${rule.bridge + TOL.bridgeStop}m まで）`);
   if (Math.abs(A.width - w0) > 1.2 || Math.abs(B.width - w0) > 1.2) say(0, '口と道の幅の差を 20m かけてすり付けた');
   return { id: edge.id, kind: edge.kind || 'road', ok: lv < 2, verdict: ['良', '注意', '不可'][lv], notes, metrics: m, seed, pts, S: S.map(r3), bridges };
 }
