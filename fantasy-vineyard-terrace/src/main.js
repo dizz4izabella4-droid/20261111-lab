@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { loadTex, makeMats, U, SUN } from './mats.js';
-import { buildLand, landMesh, hAt, EYE, PATHS } from './land.js';
+import { buildLand, landMesh, hAt, EYE, PATHS, SOUTH } from './land.js';
 import { buildWorld } from './world.js';
 import { Field } from './field.js';
 import { buildSky } from './sky.js';
@@ -39,6 +39,7 @@ function collide(p) {
   function hit(ax, az, bx, bz, r) { if (Math.min(ax, bx) - p.x > 4 || p.x - Math.max(ax, bx) > 4) return; const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz, t = l ? Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / l)) : 0, X = p.x - ax - dx * t, Z = p.z - az - dz * t, d = Math.hypot(X, Z), R1 = r + .27; if (d < R1 && d > 1e-6) { p.x += X / d * (R1 - d); p.z += Z / d * (R1 - d); } }
   if (gateOpen < .55) hit(...world.farm.gateSolid);
   const [d, q] = near(p); if (d > ROAM) { p.x = q.x + (p.x - q.x) / d * ROAM; p.z = q.z + (p.z - q.z) / d * ROAM; }
+  p.z = Math.min(p.z, SOUTH - .4 + Math.max(0, Math.abs(p.x) - 2) * .1); // 南の塀の先へは出ない
 }
 function update(dt) {
   const c = FC.read(canvas, dt, {}); let x = c.x, z = c.z; const K = (a, b) => (keys.has(a) || keys.has(b)) ? 1 : 0; x += K('KeyD', 'ArrowRight') - K('KeyA', 'ArrowLeft'); z += K('KeyW', 'ArrowUp') - K('KeyS', 'ArrowDown'); const n = Math.hypot(x, z); if (n > 1) { x /= n; z /= n; }
@@ -71,7 +72,7 @@ function draw(t) { U.uT.value = t; U.uP.value.set(P.x, P.y, P.z); cam.position.s
     hintT = setTimeout(() => $('#hint').classList.add('off'), 9000);
     // つなぎ口（向きは「ステージの外へ出る向き」。yaw=0 が -z）
     const anchors = { south: { x: .15, z: 40, yaw: Math.PI - .06, width: 1.9 }, north: { x: -14, z: -120, yaw: -.13, width: 1.28 }, west: { x: -50, z: -58, yaw: .71, width: 1.2 } }; for (const a of Object.values(anchors)) a.y = +hAt(a.x, a.z).toFixed(3);
-    window.VINEYARD = { paths: PATHS, P, go, draw, update, R, scene, cam, world, land, hAt, near, anchors, quality, ROAM, stop() { stopLoop = true; }, info: () => ({ tri: R.info.render.triangles, calls: R.info.render.calls, geo: R.info.memory.geometries, tex: R.info.memory.textures }) };
+    window.VINEYARD = { paths: PATHS, P, go, draw, update, R, scene, cam, world, land, hAt, near, anchors, quality, ROAM, SOUTH, stop() { stopLoop = true; }, info: () => ({ tri: R.info.render.triangles, calls: R.info.render.calls, geo: R.info.memory.geometries, tex: R.info.memory.textures }) };
     if (!Q.has('shot')) requestAnimationFrame((t) => { last = t; frame(t); });
   } catch (e) { console.error(e); $('#load span').textContent = '表示できませんでした：' + e.message; }
 })();

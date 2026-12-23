@@ -1,5 +1,9 @@
 # 葡萄畑の段丘と小さなワイン農園 v1 制作報告（C-012・C-021）
 
+## v1.1（南端の修正）
+南の地面・草・石畳が z=50 で切れていたのを、塀の先まで続くようにした。z=57.3 に低い石積みと木戸を置き、歩けるのはその手前まで。公開HTMLに noindex,nofollow と three.js の許諾全文を入れた。ほかの場所の配置・操作は v1 と同じ。
+以下は v1 の記録。
+
 - 基準コミット：main の 3fad0bd。ブランチ fantasy-vineyard-terrace。main と公開版には触れていない
 - 追加：fantasy-vineyard-terrace/ だけ。index.html 1つで動く（約2.5MB、外部通信なし）
 - 凍結・共有部品への変更：なし
@@ -40,4 +44,4 @@
 fantasy-world の入口一覧・preview-index.json、ハブ data/works.json への登録、専用BGM。
 
 ## 画像
-compare-art.jpg（上が原画、下が標準）／compare-quality.jpg（上が標準、下が軽量）／other-views.jpg（庭・尾根・段丘・下り道・振り返り・北口）／preview.jpg（主景）
+preview.jpg（主景、v1.1 の実画）。比較画像は Drive に置く

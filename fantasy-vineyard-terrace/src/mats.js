@@ -2,7 +2,7 @@
 import * as T from 'three';
 export const SUN = new T.Vector3(-.60, .72, .16).normalize();
 export const GLOW = new T.Vector3(-.62 * .93, .36, -.78 * .93).normalize(); // 空がわずかに白む向き
-export const REG = { x: -95, z: -160, s: 210 }, FAR = { x: -1200, z: -2200, s: 2600 }; // 歩く範囲／遠景の色地図
+export const REG = { x: -95, z: -160, s: 262.5 }, FAR = { x: -1200, z: -2200, s: 2600 }; // 歩く範囲／遠景の色地図
 export const U = { uT: { value: 0 }, uDap: { value: null }, uNoise: { value: null }, uSplat: { value: null }, uH: { value: null }, uSun: { value: SUN }, uP: { value: new T.Vector3() } };
 const v3 = (v) => `vec3(${v.x.toFixed(4)},${v.y.toFixed(4)},${v.z.toFixed(4)})`, f1 = (v) => v.toFixed(3);
 // 色は画面に出る値で扱い、最後に距離で空の色へ寄せる

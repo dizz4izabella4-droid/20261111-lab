@@ -1,7 +1,7 @@
 // 配置：原画の画素位置から起こした石垣・葡萄・農園・木・花
 import * as T from 'three';
 import { Kit, at, rngOf } from './kit.js';
-import { hAt, img, lineAt, PATHS, rivD, vn, WALLS, TREE } from './land.js';
+import { hAt, img, lineAt, PATHS, rivD, vn, WALLS, TREE, SOUTH } from './land.js';
 import { Stones } from './stone.js';
 import { Flora } from './flora.js';
 import { Vines } from './vine.js';
@@ -28,7 +28,7 @@ export function buildWorld(scene, mats, land, lite, map) {
   kit.tube('bark', [img(20, 300, 4.1), img(60, 400, 4.05), img(80, 500, 4.02), img(110, 600, 4.0), img(150, 730, 4.0)], .012, { taper: .5, k: 5, color: '#a9785a' }); kit.tube('bark', [img(-30, 380, 4.1), img(20, 440, 4.05), img(50, 470, 4.0)], .010, { taper: .5, k: 4, color: '#a9785a' });
   // ── 花と草 ──
   for (const [k, ...p] of [['lace1', -1.62, -3.6, -1.55, -3.3, -1.7, -2.9, -1.68, -4.6], ['daisy1', -1.58, -4.1, -1.72, -5.2, -1.62, -6.5], ['daisy', -1.5, -3.5, -1.72, -4.0, -1.66, -7.0, 2.2, -11.2], ['lupin1', -1.78, -6.4, -1.86, -7.4, -1.8, -8.3, -1.6, -5.6, 1.6, -7.2, 1.2, -9.2], ['yellow', -1.75, -8.8, 1.9, -5.6]]) for (let i = 0; i < p.length; i += 2) f.flower(k, p[i], p[i + 1], .62);
-  { const K = ['daisy', 'daisy1', 'lupin1', 'lace1', 'daisy', 'yellow', 'lace']; for (const P of PATHS) for (let i = 1; i < P.pts.length; i++) { const p = P.pts[i], b = P.pts[i - 1], dx = p.x - b.x, dz = p.z - b.z, l = Math.hypot(dx, dz); for (const s of [-1, 1]) { const dens = Math.max(0, vn(p.x * .22 + s * 9, p.z * .22) * 3.4 - 1.2) * (lite ? .5 : .9); for (let k = 0; k < dens; k++) { const o = P.w + .3 + r() * .9, x = p.x - dz / l * s * o + (r() - .5) * .7, z = p.z + dx / l * s * o + (r() - .5) * .7; if (land.dist(x, z) < .22 || land.at(x, z)[1] > 150 || (z < -17 && z > -37 && x > -1)) continue; f.flower(K[(vn(p.x * .35 + 40, p.z * .35 + s * 5) * 4 + r() * 3) | 0], x, z, .75); } } } }
+  { const K = ['daisy', 'daisy1', 'lupin1', 'lace1', 'daisy', 'yellow', 'lace']; for (const P of PATHS) for (let i = 1; i < P.pts.length; i++) { const p = P.pts[i], b = P.pts[i - 1], dx = p.x - b.x, dz = p.z - b.z, l = Math.hypot(dx, dz); for (const s of [-1, 1]) { const dens = Math.max(0, vn(p.x * .22 + s * 9, p.z * .22) * 3.4 - 1.2) * (lite ? .5 : .9); for (let k = 0; k < dens; k++) { const o = P.w + .3 + r() * .9, x = p.x - dz / l * s * o + (r() - .5) * .7, z = p.z + dx / l * s * o + (r() - .5) * .7; if ((z < 50 && land.dist(x, z) < .22) || land.at(x, z)[1] > 150 || (z < -17 && z > -37 && x > -1)) continue; f.flower(K[(vn(p.x * .35 + 40, p.z * .35 + s * 5) * 4 + r() * 3) | 0], x, z, .75); } } } }
   // 落ち葉
   for (let i = 0; i < (lite ? 190 : 360); i++) { const near = r() < .62, x = near ? -.4 + (r() + r() - 1) * 3.4 : -.4 + (r() - .5) * 5, z = near ? -3.6 + (r() + r() - 1) * 6 : 12 - r() * 28; if (land.dist(x, z) > .9) continue; const e = .12, gx = (hAt(x + e, z) - hAt(x - e, z)) / 2 / e, gz = (hAt(x, z + e) - hAt(x, z - e)) / 2 / e; f.leafAt(r() < .55 ? 'leafF' : r() < .5 ? 'leaf3' : 'leaf2', V(x, hAt(x, z) + .022, z), V(-gx + (r() - .5) * .35, 1, -gz + (r() - .5) * .35), .13 + r() * .10, r() < .3 ? '#d9b090' : '#ffffff', 6.28); }
   // ── 糸杉・オリーブ・木立 ──
@@ -42,6 +42,15 @@ export function buildWorld(scene, mats, land, lite, map) {
   for (let i = 0, k = 0; k < NN && i < 26000; i++) { const a = (r() + r() - 1) * .95 * (r() < .2 ? 3 : 1), q = 105 + Math.pow(r(), 1.5) * 1050, x = Math.sin(a) * q, z = -Math.cos(a) * q; if (z > 40 || (Math.hypot(x - 196, z + 870) < 170)) continue; const rv = rivD(x, z), band = Math.max(rv < 46 ? .78 : 0, vn(x / 62 + 11, z / 26 + 5), Math.abs(((z + x * .1) / 58) % 1) < .08 ? .70 : 0, z > -225 && z < -185 ? .66 : 0); if (band < .655 || !ok(x, z) || PATHS.some(P => P.pts.some((p, i) => i % 12 === 0 && Math.hypot(p.x - x, p.z - z) < 46))) continue; k++; const s = 5 + r() * 5.5; if (r() < .06) f.far(x, z, s * 2, { cy: 1 }); else f.far(x, z, s, { n: q > 300 ? 2 : 4, c: G[(r() * 5) | 0] }); }
   for (let i = 0; i < 110; i++) { const u = r(), x = -56 + 128 * u, z = -424 - r() * 230; if (ok(x, z)) f.far(x, z, 6 + r() * 4, r() < .25 ? { cy: 1 } : { n: 3, c: G[(r() * 5) | 0] }); }
   for (let i = 0; i < 46; i++) { const x = 34 + r() * 75, z = 34 - r() * 110; if (vn(x / 16, z / 13 + 7) > .46) f.far(x, z, 3.2 + r() * 3, { c: G[(r() * 5) | 0] }); }
+  // ── 南の外縁：低い石積みと木戸、その先の木立（乱数の並びを変えないよう、最後に置く）──
+  { const e = r, G = [-.62, 2.12], zg = SOUTH, y = Math.min(hAt(G[0], zg), hAt(G[1], zg)), o = { w: .52, unit: .27, th: .50, miss: .05, fall: .25 };
+    st.wall([[-24, 60.4], [-15, 58.9], [-7, 57.9], [G[0] - .2, zg]], .82, o); st.wall([[G[1] + .2, zg], [9, 57.8], [17, 58.7], [26, 60.2]], .82, o);
+    for (const x of G) { for (let i = 0; i < 5; i++) kit.box('trim', .52 - (i % 2) * .03, .25, .52 - (i % 2) * .03, x, hAt(x, zg) - .1 + i * .252, zg, { ry: (i % 3) * .05, color: i % 2 ? '#f0dabb' : '#e6d0b2', tone: .08, c: .03 }); kit.box('trim', .64, .11, .64, x, hAt(x, zg) + 1.16, zg, { color: '#f2dfc4', c: .035 }); S.push([x, zg, x + .01, zg, .32]); }
+    const a = G[0] + .28, w = G[1] - G[0] - .56; for (let i = 0; i < 4; i++) kit.box('wood', w, .10, .045, a + w / 2, y + .20 + i * .235, zg, { color: '#a87b55', tone: .1, c: .006 }); for (const u of [.04, .5, .96]) kit.box('wood', .10, .92, .05, a + w * u, y + .12, zg + .045, { color: '#96694a', c: .006 }); S.push([G[0], zg, G[1], zg, .12]);
+    for (const [x, z, h, R] of [[-9, 66, 5.2, 2.4], [-19, 71, 5.6, 2.6], [8.5, 68, 5.4, 2.5], [21, 74, 5.8, 2.7], [-12, 86, 5.6, 2.7], [10, 90, 5.4, 2.6], [-31, 63, 5.2, 2.5], [31, 64, 5.2, 2.5]]) f.tree(kit, x, z, h, R, { n: 50, c: ['#a2b24a', '#b5b545', '#8fa848', '#c9b040'][(e() * 4) | 0] });
+    for (const [x, z, h, w] of [[4.6, 63, 6.8, 1.4], [-3.9, 72, 7.4, 1.5], [4.2, 80, 7.0, 1.5]]) f.cypress(kit, x, z, h, w);
+    for (const [x, z, R] of [[-5.2, 59.6, .9], [-12.6, 60.4, 1.2], [6.4, 59.2, 1.0], [14.8, 60.2, 1.3], [-21, 61.6, 1.2], [23, 61.4, 1.2]]) f.bush(x, z, R, { c: ['#7f9340', '#8a9c44', '#6f8a40'][(e() * 3) | 0] });
+    for (let i = 0; i < 150; i++) { const x = -230 + e() * 460, b = [112, 150, 205][i % 3], z = b + (vn(x / 40, i % 3) - .5) * 26 + e() * 9; if (Math.abs(x + 1) > 5) f.far(x, z, 5 + e() * 3.5, { n: 3, c: ['#6d8648', '#7d8f48', '#5d7a44', '#8f9a4c', '#a89a46'][(e() * 5) | 0] }); } }
   st.build(mats, scene, kit); kit.build(mats, scene, { cell: 60 }); f.build(mats, scene);
   return { flora: f, solids: S, vines, farm: F };
 }

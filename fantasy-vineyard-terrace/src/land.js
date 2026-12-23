@@ -14,6 +14,8 @@ const DOWN = [[1.1, -14.3, -2.5], [-1.2, -16.2, -2.88], [-3.4, -20, -3.5], [-4.5
 // 段丘の上へ登り、尾根を行く道 → 西口
 const UP = [[-.5, 14, 1.3], [-5, 16.4, 1.95], [-12, 16.6, 3.1], [-20, 13.4, 4.4], [-27, 6.5, 5.4], [-32.6, -5, 5.9], [-36, -18, 5.4], [-38, -32, 4.3], [-42, -46, 2.7], [-50, -58, .9], [-60, -68, -1.0]];
 const curve = (P) => new T.CatmullRomCurve3(P.map(p => new T.Vector3(p[0], p[2], p[1])), false, 'centripetal');
+// 南の塀から先へ続いて見える道。絵だけで、歩けない
+const OUT = { pts: curve([[.8, 59.5, 3.5], [.4, 66, 3.7], [-1.0, 80, 4], [-2.6, 95, 4.4], [-3.6, 106, 4.7]]).getSpacedPoints(60), w: .95 };
 export const PATHS = [{ pts: curve(MAIN).getSpacedPoints(180), w: .95 }, { pts: curve(DOWN).getSpacedPoints(210), w: .64 }, { pts: curve(UP).getSpacedPoints(170), w: .60 }];
 
 // ── 段丘の石垣（x, z, 下の高さ, 石垣の高さ）。同じ番号の点どうしが向かい合い、間が棚になる ──
@@ -68,23 +70,24 @@ function raw(x, z) {
   if (z < -240) { const d = rivD(x, z); h += (Math.min(h, WATER - 1.8) - h) * (1 - ss(9, 30, d)); }
   return h;
 }
-let HN = 560, HG = null; // 高さの地図（約0.37m間隔）
+let HN = 700, HG = null; // 高さの地図（約0.37m間隔）
 export function hAt(x, z) { const u = (x - REG.x) / REG.s * HN - .5, v = (z - REG.z) / REG.s * HN - .5; if (!HG || u < 0 || v < 0 || u >= HN - 1 || v >= HN - 1) return raw(x, z); const i = u | 0, j = v | 0, f = u - i, g = v - j, q = j * HN + i; return (HG[q] * (1 - f) + HG[q + 1] * f) * (1 - g) + (HG[q + HN] * (1 - f) + HG[q + HN + 1] * f) * g; }
 
+export const SOUTH = 57.3; // 南の塀の線（z）。ここから先は歩けない眺め
 export const TREE = [-3.62, -5.35]; // 手前の大木
 export const YARD = [[-1.0, -18.6], [2.3, -17.6], [8.5, -17.2], [17.5, -15.6], [21, -22], [20, -36], [8, -36.5], [1.8, -32.5], [-.2, -26.5], [-1.5, -21.5]];
 export function buildLand(lite) {
-  if (lite) HN = 420; const G = new Float32Array(HN * HN);
+  if (lite) HN = 525; const G = new Float32Array(HN * HN);
   // 起伏そのものは滑らかなので粗い目で計算し、段の部分だけ細かく計算し直す
-  const q = 4, M = HN / q, C = new Float32Array((M + 3) * (M + 3)), c = REG.s / M; for (let j = 0; j < M + 3; j++) for (let i = 0; i < M + 3; i++) C[j * (M + 3) + i] = raw(REG.x + (i - 1) * c, REG.z + (j - 1) * c);
+  const q = 4, M = Math.ceil(HN / q), C = new Float32Array((M + 3) * (M + 3)), c = REG.s / HN * q; for (let j = 0; j < M + 3; j++) for (let i = 0; i < M + 3; i++) C[j * (M + 3) + i] = raw(REG.x + (i - 1) * c, REG.z + (j - 1) * c);
   const cub = (a, b, d, e, t) => b + .5 * t * (d - a + t * (2 * a - 5 * b + 4 * d - e + t * (3 * (b - d) + e - a)));
   for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) { const x = REG.x + (i + .5) / HN * REG.s, z = REG.z + (j + .5) / HN * REG.s; if (x > -40 && x < -1.6 && z > -84 && z < 14) { G[j * HN + i] = raw(x, z); continue; }
     const u = (i + .5) / q, v = (j + .5) / q, I = u | 0, J = v | 0, f = u - I, g = v - J, R = []; for (let b = 0; b < 4; b++) { const o = (J + b) * (M + 3) + I; R.push(cub(C[o], C[o + 1], C[o + 2], C[o + 3], f)); } G[j * HN + i] = cub(...R, g); }
   HG = G;
   { const h = new Uint16Array(HN * HN); for (let i = 0; i < h.length; i++) h[i] = T.DataUtils.toHalfFloat(HG[i]); const t = new T.DataTexture(h, HN, HN, T.RedFormat, T.HalfFloatType); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; U.uH.value = t; }
   // 分布図：R＝道、G＝葡萄の根もとの土、B＝草の丈、A＝木もれ日
-  const N = 1024, k = REG.s / N, D = new Float32Array(N * N).fill(9);
-  for (const P of PATHS) for (let s = 1; s < P.pts.length; s++) { const a = P.pts[s - 1], b = P.pts[s], q = 5; const i0 = Math.max(0, ((Math.min(a.x, b.x) - q - REG.x) / k) | 0), i1 = Math.min(N - 1, ((Math.max(a.x, b.x) + q - REG.x) / k) | 0), j0 = Math.max(0, ((Math.min(a.z, b.z) - q - REG.z) / k) | 0), j1 = Math.min(N - 1, ((Math.max(a.z, b.z) + q - REG.z) / k) | 0), A = [a.x, a.z], B = [b.x, b.z]; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = segD(REG.x + (i + .5) * k, REG.z + (j + .5) * k, A, B) - P.w, c = j * N + i; if (d < D[c]) D[c] = d; } }
+  const N = 1280, k = REG.s / N, D = new Float32Array(N * N).fill(9);
+  for (const P of [...PATHS, OUT]) for (let s = 1; s < P.pts.length; s++) { const a = P.pts[s - 1], b = P.pts[s], q = 5; const i0 = Math.max(0, ((Math.min(a.x, b.x) - q - REG.x) / k) | 0), i1 = Math.min(N - 1, ((Math.max(a.x, b.x) + q - REG.x) / k) | 0), j0 = Math.max(0, ((Math.min(a.z, b.z) - q - REG.z) / k) | 0), j1 = Math.min(N - 1, ((Math.max(a.z, b.z) + q - REG.z) / k) | 0), A = [a.x, a.z], B = [b.x, b.z]; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = segD(REG.x + (i + .5) * k, REG.z + (j + .5) * k, A, B) - P.w, c = j * N + i; if (d < D[c]) D[c] = d; } }
   const S = new Uint8Array(N * N * 4), dist = (x, z) => { const i = Math.floor((x - REG.x) / k), j = Math.floor((z - REG.z) / k); return i < 0 || j < 0 || i >= N || j >= N ? 9 : D[j * N + i]; };
   const rows = vineRows(dist), V = new Float32Array(N * N); for (const R of rows) for (const m of R.mods) { const ci = (m.x - REG.x) / k, cj = (m.z - REG.z) / k; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const a = (ci + i) | 0, b = (cj + j) | 0; if (a < 0 || b < 0 || a >= N || b >= N) continue; const v = ss(.95, .15, Math.hypot(i, j) * k); if (v > V[b * N + a]) V[b * N + a] = v; } }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
