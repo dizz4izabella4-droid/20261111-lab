@@ -291,6 +291,15 @@
       "blob": "ccc8f7a5a283c85ce926a38cb54a03245b71e3b0",
       "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-pine-shore/",
       "capture_sha256": "1e24cead4d863d4caf8fbdf2cc3fa722a5fa943e8752cc7d462995f1cbe2fc2e"
+    },
+    "fantasy-wheat-to-wisteria": {
+      "label": "麦の丘から白い石の街へ",
+      "description": "風車の丘から街道を歩いて、藤の咲く白い石の街へ。",
+      "version": "v1",
+      "image": "../fantasy-wheat-to-wisteria/preview.jpg",
+      "blob": "756415ee81a8852fd06394ea496bfc92bc89f791",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-wheat-to-wisteria/",
+      "capture_sha256": "d4005e4b3eb047e569c400c1180fb1aa407a8183b4904f54bee6fc0b23d39a05"
     }
   }
 }
