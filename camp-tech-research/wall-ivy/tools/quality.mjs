@@ -1,0 +1,10 @@
+// ちらつき・細部の誤差・色の偏り。横へ2.7cmずつ4コマ、3倍解像度の描画を正解とする（640x360、風なし）
+import { open } from './lib.mjs'; import fs from 'fs'; const v = process.argv[2]; const { b, p, err } = await open('?test', 640, 360);
+const r = await p.evaluate(v => { const W = 640, Hh = 360, K = 3, out = {}; __t.look(v); const x0 = __t.eye.p.x;
+  const hi = m => { __t.S.a = m; const a = __t.grabPx(W * K, Hh * K), o = new Float32Array(W * Hh * 3); for (let j = 0; j < Hh * K; j++) for (let i = 0; i < W * K; i++) { const s = (j * W * K + i) * 4, d = ((j / K | 0) * W + (i / K | 0)) * 3; o[d] += a[s] / 9; o[d + 1] += a[s + 1] / 9; o[d + 2] += a[s + 2] / 9; } return o; };
+  const lo = m => { __t.S.a = m; const a = __t.grabPx(W, Hh), o = new Float32Array(W * Hh * 3); for (let i = 0; i < W * Hh; i++) for (let c = 0; c < 3; c++) o[i * 3 + c] = a[i * 4 + c]; return o; };
+  const N = [], F = 4; for (let f = 0; f < F; f++) { __t.eye.p.x = x0 + f * .027; __t.draw('N'); N.push(hi('N')); }
+  for (const m of ['B', 'C', 'A', 'D', 'E', 'F']) { let prev = null, fl = 0, fn = 0, er = 0, en = 0, area = 0; const mL = [0, 0, 0], mH = [0, 0, 0];
+    for (let f = 0; f < F; f++) { __t.eye.p.x = x0 + f * .027; __t.draw(m); const L = lo(m), H = hi(m), R = new Float32Array(L.length), k = new Uint8Array(W * Hh); for (let i = 0; i < W * Hh; i++) { let d = 0; for (let c = 0; c < 3; c++) { R[i * 3 + c] = L[i * 3 + c] - H[i * 3 + c]; d += Math.abs(H[i * 3 + c] - N[f][i * 3 + c]); } k[i] = d > 30; if (k[i]) { area++; for (let c = 0; c < 3; c++) { er += R[i * 3 + c] ** 2; en++; mL[c] += L[i * 3 + c]; mH[c] += H[i * 3 + c]; } if (prev) for (let c = 0; c < 3; c++) { fl += (R[i * 3 + c] - prev[i * 3 + c]) ** 2; fn++; } } } prev = R; }
+    out[m] = { flicker: +Math.sqrt(fl / fn).toFixed(2), detailErr: +Math.sqrt(er / en).toFixed(2), bias: mL.map((x, c) => +((x - mH[c]) / (en / 3)).toFixed(2)), mean: mL.map(x => +(x / (en / 3)).toFixed(1)), areaPct: +(area / F / W / Hh * 100).toFixed(1) }; } return out; }, v);
+fs.writeFileSync(`res/quality_${v}.json`, JSON.stringify(r)); console.log(v, JSON.stringify(r)); if (err.length) console.log(err); await b.close();

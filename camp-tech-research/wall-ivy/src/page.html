@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>壁を這うツタ｜写真と立体の使い分け</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#cfe0ec;font:14px/1.5 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#22301c}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.p{position:fixed;background:rgba(252,250,243,.9);border-radius:10px;padding:8px 10px}
+button,select{font:inherit;color:inherit;background:#fff;border:1px solid #b9bfa9;border-radius:7px;padding:7px 10px;min-height:38px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}button.on{background:#38602f;color:#fff;border-color:#38602f}button:focus-visible{outline:3px solid #d79b2c}
+#top{left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));max-width:min(420px,calc(100vw - 20px))}#top h1{font-size:15px;margin:0}#top p{margin:0;font-size:12px}#top a{color:#2c5a25}
+#bot{left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 20px);display:grid;gap:6px}.r{display:flex;gap:6px;overflow-x:auto;align-items:center}.r button,#rb{white-space:nowrap}#rb{align-items:center;gap:4px}@media(max-height:480px),(max-width:480px){#bot{padding:5px;gap:4px}.r{gap:4px}button,select{font-size:12px;min-height:34px;padding:4px 8px}#top h1{font-size:13px}#top p{font-size:11px}#mv{top:42%;padding:5px}}
+#mv{right:max(10px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:grid;grid-template-columns:repeat(3,42px);gap:4px}#mv button{padding:0;height:42px}
+#split{display:none;position:fixed;top:0;bottom:0;width:28px;margin-left:-14px;cursor:ew-resize;touch-action:none}#split:after{content:"";position:absolute;left:13px;top:0;bottom:0;width:2px;background:#fff}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#e9eee0}.test .p,.test #split{display:none!important}
+</style></head><body><canvas id="c" aria-label="石壁とツタの3D表示"></canvas><div id="split"></div>
+<div class="p" id="top"><h1>壁を這うツタ：<span id="lb"></span></h1><p id="st"></p><p><a href="../">技術研究の一覧へ</a>　<a href="report.html">結果のまとめ</a></p></div>
+<div class="p" id="mv"><i></i><button data-k="f" aria-label="前へ">↑</button><i></i><button data-k="l" aria-label="左へ">←</button><button data-k="b" aria-label="後ろへ">↓</button><button data-k="r" aria-label="右へ">→</button></div>
+<div class="p" id="bot"><div class="r" id="modes"></div><div class="r"><span id="rb">右側 <select id="rs" aria-label="右側の表現"></select></span><button data-v="near">近く</button><button data-v="mid">中ほど</button><button data-v="far">遠く</button><button data-v="side">壁沿い</button><button data-v="corner">柱の角</button><button id="sp">左右で比べる</button><button id="wd">風</button></div></div>
+<div id="load">石壁とツタを用意しています</div>
+<script>/*BUNDLE*/</script></body></html>

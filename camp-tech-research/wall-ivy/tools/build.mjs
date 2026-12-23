@@ -1,0 +1,6 @@
+import { build } from 'esbuild'; import fs from 'fs';
+const A = {}; for (const [k, f] of Object.entries({ wall_rgb: 'wall_rgb.webp', wall_nrm: 'wall_nrm.webp', wall_h: 'wall_h.png', leaf_photo: 'leaf_photo.webp', leaf_proc: 'leaf_proc.webp', photo1024: 'photo1024.webp', photo_fixed_rgb: 'photo_fixed_rgb.webp', photo_fixed_a: 'photo_fixed_a.png' })) A[k] = `data:image/${f.split('.')[1]};base64,` + fs.readFileSync('assets/' + f).toString('base64');
+const r = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, write: false, format: 'iife', target: 'es2020', plugins: [{ name: 'a', setup(b) { b.onResolve({ filter: /^assets$/ }, () => ({ path: 'assets', namespace: 'a' })); b.onLoad({ filter: /.*/, namespace: 'a' }, () => ({ contents: `export const ASSETS=${JSON.stringify(A)};export const LEAVES=${fs.readFileSync('assets/leaves.json')}` })); } }] });
+const lic = '/* three.js r180 — MIT License, Copyright 2010-2025 three.js authors. 全文は THREE-LICENSE.txt */\n';
+fs.mkdirSync('dist', { recursive: true }); fs.writeFileSync('dist/index.html', fs.readFileSync('src/page.html', 'utf8').replace('/*BUNDLE*/', () => lic + r.outputFiles[0].text.replace(/<\/script/g, '<\\/script')));
+console.log((fs.statSync('dist/index.html').size / 1e6).toFixed(2), 'MB');

@@ -1,0 +1,253 @@
+{
+ "load": {
+  "near": {
+   "N": {
+    "calls": 10,
+    "tris": 118464,
+    "shCalls": 4,
+    "shTris": 131788,
+    "area": 0,
+    "ms": 186.3,
+    "msMin": 183.6,
+    "msMax": 199.5
+   },
+   "B": {
+    "calls": 12,
+    "tris": 119154,
+    "shCalls": 7,
+    "shTris": 132782,
+    "area": 4117111,
+    "ms": 654.1,
+    "msMin": 617.8,
+    "msMax": 726.3
+   },
+   "C": {
+    "calls": 13,
+    "tris": 372928,
+    "shCalls": 7,
+    "shTris": 386252,
+    "area": 4063732,
+    "ms": 802.7,
+    "msMin": 751,
+    "msMax": 824.6
+   },
+   "A": {
+    "calls": 20,
+    "tris": 536820,
+    "shCalls": 13,
+    "shTris": 309722,
+    "area": 452129,
+    "ms": 407.6,
+    "msMin": 376.8,
+    "msMax": 542.2
+   },
+   "D": {
+    "calls": 20,
+    "tris": 536820,
+    "shCalls": 13,
+    "shTris": 309722,
+    "area": 452129,
+    "ms": 402.8,
+    "msMin": 390.5,
+    "msMax": 432
+   },
+   "E": {
+    "calls": 10,
+    "tris": 118464,
+    "shCalls": 4,
+    "shTris": 131788,
+    "area": 0,
+    "ms": 216.6,
+    "msMin": 215.6,
+    "msMax": 246
+   },
+   "F": {
+    "calls": 20,
+    "tris": 536820,
+    "shCalls": 13,
+    "shTris": 309722,
+    "area": 452129,
+    "ms": 432.9,
+    "msMin": 415.9,
+    "msMax": 502.9
+   }
+  },
+  "mid": {
+   "N": {
+    "calls": 15,
+    "tris": 159894,
+    "shCalls": 4,
+    "shTris": 131788,
+    "area": 0,
+    "ms": 391,
+    "msMin": 382.6,
+    "msMax": 424.8
+   },
+   "B": {
+    "calls": 18,
+    "tris": 160888,
+    "shCalls": 7,
+    "shTris": 132782,
+    "area": 4157290,
+    "ms": 939.5,
+    "msMin": 912.3,
+    "msMax": 1030.3
+   },
+   "C": {
+    "calls": 18,
+    "tris": 414358,
+    "shCalls": 7,
+    "shTris": 386252,
+    "area": 3942979,
+    "ms": 1488.2,
+    "msMin": 1421.1,
+    "msMax": 1649.5
+   },
+   "A": {
+    "calls": 31,
+    "tris": 443056,
+    "shCalls": 22,
+    "shTris": 454664,
+    "area": 399132,
+    "ms": 802.8,
+    "msMin": 738.8,
+    "msMax": 884.2
+   },
+   "D": {
+    "calls": 31,
+    "tris": 443056,
+    "shCalls": 22,
+    "shTris": 454664,
+    "area": 399132,
+    "ms": 768,
+    "msMin": 718.4,
+    "msMax": 848.5
+   },
+   "E": {
+    "calls": 15,
+    "tris": 159894,
+    "shCalls": 4,
+    "shTris": 131788,
+    "area": 0,
+    "ms": 552.3,
+    "msMin": 493.4,
+    "msMax": 580.2
+   },
+   "F": {
+    "calls": 31,
+    "tris": 443056,
+    "shCalls": 22,
+    "shTris": 454664,
+    "area": 399132,
+    "ms": 874,
+    "msMin": 788,
+    "msMax": 1330.4
+   }
+  },
+  "far": {
+   "N": {
+    "calls": 19,
+    "tris": 159966,
+    "shCalls": 4,
+    "shTris": 131788,
+    "area": 0,
+    "ms": 310.4,
+    "msMin": 305.3,
+    "msMax": 315.7
+   },
+   "B": {
+    "calls": 22,
+    "tris": 160960,
+    "shCalls": 7,
+    "shTris": 132782,
+    "area": 971266,
+    "ms": 437.3,
+    "msMin": 435.3,
+    "msMax": 445.2
+   },
+   "C": {
+    "calls": 22,
+    "tris": 414430,
+    "shCalls": 7,
+    "shTris": 386252,
+    "area": 893266,
+    "ms": 824.4,
+    "msMin": 815.7,
+    "msMax": 836.9
+   },
+   "A": {
+    "calls": 37,
+    "tris": 482842,
+    "shCalls": 22,
+    "shTris": 454664,
+    "area": 95724,
+    "ms": 572.3,
+    "msMin": 570.6,
+    "msMax": 582.6
+   },
+   "D": {
+    "calls": 37,
+    "tris": 482842,
+    "shCalls": 22,
+    "shTris": 454664,
+    "area": 95724,
+    "ms": 553.8,
+    "msMin": 542.7,
+    "msMax": 554.3
+   },
+   "E": {
+    "calls": 19,
+    "tris": 159966,
+    "shCalls": 4,
+    "shTris": 131788,
+    "area": 0,
+    "ms": 395.1,
+    "msMin": 380.6,
+    "msMax": 409.1
+   },
+   "F": {
+    "calls": 19,
+    "tris": 159966,
+    "shCalls": 4,
+    "shTris": 131788,
+    "area": 95724,
+    "ms": 395.3,
+    "msMin": 389.1,
+    "msMax": 396.1
+   }
+  }
+ },
+ "gap": {
+  "solid": {
+   "p5": 20.9,
+   "median": 38,
+   "p95": 63.3,
+   "max": 132.3,
+   "inside": 0
+  },
+  "board": {
+   "p5": -33.4,
+   "median": 85.4,
+   "p95": 289.8,
+   "max": 373.8,
+   "inside": 5.54
+  },
+  "conform": {
+   "p5": 12,
+   "median": 30,
+   "p95": 48,
+   "max": 48,
+   "inside": 0
+  }
+ },
+ "setup": {
+  "grow": 72.39999999990687,
+  "bake": 257,
+  "leaves": 15007,
+  "stems": 891,
+  "stemM": 841.2599999999982,
+  "photos": 497,
+  "cover": 0.7400688778798873,
+  "planW": 6.025711536407471
+ }
+}
