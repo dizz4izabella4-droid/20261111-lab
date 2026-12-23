@@ -8,7 +8,7 @@
 - 「麦穂と風車の巡礼路」から kit・stone・flora・field・sky・mats・操作まわりを引き継ぎ、白樺・石橋・水・地形は新しく作った。
 - `python3 tools/bake_textures.py`（numpy・scipy・Pillow）→ birch・birch_n・pebble・pebble_n。ほかの素材は「麦穂と風車の巡礼路」と同じ。
 - `npm i three@0.180.0 esbuild playwright-core` のあと `node tools/build.mjs` → `index.html`。別の場所の node_modules は `NM=` で指定。
-- `node tests/controls.mjs`（操作・歩行）、`node tests/perf.mjs`（描画量）
+- `node tests/controls.mjs`（操作・歩行）、`node tests/perf.mjs`（描画量）、`node tests/bridge.mjs`（石橋の欄干のすり抜け）
 
 ## つなぎ口（次のステージ用）
 座標は「x右・y上・-z前」、yaw=0 が -z、向きはステージの外へ出る向き。`window.BIRCH.anchors` に y（地面の高さ）つきで入っている。いまは移動は発火しない。
@@ -25,6 +25,7 @@
 - 白樺の葉は「しだれた小枝＋葉」を1単位にし、距離で3段に切り替える。映り込みは一段粗い形で描く。
 - 影は起動時と、歩いて約9m（軽量7m）動いたときだけ描き直す。葉の影は分布図 A（木もれ日）で置く。
 - 歩ける範囲は道の中心から15m。水は深さ約22cmまで。橋の上は `groundAt()` が路面の高さを返す。
+- 当たり判定 `solids` は線分（始点・終点・半径）。遠い物を飛ばす判定は線分の両端のxで見る。始点だけで見ると、12mより長い線分の先で当たらなくなる（v1の石橋の西側約9mで起きた）。
 - 保存名：`fantasyBirchLake.quality`、`fantasyBirchLake.sound`、`fantasyBirchLake.pose`
 - URL：`?q=lite|std` 画質固定、`?fps` 計測表示、`?view=art|shore|bridge|grove|lake|back|south|west|east`
 

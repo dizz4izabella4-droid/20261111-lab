@@ -37,7 +37,7 @@ let hintT = 0; const hideHint = () => { clearTimeout(hintT); hintT = setTimeout(
 const ROAM = 15; // 道の中心から歩いて離れられる距離
 function near(p) { let m = 1e9, q = null; for (const c of PATHS) for (const a of c.pts) { const d = (a.x - p.x) ** 2 + (a.z - p.z) ** 2; if (d < m) { m = d; q = a; } } return [Math.sqrt(m), q]; }
 function collide(p) {
-  for (let it = 0; it < 3; it++) for (const [ax, az, bx, bz, r] of world.solids) { if (Math.abs(ax - p.x) > 12) continue; const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz, t = l ? Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / l)) : 0, X = p.x - ax - dx * t, Z = p.z - az - dz * t, d = Math.hypot(X, Z), R1 = r + .27; if (d < R1 && d > 1e-6) { p.x += X / d * (R1 - d); p.z += Z / d * (R1 - d); } }
+  for (let it = 0; it < 3; it++) for (const [ax, az, bx, bz, r] of world.solids) { if (p.x < Math.min(ax, bx) - 12 || p.x > Math.max(ax, bx) + 12) continue; const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz, t = l ? Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / l)) : 0, X = p.x - ax - dx * t, Z = p.z - az - dz * t, d = Math.hypot(X, Z), R1 = r + .27; if (d < R1 && d > 1e-6) { p.x += X / d * (R1 - d); p.z += Z / d * (R1 - d); } }
   if (!onBridge(p.x, p.z)) for (let i = 0; i < 4; i++) { const h = hAt(p.x, p.z), q = WATER - .22 - h; if (q <= 0) break; const gx = hAt(p.x + .3, p.z) - hAt(p.x - .3, p.z), gz = hAt(p.x, p.z + .3) - hAt(p.x, p.z - .3), g = Math.hypot(gx, gz) || 1, k = Math.min(.12, q / Math.max(g / .6, .1)); p.x += gx / g * k; p.z += gz / g * k; } // 足首より深い水へは入らない
   const [d, q] = near(p); if (d > ROAM) { p.x = q.x + (p.x - q.x) / d * ROAM; p.z = q.z + (p.z - q.z) / d * ROAM; }
 }
