@@ -105,13 +105,12 @@
     },
     "fantasy-tidal-cave": {
       "label": "潮鳴りの洞門",
-      "description": "岩の洞門から、陽の当たる青い海岸を望む。",
-      "version": "v1",
-      "x": 0,
-      "y": 2,
-      "blob": "83b29ce5697c1ef2a533c6f0a474ccda5acb6feb",
+      "description": "岩の洞門から、深みの異なる青い海岸と白い崖を望む。",
+      "version": "v2",
+      "blob": "ffe9f786072203b49ae86af9b3c4598fc9fa9aa7",
       "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-tidal-cave/",
-      "capture_sha256": "abdb4018fdc1c7e5b16207288ab58872f504e152dab68072d6656ccfcf93c125"
+      "capture_sha256": "43ede0d438c84058874e27dbf1d803a00ac8a22ff17dff3922834646096548be",
+      "image": "preview-tidal-cave-v2.webp"
     },
     "fantasy-observatory": {
       "label": "月灯りの天文書架",
@@ -211,6 +210,24 @@
       "blob": "04675596b9442452dd6e63e5909b0729fd089a49",
       "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-moss-forest/",
       "capture_sha256": "de2b8a73f96821cf0cebd6a1b7ff3229b0cc13a57ca930349287c98aa070a3d5"
+    },
+    "fantasy-wisteria-court": {
+      "label": "藤花の白石中庭",
+      "description": "白石のアーチ、紫の藤棚と噴水がある陽だまりの中庭。",
+      "version": "v1",
+      "image": "../fantasy-wisteria-court/preview.jpg",
+      "blob": "380e277f2cf84c77df9dd4cb44f3428229d376ba",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-wisteria-court/",
+      "capture_sha256": "dd10e786b80b275e09899f60fd4dbba7bf14d6ec61168b2fcee8a42008f1fa15"
+    },
+    "fantasy-wheat-pilgrimage": {
+      "label": "麦穂と風車の巡礼路",
+      "description": "麦畑の小径を登り、風車と谷の村を望む。",
+      "version": "v1",
+      "image": "../fantasy-wheat-pilgrimage/preview.jpg",
+      "blob": "bb8ce19b87b1d79e992c0d879a6589a461a3b394",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-wheat-pilgrimage/",
+      "capture_sha256": "8fb962bd706bdbdb49cb8d6b172dd0f80b27293bcc928ae516b4b3ec5097515d"
     }
   }
 }
