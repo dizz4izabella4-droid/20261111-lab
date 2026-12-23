@@ -1,0 +1,238 @@
+{
+ "edges": {
+  "E1": {
+   "length": 294.891,
+   "direct": 290.155,
+   "detour": 1.016,
+   "grade": 0.096,
+   "cut": 0.179,
+   "fill": 0.17,
+   "minRadius": 26.834,
+   "turnTotal": 3.01,
+   "bridges": 0,
+   "dT": 0.053,
+   "dM": 0.215,
+   "search": 29125,
+   "verdict": "良",
+   "marks": 3,
+   "endGap": 0,
+   "stepPer15cm": 0.015
+  },
+  "E2": {
+   "length": 288.424,
+   "direct": 229.328,
+   "detour": 1.258,
+   "grade": 0.079,
+   "cut": 0.234,
+   "fill": 0.184,
+   "minRadius": 7.836,
+   "turnTotal": 3.902,
+   "bridges": 1,
+   "dT": 0.245,
+   "dM": 0.699,
+   "search": 29279,
+   "verdict": "良",
+   "marks": 4,
+   "endGap": 0,
+   "stepPer15cm": 0.021
+  },
+  "E3": {
+   "length": 590.624,
+   "direct": 301.276,
+   "detour": 1.96,
+   "grade": 0.13,
+   "cut": 0.635,
+   "fill": 0.797,
+   "minRadius": 6.337,
+   "turnTotal": 13.705,
+   "bridges": 0,
+   "dT": 0.239,
+   "dM": 0.274,
+   "search": 70645,
+   "verdict": "良",
+   "marks": 8,
+   "endGap": 0,
+   "stepPer15cm": 0.021
+  },
+  "E4": {
+   "length": 661.787,
+   "direct": 444.565,
+   "detour": 1.489,
+   "grade": 0.16,
+   "cut": 0.454,
+   "fill": 0.529,
+   "minRadius": 5.16,
+   "turnTotal": 8.133,
+   "bridges": 1,
+   "dT": 0.168,
+   "dM": 0.566,
+   "search": 101333,
+   "verdict": "良",
+   "marks": 9,
+   "endGap": 0,
+   "stepPer15cm": 0.027
+  }
+ },
+ "replace": {
+  "gap": [
+   {
+    "id": "sw",
+    "dist": 0.418,
+    "turn": 0.014,
+    "dy": 0,
+    "dw": 0.2
+   },
+   {
+    "id": "e",
+    "dist": 0.046,
+    "turn": 0.036,
+    "dy": 0.05,
+    "dw": 0.2
+   },
+   {
+    "id": "n",
+    "dist": 0.395,
+    "turn": 0.026,
+    "dy": 0.05,
+    "dw": 0
+   }
+  ],
+  "changedFar": 19,
+  "outside": 0,
+  "rerouted": []
+ },
+ "replaceShifted": {
+  "gap": [
+   {
+    "id": "sw",
+    "dist": 4.147,
+    "turn": 0.164,
+    "dy": 0,
+    "dw": 0.2
+   },
+   {
+    "id": "e",
+    "dist": 3.918,
+    "turn": 0.376,
+    "dy": 0.05,
+    "dw": 0.2
+   },
+   {
+    "id": "n",
+    "dist": 4.053,
+    "turn": 0.204,
+    "dy": 0.05,
+    "dw": 0
+   }
+  ],
+  "rerouted": [
+   "E1",
+   "E2",
+   "E3"
+  ],
+  "kept": [
+   "E4"
+  ]
+ },
+ "hard": {
+  "口が反対向き": {
+   "verdict": "良",
+   "notes": [],
+   "warnings": [],
+   "metrics": {
+    "length": 422.501,
+    "direct": 357.832,
+    "detour": 1.181,
+    "grade": 0.094,
+    "cut": 0.207,
+    "fill": 0.237,
+    "minRadius": 4.627,
+    "turnTotal": 6.805,
+    "bridges": 0,
+    "dT": 0.057,
+    "dM": 0.177,
+    "search": 63617
+   }
+  },
+  "橋を禁止": {
+   "verdict": "不可",
+   "notes": [
+    "川を渡れる場所がない（橋の長さの上限を超える、または橋を禁止している）"
+   ],
+   "suggest": [
+    {
+     "do": "中間（136, 93）付近に仮区画を置いて2本に分ける。または拠点の高さか位置を見直す"
+    }
+   ],
+   "warnings": []
+  },
+  "短い距離に大きな高低差": {
+   "verdict": "不可",
+   "notes": [
+    "勾配の上限内で通れる道がない、または敷地や別の道にふさがれている"
+   ],
+   "suggest": [
+    {
+     "do": "中間（109, -245）付近に仮区画を置いて2本に分ける。または拠点の高さか位置を見直す"
+    }
+   ],
+   "warnings": [
+    "まわりの地面より -10.1m 違う。余白 24m では斜面がきつい"
+   ]
+  },
+  "砂漠と氷原": {
+   "a": "ice",
+   "b": "des",
+   "distance": 260.234,
+   "need": {
+    "勾配": 60,
+    "寒暖": 388,
+    "乾湿": 122
+   },
+   "verdict": "不可",
+   "advice": "寒暖が両極端。隣には置かず、間に草地と疎林の拠点を1つ以上はさむ",
+   "score": 387.5
+  }
+ },
+ "look": {
+  "A": {
+   "edges": 2,
+   "trees": 335,
+   "spacingCV": 0.07,
+   "clumpCV": 0.25,
+   "sightMedian": 63,
+   "sightMax": 249,
+   "marks": 0,
+   "turn100": 0.23,
+   "refused": [
+    "E3"
+   ]
+  },
+  "B": {
+   "edges": 3,
+   "trees": 338,
+   "spacingCV": 0.42,
+   "clumpCV": 0.88,
+   "sightMedian": 45,
+   "sightMax": 120,
+   "marks": 0,
+   "turn100": 1.76,
+   "refused": []
+  },
+  "C": {
+   "edges": 3,
+   "trees": 338,
+   "spacingCV": 0.42,
+   "clumpCV": 0.88,
+   "sightMedian": 45,
+   "sightMax": 120,
+   "marks": 15,
+   "turn100": 1.76,
+   "refused": []
+  }
+ },
+ "markGap": [
+  49,
+  102
+ ]
+}

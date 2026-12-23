@@ -1,0 +1,125 @@
+{
+ "walk": {
+  "o": {
+   "E1往": {
+    "done": true,
+    "steps": 3403,
+    "endGap": 0.05,
+    "eyeStepCm": 0.9,
+    "offRoad": 0,
+    "underfootMissing": 0,
+    "late42m": 0,
+    "cpuMed": 0,
+    "cpu99": 2.2,
+    "over16ms": 2,
+    "max": 18.8
+   },
+   "E1復": {
+    "done": true,
+    "steps": 3403,
+    "endGap": 0.05,
+    "eyeStepCm": 0.9,
+    "offRoad": 0,
+    "underfootMissing": 0,
+    "late42m": 0,
+    "cpuMed": 0,
+    "cpu99": 2.1,
+    "over16ms": 0,
+    "max": 8.5
+   },
+   "E2往": {
+    "done": true,
+    "steps": 3328,
+    "endGap": 0.08,
+    "eyeStepCm": 1.6,
+    "offRoad": 0,
+    "underfootMissing": 0,
+    "late42m": 0,
+    "cpuMed": 0,
+    "cpu99": 2.3,
+    "over16ms": 1,
+    "max": 33.9
+   },
+   "E2復": {
+    "done": true,
+    "steps": 3328,
+    "endGap": 0.08,
+    "eyeStepCm": 3.1,
+    "offRoad": 0,
+    "underfootMissing": 0,
+    "late42m": 0,
+    "cpuMed": 0,
+    "cpu99": 2.3,
+    "over16ms": 0,
+    "max": 3
+   },
+   "E3往": {
+    "done": true,
+    "steps": 6815,
+    "endGap": 0.08,
+    "eyeStepCm": 1.3,
+    "offRoad": 0,
+    "underfootMissing": 0,
+    "late42m": 0,
+    "cpuMed": 0,
+    "cpu99": 2.2,
+    "over16ms": 0,
+    "max": 14.9
+   },
+   "E3復": {
+    "done": true,
+    "steps": 6815,
+    "endGap": 0.08,
+    "eyeStepCm": 1.3,
+    "offRoad": 0,
+    "underfootMissing": 0,
+    "late42m": 0,
+    "cpuMed": 0,
+    "cpu99": 2.2,
+    "over16ms": 0,
+    "max": 8.5
+   },
+   "E4往": {
+    "done": true,
+    "steps": 7637,
+    "endGap": 0,
+    "eyeStepCm": 2.5,
+    "offRoad": 0,
+    "underfootMissing": 0,
+    "late42m": 0,
+    "cpuMed": 0,
+    "cpu99": 2.3,
+    "over16ms": 1,
+    "max": 16.5
+   },
+   "E4復": {
+    "done": true,
+    "steps": 7637,
+    "endGap": 0,
+    "eyeStepCm": 4.4,
+    "offRoad": 0,
+    "underfootMissing": 0,
+    "late42m": 0,
+    "cpuMed": 0,
+    "cpu99": 2.4,
+    "over16ms": 0,
+    "max": 6.1
+   }
+  },
+  "before": {
+   "tri": 1511673,
+   "calls": 163,
+   "geo": 51,
+   "tex": 13
+  },
+  "after": {
+   "tri": 1511673,
+   "calls": 163,
+   "geo": 56,
+   "tex": 13
+  },
+  "uploadMaxMs": 19.2,
+  "tilesPeak": 25,
+  "chunks": 999
+ }
+}

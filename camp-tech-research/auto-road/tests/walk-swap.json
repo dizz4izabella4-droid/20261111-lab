@@ -1,0 +1,47 @@
+{
+ "swap": {
+  "ok": true,
+  "gap": [
+   {
+    "id": "sw",
+    "dist": 0.418,
+    "turn": 0.014,
+    "dy": 0,
+    "dw": 0.2
+   },
+   {
+    "id": "e",
+    "dist": 0.046,
+    "turn": 0.036,
+    "dy": 0.05,
+    "dw": 0.2
+   },
+   {
+    "id": "n",
+    "dist": 0.395,
+    "turn": 0.026,
+    "dy": 0.05,
+    "dw": 0
+   }
+  ],
+  "kept": [
+   "E1",
+   "E2",
+   "E3",
+   "E4"
+  ],
+  "tiles": 21,
+  "syncMs": 17,
+  "allMs": 1509,
+  "changedNear": 5,
+  "outside": 0,
+  "plansSame": true,
+  "moved": 0,
+  "walks": {
+   "E1": true,
+   "E2": true,
+   "E3": true
+  },
+  "stopAt": 2.02
+ }
+}

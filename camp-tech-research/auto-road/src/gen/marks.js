@@ -1,0 +1,19 @@
+// 路傍の見せ場：手作りのひな形を「どこに置くか」だけを決める。形は view/templates.js
+import { ss, lerp, rngOf, hashStr, angDiff, r3, vn } from './util.js';
+// need(T,M,K,h) は土地に合う度合い。r は空ける半径、side は道の縁からの距離
+export const MARKS = {
+  stile: { name: '石垣と木の段', r: 5.5, side: 2.4, need: (T, M, K) => K * 1.2 }, lonetree: { name: '一本木と石の腰掛け', r: 6, side: 4.6, need: (T, M, K) => ss(.5, .62, T) * (.5 + K * .5) }, cart: { name: '積んだ丸太と柵', r: 4, side: 2.8, need: (T, M, K) => ss(.4, .55, T) * ss(.9, .5, T) * .8 },
+  fallen: { name: '倒木と苔の岩', r: 4.5, side: 2.6, need: (T, M) => ss(.32, .42, T) * ss(.72, .56, T) * ss(.3, .55, M) }, spring: { name: '岩の湧き水', r: 4, side: 2.7, need: (T, M) => ss(.42, .6, M) * ss(.25, .36, T) * .95 }, cairn: { name: '積み石の道しるべ', r: 2.4, side: 1.9, need: (T) => ss(.5, .34, T) }, tor: { name: '見晴らしの大岩', r: 6, side: 4.4, need: (T) => ss(.46, .3, T) * 1.1 }, windwall: { name: '風よけの石囲い', r: 5, side: 3.6, need: (T) => ss(.40, .28, T) }, sign: { name: '道標', r: 1.6, side: 1.7, need: () => .32 } };
+export function placeMarks(W, p, e, mode) {
+  const ov = e.overrides || {}, out = [], th = [], n = p.pts.length, S = p.S, L = S[n - 1], r = rngOf(p.seed ^ 77), P = p.pts;
+  const dir = (i, k = 3) => { const a = P[Math.max(0, i - k)], b = P[Math.min(n - 1, i + k)]; return Math.atan2(b[2] - a[2], b[0] - a[0]); }, bend = (i) => angDiff(dir(Math.min(n - 1, i + 7)), dir(Math.max(0, i - 7))); // +で右へ曲がる（z が手前向きのため）
+  if (mode !== 'A') { // 曲がり角の内側に茂みを置き、先を一度隠す
+    for (let i = 14, last = -99; i < n - 14; i++) { const b = bend(i); if (Math.abs(b) > .42 && S[i] - last > 17 && Math.abs(b) >= Math.abs(bend(i - 1)) && Math.abs(b) >= Math.abs(bend(i + 1))) { const s = Math.sign(b), a = dir(i) + s * Math.PI / 2, d = P[i][3] + 4.4 + r() * 1.6; th.push([r3(P[i][0] + Math.cos(a) * d), r3(P[i][2] + Math.sin(a) * d), r3(3.6 + r() * 2.2)]); last = S[i]; } } }
+  const add = (k, i, side, id, extra = {}) => { const m = MARKS[k], a = dir(i), d = P[i][3] + m.side, x = P[i][0] + Math.cos(a + side * Math.PI / 2) * d, z = P[i][2] + Math.sin(a + side * Math.PI / 2) * d; out.push({ id, kind: k, s: S[i], side, x: r3(x), z: r3(z), dir: r3(a), r: m.r, seed: hashStr(id, p.seed) % 1000000007 | 0, ...extra }); };
+  if (mode === 'C') { // 45〜85m の不ぞろいな間隔。曲がりの外側・見晴らしを優先し、直前2つと同じ形は使わない
+    let at = 22 + r() * 16, c = 0; const gone = new Set(ov.removeMarks || []), hist = []; while (at < L - 16) { let best = null; for (let i = 0; i < n; i++) { if (S[i] < at || S[i] > at + 26 || p.bridges.some(b => i > b.i0 - 5 && i < b.i1 + 5)) continue; const b = bend(i); for (const side of [-1, 1]) for (const k in MARKS) { if (hist.slice(-2).includes(k)) continue; const m = MARKS[k], a = dir(i) + side * Math.PI / 2, d = P[i][3] + m.side, x = P[i][0] + Math.cos(a) * d, z = P[i][2] + Math.sin(a) * d, h = W.ground(x, z), [T, M, K] = W.climate(x, z), fit = m.need(T, M, K, h); if (fit < .28) continue; const q = W.index.near(x, z); if (!q || q.d < d - .6) continue; if (h < W.water(x, z) + .4) continue; const lev = Math.abs(h - P[i][1]), view = Math.max(0, h - W.pre(x + Math.cos(a) * 26, z + Math.sin(a) * 26)) / 9; const v = fit * 1.4 + .8 * Math.max(0, -side * b) + Math.min(.6, view) * (k === 'tor' || k === 'lonetree' ? 1.2 : .4) - lev * .55 - (hist.includes(k) ? .55 : 0) + r() * .35; if (!best || v > best[0]) best = [v, k, i, side]; } }
+      const id = `${p.id}#${c++}`; if (best && best[0] > .25) { hist.push(best[1]); if (!gone.has(id)) add(best[1], best[2], best[3], id); at = S[best[2]] + 45 + r() * 40; } else at += 24; } }
+  for (const m of ov.addMarks || []) { if (!MARKS[m.kind]) continue; let i = 0; while (i < n - 1 && S[i] < m.s) i++; add(m.kind, i, m.side || 1, m.id || `${p.id}+${m.kind}${Math.round(m.s)}`, { hand: true }); }
+  for (const m of out) { const q = (ov.moveMarks || {})[m.id]; if (q) { m.x = r3(m.x + (q[0] || 0)); m.z = r3(m.z + (q[1] || 0)); m.hand = true; } }
+  return { list: out, thicket: th };
+}
