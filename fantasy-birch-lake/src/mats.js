@@ -71,7 +71,8 @@ export function makeMats(tx) {
   const rk = { uRock: { value: tx.rock }, uRockN: { value: tx.rock_n } }, rock = (moss) => patch(new T.MeshLambertMaterial({ vertexColors: true }), { wrap: .28, uniforms: rk, fpars: 'uniform sampler2D uRock, uRockN;', bounce: 1, map: TRI.replace('MOSS', moss), nrm: TRIN });
   const o = {
     rock: rock('.8'), trim: rock('.0'), wood: L('wood', .9), birch: L('birch', .8, {}, { wrap: .26 }), plain: L('', 0, {}, { wrap: .12 }),
-    foliage: patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { foliage: 1, sway: .012 }), canopy: patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { foliage: 1, sway: .010, trans: [.36, .40, .05] }),
+    foliage: patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { foliage: 1, sway: .012 }), canopy: patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { foliage: 1, sway: .010, trans: [.29, .38, .05] }),
+    leafy: patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { foliage: 1, trans: [.22, .25, .04] }), needle: patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { foliage: 1, trans: [.12, .15, .04] }),
     petal: patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { foliage: 1, sway: .006, trans: [.3, .28, .3] }),
   };
   return o;

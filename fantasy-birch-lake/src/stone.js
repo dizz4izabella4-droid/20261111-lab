@@ -13,7 +13,7 @@ export function stoneGeo(seed, seg, box = true, flat = 1) { // 面で切った�
   const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); o.setAttribute('color', new T.Float32BufferAttribute(c, 3)); o.setIndex(Array.from(g.index.array, i => map[i])); o.computeVertexNormals(); return o;
 }
 export class Stones {
-  constructor(lite) { this.lite = lite; this.r = rngOf(404); this.list = {}; this.solids = []; this.geo = {}; for (let i = 0; i < 7; i++) { this.geo['a' + i] = stoneGeo(20 + i, lite ? 4 : 7); this.geo['b' + i] = stoneGeo(20 + i, lite ? 2 : 3); } for (let i = 0; i < 4; i++) { this.geo['r' + i] = stoneGeo(60 + i, lite ? 5 : 11, false); this.geo['s' + i] = stoneGeo(80 + i, 3, false); this.geo['f' + i] = stoneGeo(90 + i, lite ? 4 : 7, false, .42); } }
+  constructor(lite) { this.lite = lite; this.r = rngOf(404); this.list = {}; this.solids = []; this.geo = {}; for (let i = 0; i < 7; i++) { this.geo['a' + i] = stoneGeo(20 + i, lite ? 4 : 7); this.geo['b' + i] = stoneGeo(20 + i, lite ? 2 : 3); this.geo['c' + i] = stoneGeo(20 + i, lite ? 3 : 5); } for (let i = 0; i < 4; i++) { this.geo['r' + i] = stoneGeo(60 + i, lite ? 5 : 8, false); this.geo['s' + i] = stoneGeo(80 + i, 3, false); this.geo['f' + i] = stoneGeo(90 + i, lite ? 4 : 7, false, .42); this.geo['g' + i] = stoneGeo(110 + i, lite ? 3 : 4, true, .8); } }
   put(k, m, c = '#ffffff') { (this.list[k] ??= []).push([m, new T.Color(c).multiplyScalar(.90 + this.r() * .18)]); }
   rock(x, z, w, h, d, ry, o = {}) { const y = o.y ?? hAt(x, z); this.put((o.far ? 's' : 'r') + ((o.v ?? this.r() * 4) | 0), at(x, y + h * (o.sink ?? .28), z, ry, (this.r() - .5) * .2, (this.r() - .5) * .2, [w, h, d]), o.c || '#e2d8cc'); if (!o.free && w > .45) this.solids.push([x, z, x + .01, z, w * .42]); }
   // 石垣：pts=[[x,z],…]、段ごとに幅の違う石を並べ、上は不ぞろい
@@ -30,6 +30,6 @@ export class Stones {
   slab(x, z, w, d, ry) { this.put('f' + ((this.r() * 4) | 0), at(x, hAt(x, z) + .002, z, ry, 0, 0, [w, .13, d]), '#f3e6da'); }
   build(mats, scene, kit) {
     for (const [x, z, l, a, h, t] of this.core || []) kit.box('plain', l, h + .3, t, x, hAt(x, z) - .3, z, { ry: a, c: 0, color: '#54493d' });
-    const CELL = 16, p = V(); for (const [k, l] of Object.entries(this.list)) { const cells = new Map(); for (const e of l) { p.setFromMatrixPosition(e[0]); const c = Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL); (cells.get(c) || cells.set(c, []).get(c)).push(e); } for (const q of cells.values()) { const me = new T.InstancedMesh(this.geo[k], k[0] === 'f' ? mats.trim : mats.rock, q.length); q.forEach(([m, c], i) => { me.setMatrixAt(i, m); me.setColorAt(i, c); }); me.castShadow = me.receiveShadow = true; me.computeBoundingSphere(); scene.add(me); } }
+    const CELL = 16, p = V(); for (const [k, l] of Object.entries(this.list)) { const cells = new Map(); for (const e of l) { p.setFromMatrixPosition(e[0]); const c = Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL); (cells.get(c) || cells.set(c, []).get(c)).push(e); } for (const q of cells.values()) { const me = new T.InstancedMesh(this.geo[k], k[0] === 'f' || k[0] === 'g' ? mats.trim : mats.rock, q.length); q.forEach(([m, c], i) => { me.setMatrixAt(i, m); me.setColorAt(i, c); }); me.castShadow = me.receiveShadow = true; if (/^[fg]/.test(k)) me.layers.set(1); me.computeBoundingSphere(); scene.add(me); } }
   }
 }

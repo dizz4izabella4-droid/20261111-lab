@@ -26,7 +26,7 @@ void main(){ vec2 o = modelMatrix[3].xz - uS*.5; float hs = fract(sin(dot(floor(
   vec2 away = p - uP.xz; float near = 1. - smoothstep(.25, 1.05, length(away)); off += away/max(length(away), .05)*near*b*.45*S; v.y *= 1. - near*.38;
   v.xz += off; v.y -= dot(off, off)*.62/max(S, .4); float h = texture2D(uH, su).r; vec3 wp = vec3(p.x + v.x, h + v.y - .02, p.y + v.z);
   float g = gust(p), dp = mix(.34, 1., dapple(vec3(p.x, h + v.y, p.y))); vec3 V = normalize(wp - cameraPosition); float bk = pow(max(dot(V, uSun)*.5 + .5, 0.), 3.);
-  float ao = mix(.62, 1., smoothstep(0., .7, t));  vec3 c = color*vec3(.95,.83,.74); float pv = texture2D(uNoise, p/13.).g; 
+  float ao = mix(.62, 1., smoothstep(0., .7, t));  vec3 c = color*vec3(.83,.85,.76); float pv = texture2D(uNoise, p/13.).g; 
   c *= mix(vec3(.82,.98,.72), vec3(1.16,1.05,.9), smoothstep(.25,.8,pv)); c *= .86 + .3*fract(r*29.);
   float df = max(dot(normalize(n), uSun), 0.)*.45 + .55; vec3 L = vec3(.70,.74,.82)*ao + vec3(.86,.80,.68)*dp*ao*(df + bk*.55); 
   vC = c*L; vOff = wp - cameraPosition; gl_Position = projectionMatrix*viewMatrix*vec4(wp, 1.); }`;
@@ -39,7 +39,7 @@ export class Field {
     this.cells = []; const seedR = rngOf(5);
     // [種類, 形の細かさ, 区画m, 株/m², 近い限界, 遠い限界, ぼかし幅近, 遠]
     const L = lite ? [['grass', 1, 5, 17, 0, 9, 0, 8], ['grass', 2, 9, 2.6, 9, 26, 8, 16]]
-      : [['grass', 0, 3, 42, 0, 5, 0, 3], ['grass', 1, 3.5, 20, 5, 15, 3, 10], ['grass', 2, 8, 4.4, 15, 40, 10, 22]];
+      : [['grass', 0, 3, 32, 0, 5, 0, 3], ['grass', 1, 3.5, 16, 5, 15, 3, 10], ['grass', 2, 8, 4.4, 15, 40, 10, 22]];
     for (const [kind, lv, S, dens, n0, f0, wn, wf] of L) {
       const g = grass(lv, 9 + lv), N = Math.round(S * S * dens), a = new Float32Array(N * 4), q = Math.ceil(Math.sqrt(N)), r = seedR; let c = 0;
       for (let i = 0; c < N && i < q * q; i++) { const x = (i % q + .5 + (r() - .5) * .95) / q * S, z = ((i / q | 0) + .5 + (r() - .5) * .95) / q * S; a[c * 4] = x; a[c * 4 + 1] = z; a[c * 4 + 2] = r() * 6.28; a[c * 4 + 3] = r(); c++; }
