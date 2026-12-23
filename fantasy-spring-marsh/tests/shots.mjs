@@ -1,0 +1,6 @@
+// 確認用の画像。 NM=<node_modules> node tests/shots.mjs 出力先 [std|lite] [幅] [高さ] 視点...
+import { createRequire } from 'node:module'; import path from 'node:path'; import fs from 'node:fs';
+const root = path.resolve(import.meta.dirname, '..'), { chromium } = createRequire(path.join(process.env.NM || root + '/node_modules', 'x.js'))('playwright-core'), [, , out, q = 'std', w = 1600, h = 900, ...views] = process.argv;
+const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] }), p = await b.newPage({ viewport: { width: +w, height: +h } });
+p.on('console', m => m.type() === 'error' && console.log(m.text().slice(0, 900))); p.on('pageerror', e => console.log(e.stack.slice(0, 600))); await p.goto(`file://${root}/index.html?shot=1&q=${q}`); await p.waitForFunction('window.MARSH', null, { timeout: 60000 });
+if (process.env.EV) console.log(JSON.stringify(await p.evaluate(process.env.EV))); for (const v of views.length ? views : ['art']) { const u = await p.evaluate((v) => { MARSH.go(v); MARSH.draw(20); MARSH.draw(20); return document.querySelector('#c').toDataURL('image/jpeg', .9); }, v); fs.writeFileSync(`${out}/${v}-${q}-${w}.jpg`, Buffer.from(u.split(',')[1], 'base64')); } await b.close();
