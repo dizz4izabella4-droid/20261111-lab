@@ -1,0 +1,161 @@
+{
+ "schema": "camp-parts-layout/0.1",
+ "id": "yard-c",
+ "ledger": "camp-parts-ledger/0.1",
+ "recipe": "yard",
+ "seed": null,
+ "site": {
+  "path": [
+   [1.6, 26],
+   [1.4, 14],
+   [0.7, 4],
+   [0.1, -4],
+   [1.4, -12],
+   [4.6, -20],
+   [7.4, -30],
+   [6.2, -44],
+   [0.5, -60],
+   [-6, -84]
+  ],
+  "width": 1.05,
+  "hills": [
+   [
+    -34,
+    -46,
+    26,
+    4.2
+   ],
+   [
+    34,
+    -40,
+    24,
+    2.6
+   ],
+   [
+    10,
+    -92,
+    34,
+    3.4
+   ],
+   [
+    -24,
+    22,
+    20,
+    -1.6
+   ],
+   [
+    30,
+    10,
+    22,
+    -1.2
+   ]
+  ]
+ },
+ "rules": {
+  "pathClear": 0.35,
+  "treeGap": 1.5,
+  "tries": 40,
+  "avoidRepeatWeight": 0.35
+ },
+ "items": [
+  {
+   "id": "house",
+   "part": "house.waka.cottage",
+   "seed": 100,
+   "params": {},
+   "at": [-9.6, -19],
+   "yaw": 30
+  },
+  {
+   "id": "yard",
+   "part": "fence.waka.square",
+   "seed": 101,
+   "params": {},
+   "line": [
+    "@house.frontRight",
+    [-3.4, -14.6],
+    [-3.7, -10.2],
+    [-6.6, -7.6],
+    [-12, -6.4]
+   ]
+  },
+  {
+   "id": "yardWest",
+   "part": "fence.wheat.round",
+   "seed": 102,
+   "params": {},
+   "line": [
+    "@yard.end",
+    [-17.4, -8.2],
+    [-20.4, -13.6],
+    [-20.8, -21],
+    [-18.4, -29]
+   ]
+  },
+  {
+   "id": "road",
+   "part": "wall.wheat.rubble",
+   "seed": 103,
+   "params": {},
+   "line": [
+    [3.7, 3.2],
+    [3.3, -0.6],
+    [2.95, -3.6],
+    [3.5, -7.4]
+   ]
+  },
+  {
+   "id": "roadFar",
+   "part": "fence.waka.square",
+   "seed": 104,
+   "params": {},
+   "line": [
+    "@road.end",
+    [4.7, -11.6],
+    [7.9, -19.2],
+    [10.5, -28.6],
+    [9.6, -40]
+   ]
+  },
+  {
+   "id": "treeHouse",
+   "part": "tree.forest.oak",
+   "seed": 105,
+   "params": {},
+   "at": [-16.4, -25.5],
+   "yaw": 335
+  },
+  {
+   "id": "treeRoad",
+   "part": "tree.wheat.round",
+   "seed": 106,
+   "params": {},
+   "at": [9.4, -11.2],
+   "yaw": 42
+  },
+  {
+   "id": "treeFar1",
+   "part": "tree.forest.young",
+   "seed": 107,
+   "params": {},
+   "at": [16.5, -33],
+   "yaw": 109
+  },
+  {
+   "id": "treeFar2",
+   "part": "tree.wheat.round",
+   "seed": 108,
+   "params": {},
+   "at": [-8, -46],
+   "yaw": 176
+  },
+  {
+   "id": "treeFar3",
+   "part": "tree.wheat.round",
+   "seed": 109,
+   "params": {},
+   "at": [-27, -40],
+   "yaw": 243
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "camp-parts-recipe/0.1",
+  "id": "yard",
+  "note": "場所と役割だけを決める。どの部品を置くかは台帳と種（seed）で決まる",
+  "site": {
+    "path": [[1.6, 26], [1.4, 14], [0.7, 4], [0.1, -4], [1.4, -12], [4.6, -20], [7.4, -30], [6.2, -44], [0.5, -60], [-6, -84]],
+    "width": 1.05,
+    "hills": [[-34, -46, 26, 4.2], [34, -40, 24, 2.6], [10, -92, 34, 3.4], [-24, 22, 20, -1.6], [30, 10, 22, -1.2]]
+  },
+  "slots": [
+    { "id": "house", "kind": "house", "pick": ["house.waka.cottage"], "at": [-9.6, -19], "jitter": 0.8, "yaw": [22, 40], "pad": true },
+    { "id": "yard", "kind": "boundary", "pick": ["wall.wheat.rubble", "wall.waka.slab", "fence.waka.square"], "line": ["@house.frontRight", [-3.4, -14.6], [-3.7, -10.2], [-6.6, -7.6], [-12, -6.4]] },
+    { "id": "yardWest", "kind": "boundary", "pick": ["fence.wheat.round", "fence.waka.square"], "line": ["@yard.end", [-17.4, -8.2], [-20.4, -13.6], [-20.8, -21], [-18.4, -29]] },
+    { "id": "road", "kind": "boundary", "pick": ["wall.wheat.rubble", "wall.waka.slab"], "line": [[3.7, 3.2], [3.3, -0.6], [2.95, -3.6], [3.5, -7.4]] },
+    { "id": "roadFar", "kind": "boundary", "pick": ["fence.wheat.round", "fence.waka.square", "wall.wheat.rubble"], "line": ["@road.end", [4.7, -11.6], [7.9, -19.2], [10.5, -28.6], [9.6, -40]] },
+    { "id": "treeHouse", "kind": "tree", "pick": ["tree.forest.oak", "tree.wheat.round"], "at": [-16.4, -25.5], "jitter": 1.2 },
+    { "id": "treeRoad", "kind": "tree", "pick": ["tree.wheat.round", "tree.forest.young", "tree.forest.oak"], "at": [9.4, -11.2], "jitter": 0.8 },
+    { "id": "treeFar1", "kind": "tree", "pick": ["tree.wheat.round", "tree.forest.young"], "at": [16.5, -33], "jitter": 3 },
+    { "id": "treeFar2", "kind": "tree", "pick": ["tree.wheat.round", "tree.forest.young"], "at": [-8, -46], "jitter": 4 },
+    { "id": "treeFar3", "kind": "tree", "pick": ["tree.wheat.round", "tree.forest.oak"], "at": [-27, -40], "jitter": 3 }
+  ],
+  "rules": { "pathClear": 0.35, "treeGap": 1.5, "tries": 40, "avoidRepeatWeight": 0.35 }
+}

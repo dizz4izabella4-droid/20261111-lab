@@ -1,0 +1,1143 @@
+{
+ "wild": {
+  "note": "木と小屋のばらつきを6倍にした試験",
+  "valid": 100,
+  "gaveUp": 0,
+  "triesAvg": 3.3
+ },
+ "generator": {
+  "seeds": 300,
+  "valid": 300,
+  "sameAgain": 300,
+  "triesAvg": 1,
+  "differentPartSets": 235,
+  "rejected": {
+   "台帳に無い部品": "台帳に無い部品：wall.none",
+   "範囲外の高さ": "yard: height=3 は 0.4〜1.2 の外",
+   "道の上の木": "treeRoad: 道に近すぎる",
+   "木どうしの重なり": "treeRoad: treeFar1 と重なる",
+   "急な折れ": "road: 曲がり 178度が上限 60度を超える",
+   "無い口への接続": "house に口 roof は無い",
+   "小屋を貫く石垣": "yard: house の中を通っている",
+   "道に近い小屋": "house: 道に近すぎる"
+  }
+ },
+ "sets": {
+  "a-std": {
+   "joins": [
+    {
+     "join": "house→yard",
+     "rule": "wall+stone",
+     "gap": 0,
+     "ok": true
+    },
+    {
+     "join": "yard→yardWest",
+     "rule": "stone+post",
+     "gap": 0.01,
+     "ok": true
+    },
+    {
+     "join": "road→roadFar",
+     "rule": "stone+post",
+     "gap": 0.009,
+     "ok": true
+    }
+   ],
+   "地面からの浮き": {
+    "house": -0.757,
+    "yard": -0.081,
+    "yardWest": -0.202,
+    "road": -0.084,
+    "roadFar": -0.201,
+    "treeHouse": -0.139,
+    "treeRoad": -0.125,
+    "treeFar1": -0.14,
+    "treeFar2": -0.117,
+    "treeFar3": -0.131
+   },
+   "collision": {
+    "runs": 313,
+    "deepest": 0,
+    "where": [
+     -8.06,
+     -46.57
+    ],
+    "enteredHouse": 0,
+    "leakAtJoins": 0,
+    "pathStuck": 0
+   },
+   "load": {
+    "main": [
+     1019699,
+     209
+    ],
+    "yard": [
+     974635,
+     180
+    ],
+    "joint1": [
+     891298,
+     161
+    ],
+    "back": [
+     970079,
+     199
+    ]
+   },
+   "parts": {
+    "house": {
+     "part": "house.waka.cottage",
+     "tris": 162
+    },
+    "yard": {
+     "part": "wall.wheat.rubble",
+     "tris": 69552,
+     "far": 13392
+    },
+    "yardWest": {
+     "part": "fence.wheat.round",
+     "tris": 844
+    },
+    "road": {
+     "part": "wall.wheat.rubble",
+     "tris": 43356,
+     "far": 8316
+    },
+    "roadFar": {
+     "part": "fence.wheat.round",
+     "tris": 1000
+    },
+    "treeHouse": {
+     "part": "tree.wheat.round",
+     "tris": 24272,
+     "far": 6240
+    },
+    "treeRoad": {
+     "part": "tree.wheat.round",
+     "tris": 24272,
+     "far": 6240
+    },
+    "treeFar1": {
+     "part": "tree.wheat.round",
+     "tris": 24272,
+     "far": 6240
+    },
+    "treeFar2": {
+     "part": "tree.wheat.round",
+     "tris": 24272,
+     "far": 6240
+    },
+    "treeFar3": {
+     "part": "tree.wheat.round",
+     "tris": 24272,
+     "far": 6240
+    }
+   },
+   "valid": []
+  },
+  "a-lite": {
+   "joins": [
+    {
+     "join": "house→yard",
+     "rule": "wall+stone",
+     "gap": 0,
+     "ok": true
+    },
+    {
+     "join": "yard→yardWest",
+     "rule": "stone+post",
+     "gap": 0.015,
+     "ok": true
+    },
+    {
+     "join": "road→roadFar",
+     "rule": "stone+post",
+     "gap": 0.014,
+     "ok": true
+    }
+   ],
+   "地面からの浮き": {
+    "house": -0.757,
+    "yard": -0.082,
+    "yardWest": -0.202,
+    "road": -0.082,
+    "roadFar": -0.201,
+    "treeHouse": -0.139,
+    "treeRoad": -0.125,
+    "treeFar1": -0.14,
+    "treeFar2": -0.117,
+    "treeFar3": -0.131
+   },
+   "collision": {
+    "runs": 313,
+    "deepest": 0,
+    "where": [
+     -8.06,
+     -46.57
+    ],
+    "enteredHouse": 0,
+    "leakAtJoins": 0,
+    "pathStuck": 0
+   },
+   "load": {
+    "main": [
+     377209,
+     123
+    ],
+    "yard": [
+     347959,
+     91
+    ],
+    "joint1": [
+     362382,
+     79
+    ],
+    "back": [
+     350173,
+     111
+    ]
+   },
+   "parts": {
+    "house": {
+     "part": "house.waka.cottage",
+     "tris": 162
+    },
+    "yard": {
+     "part": "wall.wheat.rubble",
+     "tris": 23220,
+     "far": 6372
+    },
+    "yardWest": {
+     "part": "fence.wheat.round",
+     "tris": 844
+    },
+    "road": {
+     "part": "wall.wheat.rubble",
+     "tris": 14448,
+     "far": 3936
+    },
+    "roadFar": {
+     "part": "fence.wheat.round",
+     "tris": 1000
+    },
+    "treeHouse": {
+     "part": "tree.wheat.round",
+     "tris": 6288,
+     "far": 3840
+    },
+    "treeRoad": {
+     "part": "tree.wheat.round",
+     "tris": 6288,
+     "far": 3840
+    },
+    "treeFar1": {
+     "part": "tree.wheat.round",
+     "tris": 6288,
+     "far": 3840
+    },
+    "treeFar2": {
+     "part": "tree.wheat.round",
+     "tris": 6288,
+     "far": 3840
+    },
+    "treeFar3": {
+     "part": "tree.wheat.round",
+     "tris": 6288,
+     "far": 3840
+    }
+   },
+   "valid": []
+  },
+  "b-std": {
+   "joins": [
+    {
+     "join": "house→yard",
+     "rule": "wall+stone",
+     "gap": 0,
+     "ok": true
+    },
+    {
+     "join": "yard→yardWest",
+     "rule": "stone+post",
+     "gap": 0.004,
+     "ok": true
+    },
+    {
+     "join": "road→roadFar",
+     "rule": "stone+post",
+     "gap": 0.016,
+     "ok": true
+    }
+   ],
+   "地面からの浮き": {
+    "house": -0.757,
+    "yard": -0.133,
+    "yardWest": -0.303,
+    "road": -0.143,
+    "roadFar": -0.302,
+    "treeHouse": -0.684,
+    "treeRoad": -0.319,
+    "treeFar1": -0.317,
+    "treeFar2": -0.319,
+    "treeFar3": -0.722
+   },
+   "collision": {
+    "runs": 241,
+    "deepest": 0,
+    "where": [
+     16.29,
+     -33.4
+    ],
+    "enteredHouse": 0,
+    "leakAtJoins": 0,
+    "pathStuck": 0
+   },
+   "load": {
+    "main": [
+     1151819,
+     209
+    ],
+    "yard": [
+     1062555,
+     177
+    ],
+    "joint1": [
+     858956,
+     158
+    ],
+    "back": [
+     1103527,
+     196
+    ]
+   },
+   "parts": {
+    "house": {
+     "part": "house.waka.cottage",
+     "tris": 162
+    },
+    "yard": {
+     "part": "wall.waka.slab",
+     "tris": 185600,
+     "far": 26100
+    },
+    "yardWest": {
+     "part": "fence.waka.square",
+     "tris": 4050,
+     "far": 292
+    },
+    "road": {
+     "part": "wall.waka.slab",
+     "tris": 112640,
+     "far": 15840
+    },
+    "roadFar": {
+     "part": "fence.waka.square",
+     "tris": 5220,
+     "far": 376
+    },
+    "treeHouse": {
+     "part": "tree.forest.oak",
+     "tris": 68390,
+     "far": 7524,
+     "farther": 4392
+    },
+    "treeRoad": {
+     "part": "tree.forest.young",
+     "tris": 24036,
+     "far": 2732,
+     "farther": 1672
+    },
+    "treeFar1": {
+     "part": "tree.forest.young",
+     "tris": 24036,
+     "far": 2732,
+     "farther": 1672
+    },
+    "treeFar2": {
+     "part": "tree.forest.young",
+     "tris": 24036,
+     "far": 2732,
+     "farther": 1672
+    },
+    "treeFar3": {
+     "part": "tree.forest.oak",
+     "tris": 68390,
+     "far": 7524,
+     "farther": 4392
+    }
+   },
+   "valid": []
+  },
+  "b-lite": {
+   "joins": [
+    {
+     "join": "house→yard",
+     "rule": "wall+stone",
+     "gap": 0,
+     "ok": true
+    },
+    {
+     "join": "yard→yardWest",
+     "rule": "stone+post",
+     "gap": 0.01,
+     "ok": true
+    },
+    {
+     "join": "road→roadFar",
+     "rule": "stone+post",
+     "gap": 0.015,
+     "ok": true
+    }
+   ],
+   "地面からの浮き": {
+    "house": -0.757,
+    "yard": -0.132,
+    "yardWest": -0.303,
+    "road": -0.142,
+    "roadFar": -0.302,
+    "treeHouse": -0.684,
+    "treeRoad": -0.319,
+    "treeFar1": -0.317,
+    "treeFar2": -0.319,
+    "treeFar3": -0.722
+   },
+   "collision": {
+    "runs": 241,
+    "deepest": 0,
+    "where": [
+     16.29,
+     -33.4
+    ],
+    "enteredHouse": 0,
+    "leakAtJoins": 0,
+    "pathStuck": 0
+   },
+   "load": {
+    "main": [
+     415821,
+     124
+    ],
+    "yard": [
+     389635,
+     89
+    ],
+    "joint1": [
+     359046,
+     77
+    ],
+    "back": [
+     377429,
+     108
+    ]
+   },
+   "parts": {
+    "house": {
+     "part": "house.waka.cottage",
+     "tris": 162
+    },
+    "yard": {
+     "part": "wall.waka.slab",
+     "tris": 72500,
+     "far": 26100
+    },
+    "yardWest": {
+     "part": "fence.waka.square",
+     "tris": 4050,
+     "far": 292
+    },
+    "road": {
+     "part": "wall.waka.slab",
+     "tris": 44000,
+     "far": 15840
+    },
+    "roadFar": {
+     "part": "fence.waka.square",
+     "tris": 5220,
+     "far": 376
+    },
+    "treeHouse": {
+     "part": "tree.forest.oak",
+     "tris": 59306,
+     "far": 6164,
+     "farther": 3908
+    },
+    "treeRoad": {
+     "part": "tree.forest.young",
+     "tris": 20952,
+     "far": 2272,
+     "farther": 1508
+    },
+    "treeFar1": {
+     "part": "tree.forest.young",
+     "tris": 20952,
+     "far": 2272,
+     "farther": 1508
+    },
+    "treeFar2": {
+     "part": "tree.forest.young",
+     "tris": 20952,
+     "far": 2272,
+     "farther": 1508
+    },
+    "treeFar3": {
+     "part": "tree.forest.oak",
+     "tris": 59306,
+     "far": 6164,
+     "farther": 3908
+    }
+   },
+   "valid": []
+  },
+  "c-std": {
+   "joins": [
+    {
+     "join": "house→yard",
+     "rule": "wall+post",
+     "gap": 0.002,
+     "ok": true
+    },
+    {
+     "join": "yard→yardWest",
+     "rule": "post+post",
+     "gap": 0.012,
+     "ok": true
+    },
+    {
+     "join": "road→roadFar",
+     "rule": "stone+post",
+     "gap": 0.008,
+     "ok": true
+    }
+   ],
+   "地面からの浮き": {
+    "house": -0.757,
+    "yard": -0.301,
+    "yardWest": -0.202,
+    "road": -0.084,
+    "roadFar": -0.302,
+    "treeHouse": -0.684,
+    "treeRoad": -0.125,
+    "treeFar1": -0.317,
+    "treeFar2": -0.117,
+    "treeFar3": -0.131
+   },
+   "collision": {
+    "runs": 288,
+    "deepest": 0,
+    "where": [
+     -5.26,
+     -18.21
+    ],
+    "enteredHouse": 0,
+    "leakAtJoins": 0,
+    "pathStuck": 0
+   },
+   "load": {
+    "main": [
+     953947,
+     196
+    ],
+    "yard": [
+     872623,
+     163
+    ],
+    "joint1": [
+     854950,
+     153
+    ],
+    "back": [
+     901767,
+     183
+    ]
+   },
+   "parts": {
+    "house": {
+     "part": "house.waka.cottage",
+     "tris": 162
+    },
+    "yard": {
+     "part": "fence.waka.square",
+     "tris": 2880,
+     "far": 208
+    },
+    "yardWest": {
+     "part": "fence.wheat.round",
+     "tris": 844
+    },
+    "road": {
+     "part": "wall.wheat.rubble",
+     "tris": 43356,
+     "far": 8316
+    },
+    "roadFar": {
+     "part": "fence.waka.square",
+     "tris": 5220,
+     "far": 376
+    },
+    "treeHouse": {
+     "part": "tree.forest.oak",
+     "tris": 68390,
+     "far": 7524,
+     "farther": 4392
+    },
+    "treeRoad": {
+     "part": "tree.wheat.round",
+     "tris": 24272,
+     "far": 6240
+    },
+    "treeFar1": {
+     "part": "tree.forest.young",
+     "tris": 24036,
+     "far": 2732,
+     "farther": 1672
+    },
+    "treeFar2": {
+     "part": "tree.wheat.round",
+     "tris": 24272,
+     "far": 6240
+    },
+    "treeFar3": {
+     "part": "tree.wheat.round",
+     "tris": 24272,
+     "far": 6240
+    }
+   },
+   "valid": []
+  },
+  "c-lite": {
+   "joins": [
+    {
+     "join": "house→yard",
+     "rule": "wall+post",
+     "gap": 0.002,
+     "ok": true
+    },
+    {
+     "join": "yard→yardWest",
+     "rule": "post+post",
+     "gap": 0.012,
+     "ok": true
+    },
+    {
+     "join": "road→roadFar",
+     "rule": "stone+post",
+     "gap": 0.007,
+     "ok": true
+    }
+   ],
+   "地面からの浮き": {
+    "house": -0.757,
+    "yard": -0.301,
+    "yardWest": -0.202,
+    "road": -0.082,
+    "roadFar": -0.302,
+    "treeHouse": -0.684,
+    "treeRoad": -0.125,
+    "treeFar1": -0.317,
+    "treeFar2": -0.117,
+    "treeFar3": -0.131
+   },
+   "collision": {
+    "runs": 288,
+    "deepest": 0,
+    "where": [
+     -5.26,
+     -18.21
+    ],
+    "enteredHouse": 0,
+    "leakAtJoins": 0,
+    "pathStuck": 0
+   },
+   "load": {
+    "main": [
+     367533,
+     110
+    ],
+    "yard": [
+     324767,
+     74
+    ],
+    "joint1": [
+     356626,
+     71
+    ],
+    "back": [
+     346761,
+     95
+    ]
+   },
+   "parts": {
+    "house": {
+     "part": "house.waka.cottage",
+     "tris": 162
+    },
+    "yard": {
+     "part": "fence.waka.square",
+     "tris": 2880,
+     "far": 208
+    },
+    "yardWest": {
+     "part": "fence.wheat.round",
+     "tris": 844
+    },
+    "road": {
+     "part": "wall.wheat.rubble",
+     "tris": 14448,
+     "far": 3936
+    },
+    "roadFar": {
+     "part": "fence.waka.square",
+     "tris": 5220,
+     "far": 376
+    },
+    "treeHouse": {
+     "part": "tree.forest.oak",
+     "tris": 59306,
+     "far": 6164,
+     "farther": 3908
+    },
+    "treeRoad": {
+     "part": "tree.wheat.round",
+     "tris": 6288,
+     "far": 3840
+    },
+    "treeFar1": {
+     "part": "tree.forest.young",
+     "tris": 20952,
+     "far": 2272,
+     "farther": 1508
+    },
+    "treeFar2": {
+     "part": "tree.wheat.round",
+     "tris": 6288,
+     "far": 3840
+    },
+    "treeFar3": {
+     "part": "tree.wheat.round",
+     "tris": 6288,
+     "far": 3840
+    }
+   },
+   "valid": []
+  },
+  "seed5-std": {
+   "joins": [
+    {
+     "join": "house→yard",
+     "rule": "wall+post",
+     "gap": 0.025,
+     "ok": true
+    },
+    {
+     "join": "yard→yardWest",
+     "rule": "post+post",
+     "gap": 0.009,
+     "ok": true
+    },
+    {
+     "join": "road→roadFar",
+     "rule": "stone+post",
+     "gap": 0.015,
+     "ok": true
+    }
+   ],
+   "地面からの浮き": {
+    "house": -0.771,
+    "yard": -0.302,
+    "yardWest": -0.202,
+    "road": -0.086,
+    "roadFar": -0.303,
+    "treeHouse": -0.904,
+    "treeRoad": -0.417,
+    "treeFar1": -0.332,
+    "treeFar2": -0.348,
+    "treeFar3": -0.872
+   },
+   "collision": {
+    "runs": 300,
+    "deepest": 0,
+    "where": [
+     -5.2,
+     -17.93
+    ],
+    "enteredHouse": 0,
+    "leakAtJoins": 0,
+    "pathStuck": 0
+   },
+   "load": {
+    "main": [
+     924771,
+     196
+    ],
+    "yard": [
+     873027,
+     164
+    ],
+    "joint1": [
+     820994,
+     151
+    ],
+    "back": [
+     897275,
+     184
+    ]
+   },
+   "parts": {
+    "house": {
+     "part": "house.waka.cottage",
+     "tris": 162
+    },
+    "yard": {
+     "part": "fence.waka.square",
+     "tris": 2880,
+     "far": 208
+    },
+    "yardWest": {
+     "part": "fence.wheat.round",
+     "tris": 896
+    },
+    "road": {
+     "part": "wall.wheat.rubble",
+     "tris": 39240,
+     "far": 7560
+    },
+    "roadFar": {
+     "part": "fence.waka.square",
+     "tris": 5220,
+     "far": 376
+    },
+    "treeHouse": {
+     "part": "tree.forest.oak",
+     "tris": 68390,
+     "far": 7524,
+     "farther": 4392
+    },
+    "treeRoad": {
+     "part": "tree.forest.young",
+     "tris": 24036,
+     "far": 2732,
+     "farther": 1672
+    },
+    "treeFar1": {
+     "part": "tree.forest.young",
+     "tris": 24036,
+     "far": 2732,
+     "farther": 1672
+    },
+    "treeFar2": {
+     "part": "tree.forest.young",
+     "tris": 24036,
+     "far": 2732,
+     "farther": 1672
+    },
+    "treeFar3": {
+     "part": "tree.forest.oak",
+     "tris": 68390,
+     "far": 7524,
+     "farther": 4392
+    }
+   },
+   "valid": []
+  },
+  "seed5-lite": {
+   "joins": [
+    {
+     "join": "house→yard",
+     "rule": "wall+post",
+     "gap": 0.025,
+     "ok": true
+    },
+    {
+     "join": "yard→yardWest",
+     "rule": "post+post",
+     "gap": 0.009,
+     "ok": true
+    },
+    {
+     "join": "road→roadFar",
+     "rule": "stone+post",
+     "gap": 0.035,
+     "ok": true
+    }
+   ],
+   "地面からの浮き": {
+    "house": -0.771,
+    "yard": -0.302,
+    "yardWest": -0.202,
+    "road": -0.077,
+    "roadFar": -0.303,
+    "treeHouse": -0.904,
+    "treeRoad": -0.417,
+    "treeFar1": -0.332,
+    "treeFar2": -0.348,
+    "treeFar3": -0.872
+   },
+   "collision": {
+    "runs": 300,
+    "deepest": 0,
+    "where": [
+     -5.2,
+     -17.93
+    ],
+    "enteredHouse": 0,
+    "leakAtJoins": 0,
+    "pathStuck": 0
+   },
+   "load": {
+    "main": [
+     359673,
+     111
+    ],
+    "yard": [
+     324571,
+     76
+    ],
+    "joint1": [
+     351822,
+     71
+    ],
+    "back": [
+     341453,
+     96
+    ]
+   },
+   "parts": {
+    "house": {
+     "part": "house.waka.cottage",
+     "tris": 162
+    },
+    "yard": {
+     "part": "fence.waka.square",
+     "tris": 2880,
+     "far": 208
+    },
+    "yardWest": {
+     "part": "fence.wheat.round",
+     "tris": 896
+    },
+    "road": {
+     "part": "wall.wheat.rubble",
+     "tris": 13104,
+     "far": 3600
+    },
+    "roadFar": {
+     "part": "fence.waka.square",
+     "tris": 5220,
+     "far": 376
+    },
+    "treeHouse": {
+     "part": "tree.forest.oak",
+     "tris": 59306,
+     "far": 6164,
+     "farther": 3908
+    },
+    "treeRoad": {
+     "part": "tree.forest.young",
+     "tris": 20952,
+     "far": 2272,
+     "farther": 1508
+    },
+    "treeFar1": {
+     "part": "tree.forest.young",
+     "tris": 20952,
+     "far": 2272,
+     "farther": 1508
+    },
+    "treeFar2": {
+     "part": "tree.forest.young",
+     "tris": 20952,
+     "far": 2272,
+     "farther": 1508
+    },
+    "treeFar3": {
+     "part": "tree.forest.oak",
+     "tris": 59306,
+     "far": 6164,
+     "farther": 3908
+    }
+   },
+   "valid": []
+  }
+ },
+ "lod": {
+  "石垣 区画0 (yard-a) 16m L0→L1": [
+   111176,
+   -1.7
+  ],
+  "石垣 区画1 (yard-a) 16m L0→L1": [
+   77379,
+   -0.9
+  ],
+  "石垣 区画2 (yard-a) 16m L0→L1": [
+   24356,
+   -0.5
+  ],
+  "石垣 区画3 (yard-a) 16m L0→L1": [
+   36423,
+   -0.4
+  ],
+  "丸い樫 35m 近→遠": [
+   17725,
+   1.5
+  ],
+  "tree.forest.oak treeHouse 14m L0→L1": [
+   64920,
+   1.4
+  ],
+  "tree.forest.oak treeHouse 34m L1→L2": [
+   14317,
+   -0.5
+  ],
+  "tree.forest.young treeRoad 14m L0→L1": [
+   34720,
+   -2.8
+  ],
+  "tree.forest.young treeRoad 34m L1→L2": [
+   6956,
+   -3.1
+  ],
+  "tree.forest.young treeFar1 14m L0→L1": [
+   35137,
+   -7.6
+  ],
+  "tree.forest.young treeFar1 34m L1→L2": [
+   6645,
+   1.7
+  ],
+  "tree.forest.young treeFar2 14m L0→L1": [
+   37524,
+   -3.1
+  ],
+  "tree.forest.young treeFar2 34m L1→L2": [
+   7384,
+   -8.4
+  ],
+  "tree.forest.oak treeFar3 14m L0→L1": [
+   74760,
+   -1.5
+  ],
+  "tree.forest.oak treeFar3 34m L1→L2": [
+   16231,
+   0.8
+  ],
+  "石垣 区画0 (yard-b) 16m L0→L1": [
+   63561,
+   -3
+  ],
+  "石垣 区画1 (yard-b) 16m L0→L1": [
+   74639,
+   -1.8
+  ],
+  "石垣 区画2 (yard-b) 16m L0→L1": [
+   23169,
+   -1.2
+  ],
+  "石垣 区画3 (yard-b) 16m L0→L1": [
+   32219,
+   -1
+  ],
+  "角材の柵 18m L0→L1": [
+   7188,
+   -2.1
+  ]
+ },
+ "light": {
+  "Lab": {
+   "host": {
+    "石垣": {
+     "L": 70.4,
+     "a": 4.4,
+     "b": 14,
+     "px": 29370
+    },
+    "柵": {
+     "L": 40.8,
+     "a": 5.7,
+     "b": 17.5,
+     "px": 2968
+    },
+    "葉": {
+     "L": 42.6,
+     "a": -21.5,
+     "b": 44.6,
+     "px": 23062
+    }
+   },
+   "adapted": {
+    "石垣": {
+     "L": 73.1,
+     "a": 4.6,
+     "b": 15,
+     "px": 32192
+    },
+    "柵": {
+     "L": 42.5,
+     "a": 4,
+     "b": 16.6,
+     "px": 4905
+    },
+    "葉": {
+     "L": 46.6,
+     "a": -21.6,
+     "b": 50.4,
+     "px": 10046
+    }
+   },
+   "raw": {
+    "石垣": {
+     "L": 43.6,
+     "a": 0.8,
+     "b": 12.7,
+     "px": 32192
+    },
+    "柵": {
+     "L": 44.1,
+     "a": 0.6,
+     "b": 8.2,
+     "px": 4899
+    },
+    "葉": {
+     "L": 78.3,
+     "a": -23.4,
+     "b": 65.6,
+     "px": 11328
+    }
+   }
+  },
+  "差": {
+   "石垣": {
+    "なじませ": 2.9,
+    "原本の材質のまま": 27.1
+   },
+   "柵": {
+    "なじませ": 2.6,
+    "原本の材質のまま": 11.1
+   },
+   "葉": {
+    "なじませ": 7,
+    "原本の材質のまま": 41.5
+   }
+  }
+ },
+ "controls": {
+  "画面右・指を右へ": true,
+  "画面右・指を左へ": true,
+  "画面右・指を上へ": true,
+  "画面右・指を下へ": true,
+  "画面左・指を右へ": true,
+  "画面左・指を左へ": true,
+  "画面左・指を上へ": true,
+  "画面左・指を下へ": true,
+  "視点パッド・指を右へ": true,
+  "視点パッド・指を左へ": true,
+  "視点パッド・指を上へ": true,
+  "視点パッド・指を下へ": true,
+  "移動と視点を同時": true,
+  "二度押しで拡大しない": true,
+  "キー W で前へ": true,
+  "マウスを右へ引くと右を向く": true,
+  "模擬パッド（移動・視点）": true
+ },
+ "errors": []
+}
