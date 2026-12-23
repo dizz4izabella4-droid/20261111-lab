@@ -10,4 +10,5 @@ const lic = fs.readFileSync(path.join(R, 'vendor/three-LICENSE.txt'), 'utf8');
 const boot = `const A=${JSON.stringify(files)};window.__pack=async n=>{if(!A[n])throw new Error(n+' がありません');return (await fetch('data:application/octet-stream;base64,'+A[n])).arrayBuffer()};window.__workerUrl=URL.createObjectURL(new Blob([${safe(JSON.stringify(worker))}],{type:'text/javascript'}));`;
 h = h.replace(/<script type="importmap">[\s\S]*<\/body>/, () => `<!--\n${lic}\n-->\n<script>${safe(fs.readFileSync(path.join(R, 'vendor/controls-v1.js'), 'utf8'))}</script>\n<script>${boot}</script>\n<script>${safe(app)}</script>\n</body>`);
 h = h.replace(/<p id="rep"[\s\S]*?<\/p>/, ''); // 1枚版には報告を同梱しない
+h = h.replace(/<a class="back"[\s\S]*?<\/a>/g, ''); // 単体では戻り先の研究一覧がない
 fs.writeFileSync(out, h); console.log(out, (h.length / 1048576).toFixed(1) + 'MB');

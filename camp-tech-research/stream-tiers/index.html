@@ -8,29 +8,33 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:#cdd9dc;color:var(--ink);font:15px/1.65 "Hiragino Sans","Yu Gothic","Noto Sans JP",Meiryo,sans-serif}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0;-webkit-user-select:none;user-select:none}
-button{font:inherit;font-size:14px;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer}
-button:focus-visible,a:focus-visible{outline:2px solid var(--mid);outline-offset:2px}button[aria-pressed=true]{background:#fff8ea;color:#2f2a22}button:disabled{opacity:.5}
-#top{position:fixed;z-index:20;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;pointer-events:none}#top>*{pointer-events:auto}
+button,.back{font:inherit;font-size:14px;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer}
+.back{display:inline-flex;align-items:center;text-decoration:none}button:focus-visible,a:focus-visible{outline:2px solid var(--mid);outline-offset:2px}button[aria-pressed=true]{background:#fff8ea;color:#2f2a22}button:disabled{opacity:.5}
+#hud{--stick:clamp(70px,22vmin,110px);position:fixed;z-index:30;inset:0;display:flex;flex-direction:column;gap:8px;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#top{flex:none;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}#top>*{pointer-events:auto}
 #mapbox{flex:1 1 240px;max-width:560px;background:var(--paper);border-radius:4px;padding:7px 12px 6px}
 #strip{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;position:relative}#strip i{height:14px;border-radius:2px;background:var(--far);opacity:.8}
 #strip .mid{background:var(--mid)}#strip .near{background:var(--near);opacity:1}#strip .held{box-shadow:inset 0 -4px #fff}#strip .busy{box-shadow:inset 0 -4px #fff8}
 #rail{position:relative;height:9px}#me{position:absolute;top:1px;width:0;height:0;margin-left:-5px;border:5px solid transparent;border-bottom-color:#fff;border-top:0}
 #key{font-size:13px;line-height:1.5}#key b{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px}#key b:first-child{margin-left:0}
-#panel{position:fixed;z-index:30;right:max(12px,env(safe-area-inset-right));top:calc(122px + env(safe-area-inset-top));width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 140px);overflow:auto;background:#2f2a22f2;border-radius:4px;padding:14px;font-size:14px}
+#panel{flex:0 1 auto;min-height:0;align-self:flex-end;width:min(400px,100%);overflow:auto;overscroll-behavior:contain;pointer-events:auto;background:#2f2a22f2;border-radius:4px;padding:14px;font-size:14px}
 #panel h2{font-size:14px;margin:12px 0 6px}#panel h2:first-child{margin-top:0}#panel .r{display:flex;flex-wrap:wrap;gap:6px}#panel button{min-height:40px;padding:0 11px;background:#4a4336}#panel button[aria-pressed=true]{background:#fff8ea}
 #num{white-space:pre-wrap;font-variant-numeric:tabular-nums;margin:10px 0;font-size:13px}#out{width:100%;height:130px;font:16px/1.4 ui-monospace,Menlo,monospace;margin-top:8px;background:#1d1a15;color:inherit;border:1px solid var(--line)}
 .mid0{position:fixed;inset:0;z-index:40;display:grid;align-content:end;padding:max(24px,5vh) max(20px,5vw);background:linear-gradient(0deg,#2a251de8,#2a251d88 45%,#2a251d00 80%)}
-h1{font-size:clamp(30px,4.6vw,48px);line-height:1.15;margin:0 0 10px;letter-spacing:.02em}.mid0 p{margin:0 0 14px;max-width:36em}#go{background:var(--near);border-color:var(--near);color:#fff;font-size:16px;min-width:11em;min-height:50px;justify-self:start}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.15;margin:0 0 10px;letter-spacing:.02em}.mid0 p{margin:0 0 14px;max-width:36em}#go{background:var(--near);border-color:var(--near);color:#fff;font-size:16px;min-width:11em;min-height:50px}.acts{display:flex;flex-wrap:wrap;gap:10px}.acts .back{min-height:50px}
 #loader{z-index:50;align-content:center;background:#2a251de8}.track{height:5px;background:#fff3;max-width:320px}#bar{height:5px;width:0;background:var(--near)}
 #msg{position:fixed;z-index:35;left:50%;bottom:24%;transform:translateX(-50%);background:var(--paper);padding:8px 16px;border-radius:4px;max-width:90vw}
 #help{position:fixed;z-index:10;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));font-size:13px;background:var(--paper);padding:4px 10px;border-radius:4px}html.fantasy-touch #help{bottom:calc(140px + env(safe-area-inset-bottom))}
+/* 指で操作する画面では、パネルを左右の丸に重ねない。縦向きは丸の上まで、低い横向きは丸と丸の間に置く */
+html.fantasy-touch #hud{padding-bottom:calc(var(--stick) + 20px + env(safe-area-inset-bottom))}html.fantasy-touch #panel:not([hidden])~#help{display:none}
+@media (orientation:landscape) and (max-height:500px){html.fantasy-touch #hud{padding-bottom:max(12px,env(safe-area-inset-bottom))}html.fantasy-touch #panel{margin-right:calc(var(--stick) + 14px);width:min(400px,calc(100% - 2*var(--stick) - 28px))}}
 </style></head><body>
 <canvas id="view" tabindex="0" aria-label="歩ける3Dの山道"></canvas>
 <div id="hud" hidden><div id="top"><div id="mapbox"><div id="strip"></div><div id="rail"><div id="me"></div></div><div id="key"><b style="background:var(--near)"></b>近<b style="background:var(--mid)"></b>中<b style="background:var(--far)"></b>遠　下の白線は「近」を保持中</div></div>
-<button id="auto">自動で往復</button><button id="tint" aria-pressed="false">近中遠を色分け</button><button id="panelBtn" aria-expanded="false">方式と計測</button></div>
+<button id="auto">自動で往復</button><button id="tint" aria-pressed="false">近中遠を色分け</button><button id="panelBtn" aria-expanded="false">方式と計測</button><a class="back" href="../">研究一覧へ</a></div>
 <div id="panel" hidden><h2>読み込みの方式</h2><div class="r" id="modes"></div><h2>回線</h2><div class="r" id="nets"></div><div id="num"></div><div class="r"><button id="rec">1往復を計測</button><button id="copy">結果を写す</button><button id="fail">次の読み込みを失敗させる</button></div><p id="rep" style="margin:10px 0 0"><a href="./report.html" style="color:inherit">結果と採用条件の報告を読む</a></p><textarea id="out" hidden readonly aria-label="計測結果"></textarea></div>
 <div id="msg" role="status" hidden></div><div id="help">W A S D で歩く・Shift で走る・ドラッグで見回す・C 色分け・F 計測</div></div>
-<div id="start" class="mid0" hidden><h1>緑の谷から紅葉の村まで、止まらずに歩く</h1><p>約380mの仮の山道です。12の区画が、歩く先で近・中・遠と姿を変えます。右上の「方式と計測」で、読み込み方を5通り切り替えて比べられます。</p><button id="go">歩きはじめる</button></div>
+<div id="start" class="mid0" hidden><h1>緑の谷から紅葉の村まで、止まらずに歩く</h1><p>約380mの仮の山道です。12の区画が、歩く先で近・中・遠と姿を変えます。右上の「方式と計測」で、読み込み方を5通り切り替えて比べられます。</p><div class="acts"><button id="go">歩きはじめる</button><a class="back" href="../">研究一覧へ戻る</a></div></div>
 <div id="loader" class="mid0"><p id="load">景色を用意しています</p><div class="track"><div id="bar"></div></div></div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script src="./vendor/controls-v1.js"></script><script type="module" src="./app.js"></script>
