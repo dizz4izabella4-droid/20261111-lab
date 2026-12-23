@@ -1,0 +1,7 @@
+// 限界さがし：「先読み＋段階的＋解放」で片道を走り、足元が粗くなる速さと回線の境を見る（通信の間に合い方だけを見るので3本並行）
+import fs from 'node:fs'; import { serve, open, go } from './lib.mjs';
+const J = [[4.3, 1], [4.3, 2], [4.3, 20], [8, 2], [8, 3], [8, 5], [8, 20], [12, 3], [12, 5], [20, 5], [20, 10], [20, 20]], R = []; const q = [...J].sort((a, b) => a[0] - b[0]);
+await Promise.all([0, 1, 2].map(async () => { while (q.length) { const [v, m] = q.shift(), sv = await serve({ mbps: m, rtt: 60 }), { b, p, errors } = await open({ view: { width: 320, height: 180 } });
+  await go(p, sv.url + 'index.html?measure&vw=320&vh=180&mode=full'); await p.evaluate(([v]) => { ST.begin(); window.__done = false; ST.startRec(); ST.trip(v, 1, { onTurn: () => (window.__done = true) }); }, [v]); await p.waitForFunction(() => window.__done, null, { timeout: 200000 });
+  const r = await p.evaluate(() => { const rows = ST.stopRec(); return { 粗い秒: +(rows.reduce((a, x) => a + (x[9] ? x[1] : 0), 0) / 1000).toFixed(1), 全体秒: +((rows.at(-1)[0] - rows[0][0]) / 1000).toFixed(1), 遅れた区画: ST.stream.stat.late, 用意最大ms: Math.max(...ST.stream.stat.readyMs), GPU最大MB: +(Math.max(...rows.map((x) => x[6])) / 1048576).toFixed(0) }; }); R.push({ 速さ: v, Mbps: m, ...r, errors: errors.length }); console.log(JSON.stringify(R.at(-1))); await b.close(); sv.close(); } }));
+R.sort((a, b) => a.速さ - b.速さ || a.Mbps - b.Mbps); fs.writeFileSync('tests/limits.json', JSON.stringify(R, null, 1));
