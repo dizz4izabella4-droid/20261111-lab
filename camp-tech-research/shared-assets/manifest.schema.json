@@ -1,0 +1,20 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "camp-shared-assets/1", "title": "共有部品の目録", "type": "object",
+ "required": ["schema", "version", "resident", "assets", "sections", "previous"],
+ "properties": {
+  "schema": { "const": "camp-shared-assets/1", "description": "形式の版。違う形式は読み込みを拒否する" },
+  "version": { "type": "integer", "minimum": 1, "description": "中身の版。増えるだけで、戻す時も新しい番号にする" },
+  "built": { "type": "string", "format": "date" },
+  "resident": { "type": "object", "description": "常駐する物（遠い姿など）。解放の対象外", "additionalProperties": { "$ref": "#/$defs/file" } },
+  "assets": { "type": "object", "description": "部品ID → 中身。同じ sha256 は、IDや区画が違っても1つの物として扱う", "additionalProperties": { "$ref": "#/$defs/asset" } },
+  "sections": { "type": "object", "additionalProperties": { "type": "object", "required": ["name", "need"], "properties": { "name": { "type": "string" }, "need": { "type": "array", "uniqueItems": true, "items": { "type": "string" }, "description": "この区画が使う部品ID。色味・配置は区画側のコードが持ち、ここには書かない" }, "pack": { "$ref": "#/$defs/file", "description": "比較用の個別パック。共通ストアだけで使うなら不要" } } } },
+  "previous": { "oneOf": [{ "type": "null" }, { "type": "object", "required": ["version", "keep"], "properties": { "version": { "type": "integer" }, "keep": { "type": "array", "items": { "$ref": "#/$defs/sha" }, "description": "1つ前の版が使う中身。端末の控えからも配信からも、まだ消さない" } } }] }
+ },
+ "$defs": {
+  "sha": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+  "file": { "type": "object", "required": ["file", "sha256", "bytes"], "properties": { "file": { "type": "string", "pattern": "\\.[0-9a-f]{16}\\.[a-z0-9]+$", "description": "名前に中身のハッシュ先頭16桁を入れる。上書きしない" }, "sha256": { "$ref": "#/$defs/sha" }, "bytes": { "type": "integer", "minimum": 1 } } },
+  "asset": { "allOf": [{ "$ref": "#/$defs/file" }], "required": ["kind", "gpuBytes", "fallback", "license", "source"], "properties": {
+    "kind": { "enum": ["mesh", "texture"] }, "gpuBytes": { "type": "integer", "description": "GPUでの大きさの見積もり。1コマの送信量と控えの上限の計算に使う" }, "tris": { "type": "number" }, "size": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 }, "colorSpace": { "enum": ["srgb", "linear"], "default": "srgb" },
+    "fallback": { "enum": ["far", "flat", "skip"], "description": "失敗時：far＝常駐の遠い姿のまま、flat＝平均色、skip＝出さない" }, "license": { "type": "string" }, "source": { "type": "string" } } }
+ }
+}

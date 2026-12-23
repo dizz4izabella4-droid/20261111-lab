@@ -1,0 +1,12 @@
+// 3方式の測定：node tests/measure.mjs [回数] [on|off 端末の控え] [出力]。1方式ずつ新しいブラウザで、順番を回ごとに入れ替える
+import fs from 'node:fs'; import os from 'node:os'; import { execSync } from 'node:child_process'; import { serve, open, go } from './lib.mjs';
+const [reps = 3, cache = 'on', out = 'tests/measure-on.json'] = process.argv.slice(2), modes = ['pack', 'url', 'store'], res = [], cond = { 速さ: 10, Mbps: 20, rttMs: 60, 画素: [480, 270], 端末の控え: cache, cpu: os.cpus()[0].model, コア: os.cpus().length, 描画: 'SwiftShader（GPUなし）' };
+const rss = () => { let g = 0, r = 0; for (const l of execSync('ps -eo rss=,args=').toString().split('\n')) { const m = l.match(/^\s*(\d+)\s+(.*)$/); if (!m) continue; if (/--type=gpu-process/.test(m[2])) g += +m[1] / 1024; else if (/--type=renderer/.test(m[2])) r += +m[1] / 1024; } return [Math.round(g), Math.round(r)]; };
+for (let k = 0; k < +reps; k++) for (let j = 0; j < 3; j++) {
+  const mode = modes[(j + k) % 3], sv = await serve({ mbps: 20, rtt: 60 }), { b, p, errors } = await open(); await go(p, sv.url + `index.html?measure&vw=480&vh=270&mode=${mode}&cache=${cache}`); const boot = { ms: await p.evaluate(() => Math.round(SA.bootMs)), KB: Math.round(sv.st.bytes / 1024), 回: sv.st.req };
+  await p.evaluate(() => { SA.begin(); globalThis.gc?.(); }); await p.waitForTimeout(2000); const mem = [rss()]; await p.evaluate(() => { window.__done = false; SA.startRec(); SA.trip(10, 1, { onTurn() { window.__turn = SA.source.stat.netBytes; }, done() { window.__done = true; } }); });
+  while (!(await p.evaluate(() => window.__done))) { await p.waitForTimeout(2000); mem.push(rss()); }
+  const r = await p.evaluate(() => { const rows = SA.stopRec(); return { rows, sum: SA.summary(rows), store: SA.stage.store.stat, src: SA.source.stat, 用意ms: SA.logs.filter((l) => l[1] === 'ready').map((l) => [l[3].id, l[3].ms]), 復路の通信B: SA.source.stat.netBytes - window.__turn }; });
+  res.push({ mode, rep: k, boot, 通信: { KB: Math.round(sv.st.bytes / 1024), 回: sv.st.req }, GPU実メモリMB: { 最大: Math.max(...mem.map((m) => m[0])), 平均: Math.round(mem.reduce((a, m) => a + m[0], 0) / mem.length) }, ページ実メモリ最大MB: Math.max(...mem.map((m) => m[1])), ...r, errors }); const x = res.at(-1); console.log(mode, k, JSON.stringify([boot, x.通信, x.sum, x.用意ms, x.GPU実メモリMB, x.store.uploads, errors.length])); await b.close(); sv.close();
+  fs.writeFileSync(out, JSON.stringify({ 条件: cond, 列: ['t', '間隔ms', '更新ms', 's', '送信B', 'GPU確保B', '通信累計B', '部品', '台帳のずれ', '用意待ち'], res })); }
+process.exit();

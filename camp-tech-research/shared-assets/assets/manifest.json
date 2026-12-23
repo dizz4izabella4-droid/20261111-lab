@@ -1,0 +1,357 @@
+{
+ "schema": "camp-shared-assets/1",
+ "version": 1,
+ "built": "2026-12-23",
+ "resident": {
+  "far": {
+   "kind": "mesh",
+   "file": "blobs/far.bc8273314727944c.bin",
+   "sha256": "bc8273314727944cfd09ebc92af1e7b6fbc03e6f04340e21c52e25e3c14d3451",
+   "bytes": 66793
+  }
+ },
+ "assets": {
+  "tree.oak0": {
+   "kind": "mesh",
+   "file": "blobs/tree-oak0.e091bfa87e906025.bin",
+   "sha256": "e091bfa87e9060251a7397652cc245396a7cf3b5b4d22e04822b91ae0fbeceb4",
+   "bytes": 837487,
+   "fallback": "far",
+   "license": "self-made",
+   "source": "tools/gen（麦穂と風車の巡礼路・自動の道の自作コード）",
+   "gpuBytes": 2168880,
+   "tris": 35852
+  },
+  "tree.oak1": {
+   "kind": "mesh",
+   "file": "blobs/tree-oak1.50b2c2900c8b3640.bin",
+   "sha256": "50b2c2900c8b3640ffa0d0a7286b25772fb7f8970252938e95913ae3fe80e922",
+   "bytes": 838793,
+   "fallback": "far",
+   "license": "self-made",
+   "source": "tools/gen（麦穂と風車の巡礼路・自動の道の自作コード）",
+   "gpuBytes": 2168880,
+   "tris": 35852
+  },
+  "tree.birch0": {
+   "kind": "mesh",
+   "file": "blobs/tree-birch0.daeb2c6aa2f46528.bin",
+   "sha256": "daeb2c6aa2f46528288d1245dd385b34ae960647837b36dd69571c7aba3f2d6b",
+   "bytes": 630828,
+   "fallback": "far",
+   "license": "self-made",
+   "source": "tools/gen（麦穂と風車の巡礼路・自動の道の自作コード）",
+   "gpuBytes": 1675440,
+   "tris": 27628
+  },
+  "tree.fir0": {
+   "kind": "mesh",
+   "file": "blobs/tree-fir0.88ce0c650a1b10e1.bin",
+   "sha256": "88ce0c650a1b10e1f2d47242e49fcfc7d290858a8d5ec547b702dd6e5a3e9fe5",
+   "bytes": 143684,
+   "fallback": "far",
+   "license": "self-made",
+   "source": "tools/gen（麦穂と風車の巡礼路・自動の道の自作コード）",
+   "gpuBytes": 340008,
+   "tris": 5602
+  },
+  "rock": {
+   "kind": "mesh",
+   "file": "blobs/rock.37f4011464362675.bin",
+   "sha256": "37f4011464362675a50f04529f072adbf470890024a7f358373107681299ea56",
+   "bytes": 40552,
+   "fallback": "skip",
+   "license": "self-made",
+   "source": "tools/gen（麦穂と風車の巡礼路・自動の道の自作コード）",
+   "gpuBytes": 174240,
+   "tris": 2904
+  },
+  "wallstone": {
+   "kind": "mesh",
+   "file": "blobs/wallstone.9004767226c343fd.bin",
+   "sha256": "9004767226c343fd8c642cca7a0eb1b3f0433c9b2e1b14b90370149261276670",
+   "bytes": 18200,
+   "fallback": "skip",
+   "license": "self-made",
+   "source": "tools/gen（麦穂と風車の巡礼路・自動の道の自作コード）",
+   "gpuBytes": 72000,
+   "tris": 1200
+  },
+  "grass": {
+   "kind": "mesh",
+   "file": "blobs/grass.63d295ad370d61cf.bin",
+   "sha256": "63d295ad370d61cf626a582abfddd3918a7e27ba847d0ef46057b9216bb903b2",
+   "bytes": 535,
+   "fallback": "skip",
+   "license": "self-made",
+   "source": "本研究 tools/bake.mjs",
+   "gpuBytes": 1260,
+   "tris": 21
+  },
+  "daisy": {
+   "kind": "mesh",
+   "file": "blobs/daisy.8279b6349d087bbe.bin",
+   "sha256": "8279b6349d087bbe044f503bddaddee43b542017fdd1d75632aa8d963c6e70a0",
+   "bytes": 9918,
+   "fallback": "skip",
+   "license": "self-made",
+   "source": "tools/gen（麦穂と風車の巡礼路・自動の道の自作コード）",
+   "gpuBytes": 28260,
+   "tris": 471
+  },
+  "gate": {
+   "kind": "mesh",
+   "file": "blobs/gate.5ed132dac3588130.bin",
+   "sha256": "5ed132dac358813068f0c6200501a08587fded16e82af7e5c8a59d10c9cd1c7d",
+   "bytes": 8994,
+   "fallback": "skip",
+   "license": "self-made",
+   "source": "本研究 tools/bake.mjs",
+   "gpuBytes": 68208,
+   "tris": 812
+  },
+  "house": {
+   "kind": "mesh",
+   "file": "blobs/house.d00fe296b84f3895.bin",
+   "sha256": "d00fe296b84f3895cba4d670f29cc5ddc0b8b02e706f90956efb01d5b8a4ac2b",
+   "bytes": 6496,
+   "fallback": "skip",
+   "license": "self-made",
+   "source": "本研究 tools/bake.mjs",
+   "gpuBytes": 49056,
+   "tris": 584
+  },
+  "arch": {
+   "kind": "mesh",
+   "file": "blobs/arch.f0ec462bcbf40d87.bin",
+   "sha256": "f0ec462bcbf40d87bbd6a24e03b7a8ffcb91288608b1670188832b96c336fdbf",
+   "bytes": 17045,
+   "fallback": "skip",
+   "license": "self-made",
+   "source": "本研究 tools/bake.mjs",
+   "gpuBytes": 111216,
+   "tris": 1324
+  },
+  "tex.bark": {
+   "kind": "texture",
+   "file": "blobs/tex-bark.6dd2ac72b46e4fd5.webp",
+   "sha256": "6dd2ac72b46e4fd57bf0c1c6f682bc24a75307c95c20f1695a15fac716d20ed6",
+   "bytes": 51744,
+   "fallback": "flat",
+   "license": "self-made",
+   "source": "fantasy-wheat-pilgrimage/assets",
+   "size": [
+    512,
+    512
+   ],
+   "gpuBytes": 1398101
+  },
+  "tex.bark_n": {
+   "kind": "texture",
+   "file": "blobs/tex-bark_n.985ef5cca837ccaa.webp",
+   "sha256": "985ef5cca837ccaa9361ffbbeac6c070d0460d30f02234ddc56f5ced6c629812",
+   "bytes": 73062,
+   "fallback": "flat",
+   "license": "self-made",
+   "source": "fantasy-wheat-pilgrimage/assets",
+   "size": [
+    512,
+    512
+   ],
+   "gpuBytes": 1398101,
+   "colorSpace": "linear"
+  },
+  "tex.rock": {
+   "kind": "texture",
+   "file": "blobs/tex-rock.f5b867fc2de45dbd.webp",
+   "sha256": "f5b867fc2de45dbda3caeedcd4dce300a7bfe33a463f59402db8dd9323f13af5",
+   "bytes": 145692,
+   "fallback": "flat",
+   "license": "self-made",
+   "source": "fantasy-wheat-pilgrimage/assets",
+   "size": [
+    1024,
+    1024
+   ],
+   "gpuBytes": 5592405
+  },
+  "tex.rock_n": {
+   "kind": "texture",
+   "file": "blobs/tex-rock_n.7fcc3af3701af0f9.webp",
+   "sha256": "7fcc3af3701af0f935dfa6c50be7e2e6a3ef2107bd340b2fc12219d755417683",
+   "bytes": 178246,
+   "fallback": "flat",
+   "license": "self-made",
+   "source": "fantasy-wheat-pilgrimage/assets",
+   "size": [
+    1024,
+    1024
+   ],
+   "gpuBytes": 5592405,
+   "colorSpace": "linear"
+  },
+  "tex.dirt": {
+   "kind": "texture",
+   "file": "blobs/tex-dirt.bb5a0640ec5202b9.webp",
+   "sha256": "bb5a0640ec5202b92d04aed469933b223e741241de6723aabc752b5381cd8251",
+   "bytes": 152562,
+   "fallback": "flat",
+   "license": "self-made",
+   "source": "fantasy-wheat-pilgrimage/assets",
+   "size": [
+    1024,
+    1024
+   ],
+   "gpuBytes": 5592405
+  },
+  "tex.dirt_n": {
+   "kind": "texture",
+   "file": "blobs/tex-dirt_n.2f262b1dadf46f3b.webp",
+   "sha256": "2f262b1dadf46f3bb3553389395d5d50e2d502d33fe9a70967774a2154004dc3",
+   "bytes": 121204,
+   "fallback": "flat",
+   "license": "self-made",
+   "source": "fantasy-wheat-pilgrimage/assets",
+   "size": [
+    1024,
+    1024
+   ],
+   "gpuBytes": 5592405,
+   "colorSpace": "linear"
+  },
+  "tex.wood": {
+   "kind": "texture",
+   "file": "blobs/tex-wood.d693ffd1bacd7ede.webp",
+   "sha256": "d693ffd1bacd7edeb5c3a99af385ed1a43a1658bbfc07e196219d498312e0930",
+   "bytes": 26038,
+   "fallback": "flat",
+   "license": "self-made",
+   "source": "fantasy-wheat-pilgrimage/assets",
+   "size": [
+    512,
+    512
+   ],
+   "gpuBytes": 1398101
+  },
+  "tex.rubble": {
+   "kind": "texture",
+   "file": "blobs/tex-rubble.24bc7920800b8672.webp",
+   "sha256": "24bc7920800b867290b69744c1a0eccfbb9176fb50d5925bd6773fd15ed22765",
+   "bytes": 113638,
+   "fallback": "flat",
+   "license": "self-made",
+   "source": "fantasy-wheat-pilgrimage/assets",
+   "size": [
+    1024,
+    1024
+   ],
+   "gpuBytes": 5592405
+  },
+  "tex.shingle": {
+   "kind": "texture",
+   "file": "blobs/tex-shingle.5cc9f1cb3d6a658a.webp",
+   "sha256": "5cc9f1cb3d6a658a40e691f41580211d1115f5c21519e0f745933ea362dbcc9b",
+   "bytes": 121920,
+   "fallback": "flat",
+   "license": "self-made",
+   "source": "fantasy-wheat-pilgrimage/assets",
+   "size": [
+    1024,
+    1024
+   ],
+   "gpuBytes": 5592405
+  },
+  "tex.litter": {
+   "kind": "texture",
+   "file": "blobs/tex-litter.4d987845a5514602.webp",
+   "sha256": "4d987845a5514602b09cd2b4515409216f5158d7899287f0ee35b5707ac12bd2",
+   "bytes": 338872,
+   "fallback": "flat",
+   "license": "self-made",
+   "source": "本研究 tools/paint.py",
+   "size": [
+    1024,
+    1024
+   ],
+   "gpuBytes": 5592405
+  }
+ },
+ "sections": {
+  "A": {
+   "name": "緑の牧草道",
+   "need": [
+    "tree.oak0",
+    "tree.oak1",
+    "rock",
+    "wallstone",
+    "grass",
+    "tex.bark",
+    "tex.bark_n",
+    "tex.rock",
+    "tex.rock_n",
+    "tex.dirt",
+    "tex.dirt_n",
+    "daisy",
+    "gate",
+    "tex.wood"
+   ],
+   "pack": {
+    "file": "packs/A.c66639ec8c2f33dc.pack",
+    "sha256": "c66639ec8c2f33dc4ff21141fb52ba1447df22bb89378c424bdbf0576375d735",
+    "bytes": 2504702
+   }
+  },
+  "B": {
+   "name": "石積みの家",
+   "need": [
+    "tree.oak0",
+    "tree.oak1",
+    "rock",
+    "wallstone",
+    "grass",
+    "tex.bark",
+    "tex.bark_n",
+    "tex.rock",
+    "tex.rock_n",
+    "tex.dirt",
+    "tex.dirt_n",
+    "tree.birch0",
+    "house",
+    "tex.wood",
+    "tex.rubble",
+    "tex.shingle"
+   ],
+   "pack": {
+    "file": "packs/B.dcb92f5b74689310.pack",
+    "sha256": "dcb92f5b74689310f6392aa13e7da4843e4c2912534e1da001f7b3aa342b4445",
+    "bytes": 3358928
+   }
+  },
+  "C": {
+   "name": "紅葉の坂",
+   "need": [
+    "tree.oak0",
+    "tree.oak1",
+    "rock",
+    "wallstone",
+    "grass",
+    "tex.bark",
+    "tex.bark_n",
+    "tex.rock",
+    "tex.rock_n",
+    "tex.dirt",
+    "tex.dirt_n",
+    "tree.fir0",
+    "arch",
+    "tex.rubble",
+    "tex.litter"
+   ],
+   "pack": {
+    "file": "packs/C.175157786aef26ee.pack",
+    "sha256": "175157786aef26ee264ff37da929deae84628c02a8fc3a4e1526a7614ec6a026",
+    "bytes": 3073124
+   }
+  }
+ },
+ "previous": null
+}
