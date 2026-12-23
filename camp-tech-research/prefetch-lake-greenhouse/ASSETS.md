@@ -1,4 +1,0 @@
-- three.js 0.170.0：MIT（THREE-LICENSE.txt）
-- 朝凪の鏡湖 v8・光降る温室 v4：Driveの制作ソース原本（自作）。source/orig に無改変で同梱（orig.sha256 で照合）
-- controls-v1.js：20261111-lab/fantasy-controls（自作の共通操作、無改変）
-- 外部の素材・動画内のコードは使っていない
