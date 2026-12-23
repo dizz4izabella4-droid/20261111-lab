@@ -228,6 +228,51 @@
       "blob": "bb8ce19b87b1d79e992c0d879a6589a461a3b394",
       "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-wheat-pilgrimage/",
       "capture_sha256": "8fb962bd706bdbdb49cb8d6b172dd0f80b27293bcc928ae516b4b3ec5097515d"
+    },
+    "fantasy-birch-lake": {
+      "label": "白樺の湖畔と古い石橋（実験）",
+      "description": "白樺の葉が揺れる湖畔から、映り込みの美しい三連石橋を渡る。",
+      "version": "実験 v1",
+      "image": "../fantasy-birch-lake/preview.jpg",
+      "blob": "784a183aaa5bd5cd65f68cdb6f33b97deeb5c7a0",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-birch-lake/",
+      "capture_sha256": "7dbb302d0296e2d3029956e0e7b33cc3b32418fd0d04260a722feb9fbdc66cb0"
+    },
+    "fantasy-alpine-meadow": {
+      "label": "高山の花野と放牧小屋",
+      "description": "花咲く高原の小径を歩き、石造りの小屋と遠くの城を望む。",
+      "version": "v1",
+      "image": "../fantasy-alpine-meadow/preview.jpg",
+      "blob": "3334de8e6072d39e1be88858100fb61139ca3988",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-alpine-meadow/",
+      "capture_sha256": "708c3d7b7485e1b6e5898268e78013758fdd186c36cc016b2936604affc369b2"
+    },
+    "fantasy-olive-terrace": {
+      "label": "石灰台地のオリーブ並木",
+      "description": "石灰台地のオリーブ並木を巡り、明るい谷の風景を見渡す。",
+      "version": "v1",
+      "image": "../fantasy-olive-terrace/preview.jpg",
+      "blob": "5781721c4dba35f4e0edca72de9672d9a1bc719a",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-olive-terrace/",
+      "capture_sha256": "9fc9b649759fab72285e474faecda47d5591029112c9a603368b4d6cd04c8fb1"
+    },
+    "fantasy-spring-marsh": {
+      "label": "春の湿原と花咲く木道",
+      "description": "春の花と水辺に囲まれた木道を、ゆっくり歩く。",
+      "version": "v1",
+      "image": "../fantasy-spring-marsh/preview.jpg",
+      "blob": "4aed64a4f62546775be159c957b6fe8e7645198d",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-spring-marsh/",
+      "capture_sha256": "f75e23b1c1dec72579cdbc04267a2953918e11940fa8146476d6c202048dee56"
+    },
+    "fantasy-river-market": {
+      "label": "広い浅瀬の河畔市場と船着き場",
+      "description": "川沿いの市場を抜け、白石の倉と船着き場へ。",
+      "version": "v1",
+      "image": "../fantasy-river-market/preview.jpg",
+      "blob": "f13ce894b02a274fd2dafa938f4875a0dc80e276",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-river-market/",
+      "capture_sha256": "3d154c90c161711de8baadedb3b41395f2e183ef962ca1f94ea58302f2a2229b"
     }
   }
 }
