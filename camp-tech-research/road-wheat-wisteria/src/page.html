@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="ja"><head><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>麦の丘から白い石の街へ（接続の試作）</title><meta name="robots" content="noindex"><style>
+:root{color-scheme:light}html,body{margin:0;height:100%;background:#cfe3f8;overflow:hidden;overscroll-behavior:none}body{font:14px/1.6 "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,"Noto Sans JP",sans-serif;color:#33352c}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:none}
+nav{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));left:calc(12px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;pointer-events:none}
+nav>*{pointer-events:auto;box-sizing:border-box;min-height:36px;font:inherit;line-height:1.4;color:#33352c;background:#fffdf5e8;border:1px solid #a9a78f;border-radius:4px;padding:7px 11px;cursor:pointer;touch-action:manipulation}
+nav>*:hover{background:#fff}nav>*:focus-visible,#map button:focus-visible{outline:2px solid #2f6a4a;outline-offset:2px}nav>[aria-pressed=true]{background:#e3edd6;border-color:#6b8b58}
+#hint{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#fffdf5e8;padding:8px 14px;border-radius:4px;transition:opacity .8s;pointer-events:none}.off{opacity:0;pointer-events:none}.t{display:none}
+.fantasy-touch .t{display:inline}.fantasy-touch .k{display:none}.fantasy-touch #hint{left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));white-space:nowrap}.fantasy-touch nav>*{min-height:44px}
+@media(max-width:560px){nav>*{padding:7px 9px;font-size:13px}}@media(max-height:480px){.fantasy-touch #hint{bottom:16px}}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(#cfe3f8,#f6eee0);transition:opacity .9s;z-index:60}#load b{font-size:22px;font-weight:600}
+#fps{position:fixed;left:12px;top:64px;background:#fffc;font:12px system-ui;white-space:pre}
+#map{position:fixed;z-index:40;top:calc(62px + env(safe-area-inset-top,0px));bottom:12px;right:12px;width:min(430px,calc(100vw - 24px));background:#fdfcf6;border:1px solid #a9a78f;border-radius:4px;display:none;flex-direction:column}#map.on{display:flex}#map canvas{flex:1;min-height:0;width:100%;touch-action:none;cursor:pointer}#map p{margin:0;padding:6px 12px 8px;font-size:12px;border-top:1px solid #dcd9c6}
+</style></head><body><canvas id="c" tabindex="0" aria-label="麦の丘から白い石の街へ続く街道の3D風景"></canvas><div id="fps"></div>
+<nav><button data-go="wheat">麦の巡礼路</button><button data-go="north">北口</button><button data-go="valley">谷の木立</button><button data-go="rise">登り返し</button><button data-go="gate">街の口</button><button data-go="court">藤の中庭</button><button id="m" aria-pressed="false">制作白地図</button><button id="q"></button><button id="snd"></button></nav>
+<div id="map" role="region" aria-label="制作白地図"><canvas></canvas><p id="mapt"></p></div>
+<div id="hint"><span class="k">WASDで歩く　ドラッグで見回す　Shiftで早足　Mで制作白地図</span><span class="t">左下で歩く　画面をなぞって見回す</span></div>
+<div id="load"><b>麦の丘から白い石の街へ</b><span>準備しています</span></div>
+<!--CODE--></body></html>

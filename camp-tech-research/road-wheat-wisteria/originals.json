@@ -1,0 +1,23 @@
+{
+ "note": "組み込んだ原本と、その中身の印（SHA-256）。原本は読み取りだけ",
+ "files": {
+  "camp-tech-research/auto-road/src/gen/util.js": "a0d3096d2e8e248b49f198b566e31fad096a9d938ff5afbe48fa186838402609",
+  "camp-tech-research/auto-road/src/gen/world.js": "93024bf2bf979f9823f9a8395c5a66ebc0b64452f4d5c0b99ed318f46ed63084",
+  "fantasy-wheat-pilgrimage/src/field.js": "211a139360eba4c5ba50abf0efd8f53e5dc36931e1d652bdb2828897b164e404",
+  "fantasy-wheat-pilgrimage/src/flora.js": "44bde6146287e1a5088b13e69f5ced1bfd95311695b0e1c16f33748a15c2dd70",
+  "fantasy-wheat-pilgrimage/src/kit.js": "d6f032e2bb040100b4a3ca7f974bae9a7dc18256282fb990c92bbf46164ecd29",
+  "fantasy-wheat-pilgrimage/src/land.js": "d8a329d46e0e7931602148c9302c17b3e7ca6c074320f5b35eced8466bb05d25",
+  "fantasy-wheat-pilgrimage/src/mats.js": "94a89615e5cdaadc33aba8f2378d1830f23c5e97a551e41f64757eb7ccdbf080",
+  "fantasy-wheat-pilgrimage/src/mill.js": "b3fc5ebd5c1f2f47256bc2b02c24521333ca757b9c76c4e3c430391d4ad5a0ba",
+  "fantasy-wheat-pilgrimage/src/sky.js": "f52ebbfeeb7e854ff075e36bd7b9bcfea44ff21c31823cdf7baad89d3de0a081",
+  "fantasy-wheat-pilgrimage/src/sound.js": "ed1e8e08ac8cdac9626f88ee7fde9cc11a44971f5badee5342206c15872b7afb",
+  "fantasy-wheat-pilgrimage/src/stone.js": "141f1170cb6238736171c3fb4de8f1900f79e8a7614c8817aa9bdfdcb8e149df",
+  "fantasy-wheat-pilgrimage/src/world.js": "c910975939bf0bd5a739522229ab5d83cfb8b5b3bbfc090cc84acbea883bc8aa",
+  "fantasy-wisteria-court/src/court.js": "9ee4aa7f4f202a3a22f92f0c2895e7631f28cd8b0c5533f37d2961b5f0304d3d",
+  "fantasy-wisteria-court/src/flora.js": "e0a36263e7ca5885a39f43f8c36540c72393080ca50fb89a4bc2199aa47c56d7",
+  "fantasy-wisteria-court/src/kit.js": "d681d42dba2ebf69680067f66d3685474a81a62c088b1c05197dd76ea014e62a",
+  "fantasy-wisteria-court/src/main.js": "793ed208649802853183aecfeffb959fca4d11a6bfb875264cf7aa60659f1fc4",
+  "fantasy-wisteria-court/src/mats.js": "3fc7526a87b1d7c16038314dff17cc940b46b1f387e0653dd24303a1a73099f1",
+  "fantasy-wisteria-court/src/sound.js": "15f3f1e4ed7668eeb2e0bd401d061c489971c7d8d3150dcfee7128ccf14b32b9"
+ }
+}
