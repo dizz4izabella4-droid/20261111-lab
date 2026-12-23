@@ -273,6 +273,24 @@
       "blob": "f13ce894b02a274fd2dafa938f4875a0dc80e276",
       "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-river-market/",
       "capture_sha256": "3d154c90c161711de8baadedb3b41395f2e183ef962ca1f94ea58302f2a2229b"
+    },
+    "fantasy-vineyard-terrace": {
+      "label": "葡萄畑の段丘と小さなワイン農園",
+      "description": "色づく葡萄の段丘を下り、石造りの農園と遠くの村を巡る。",
+      "version": "v1.1",
+      "image": "../fantasy-vineyard-terrace/preview.jpg",
+      "blob": "de78d1b2b7388f859945b27d9498481a8aa1d087",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-vineyard-terrace/",
+      "capture_sha256": "e24e2b90f0df158603ca7494738f460c34bb2a28c4a3d1cbeaba9ab6dfe55d7e"
+    },
+    "fantasy-pine-shore": {
+      "label": "海風の松原と白い砂浜",
+      "description": "松の木陰から白い砂浜と青く澄んだ海を望む。",
+      "version": "v1.1",
+      "image": "../fantasy-pine-shore/preview.jpg",
+      "blob": "ccc8f7a5a283c85ce926a38cb54a03245b71e3b0",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-pine-shore/",
+      "capture_sha256": "1e24cead4d863d4caf8fbdf2cc3fa722a5fa943e8752cc7d462995f1cbe2fc2e"
     }
   }
 }
