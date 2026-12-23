@@ -1,0 +1,283 @@
+{
+ "schema": "camp-3d-research-evidence.v1",
+ "id": "baked-cafe",
+ "version": "v1",
+ "date": "2026-12-23",
+ "path": "baked-cafe/",
+ "branch": "research/baked-cafe",
+ "base": "3fad0bdc9d5fcbfc514e508730db5d033da48a9c",
+ "status": "unpublished",
+ "conditions": {
+  "lights": "fixed",
+  "geometry": "static",
+  "three": "0.180.0",
+  "reference": "C path tracer, 256 GGX spp, wet ground pixels, 640x360"
+ },
+ "decisions": {
+  "adopt": [
+   "C_lite: half-size lightmap + 7 reflection cards x1 tap",
+   "C_standard: directional lightmap + 7 cards x3 taps"
+  ],
+  "conditional": [
+   "B: planar projected irradiance + box probe (retrofit without second UV)"
+  ],
+  "reject": [
+   "uncorrected env map",
+   "5 cards without side walls",
+   "5 taps"
+  ]
+ },
+ "metrics": {
+  "env": {
+   "five_views": {
+    "rmse": 32.972,
+    "corr": 0.15,
+    "mean": 1.494
+   },
+   "walk8": {
+    "rmse": 29.038,
+    "corr": 0.1,
+    "mean": 1.672
+   }
+  },
+  "box": {
+   "five_views": {
+    "rmse": 21.228,
+    "corr": 0.446,
+    "mean": 0.639
+   },
+   "walk8": {
+    "rmse": 21.03,
+    "corr": 0.413,
+    "mean": 0.611
+   }
+  },
+  "box5": {
+   "five_views": {
+    "rmse": 20.58,
+    "corr": 0.504,
+    "mean": 0.588
+   },
+   "walk8": {
+    "rmse": 20.814,
+    "corr": 0.454,
+    "mean": 0.604
+   }
+  },
+  "card7x5": {
+   "five_views": {
+    "rmse": 14.274,
+    "corr": 0.882,
+    "mean": 0.8
+   },
+   "walk8": {
+    "rmse": 11.053,
+    "corr": 0.822,
+    "mean": 0.952
+   }
+  },
+  "card7x3": {
+   "five_views": {
+    "rmse": 15.044,
+    "corr": 0.876,
+    "mean": 0.803
+   },
+   "walk8": {
+    "rmse": 11.19,
+    "corr": 0.82,
+    "mean": 0.957
+   }
+  },
+  "card7x1": {
+   "five_views": {
+    "rmse": 16.648,
+    "corr": 0.828,
+    "mean": 0.822
+   },
+   "walk8": {
+    "rmse": 12.409,
+    "corr": 0.788,
+    "mean": 0.911
+   }
+  },
+  "card5x1": {
+   "five_views": {
+    "rmse": 26.014,
+    "corr": 0.666,
+    "mean": 1.167
+   },
+   "walk8": {
+    "rmse": 34.873,
+    "corr": 0.54,
+    "mean": 2.459
+   }
+  },
+  "total_A": {
+   "five_views": {
+    "rmse": 32.734,
+    "corr": 0.123,
+    "mean": 1.433
+   },
+   "walk8": {
+    "rmse": 33.594,
+    "corr": 0.257,
+    "mean": 1.698
+   }
+  },
+  "total_B": {
+   "five_views": {
+    "rmse": 17.976,
+    "corr": 0.532,
+    "mean": 0.827
+   },
+   "walk8": {
+    "rmse": 18.96,
+    "corr": 0.665,
+    "mean": 0.783
+   }
+  },
+  "total_CL": {
+   "five_views": {
+    "rmse": 13.436,
+    "corr": 0.876,
+    "mean": 0.934
+   },
+   "walk8": {
+    "rmse": 10.15,
+    "corr": 0.844,
+    "mean": 0.964
+   }
+  },
+  "total_C": {
+   "five_views": {
+    "rmse": 12.246,
+    "corr": 0.901,
+    "mean": 0.929
+   },
+   "walk8": {
+    "rmse": 9.308,
+    "corr": 0.858,
+    "mean": 0.98
+   }
+  },
+  "walls_dyn": {
+   "five_views": {
+    "rmse": 29.034,
+    "corr": 0.951,
+    "mean": 1.137
+   },
+   "walk8": {
+    "rmse": 33.377,
+    "corr": 0.966,
+    "mean": 1.269
+   }
+  },
+  "walls_proj": {
+   "five_views": {
+    "rmse": 15.56,
+    "corr": 0.979,
+    "mean": 0.987
+   },
+   "walk8": {
+    "rmse": 17.254,
+    "corr": 0.975,
+    "mean": 1.065
+   }
+  },
+  "walls_lm": {
+   "five_views": {
+    "rmse": 6.228,
+    "corr": 0.985,
+    "mean": 0.981
+   },
+   "walk8": {
+    "rmse": 5.678,
+    "corr": 0.979,
+    "mean": 0.995
+   }
+  }
+ },
+ "cpu_time_ratio_to_A_software_raster": {
+  "A": 1.0,
+  "B": 0.81,
+  "C": 1.32,
+  "CL": 0.88,
+  "C_env": 0.94,
+  "C_box1": 0.94,
+  "C_card1": 1.09,
+  "C_card5": 1.54,
+  "C_noRefl": 0.81,
+  "C_noDir": 1.25,
+  "A_shadowEveryFrame": 1.07
+ },
+ "memory_MB_computed": {
+  "surfaces": 113.33,
+  "surfacesHalf": 28.33,
+  "lightmaps": 5,
+  "directions": 5,
+  "lightmapsHalf": 1.25,
+  "projected": 1,
+  "cards7": 18.3,
+  "cards5": 12.76,
+  "probe": 4,
+  "shadow": 4,
+  "skyWet": 1.58,
+  "captureMs": 769
+ },
+ "draw": {
+  "main_A": {
+   "calls": 32,
+   "tris": 13359
+  },
+  "main_C": {
+   "calls": 32,
+   "tris": 13359
+  },
+  "low_A": {
+   "calls": 32,
+   "tris": 13359
+  },
+  "low_C": {
+   "calls": 32,
+   "tris": 13359
+  },
+  "alley_A": {
+   "calls": 28,
+   "tris": 12327
+  },
+  "alley_C": {
+   "calls": 28,
+   "tris": 12327
+  }
+ },
+ "extra_passes_per_frame": 0,
+ "input_tests_simulated": {
+  "key_w": true,
+  "key_s": true,
+  "key_a": true,
+  "key_d": true,
+  "mouse_look": true,
+  "stops_at_wall": true,
+  "auto_walk": true,
+  "split": true,
+  "mobile_default": "CL",
+  "touch_up": true,
+  "touch_down": true,
+  "touch_left": true,
+  "touch_right": true,
+  "touch_look": true
+ },
+ "unverified": [
+  "M4 Mac",
+  "iPhone/iPad/Android",
+  "Safari",
+  "physical controller",
+  "GPU time",
+  "C4 scene data"
+ ],
+ "limitations": [
+  "cards are flat: parallax error at close range looking down",
+  "moving objects not reflected",
+  "any moved light or furniture needs a re-bake"
+ ]
+}

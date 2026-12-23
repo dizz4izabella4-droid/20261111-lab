@@ -1,0 +1,164 @@
+{
+ "memory_MB": {
+  "surfaces": 113.33,
+  "surfacesHalf": 28.33,
+  "lightmaps": 5,
+  "directions": 5,
+  "lightmapsHalf": 1.25,
+  "projected": 1,
+  "cards7": 18.3,
+  "cards5": 12.76,
+  "probe": 4,
+  "shadow": 4,
+  "skyWet": 1.58,
+  "captureMs": 769
+ },
+ "shadow_pass": [
+  31,
+  12899
+ ],
+ "draw": {
+  "main_A": {
+   "calls": 32,
+   "tris": 13359
+  },
+  "main_C": {
+   "calls": 32,
+   "tris": 13359
+  },
+  "low_A": {
+   "calls": 32,
+   "tris": 13359
+  },
+  "low_C": {
+   "calls": 32,
+   "tris": 13359
+  },
+  "alley_A": {
+   "calls": 28,
+   "tris": 12327
+  },
+  "alley_C": {
+   "calls": 28,
+   "tris": 12327
+  }
+ },
+ "cpu_ms_640x360": {
+  "A": {
+   "main": 97.6,
+   "low": 112.1,
+   "alley": 89.4
+  },
+  "B": {
+   "main": 77.1,
+   "low": 93,
+   "alley": 72.8
+  },
+  "C": {
+   "main": 130.9,
+   "low": 148.5,
+   "alley": 116.8
+  },
+  "CL": {
+   "main": 90.6,
+   "low": 97.3,
+   "alley": 76
+  },
+  "C_env": {
+   "main": 92.1,
+   "low": 104.7,
+   "alley": 84.2
+  },
+  "C_box1": {
+   "main": 91.2,
+   "low": 105.6,
+   "alley": 85.1
+  },
+  "C_card1": {
+   "main": 106.6,
+   "low": 124.6,
+   "alley": 94.7
+  },
+  "C_card5": {
+   "main": 154.3,
+   "low": 171.7,
+   "alley": 134.2
+  },
+  "C_noRefl": {
+   "main": 76.1,
+   "low": 87.2,
+   "alley": 77.2
+  },
+  "C_noDir": {
+   "main": 122.2,
+   "low": 143.8,
+   "alley": 107.6
+  },
+  "A_shadowEveryFrame": {
+   "main": 100.6,
+   "low": 122.8,
+   "alley": 97.2
+  }
+ },
+ "cpu_ratio_to_A": {
+  "A": 1.0,
+  "B": 0.81,
+  "C": 1.32,
+  "CL": 0.88,
+  "C_env": 0.94,
+  "C_box1": 0.94,
+  "C_card1": 1.09,
+  "C_card5": 1.54,
+  "C_noRefl": 0.81,
+  "C_noDir": 1.25,
+  "A_shadowEveryFrame": 1.07
+ },
+ "flicker_mean_p99.5": {
+  "A": [
+   10.55,
+   96.87
+  ],
+  "B": [
+   7.39,
+   82.06
+  ],
+  "C": [
+   8.07,
+   85.87
+  ],
+  "CL": [
+   7.51,
+   85.27
+  ],
+  "C_env": [
+   8.42,
+   88.0
+  ],
+  "C_card1": [
+   8.05,
+   86.66
+  ]
+ },
+ "path_blocked_points": 0,
+ "nan_pixels": 0,
+ "gl_error": 0,
+ "js_errors": [],
+ "external_requests": [],
+ "input": {
+  "key_w": true,
+  "key_s": true,
+  "key_a": true,
+  "key_d": true,
+  "mouse_look": true,
+  "stops_at_wall": true,
+  "auto_walk": true,
+  "split": true,
+  "mobile_default": "CL",
+  "touch_up": true,
+  "touch_down": true,
+  "touch_left": true,
+  "touch_right": true,
+  "touch_look": true
+ },
+ "html_MB": 12.51
+}

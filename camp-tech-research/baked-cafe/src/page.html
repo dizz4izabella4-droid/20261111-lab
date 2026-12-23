@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>焼いた光と反射板の石造カフェ</title>
+<meta name="claude:search" content="雨上がりの石造カフェを歩ける3D試作。固定した光を事前に焼いた光の地図と、7枚の反射板で濡れた石畳の映り込みを出し、従来方式・軽い投影・標準・軽量の4方式を切り替えて見比べる。並べる表示、自動歩行、端末での重さの計測がある。A walkable wet-street cafe rendering comparison.">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;height:100%;background:#15181b;overflow:hidden;font-family:"Hiragino Sans","Yu Gothic","Meiryo","Noto Sans JP",sans-serif;color:#f2efe9;font-size:14px;line-height:1.5}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}[hidden]{display:none!important}
+#ui{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;width:fit-content;max-width:100%}
+button{font:inherit;color:inherit;background:rgba(18,21,24,.78);border:1px solid rgba(255,255,255,.24);border-radius:6px;padding:8px 12px;min-height:40px;white-space:nowrap;cursor:pointer}button[aria-pressed=true]{background:#e9dcc0;color:#1c1a16;border-color:#e9dcc0}button:focus-visible,input:focus-visible{outline:2px solid #8fd0ff;outline-offset:2px}
+.t{background:rgba(18,21,24,.72);padding:3px 9px;border-radius:5px;width:fit-content;max-width:100%}#st{font-variant-numeric:tabular-nums}
+#bot{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:12px;pointer-events:none;max-width:70vw}#bot label{pointer-events:auto}
+#wipe{position:fixed;left:8%;right:8%;width:84%;bottom:74px;height:32px}#load{position:fixed;inset:0;display:grid;place-items:center;background:#15181b}
+#stick{position:fixed;width:104px;height:104px;margin:-52px 0 0 -52px;border:2px solid rgba(255,255,255,.45);border-radius:50%;pointer-events:none}#stick i{position:absolute;left:30px;top:30px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.55)}
+</style></head><body><canvas id="c" aria-label="雨上がりの石造カフェの3D試作"></canvas>
+<div id="ui"><div class="row" id="pre"></div><div class="row" id="vw"></div><div class="t" id="note"></div><div class="t" id="res" role="status" hidden></div></div>
+<input id="wipe" type="range" min="0.05" max="0.95" step="0.005" value="0.5" aria-label="並べる境目の位置" hidden>
+<div id="bot"><div class="t" id="help"></div><div class="t"><label><input type="checkbox" id="always"> 描き続けて速さを出す</label>　<span id="st"></span></div></div><div id="stick" hidden><i></i></div><div id="load">光の地図を読み込んでいます</div>
+<script type="module">/*BUNDLE*/</script></body></html>
