@@ -38,3 +38,6 @@
 
 ## 公開時に残る作業
 fantasy-world の入口一覧・preview-index.json、ハブ data/works.json への登録、専用BGM。
+
+## 画像
+compare-art.jpg（上が原画、下が標準）／compare-quality.jpg（上が標準、下が軽量）／other-views.jpg（庭・尾根・段丘・下り道・振り返り・北口）／preview.jpg（主景）
