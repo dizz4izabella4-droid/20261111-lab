@@ -1,0 +1,3 @@
+// 直近40秒の小さな折れ線
+export function drawChart(c, H) { const r = devicePixelRatio || 1, w = c.clientWidth * r, h = c.clientHeight * r; if (!w) return; if (c.width !== Math.round(w)) { c.width = Math.round(w); c.height = Math.round(h); } const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.lineWidth = 1; g.strokeStyle = '#cdbd97'; for (const y of [0, .5, 1]) { g.beginPath(); g.moveTo(0, 2 + y * (h - 4)); g.lineTo(w, 2 + y * (h - 4)); g.stroke(); }
+  [[0, '#c2571a', 1 / 60], [1, '#4a5f1d', 1], [2, '#7a5a34', 1]].forEach(([k, col, s]) => { g.strokeStyle = col; g.lineWidth = 2 * r; g.beginPath(); H.forEach((p, i) => g.lineTo(i / 159 * w, 2 + (1 - Math.min(1, p[k] * s)) * (h - 4))); g.stroke(); }); }
