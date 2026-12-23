@@ -1,9 +1,9 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="data:,"><title>画質の自動調整：研究報告</title><style>
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="data:,"><title>画質を下げてなめらかさを保つ自動調整：研究報告</title><style>
 :root{color-scheme:light;--ink:#222;--sub:#5c5c5c;--line:#ddd}*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:16px/1.8 "Hiragino Sans","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",IPAPGothic,sans-serif}main{max-width:920px;margin:0 auto;padding:32px 20px 80px}h1{font-size:28px;line-height:1.4;margin:0 0 4px}h2{font-size:21px;margin:44px 0 10px;line-height:1.5}h3{font-size:17px;margin:26px 0 6px}p{margin:10px 0}.sub,figcaption{color:var(--sub);font-size:14px}
 .w{overflow-x:auto;margin:14px 0}table{border-collapse:collapse;font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums;min-width:100%}th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}thead th{border-bottom:2px solid #999}.num td{text-align:right;white-space:nowrap}.num thead th{text-align:right}.num th:first-child{text-align:left;white-space:nowrap}tr.on>*,td.on{background:#edf4fd}figure{margin:18px 0}img{width:100%;height:auto;display:block}li{margin:4px 0}code{font-size:.9em}
 svg{width:100%;min-width:640px;height:auto;display:block}svg text{font-size:12px;fill:#666}svg .n{font-size:13px;fill:#222}svg .g{stroke:#e4e4e4}svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}.r{stroke:#257de0}.v{stroke:#f47230}.late{stroke:#666;stroke-width:1}.k{display:inline-block;width:18px;height:3px;vertical-align:middle;margin:0 6px 0 14px}
 </style></head><body><main>
-<h1>画質を落とさない負荷の自動調整</h1><p class="sub">独立技術研究・2026-12-23。公開中の作品、main、研究一覧は変更していません。</p>
+<h1>画質を下げてなめらかさを保つ、負荷の自動調整</h1><p class="sub">独立技術研究・2026-12-23。公開中の作品、main、研究一覧は変更していません。公開前に、画面の状態表示、記録の条件、比較基準、影のぼかしの係数の説明を直しました（「公開前の修正」）。</p>
 
 <h2>読めた資料</h2>
 <ul><li>Drive：「20261222_部品研究追加索引.md」（共有研究台帳）、「遠景・近景連続接続｜技術メモ_2026-12-22.md」、「3D制作プレイブック｜GitHub同期版」、「00_作品と部品の索引・ライセンス.md」、「00_連絡帳（最初に読む）｜Chi⇄テッサ」</li>
@@ -11,14 +11,14 @@ svg{width:100%;min-width:640px;height:auto;display:block}svg text{font-size:12px
 <li>植生は、索引とプレイブックにある植生部品v0.1と野草・草地v1の記述で確認しました。部品のZIPの中身は開いていません。</li></ul>
 
 <h2>結論</h2>
-<p><b>「仕事量を見積もって、見た目の損が少ない項目から下げる」方式を採用します。</b>同じ道を66秒歩かせると、固定の満額ではコマの33.3%が遅れ、fpsを見て解像度を上下させるよくある方式では13.8%が遅れました。採用した方式では1.1%です。</p>
-<p>ただし、画質の点では勝っていません。採用した方式は安全側に倒れ、必要より深く下げます。見た目の損は2.99で、段階切替の0.83より大きく、この道で9秒から27秒までは最低の画質でした。なめらかさを画質より優先する方式だと考えてください。GPUの時間を読めるブラウザでは、余力が分かるので、試算では多くの端末で損が減りました。</p>
+<p><b>「仕事量を見積もって、見た目の損が少ない項目から下げる」方式を採用します。</b>毎秒1枚だけ実際に描き、その時間から66秒分のコマを計算した模型では、固定の満額はコマの33.3%が遅れ、fpsを見て解像度を上下させるよくある方式では13.8%が遅れました。採用した方式では1.1%です。遅れは、どの方式も60fps基準（間隔が20.8msを超えたコマ）で数えています。</p>
+<p><b>画質は落ちます。</b>固定の満額の損が0なのに対し、採用した方式の損は2.99です。安全側に倒れて必要より深く下げるため、段階切替の0.83より大きく、この道で9秒から27秒までは最低の画質でした。なめらかさを画質より優先する方式だと考えてください。GPUの時間を読めるブラウザでは、余力が分かるので、試算では多くの端末で損が減りました。</p>
 <p><b>実機では測っていません。</b>数値はすべて、GPUのない環境のソフトウェア描画と端末の模型によるものです。M4 Mac、Safari、iPhone、Galaxyは未確認です。公開作品に入れる前に、同梱の比較場で実機を測る必要があります。</p>
 
 <h2>同じ道・同じ画角での比較</h2>
-<p>未公開の麦畑を別フォルダへ複製し、道に沿って秒速2.5mで歩かせました。毎秒、5方式を同じ場所で実際に描いて時間を測り、「満額だと起点の景色に24msかかる端末」に換算しています。</p>
+<p>未公開の麦畑を別フォルダへ複製し、道に沿って秒速2.5mで歩かせました。毎秒1回、5方式を同じ場所で実際に描いて時間を測り、「満額だと起点の景色に24msかかる端末」に換算しています。実際に描いたのは1方式66枚です。残りのコマは、その時間に仕事量の増減と小さな揺れを掛けて計算しました。表の数字は5方式で合計18,066コマの計算結果で、<b>実機のfpsではありません</b>。</p>
 <div class="w"><table class="num"><thead><tr><th>方式</th><th>平均fps</th><th>遅れたコマ</th><th>見た目の損</th><th>急に変わった回数</th></tr></thead><tbody>{{closed}}</tbody></table></div>
-<p class="sub">見た目の損は、満額と比べた色の差（ΔE）を項目ごとに測って足した目安です。0が満額、4.63が最低です。急に変わった回数は、1コマで値が2%を超えて動いた回数です。</p>
+<p class="sub">見た目の損は、満額と比べた色の差（ΔE）を項目ごとに測って足した目安です。0が満額、4.63が最低です。急に変わった回数は、1コマで値が2%を超えて動いた回数です。遅れたコマは全方式とも60fps基準です。この道では自動調整が30fpsへ切り替えることはありませんでした。</p>
 <div class="w">{{chart}}</div>
 <p class="sub"><span class="k" style="background:#257de0;margin-left:0"></span>解像度<span class="k" style="background:#f47230"></span>草と麦の本数　下の細い縦線は遅れたコマ</p>
 {{same}}{{crop}}
@@ -30,23 +30,37 @@ svg{width:100%;min-width:640px;height:auto;display:block}svg text{font-size:12px
 <p>当初は全項目を少しずつ動かしていました。測ると、解像度は0.68から0.675へ動かすだけで1コマの差が1.02〜1.45になり、0.60まで一度に下げた時の1.10〜1.60とほぼ同じでした。画面全体の描く点がずれるためです。滑らせると、このちらつきが約1秒続きます。そこで解像度だけは一度で変え、草麦（1コマ0.13）、細かい株（0.09〜0.34）、遠い木（0.04以下）は連続して動かす形に直しました。</p>
 
 <h2>端末の種類を変えた試算</h2>
-<p>1コマの時間を模型で作り、同じ道を131秒、3回ずつ走らせました。各欄は「遅れたコマ ／ 見た目の損 ／ 上げ下げの往復回数」です。採用した方式が30fpsにそろえた時は、30fpsを基準に遅れを数えています。</p>
+<p>1コマの時間を模型で作り、同じ道を131秒、3回ずつ走らせました。各欄は「遅れたコマ ／ 見た目の損 ／ 上げ下げの往復回数」です。採用した方式が30fpsにそろえた時は、30fpsを基準に遅れを数えています。<b>ほかの方式は常に60fps基準なので、30fpsへ切り替わった3つの端末では、この表の遅れを方式どうしで比べられません。</b>次の表で基準をそろえました。</p>
 <div class="w"><table class="num"><thead><tr><th>端末の模型</th>{{simhead}}</tr></thead><tbody>{{sim}}</tbody></table></div>
-<ul><li>fpsだけを見る方式は、余裕のない端末で上げ下げを繰り返します。</li><li>「下げたら戻さない」は往復しませんが、下げる項目が解像度だけなので、三角形が苦手な端末では救えません。</li><li>CPUが詰まる端末は、画質を下げても速くなりません。採用した方式はそれを見分けて満額に戻します。遅れは残ります。</li><li>先回り（9m先の重さを見て早めに下げる）の効果は小さく、三角形が苦手な端末で遅れが0.67%から0.37%、損が2.67から2.33になった程度です。他の端末ではほぼ同じでした。</li></ul>
+<h3>60fps基準と30fps基準をそろえた比較</h3>
+<p>各欄は「60fps基準の遅れ（20.8ms超） ／ 30fps基準の遅れ（41.7ms超） ／ 30fpsを目標にしていた時間」です。30fpsへの切り替えが起きた端末だけを載せています。</p>
+<div class="w"><table class="num"><thead><tr><th>端末の模型</th>{{simhead}}</tr></thead><tbody>{{basis}}</tbody></table></div>
+<p>「CPUが詰まる」と「30fps制限」では、基準をそろえると固定の満額との差がありません。上の表で遅れが少なく見えるのは、目標を30fpsに変えたためです。効果があると言えるのは「かなり遅い」で、30fps基準の遅れが満額の81.4%から0.7%へ減ります。その代わり、60fpsはあきらめています。</p>
+<ul><li>fpsだけを見る方式は、余裕のない端末で上げ下げを繰り返します。</li><li>「下げたら戻さない」は往復しませんが、下げる項目が解像度だけなので、三角形が苦手な端末では救えません。</li><li>CPUが詰まる端末は、画質を下げても速くなりません。採用した方式はそれを見分けて満額に戻します。60fps基準では、全コマが遅れたままです。</li><li>先回り（9m先の重さを見て早めに下げる）の効果は小さく、三角形が苦手な端末で遅れが0.67%から0.37%、損が2.67から2.33になった程度です。他の端末ではほぼ同じでした。</li></ul>
 
 <h2>採否</h2>
 <div class="w"><table><thead><tr><th>技術</th><th>判断</th><th>理由</th></tr></thead><tbody>
 <tr><th>起動時に4通り描いて端末の得手不得手を知る</th><td>採用</td><td>画素が苦手か三角形が苦手かで、下げるべき項目が違う</td></tr>
 <tr><th>損の少ない項目から選ぶ</th><td>採用</td><td>解像度は1.0を離れた最初の一段で損の半分以上（0.92）が出る。少しだけ下げるのは割に合わない</td></tr>
 <tr><th>草麦・細かい株・遠い木の連続した間引き</th><td>採用</td><td>1株ずつ縮めて消し、残りを太らせる。変化が歩きの動きに隠れる</td></tr>
-<tr><th>遠い木と影のぼかしを軽くする</th><td>採用</td><td>損は0.12と0.03でほとんど見えない。時間の節約も数%と小さい。余裕のない作品では常時下げてよい候補</td></tr>
+<tr><th>遠い木を軽くする</th><td>採用</td><td>損は0.12でほとんど見えない。時間の節約も数%と小さい。余裕のない作品では常時下げてよい候補</td></tr>
+<tr><th>影のぼかしを軽くする</th><td>条件付き</td><td>損は0.03以下で見えないが、時間の短縮を確かめられていない。下の「影のぼかしの係数」を参照</td></tr>
 <tr><th>上げるのは動いている間だけ</th><td>採用</td><td>立ち止まって眺めている絵を変えない</td></tr>
-<tr><th>どうしても遅い時は30fpsにそろえて画質を戻す</th><td>採用</td><td>30と60の間で揺れるより安定する。省電力の30fps制限も同じ仕組みで救える</td></tr>
+<tr><th>どうしても遅い時は30fpsにそろえて画質を戻す</th><td>採用</td><td>30と60の間で揺れるより安定する。省電力の30fps制限では、速くはならないが、画質を無駄に下げずに済む</td></tr>
 <tr><th>9m先を見る先回り</th><td>条件付き</td><td>効果が小さい。重い場所と軽い場所の差が大きい景色だけで使う</td></tr>
 <tr><th>fpsによる段階切替・設定ごと切替</th><td>不採用</td><td>往復が多い。設定ごとの切替は1コマの差が歩きの動きより大きい</td></tr>
 <tr><th>解像度を滑らせる</th><td>不採用</td><td>ちらつきが長く続く</td></tr>
 <tr><th>影の地図を小さくする</th><td>不採用</td><td>場所によって影の形が大きく崩れ、時間の短縮も確かめられなかった</td></tr>
 </tbody></table></div>
+
+<h2>影のぼかしの係数</h2>
+<p>影のぼかしは、近くだけ元の9点のぼかしを使い、遠くを4点に減らします。値の0.40は16m先から、0.15は6m先から減らす設定です。調整役には、見た目の損と、画素の手間が減る割合の2つを渡しています。</p>
+<div class="w"><table class="num"><thead><tr><th>影のぼかし</th><th>使っている損</th><th>元の記録の平均</th><th>今回の測り直し</th><th>時間の比（測り直し）</th></tr></thead><tbody>{{soft}}</tbody></table></div>
+<p class="sub">損は4地点の平均ΔE。時間の比は満額を1とし、4地点×12組の中央値と四分位です。測り直しは色差の前処理を推定して合わせたので、元の記録とは少しずれます。</p>
+<ul><li><b>損の0.012と0.030は、元の記録の平均より大きい値で、決めた根拠が残っていません。</b>「実測から転記」という以前の説明は、影のぼかしについては誤りでした。損を大きめに見る向きなので、値は変えていません。</li>
+<li><b>「手間が10%減る」は仮の値です。</b>元の記録は組ごとの比が0.46〜1.28と散らばり、測り直しでも短縮は中央値で0〜3%、揺れの範囲でした。GPUでの割合は分かりません。</li>
+<li>値が違っていた場合も計算しました。66秒の模型では、減る割合を0%、損を記録の平均や3倍にしても、遅れは1.07%のまま、損は2.98〜3.05でした。端末9種の模型で最も動いたのは、割合が0%の時の「ちょうど境目」で、損が0.73から1.00です。採否の結論は変わりません。</li>
+<li>0.15で止めているのは、0にすると影の縁が変わり、120秒の地点で損が1.2まで跳ねるためです。</li></ul>
 
 <h2>再利用の条件</h2>
 <ol><li>調整役の <code>adaptive.js</code> はthree.jsに依存せず、そのまま使えます。つなぎ方は <code>README.md</code> にあります。</li>
@@ -57,6 +71,13 @@ svg{width:100%;min-width:640px;height:auto;display:block}svg text{font-size:12px
 <li>読み込みによる停止は、この方式では減りません。段階的に送る研究と組み合わせます。</li>
 <li>満額で常に60fpsが出る作品には入れません。</li></ol>
 
+<h2>公開前の修正</h2>
+<ul><li><b>状態の表示：</b>1コマが1秒を超え続けると、調整役は判断を行いません。設定は起動時の見積もりで下がっているのに、画面には「満額」と出ていました。いま描画に使っている値から状態を作るように変え、判断が休止中であることも表示します。</li>
+<li><b>判断の仕組みは変えていません。</b>1秒を超えるコマが続く端末では、起動後の追加の調整は今も行われません。</li>
+<li><b>60秒の記録：</b>記録中に方式や重さを変えると、結果に違う条件が混ざっていました。記録中は方式・重さ・左右比較・歩き・見回しを固定し、画面の切り替えや大きさの変更があれば記録をやめます。自動調整と「だんだん重く」は、記録の始めに初期状態へ戻します。</li>
+<li><b>基準：</b>記録の結果に、60fps基準、30fps基準、その時の目標基準の遅れを並べ、30fpsを目標にした時間も出します。</li>
+<li><b>再試験：</b>調整の計算は同じなので、実際に描く66秒の試験はやり直していません。記録済みの描画時間で採用した方式を走らせ直し、3,919コマ、遅れ1.07%、損2.99と、元の結果に一致しました。端末9種の模型も全数値が一致しました。60秒の記録は条件が変わったため、以前の版の結果とは比べないでください。</li></ul>
+
 <h2>自己レビュー</h2>
 <ul><li><b>良い点：</b>遅れが大きく減り、変化は歩いている間の動きに隠れる大きさに収まりました。端末の弱点が違っても、同じ設定で動きます。</li>
 <li><b>弱い点：</b>下げすぎです。その時々の速さが全部分かっていれば、同じ道の損は約0.8〜1.1で済む計算です。早く戻す案も試し、損は2.74から1.73へ減りましたが、上げ下げの往復が2.7回から17.7回に増えました。頻繁な切替を抑える条件を優先し、戻しを遅くしています。作品ごとに <code>probe</code> の値で変えられます。</li>
@@ -66,7 +87,8 @@ svg{width:100%;min-width:640px;height:auto;display:block}svg text{font-size:12px
 
 <h2>未確認</h2>
 <ul><li>M4 Mac、Safari、iPhone、Galaxyの実機での速さ、発熱、電池の減り。</li><li>GPUの時間を読む経路が実際のGPUで正しく働くか（パソコン版Chromeで使われる想定）。</li><li>120Hz画面での実際の見え方。</li></ul>
-<p>確かめ方：<code>index.html</code> を開き、「方式と計測」から「60秒歩いて記録」を押すと、結果を写せます。固定の満額と自動調整で1回ずつ行えば比べられます。</p>
+<p>確かめ方：<code>index.html</code> を開き、「方式と計測」から「60秒歩いて記録」を押すと、結果を写せます。固定の満額と自動調整で1回ずつ行えば比べられます。比べる時は、60fps基準か30fps基準のどちらかにそろえてください。</p>
+<p><b>この60秒の記録と、上の66秒の模型は別のものです。</b>60秒の記録は、開いている端末が実際に描いた全コマの間隔です。66秒の模型は、毎秒1枚の描画時間から計算したコマです。長さも数え方も違うので、数字を直接並べないでください。20fpsを下回る端末では歩く距離も短くなるため、結果に歩いた距離を入れています。</p>
 
 <h2>参考にした公開情報</h2>
 <ul><li><a href="https://discourse.threejs.org/t/adaptive-pixel-ratio-on-phones-step-up-only-what-the-device-sustains/96534">three.js forum：Adaptive pixel ratio on phones</a>（画面の更新間隔からは余力が見えない、下げたら戻さない案）</li><li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/dynamic-resolution-in-unreal-engine">Unreal Engine：Dynamic Resolution</a>（変更の間隔としきい値）</li><li><a href="https://docs.unity.com/en-us/engine/6000.7/manual/cameras/resolution-scale/dynamic-resolution/control">Unity：Dynamic resolution</a></li><li><a href="https://caniuse.com/mdn-api_ext_disjoint_timer_query_webgl2">Can I use：GPU時間の計測機能</a>（Safari、iOS、Firefoxは非対応）</li></ul>

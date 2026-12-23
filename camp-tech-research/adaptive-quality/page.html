@@ -3,7 +3,7 @@
 html,body{margin:0;height:100%;background:#cfe0f6;overflow:hidden;overscroll-behavior:none}body{font:14px/1.6 "Hiragino Sans","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",sans-serif;color:var(--ink)}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:none}
 button,a.b{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:4px;min-height:40px;padding:6px 12px;cursor:pointer;text-decoration:none;touch-action:manipulation;display:inline-flex;align-items:center}
-button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}button:focus-visible,a:focus-visible,#c:focus-visible{outline:2px solid #a4501c;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}button:focus-visible,a:focus-visible,#c:focus-visible{outline:2px solid #a4501c;outline-offset:2px}
 #bar{position:fixed;z-index:20;left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}#bar>*{pointer-events:auto}#bar .sp{flex:1}
 #panel{position:fixed;z-index:19;right:calc(12px + env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px));width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 80px);overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:12px 14px}
 #panel h2{font-size:14px;margin:14px 0 6px}#panel h2:first-child{margin-top:0}#panel p{margin:6px 0 0}.r{display:flex;flex-wrap:wrap;gap:6px}
@@ -18,7 +18,7 @@ button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff
 </style></head><body><canvas id="c" tabindex="0" aria-label="歩ける3Dの麦畑"></canvas>
 <div id="split" hidden><span class="l">満額</span><span class="g">いまの設定</span></div>
 <div id="bar"><button id="walk" aria-pressed="false">自動で歩く</button><button id="cmp" aria-pressed="false">左右で比べる</button><span class="sp"></span><button id="open" aria-expanded="false" aria-controls="panel">方式と計測</button><a class="b" href="../">研究一覧へ</a></div>
-<div id="panel" hidden><h2>画質の決め方</h2><div class="r" id="modes"></div><h2>重さを足して試す</h2><div class="r" id="loads"></div><p>足す重さは、いまの描画量に比例した待ち時間です。速い端末でも、調整の動きを確かめられます。</p>
+<div id="panel" hidden><h2>画質の決め方</h2><p style="margin:0 0 8px">自動調整は、画質を下げてなめらかさを保つ方式です。画質は落ちます。</p><div class="r" id="modes"></div><h2>重さを足して試す</h2><div class="r" id="loads"></div><p>足す重さは、いまの描画量に比例した待ち時間です。速い端末でも、調整の動きを確かめられます。</p>
 <h2>いまの状態</h2><div id="now"></div><div id="knobs"></div><canvas id="graph" aria-hidden="true"></canvas><div id="lg"></div><div class="r" style="margin-top:10px"><button id="rec">60秒歩いて記録</button><button id="copy" hidden>結果を写す</button></div><p id="out" role="status"></p></div>
 <div id="hint"><span class="k">WASDで歩く　ドラッグで見回す　Shiftで早足</span><span class="t">左下で歩く　画面をなぞって見回す</span></div>
 <div id="load"><b>画質の自動調整くらべ</b><span>準備しています</span></div><!--CODE--></body></html>

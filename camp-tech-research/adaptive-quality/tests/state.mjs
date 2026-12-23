@@ -1,0 +1,8 @@
+// 状態の表示が、実際に使っている値と合うか（描画なし）。node tests/state.mjs
+import { AdaptiveQuality } from '../adaptive.js'; import { KNOBS, FULL, LOW, pixOf } from '../knobs.js';
+const T = [], ok = (n, v, x) => T.push([v ? 'PASS' : 'FAIL', n, x]), load = (v) => ({ pix: pixOf(v), tri: .4 + .5 * v.near * v.veg + .1 * v.far }), same = (a, b) => Object.keys(b).every((k) => Math.abs(a[k] - b[k]) < 1e-4);
+const mk = (ms) => { const q = new AdaptiveQuality({ knobs: KNOBS, load, refreshMs: 1000 / 60 }); q.calibrate([[1, 1], [.36, 1], [1, .6], [.36, .6]].map(([pix, tri]) => ({ pix, tri, ms: ms * (.1 + .4 * pix + .5 * tri) }))); return q; }, go = (q, dt, n, t = 0) => { for (let i = 0; i < n; i++) q.frame(t += dt, dt, { moving: true }); return t; };
+{ const q = mk(1800); go(q, 1500, 40); ok('1秒超が続く：最低の値なら最低と出る', same(q.val, LOW) && q.state.startsWith('最低まで下げた画質') && q.state.includes('休止中'), q.state); ok('1秒超が続く：判断は0回', q.judged === 0, q.judged); }
+{ const q = mk(5); ok('起動直後：満額で判断前', same(q.val, FULL) && /^満額.*判断前/.test(q.state), q.state); let t = go(q, 1000 / 60, 120); ok('速い端末：満額', q.state === '満額・間に合っている', q.state); t += 3000; q.frame(t, 3000, {}); ok('1回だけの長いコマ：その間だけ休止', q.state.includes('休止中'), q.state); go(q, 1000 / 60, 30, t); ok('戻れば元の表示', q.state === '満額・間に合っている', q.state); }
+{ const q = mk(12); let t = 0, bad = 0, seen = new Set(); for (let i = 0; i < 3000; i++) { const dt = i < 900 ? 33.4 : 16.7; t += dt; q.frame(t, dt, { moving: true }); const s = q.state; seen.add(s); if (s.startsWith('満額') !== (q.settled() && same(q.val, FULL))) bad++; if (s.startsWith('最低') !== (q.settled() && same(q.val, LOW))) bad++; } ok('3000コマで表示と値の食い違い0', !bad, [...seen].join(' | ')); }
+for (const t of T) console.log(t.join('  ')); process.exitCode = T.some((t) => t[0] === 'FAIL') ? 1 : 0;

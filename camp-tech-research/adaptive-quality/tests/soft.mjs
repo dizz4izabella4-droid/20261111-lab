@@ -1,0 +1,19 @@
+// 影のぼかしの係数の根拠を測り直す：(1) 満額との色差、(2) 描く時間の比。GPUの無い環境のソフトウェア描画
+//   node tests/soft.mjs 出力.json [時間の組数]
+// 色差：960×540、同じ場所・同じ時刻。sigma 0.8 で軽くぼかしてから CIE76 の ΔE。[平均, ΔE5超の画素%, 20px区画の99%値]
+// 時間：640×360、同じ場所で満額→対象→対象→満額の順に描き、比の中央値と四分位を出す（環境の揺れを打ち消すため）
+import fs from 'node:fs'; import { open } from './lib.mjs'; import { FULL } from '../knobs.js';
+const out = process.argv[2], N = +(process.argv[3] || 12), SPOTS = [30, 75, 120, 250], SOFT = [.4, .15, 0], q = (a, p) => { const s = [...a].sort((x, y) => x - y), i = (s.length - 1) * p, f = Math.floor(i); return +(s[f] + (s[Math.ceil(i)] - s[f]) * (i - f)).toFixed(3); }, mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+const R = { 説明: '影のぼかしの係数の再計測（tests/soft.mjs）。色差は[平均ΔE, ΔE5超の画素%, 20px区画の99%値]、時間は満額に対する比', 色差: {}, 時間の比: {} };
+{ const { b, p, errors } = await open(960, 540);
+  await p.evaluate(() => { const W = 960, H = 540, c = new OffscreenCanvas(W, H), g = c.getContext('2d', { willReadFrequently: true }), k = [-2, -1, 0, 1, 2].map((i) => Math.exp(-i * i / 1.28)), ks = k.reduce((a, b) => a + b), lin = (v) => v > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92, f = (t) => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+    const blur = (s, dx) => { const o = new Float32Array(s.length); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let i = -2; i <= 2; i++) { const X = dx ? Math.max(0, Math.min(W - 1, x + i)) : x, Y = dx ? y : Math.max(0, Math.min(H - 1, y + i)); for (let m = 0; m < 3; m++) o[(y * W + x) * 3 + m] += s[(Y * W + X) * 3 + m] * k[i + 2] / ks; } return o; };
+    window.shot = (s, v) => { const A = AQ; A.place(A.routePose(s)); A.draw(s / 2.5, v, { shadow: 1 }); g.drawImage(document.querySelector('#c'), 0, 0); const d = g.getImageData(0, 0, W, H).data; let a = new Float32Array(W * H * 3); for (let i = 0; i < W * H; i++) for (let m = 0; m < 3; m++) a[i * 3 + m] = d[i * 4 + m] / 255; a = blur(blur(a, 1), 0); for (let i = 0; i < a.length; i += 3) { const r = lin(a[i]), G = lin(a[i + 1]), B = lin(a[i + 2]), X = f((.4124 * r + .3576 * G + .1805 * B) / .95047), Y = f(.2126 * r + .7152 * G + .0722 * B), Z = f((.0193 * r + .1192 * G + .9505 * B) / 1.08883); a[i] = 116 * Y - 16; a[i + 1] = 500 * (X - Y); a[i + 2] = 200 * (Y - Z); } return a; };
+    window.diff = (a, b) => { let sum = 0, over = 0; const bl = new Float32Array(48 * 27); for (let i = 0; i < W * H; i++) { const e = Math.hypot(a[i * 3] - b[i * 3], a[i * 3 + 1] - b[i * 3 + 1], a[i * 3 + 2] - b[i * 3 + 2]); sum += e; if (e > 5) over++; bl[Math.floor(Math.floor(i / W) / 20) * 48 + Math.floor(i % W / 20)] += e / 400; } bl.sort(); return [+(sum / W / H).toFixed(3), +(over / W / H * 100).toFixed(2), +bl[Math.round((bl.length - 1) * .99)].toFixed(2)]; }; });
+  for (const s of SPOTS) for (const soft of SOFT) (R.色差['soft=' + soft] ??= {})[s] = await p.evaluate(([s, a, b]) => diff(shot(s, a), shot(s, b)), [s, FULL, { ...FULL, soft }]);
+  for (const k in R.色差) R.色差[k].平均 = +mean(SPOTS.map((s) => R.色差[k][s][0])).toFixed(4); R.エラー = errors; await b.close(); }
+{ const { b, p } = await open(640, 360), draw = (v) => p.evaluate((v) => { const t = performance.now(); AQ.draw(0, v); AQ.sync(); return performance.now() - t; }, v);
+  for (const soft of [.15, 0]) { const all = [], per = {}; for (const s of SPOTS) { await p.evaluate((s) => { AQ.place(AQ.routePose(s)); }, s); const v = { ...FULL, soft }; await draw(FULL); await draw(v); per[s] = []; for (let i = 0; i < N; i++) { const a = await draw(FULL), c = await draw(v), d = await draw(v), e = await draw(FULL); per[s].push((c + d) / (a + e)); } all.push(...per[s]); }
+    R.時間の比['soft=' + soft] = { 組数: all.length, 中央: q(all, .5), 四分位: [q(all, .25), q(all, .75)], 場所別の中央: Object.fromEntries(SPOTS.map((s) => [s, q(per[s], .5)])) }; }
+  await b.close(); }
+fs.writeFileSync(out, JSON.stringify(R, null, 1)); console.log(JSON.stringify(R, null, 1));
