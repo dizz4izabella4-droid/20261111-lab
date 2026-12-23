@@ -23,14 +23,21 @@
 ほかの景色へ持ち込むときは `ivy.js` と `grow.js` を使い、`wall.js` の `plan`・`toWorld`・`H`・`archDist` をその壁に合わせて書き直す。壁の材質には `main.js` の `wmat.onBeforeCompile` の焼き込み部分が必要。
 
 ## 作り直し
-`tools/bake_wall.py` → `tools/bake_leaves.py` → `tools/build.mjs`。写真 S09-001（原寸PNGを `assets/photo_orig.png`、1024pxのWebPを `assets/photo1024.webp`）は同梱していない。素材台帳から取得する。
+`tools/bake_wall.py` → `tools/bake_leaves.py` → `tools/build.mjs`。生成画像 S09-001（原寸PNGを `assets/photo_orig.png`、1024pxのWebPを `assets/photo1024.webp`）と、そこから切り出す葉の絵は同梱していない。依頼主が素材台帳から取得する。第三者への配布はしない（「権利」を参照）。
 必要なもの：three@0.180.0、esbuild、playwright-core、Pythonの numpy / scipy / opencv / scikit-image / Pillow。
-計測：`node tools/quality.mjs near|mid|far`、`node tools/load.mjs`、操作の確認：`node tools/ui.mjs`。
+計測：`node tools/quality.mjs near|mid|far`、`node tools/load.mjs`、操作の確認：`node tools/ui.mjs`、コマ/秒の表示の確認：`node tools/fps.mjs`。
 
 ## 確認したこと
 GPUなしのChrome（SwiftShader）だけ。7方式の切り替え、模擬タッチの4方向、キー移動、左右比較、一覧へ戻るリンク、エラーと外部通信0件。iPhone・Android・Mac・Safari・実物のコントローラーは未確認。
 
+## 画面の「コマ/秒」
+30コマごと、または3秒ごとに、実際の経過時間から計算する。最初の版（9b6c351）は1コマの時間を0.1秒で打ち切って足していたため、10コマ/秒より遅いときに速く表示していた。`results/` と報告の数値は、この表示を使わずに測ったもので、変わらない。
+
 ## 権利
-- 写真 S09-001：素材台帳で「Work」生成。生成に使った道具の規約と、素材単体の再配布可否は未確認。HTMLへの埋め込みのみ
+- 「写真」と呼んでいる S09-001：カメラの写真ではなく生成AIの画像。依頼主本人向けに、OpenAI の ChatGPT Work の画像生成で作った
+  - CC0 ではない。画像そのものや切り抜いた葉の絵を、第三者が素材として再配布する許諾は付けていない
+  - 他者の権利を侵害しないこと、著作権が成立することは保証しない
+  - 単体ファイルは置かず、`index.html` に動作に必要な分を埋め込んでいる
+  - 根拠：素材台帳と連絡帳 C-018（2026-12-23）
 - 石壁・描いた葉・草・空：自作コード
 - three.js r180：MIT（`THREE-LICENSE.txt`）

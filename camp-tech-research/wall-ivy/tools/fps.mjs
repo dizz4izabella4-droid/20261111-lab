@@ -1,0 +1,13 @@
+// 「コマ/秒」の表示の確認。コマの時刻を外から与え、表示が実際の間隔と合うかを見る。node tools/fps.mjs [HTML]（既定は dist/index.html）
+import { chromium } from 'playwright-core'; import path from 'path'; const file = process.argv[2] || 'dist/index.html'; let ng = 0; const ok = (n, c, x = '') => { if (!c) ng++; console.log(c ? 'OK' : 'NG', n, x); };
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const go = async init => { const p = await (await b.newContext({ viewport: { width: 320, height: 180 } })).newPage(); await p.addInitScript(init); await p.goto('file://' + path.resolve(file) + '?m=N&v=far'); await p.waitForFunction(() => window.__t, null, { timeout: 110000 }); return p; };
+{ const p = await go(() => { window.__cb = null; window.requestAnimationFrame = f => { window.__cb = f; return 1; }; });
+  // 描画そのものは結果に関係しないので止める
+  const run = (ms, n, hide) => p.evaluate(([ms, n, hide]) => { __t.renderer.render = () => {}; window.__now = window.__now || 5000; const st = document.querySelector('#st'); st.textContent = ''; document.dispatchEvent(new Event('visibilitychange')); const seen = []; for (let i = 0; i < n; i++) { if (hide && i === 10) { __now += 60000; document.dispatchEvent(new Event('visibilitychange')); } __now += ms; __cb(__now); if (st.textContent) { seen.push(parseFloat(st.textContent)); st.textContent = ''; } } return seen; }, [ms, n, hide]);
+  for (const f of [120, 60, 30, 12, 10, 5, 2, .5]) { const r = await run(1000 / f, 95); ok(`${f} コマ/秒を与える`, r.length && r.every(x => Math.abs(x - f) <= Math.max(.06, f >= 10 ? .51 : 0)), '表示 ' + [...new Set(r)].join(', ')); }
+  const r = await run(1000 / 60, 95, true); ok('60コマ/秒の途中で60秒隠れても混ざらない', r.length && r.every(x => x === 60), '表示 ' + [...new Set(r)].join(', ')); }
+{ const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); await p.goto('file://' + path.resolve(file) + '?m=F&v=near'); await p.waitForFunction(() => window.__t, null, { timeout: 110000 });
+  const r = await p.evaluate(() => new Promise(res => { const st = document.querySelector('#st'), T = []; let first = 0; const f = t => { T.push(t); requestAnimationFrame(f); }; requestAnimationFrame(f); new MutationObserver(() => { if (!first) { first = T.length; return; } const k = T.slice(first - 1); res([parseFloat(st.textContent), (k.length - 1) * 1000 / (k.at(-1) - k[0]), k.length - 1]); }).observe(st, { childList: true }); }));
+  ok('実際に描いた時の表示が、別に数えた値と合う（GPUなし）', Math.abs(r[0] - r[1]) <= Math.max(.3, r[1] * .15), `表示 ${r[0]}、別計測 ${r[1].toFixed(2)}（${r[2]}コマ）`); }
+await b.close(); console.log(ng ? `NG ${ng}件` : 'すべてOK'); process.exitCode = ng ? 1 : 0;
