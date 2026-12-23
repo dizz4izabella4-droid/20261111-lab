@@ -2,7 +2,7 @@ import * as T from 'three';
 import { U, HT, BAY, BAYS, GX, GY, H, plan, planWidth, toWorld, setHeight, WIN, archDist } from './wall.js';
 import { grow, rng } from './grow.js';
 import * as I from './ivy.js';
-import { ASSETS as AS, LEAVES } from 'assets';
+import { ASSETS as AS, LEAVES, BOARD } from 'assets';
 
 const $ = q => document.querySelector(q), Q = new URLSearchParams(location.search), TEST = Q.has('test');
 const img = s => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = s; });
@@ -11,7 +11,7 @@ const FADE = [11.5, 13.5], FADEB = [9.5, 11];
 const VIEWS = { near: [.05, 1.5, 1.45, -.05, 1.62, 0], mid: [-.4, 1.65, 5.6, -.5, 2.1, 0], far: [0, 1.7, 15, 0, 2.9, 0], side: [-3.9, 1.6, .62, -.6, 1.75, .1], corner: [2.55, 1.65, 1.75, 1.6, 1.8, .1] };
 
 async function main() {
-  const [wr, wn, wh, lp, lq, p1, pf, pa] = await Promise.all(['wall_rgb', 'wall_nrm', 'wall_h', 'leaf_photo', 'leaf_proc', 'photo1024', 'photo_fixed_rgb', 'photo_fixed_a'].map(k => img(AS[k])));
+  const [wr, wn, wh, lp, lq, p1, pf, pa, pm] = await Promise.all(['wall_rgb', 'wall_nrm', 'wall_h', 'leaf_photo', 'leaf_proc', 'board_rgba', 'board_rgb', 'board_a', 'board_mask'].map(k => img(AS[k])));
   setHeight(wh);
   const renderer = new T.WebGLRenderer({ canvas: $('#c'), antialias: true, preserveDrawingBuffer: TEST, powerPreference: 'high-performance' });
   renderer.setPixelRatio(TEST ? 1 : Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = T.NeutralToneMapping; renderer.toneMappingExposure = 1.0; renderer.info.autoReset = false;
@@ -57,7 +57,7 @@ async function main() {
   // ツタ
   const t0 = performance.now(), data = grow(+(Q.get('seed') || 11)), t1 = performance.now(), sh = I.leafShapes(LEAVES); I.shared.tPos.value = sh.tPos; I.shared.tUv.value = sh.tUv;
   const solid = I.buildSolid(data, tex(lp, 1), tex(lq, 1)); scene.add(solid.grp);
-  const pl = I.placePhotos(data, pa), rawTex = tex(p1, 1), fixTex = I.fixedPhoto(pf, pa), ph = I.buildPhotos(pl.list, rawTex, fixTex); scene.add(ph.B, ph.C);
+  const pl = I.placePhotos(data, pm), rawTex = tex(p1, 1), fixTex = I.fixedPhoto(pf, pa, BOARD.cover), ph = I.buildPhotos(pl.list, rawTex, fixTex); scene.add(ph.B, ph.C);
   const t2 = performance.now(), [bc, bn] = I.bakeFlat(renderer, data, solidTex()), t3 = performance.now(); function solidTex() { return solid.grp.children[0].material.map; }
   wu.tBC.value = bc; wu.tBN.value = bn; const aoL = I.contactMap(I.paintLeaves(data.leaves)), aoP = I.contactMap((x, sx, sy, Hh) => { const k = document.createElement('canvas'); k.width = k.height = 128; const y = k.getContext('2d', { willReadFrequently: true }); y.drawImage(pa, 0, 0, 128, 128); const d = y.getImageData(0, 0, 128, 128); for (let i = 0; i < d.data.length; i += 4) { d.data[i + 3] = d.data[i] * .6; d.data[i] = d.data[i + 1] = d.data[i + 2] = 0; } y.putImageData(d, 0, 0); for (const p of pl.list) { x.save(); x.translate(p.u * sx, Hh - (p.y - .01) * sy); x.scale(sx / 1, sy); x.rotate(-p.a); x.scale(p.s * p.f, p.s); x.drawImage(k, -.5, -.5, 1, 1); x.restore(); } }); wu.tAO.value = aoL;
 
@@ -75,7 +75,7 @@ async function main() {
   function size() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 62 : 50; cam.updateProjectionMatrix(); } addEventListener('resize', size); size();
 
   // UI
-  const key = {}, pad = {}; function ui() { for (const b of document.querySelectorAll('[data-m]')) b.classList.toggle('on', b.dataset.m === S.a); for (const b of document.querySelectorAll('[data-v]')) b.classList.toggle('on', b.dataset.v === view); $('#split').style.display = S.split ? 'block' : 'none'; $('#split').style.left = S.split * 100 + '%'; $('#sp').classList.toggle('on', !!S.split); $('#wd').classList.toggle('on', S.wind); $('#lb').textContent = S.split ? `左 ${NAMES[S.a]}／右 ${NAMES[S.b]}` : NAMES[S.a]; $('#rb').style.display = S.split ? 'flex' : 'none'; $('#rs').value = S.b; }
+  const key = {}, pad = {}; function ui() { for (const b of document.querySelectorAll('[data-m]')) b.classList.toggle('on', b.dataset.m === S.a); for (const b of document.querySelectorAll('[data-v]')) b.classList.toggle('on', b.dataset.v === view); $('#split').style.display = S.split ? 'block' : 'none'; $('#split').style.left = S.split * 100 + '%'; $('#sp').classList.toggle('on', !!S.split); $('#wd').classList.toggle('on', S.wind); $('#lb').textContent = S.split ? `左 ${NAMES[S.a]}／右 ${NAMES[S.b]}` : NAMES[S.a]; $('#lo').hidden = !(/[BC]/.test(S.a) || S.split && /[BC]/.test(S.b)); $('#rb').style.display = S.split ? 'flex' : 'none'; $('#rs').value = S.b; }
   $('#modes').innerHTML = Object.keys(NAMES).map(k => `<button data-m="${k}">${NAMES[k]}</button>`).join(''); $('#rs').innerHTML = Object.keys(NAMES).map(k => `<option value="${k}">${NAMES[k]}</option>`).join('');
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) { S.a = b.dataset.m; ui(); } if (b.dataset.v) look(b.dataset.v); if (b.id === 'sp') { S.split = S.split ? 0 : .5; ui(); } if (b.id === 'wd') { S.wind = !S.wind; ui(); } });
   $('#rs').onchange = e => { S.b = e.target.value; ui(); };
@@ -100,6 +100,6 @@ async function main() {
     setup: { grow: t1 - t0, bake: t3 - t2, leaves: data.leaves.length, stems: data.stems.length, stemM: data.stems.reduce((a, s) => a + s.length * .03, 0), photos: pl.list.length, cover: pl.cover, planW: planWidth() },
     // 壁との隙間（m）: 葉のある点から壁面まで
     gap() { const q = a => { a.sort((x, y) => x - y); const f = p => +(a[Math.floor(p * (a.length - 1))] * 1000).toFixed(1); return { p5: f(.05), median: f(.5), p95: f(.95), max: f(1), inside: +(a.filter(x => x < 0).length / a.length * 100).toFixed(2) }; }, D = [], m = new T.Matrix4(), w = new T.Vector3(); for (const l of data.leaves) { I.leafMatrix(l, m, false); const k = l.young ? 6 + (l.rnd * 2 | 0) : l.rnd * 6 | 0; for (let i = 0; i < I.VN; i += 2) { const o = (k * I.VN + i) * 4; w.set(sh.pos[o], sh.pos[o + 1], sh.pos[o + 2]).applyMatrix4(m); D.push(w.z - H(w.x, w.y)); } }
-      const K = 48, c = document.createElement('canvas'); c.width = c.height = K; const x = c.getContext('2d'); x.drawImage(pa, 0, 0, K, K); const d = x.getImageData(0, 0, K, K).data, B = [], C = []; for (const p of pl.list) { const cs = Math.cos(p.a) * p.s, sn = Math.sin(p.a) * p.s, pc = plan(p.u); for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) if (d[(j * K + i) * 4] > 110) { const a = (i + .5) / K - .5, b = .5 - (j + .5) / K, du = a * p.f * cs - b * sn, y = p.y + a * p.f * sn + b * cs; C.push(.012 + (p.lay % 5) * .009); const u = xu(pc.x + du); B.push(pc.z + .075 + (p.lay % 5) * .004 - plan(u).z - H(u, y)); } } return { solid: q(D), board: q(B), conform: q(C) }; } };
+      const K = 48, c = document.createElement('canvas'); c.width = c.height = K; const x = c.getContext('2d'); x.drawImage(pm, 0, 0, K, K); const d = x.getImageData(0, 0, K, K).data, B = [], C = []; for (const p of pl.list) { const cs = Math.cos(p.a) * p.s, sn = Math.sin(p.a) * p.s, pc = plan(p.u); for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) if (d[(j * K + i) * 4] > 110) { const a = (i + .5) / K - .5, b = .5 - (j + .5) / K, du = a * p.f * cs - b * sn, y = p.y + a * p.f * sn + b * cs; C.push(.012 + (p.lay % 5) * .009); const u = xu(pc.x + du); B.push(pc.z + .075 + (p.lay % 5) * .004 - plan(u).z - H(u, y)); } } return { solid: q(D), board: q(B), conform: q(C) }; } };
 }
 main().catch(e => { console.error(e); const l = $('#load'); if (l) l.textContent = '読み込めませんでした: ' + e.message; });

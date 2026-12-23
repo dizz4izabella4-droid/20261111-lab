@@ -129,13 +129,15 @@ export function buildPhotos(list, texRaw, texFix) {
   return { B: mk(false), C: mk(true) };
 }
 // 透過を整えた絵。縮小版ごとに葉の面積をそろえる
-export function fixedPhoto(rgb, a) {
-  const S = 1024, cv = im => { const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, S, S); return x.getImageData(0, 0, S, S).data; };
+// 公開用の絵は、元の1024pxの縮小版（256px）。cover0 は元の絵で葉が占める割合
+export function fixedPhoto(rgb, a, cover0) {
+  const S = a.width, cv = im => { const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, S, S); return x.getImageData(0, 0, S, S).data; };
   const A = cv(rgb), B = cv(a); let d = new Uint8Array(S * S * 4); for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const s = (j * S + i) * 4, o = ((S - 1 - j) * S + i) * 4; d[o] = A[s]; d[o + 1] = A[s + 1]; d[o + 2] = A[s + 2]; d[o + 3] = B[s]; }
-  const cover = q => { let n = 0; for (let i = 3; i < q.length; i += 4) n += q[i] > 127; return n / (q.length / 4); }, c0 = cover(d), mips = [{ data: d, width: S, height: S }]; let prev = d, s = S;
+  const c0 = cover0; const fit = (n, h) => { let lo = .5, hi = 6; const out = n.slice(); if (h > 4) { for (let t = 0; t < 12; t++) { const m = (lo + hi) / 2; let c = 0; for (let i = 3; i < n.length; i += 4) c += n[i] * m > 127; c / (h * h) > c0 ? hi = m : lo = m; } for (let i = 3; i < n.length; i += 4) out[i] = Math.min(255, n[i] * hi); } return { data: out, width: h, height: h }; };
+  const mips = [fit(d, S)]; let prev = d, s = S;
   while (s > 1) { const h = s >> 1, n = new Uint8Array(h * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < h; i++) for (let k = 0; k < 4; k++) { const p = (j * 2 * s + i * 2) * 4 + k; n[(j * h + i) * 4 + k] = (prev[p] + prev[p + 4] + prev[p + s * 4] + prev[p + s * 4 + 4]) / 4; }
-    let lo = .5, hi = 6; const out = n.slice(); if (h > 4) { for (let t = 0; t < 12; t++) { const m = (lo + hi) / 2; let c = 0; for (let i = 3; i < n.length; i += 4) c += n[i] * m > 127; c / (h * h) > c0 ? hi = m : lo = m; } for (let i = 3; i < n.length; i += 4) out[i] = Math.min(255, n[i] * hi); } mips.push({ data: out, width: h, height: h }); prev = n; s = h; }
-  const t = new T.DataTexture(d, S, S); t.mipmaps = mips; t.generateMipmaps = false; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t;
+    mips.push(fit(n, h)); prev = n; s = h; }
+  const t = new T.DataTexture(mips[0].data, S, S); t.mipmaps = mips; t.generateMipmaps = false; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
 
 // 計測用: 画面に塗られる葉の三角形の面積（画素）。重なりも数える

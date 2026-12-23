@@ -4,7 +4,7 @@
 
 - 試作：`index.html`（1ファイルで動く。外部通信なし）
 - 結果：`report.html`（比較画像・数値・弱点・教訓）
-- 数値の原本：`results/`
+- 数値の原本：`results/`（測定版）、`results/public/`（測定版と公開版を同じ環境で測り直した値）
 
 ## 結論
 - 約12mまで：立体の葉と茎。葉の色だけ写真から切り抜く
@@ -23,12 +23,25 @@
 ほかの景色へ持ち込むときは `ivy.js` と `grow.js` を使い、`wall.js` の `plan`・`toWorld`・`H`・`archDist` をその壁に合わせて書き直す。壁の材質には `main.js` の `wmat.onBeforeCompile` の焼き込み部分が必要。
 
 ## 作り直し
-`tools/bake_wall.py` → `tools/bake_leaves.py` → `tools/build.mjs`。生成画像 S09-001（原寸PNGを `assets/photo_orig.png`、1024pxのWebPを `assets/photo1024.webp`）と、そこから切り出す葉の絵は同梱していない。依頼主が素材台帳から取得する。第三者への配布はしない（「権利」を参照）。
+`tools/bake_wall.py` → `tools/bake_leaves.py` → `tools/bake_public.py` → `tools/bake_mask.mjs` → `tools/build.mjs`。生成画像 S09-001（原寸PNGを `assets/photo_orig.png`、1024pxのWebPを `assets/photo1024.webp`）と、そこから切り出す葉の絵は同梱していない。依頼主が素材台帳から取得する。第三者への配布はしない（「権利」を参照）。
 必要なもの：three@0.180.0、esbuild、playwright-core、Pythonの numpy / scipy / opencv / scikit-image / Pillow。
 計測：`node tools/quality.mjs near|mid|far`、`node tools/load.mjs`、操作の確認：`node tools/ui.mjs`、コマ/秒の表示の確認：`node tools/fps.mjs`。
 
 ## 確認したこと
 GPUなしのChrome（SwiftShader）だけ。7方式の切り替え、模擬タッチの4方向、キー移動、左右比較、一覧へ戻るリンク、エラーと外部通信0件。iPhone・Android・Mac・Safari・実物のコントローラーは未確認。
+
+## 測定版と公開版
+| | 測定版 | 公開版（今の `index.html`） |
+|---|---|---|
+| コミット | 9b6c351（`index.html` の SHA256 は `87772f0665be9e47611646e342588f6a8bcd876e54b1ff63518c7827c329471f`） | このファイルと同じコミット |
+| 「写真の板」2方式の絵 | S09-001 の1024px（埋め込み） | 256pxの縮小版。1024pxの画像は入れない |
+| 使う場面 | `images/`・`results/*.json`・`report.html` の比較と数値 | 動きを見るための試作 |
+
+- 256pxにした理由：測定版が中ほど（5.6m）から先で使っていたのは、256px以下の縮小版。同じ計算で作れば、中ほどと遠くの比較をほぼ保てる
+- 同じもの：板497枚の配置、壁とのすき間、描画命令、三角形、塗る面積。立体・焼き込み・切り替えの画と値
+- 違うもの：板2方式の細かさ。測定版との画の差（256階調中の平均）は、中ほどと遠くで0.4以下、近くと壁沿いで3〜5。近くのちらつきは、ぼけるぶん約1.4低く出る。近くの板の優劣は測定版で判断する
+- 測り直していないもの：描画時間、実機
+- 測定版を動かすときは、上のコミットの `index.html` を使う。過去のコミットは消していない
 
 ## 画面の「コマ/秒」
 30コマごと、または3秒ごとに、実際の経過時間から計算する。最初の版（9b6c351）は1コマの時間を0.1秒で打ち切って足していたため、10コマ/秒より遅いときに速く表示していた。`results/` と報告の数値は、この表示を使わずに測ったもので、変わらない。
@@ -37,7 +50,7 @@ GPUなしのChrome（SwiftShader）だけ。7方式の切り替え、模擬タ�
 - 「写真」と呼んでいる S09-001：カメラの写真ではなく生成AIの画像。依頼主本人向けに、OpenAI の ChatGPT Work の画像生成で作った
   - CC0 ではない。画像そのものや切り抜いた葉の絵を、第三者が素材として再配布する許諾は付けていない
   - 他者の権利を侵害しないこと、著作権が成立することは保証しない
-  - 単体ファイルは置かず、`index.html` に動作に必要な分を埋め込んでいる
+  - 単体ファイルは置かない。`index.html` に埋め込んでいるのは、葉8枚の切り抜き（1枚256px）と、板の比較に使う256pxの縮小版だけ。埋め込んだ画像も再配布できる素材ではない
   - 根拠：素材台帳と連絡帳 C-018（2026-12-23）
 - 石壁・描いた葉・草・空：自作コード
 - three.js r180：MIT（`THREE-LICENSE.txt`）
