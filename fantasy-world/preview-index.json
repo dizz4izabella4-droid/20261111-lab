@@ -300,6 +300,51 @@
       "blob": "756415ee81a8852fd06394ea496bfc92bc89f791",
       "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-wheat-to-wisteria/",
       "capture_sha256": "d4005e4b3eb047e569c400c1180fb1aa407a8183b4904f54bee6fc0b23d39a05"
+    },
+    "fantasy-citrus-terraces": {
+      "label": "柑橘の段々畑",
+      "description": "石段とレモン棚を抜け、丘陵の集落を望む。",
+      "version": "v1",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-citrus-terraces/",
+      "capture_sha256": "eab87b03f3626e36cb816c4c9c38daaa7447f7599dbb46de0d20161d6bea915d",
+      "image": "../fantasy-citrus-terraces/preview.webp",
+      "blob": "d40d4f84607fac7ab849697aa09d01dba93b1fc7"
+    },
+    "fantasy-quarry-garden": {
+      "label": "風花の採石庭",
+      "description": "白い花、石段、静かな池と洞口を歩く。",
+      "version": "v1",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-quarry-garden/",
+      "capture_sha256": "ac231df74db6cb1d61804cd6bdc2b1f9a8622201133db3bf43ed08ca46b78238",
+      "image": "../fantasy-quarry-garden/preview.webp",
+      "blob": "fd2671df45a4daf8fbe56cb5416846d2a527aaa4"
+    },
+    "fantasy-survey-cape": {
+      "label": "夜明けの測量岬",
+      "description": "夜明けの光に照らされる海辺の測量小屋。",
+      "version": "v1.4",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-survey-cape/",
+      "capture_sha256": "868c9ee49837078f0134988d743c7bf38c05ec4b6d68649c75f335d8129c1ca8",
+      "image": "../fantasy-survey-cape/preview.webp",
+      "blob": "a0e5f28fc75f16a3cc55435dd63b7eda89229403"
+    },
+    "fantasy-yumori": {
+      "label": "石灰棚の湯守小屋",
+      "description": "石灰棚の水と湯守小屋、丘の集落を眺める。",
+      "version": "v1.2",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-yumori/",
+      "capture_sha256": "f99756fef0836045790bbdcd3978688cced3d097609c6e11f6bf1cad488974c7",
+      "image": "../fantasy-yumori/preview.webp",
+      "blob": "54909c065e4111d0eae44581867ad15e91e27207"
+    },
+    "fantasy-woven-cloud-waterway": {
+      "label": "織り雲の水路",
+      "description": "山岳の雲、水路と連なる屋根を歩く。",
+      "version": "W08",
+      "source": "https://dizz4izabella4-droid.github.io/20261111-lab/fantasy-woven-cloud-waterway/",
+      "capture_sha256": "fceabcf11b2d3f2bdee53f0bcee2f22d6c5259b4a724bc010b27b1327650eacb",
+      "image": "../fantasy-woven-cloud-waterway/preview.webp",
+      "blob": "e2686c0ef126a8e01ec6a75df4392a0b524a8537"
     }
   }
 }
