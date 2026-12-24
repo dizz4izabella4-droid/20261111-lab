@@ -1,0 +1,4 @@
+Original artwork and implementation: all rights reserved by the rights holder. This publication is the playable work; it does not authorize extraction, reuse or redistribution of original assets.
+Runtime: three.js, MIT; see THREE-LICENSE.txt.
+CC0 assets: ambientCG Bricks089 (https://ambientcg.com/a/Bricks089), Ground106 (https://ambientcg.com/a/Ground106), Planks001 (https://ambientcg.com/a/Planks001), Planks009 (https://ambientcg.com/a/Planks009), Concrete042C (https://ambientcg.com/a/Concrete042C). License https://docs.ambientcg.com/license/
+Sky: Poly Haven Kloppenheim 03 (Pure Sky), Greg Zaal / Jarod Guest, CC0 (https://polyhaven.com/a/kloppenheim_03_puresky ; https://polyhaven.com/license).
