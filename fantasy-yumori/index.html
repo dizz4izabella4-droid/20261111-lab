@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
-<head><meta name="robots" content="noindex,nofollow">
+<head><meta name="robots" content="noindex,nofollow"><style>@media(max-width:520px){#iz-published-return{top:82px!important}}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
@@ -19,7 +19,7 @@
 <div id="info">石灰棚の湯守小屋 v1.2<br>W/S 前後・A/D 横・ドラッグで見回す・R 最初の眺め</div>
 <div id="pad"><span></span><button data-k="w">▲</button><span></span><button data-k="a">◀</button><button data-k="r">⟲</button><button data-k="d">▶</button><span></span><button data-k="s">▼</button><span></span></div>
 <div id="load">読み込み中…</div>
-<script type="application/json" id="lab-views">{"spec": "lab-views/1.0", "study": "v12", "units": "m", "upAxis": "y", "views": [{"name": "A_art", "kind": "art", "pos": [0.15, 1.6, 3.2], "target": [-3.14, 1.72, -6.24], "fovV": 50, "quality": ["std"], "device": ["pc", "phone"], "artRef": {"file": "art/genga_01.png", "sha256": "edac662339a933fa74354e015e8da51df7666b3d2eccc8228a6bc90eed344b28", "w": 1024, "h": 504, "cameraSource": "manual"}}, {"name": "B_toward_hut", "kind": "walk", "pos": [0.2, 1.6, -2.5], "target": [3.5, 1.6, -9.5], "fovV": 50, "quality": ["std"], "device": ["pc"]}, {"name": "C_terraces", "kind": "check", "pos": [-0.6, 1.6, -5.0], "target": [-8.0, 1.2, -10.0], "fovV": 50, "quality": ["std"], "device": ["pc"]}, {"name": "D_hut_door", "kind": "check", "pos": [1.0, 1.6, -5.6], "target": [2.75, 1.5, -9.3], "fovV": 50, "quality": ["std"], "device": ["pc"]}, {"name": "E_look_back", "kind": "check", "pos": [-0.3, 1.6, -24.0], "target": [0.0, 1.2, -6.0], "fovV": 50, "quality": ["std"], "device": ["pc"]}, {"name": "F_hut_back", "kind": "check", "pos": [-0.6, 1.6, -19.5], "target": [3.75, 2.2, -12.5], "fovV": 50, "quality": ["std"], "device": ["pc"]}], "walkPaths": [{"name": "main", "eyeHeight": 1.6, "points": [[0.15, 0, 3.2], [0.2, 0, -6], [-0.3, 0, -14], [-0.3, 0, -24], [-0.3, 0, -36]]}]}</script>
+<script type="application/json" id="lab-views">{"spec": "lab-views/1.0", "study": "v12_woodfix", "units": "m", "upAxis": "y", "views": [{"name": "A_art", "kind": "art", "pos": [0.15, 1.6, 3.2], "target": [-3.14, 1.72, -6.24], "fovV": 50, "quality": ["std"], "device": ["pc", "phone"], "artRef": {"file": "art/genga_01.png", "sha256": "edac662339a933fa74354e015e8da51df7666b3d2eccc8228a6bc90eed344b28", "w": 1024, "h": 504, "cameraSource": "manual"}}, {"name": "B_toward_hut", "kind": "walk", "pos": [0.2, 1.6, -2.5], "target": [3.5, 1.6, -9.5], "fovV": 50, "quality": ["std"], "device": ["pc"]}, {"name": "C_terraces", "kind": "check", "pos": [-0.6, 1.6, -5.0], "target": [-8.0, 1.2, -10.0], "fovV": 50, "quality": ["std"], "device": ["pc"]}, {"name": "D_hut_door", "kind": "check", "pos": [1.0, 1.6, -5.6], "target": [2.75, 1.5, -9.3], "fovV": 50, "quality": ["std"], "device": ["pc"]}, {"name": "E_look_back", "kind": "check", "pos": [-0.3, 1.6, -24.0], "target": [0.0, 1.2, -6.0], "fovV": 50, "quality": ["std"], "device": ["pc"]}, {"name": "F_hut_back", "kind": "check", "pos": [-0.6, 1.6, -19.5], "target": [3.75, 2.2, -12.5], "fovV": 50, "quality": ["std"], "device": ["pc"]}], "walkPaths": [{"name": "main", "eyeHeight": 1.6, "points": [[0.15, 0, 3.2], [0.2, 0, -6], [-0.3, 0, -14], [-0.3, 0, -24], [-0.3, 0, -36]]}]}</script>
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
@@ -571,7 +571,7 @@ var OliveCrown = (function () {
       d.copy(L[Math.min(L.length - 1, i + 1)].p).sub(L[Math.max(0, i - 1)].p).normalize(); x.addScaledVector(d, -x.dot(d)); if (x.lengthSq() < 0.01) x.set(d.z, d.x, d.y).cross(d); x.normalize(); z.crossVectors(x, d); if (i) v += L[i].p.distanceTo(L[i - 1].p);
       for (var k = 0; k <= sides; k++) { var an = k / sides * Math.PI * 2, r = L[i].r; if (knobby) r *= 1 + knobby * (0.55 * Math.sin(an * 3 + v * 2.6 + seed) + 0.35 * Math.sin(an * 5 - v * 4.1 + seed * 2) + 0.3 * Math.sin(v * 9 + an * 2 + seed)); var cx = Math.cos(an), sx = Math.sin(an);
         var nxv = x.x * cx + z.x * sx, nyv = x.y * cx + z.y * sx, nzv = x.z * cx + z.z * sx; B.P.push(L[i].p.x + nxv * r, L[i].p.y + nyv * r, L[i].p.z + nzv * r); B.N.push(nxv, nyv, nzv); B.U.push(k / sides * rep, v / 0.9); }
-      if (i) for (k = 0; k < sides; k++) { var a = base + (i - 1) * (sides + 1) + k, b = a + sides + 1; B.I.push(a, a + 1, b, b, a + 1, b + 1); }
+      if (i) for (k = 0; k < sides; k++) { var a = base + (i - 1) * (sides + 1) + k, b = a + sides + 1; B.I.push(a, b, a + 1, b, b + 1, a + 1); }
     }
   }
 
