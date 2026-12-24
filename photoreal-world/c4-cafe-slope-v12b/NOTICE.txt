@@ -1,0 +1,1 @@
+Original artwork and implementation: all rights reserved by the rights holder. Playable work publication does not authorize extraction, reuse or redistribution of original assets. Runtime: three.js, MIT; see THREE-LICENSE.txt.

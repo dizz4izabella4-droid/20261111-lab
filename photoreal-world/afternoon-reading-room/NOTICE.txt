@@ -1,0 +1,1 @@
+Original artwork and implementation: all rights reserved by the rights holder. Playable work publication does not authorize extraction, reuse or redistribution of original assets. Runtime: meshoptimizer 1.3.0, MIT; see meshoptimizer-MIT.txt.
