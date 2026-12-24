@@ -552,13 +552,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 }
 
 
-/* スマホ縦：本文の自然な高さに応じて余った高さを背景へ。改ページや本文の内容は変えない。 */
+/* スマホ縦：画面寸法だけで背景と本文枠の高さを固定。段落の量や改ページで位置を動かさない。 */
 @media (max-width:600px) and (orientation:portrait){
- .lay-phone .bgarea{flex:999 0 clamp(118px,16.6dvh,142px);min-height:clamp(118px,16.6dvh,142px);max-height:calc(56.25vw + 68px);container-name:reading-bg;container-type:size}
- .lay-phone .textbox{flex:1 1 auto;height:auto;min-height:0;max-height:calc(100% - clamp(118px,16.6dvh,142px))}
+ .lay-phone .bgarea{flex:0 0 clamp(118px,34.1dvh,calc(56.25vw + 68px));min-height:0;container-name:reading-bg;container-type:size}
+ .lay-phone .textbox{flex:1 1 auto;height:auto;min-height:0}
  .lay-phone .page-wrap{flex:1 1 auto}
 }
-@container reading-bg (min-height:210px){
+@container reading-bg (min-height:180px){
  .lay-phone .bg{inset:68px 0 0;background-position:center;background-size:contain}
  .lay-phone.narrow .status{left:0;top:0;right:0;bottom:auto;height:68px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px minmax(74px,auto);grid-template-rows:30px 24px;align-content:start;align-items:center;gap:2px 6px;padding:4px 8px;background:#16181d}
  .lay-phone.narrow .status .st-time{grid-column:1;grid-row:1}
