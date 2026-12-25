@@ -1,1 +1,251 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>小劇場 v03（試作版）</title><p>準備中</p></html>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><title>小劇場 v03（試作版）</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#eee;font:13px system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}canvas{width:100%;height:100%;display:block;touch-action:none}#ui{position:fixed;left:0;right:0;bottom:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:4px;justify-content:center}button{background:#1b120dcc;color:#f3e6d0;border:1px solid #8a6a3a;border-radius:6px;padding:5px 9px;font:inherit}button.on{background:#7a5424}#top{position:fixed;left:8px;top:calc(6px + env(safe-area-inset-top));text-shadow:0 1px 3px #000;pointer-events:none}#msg{position:fixed;inset:40% 0 auto;text-align:center;pointer-events:none}.hide #ui,.hide #top{display:none}</style></head><body><canvas id="c"></canvas><div id="top">小劇場 v03｜試作版　WASD/矢印で歩く・ドラッグで見回し（スマホは左で移動・右で見回し）・Hで表示切替</div><div id="msg">読み込み中…</div><div id="ui"><span id="views" style="display:contents"></span><button id="q">画質</button><button id="h">表示を隠す</button></div><script type="application/octet-stream" id="d_lite"></script><script src="d_lite-1.js"></script><script type="application/octet-stream" id="d_std"></script><script src="d_std-1.js"></script><script src="d_std-2.js"></script><script type="application/json" id="nav">{"S": [{"n": "1F", "k": "tier", "x0": -4.21, "x1": 6.32, "z0": 0.0, "z1": 12.52}, {"n": "stair", "k": "stair", "x0": 5.08, "x1": 6.36, "z0": 1.2, "z1": 4.2}, {"n": "landing", "k": "flat", "x0": 5.08, "x1": 6.4, "z0": 0.0, "z1": 1.2, "y": 3.2}, {"n": "door2f", "k": "flat", "x0": 5.32, "x1": 6.13, "z0": -0.3, "z1": 0.0, "y": 3.2, "door": 1}, {"n": "vest", "k": "flat", "x0": 5.12, "x1": 7.68, "z0": -1.33, "z1": -0.3, "y": 3.2}, {"n": "corr_a", "k": "flat", "x0": 6.62, "x1": 7.68, "z0": -0.3, "z1": 5.0, "y": 3.2}, {"n": "step1", "k": "flat", "x0": 6.62, "x1": 7.68, "z0": 5.0, "z1": 5.4, "y": 3.3}, {"n": "corr_b", "k": "flat", "x0": 6.62, "x1": 7.68, "z0": 5.4, "z1": 12.45, "y": 3.4}, {"n": "doorb", "k": "flat", "x0": 6.1, "x1": 6.9, "z0": 11.36, "z1": 12.26, "y": 3.4, "door": 2}, {"n": "balc", "k": "flat", "x0": 4.84, "x1": 6.4, "z0": 3.64, "z1": 12.52, "y": 3.4}], "B": [{"k": "apron", "y0": -1, "y1": 1.6}, {"k": "rect", "x0": 4.15, "x1": 4.82, "z0": 0, "z1": 0.76, "y0": -1, "y1": 1.6}, {"k": "understair", "x0": 4.95, "x1": 6.4, "z0": 1.2, "z1": 4.2}, {"k": "rect", "x0": 4.96, "x1": 5.17, "z0": 3.98, "z1": 4.24, "y0": -1, "y1": 2}, {"k": "rect", "x0": 4.95, "x1": 5.64, "z0": 4.35, "z1": 11.05, "y0": 3.0, "y1": 4.8}, {"k": "arc", "r0": 9.64, "r1": 10.25, "t0": -0.29400642817350137, "t1": 0.3759935718264988, "y0": -0.3, "y1": 1.0}, {"k": "arc", "r0": 10.56, "r1": 11.17, "t0": -0.26862533481835627, "t1": 0.34492777873475733, "y0": -0.19999999999999998, "y1": 1.1}, {"k": "arc", "r0": 11.48, "r1": 12.09, "t0": -0.24731970930408176, "t1": 0.3650113717769994, "y0": -0.09999999999999998, "y1": 1.2}, {"k": "arc", "r0": 12.4, "r1": 13.01, "t0": -0.22917278187716053, "t1": 0.3821124845805197, "y0": 5.551115123125783e-17, "y1": 1.3}, {"k": "arc", "r0": 13.32, "r1": 13.93, "t0": -0.21352556302297168, "t1": 0.43705923229866583, "y0": 0.10000000000000003, "y1": 1.4}, {"k": "arc", "r0": 14.240000000000002, "r1": 14.850000000000001, "t0": -0.19989161325847915, "t1": 0.40969742783741125, "y0": 0.2, "y1": 1.5}, {"k": "arc", "r0": 15.16, "r1": 15.77, "t0": -0.1879037208111191, "t1": 0.38554988743630364, "y0": 0.3000000000000001, "y1": 1.6}, {"k": "arc", "r0": 16.080000000000002, "r1": 16.69, "t0": -0.17727930032600323, "t1": 0.3640832300876221, "y0": 0.4000000000000001, "y1": 1.7000000000000002}, {"k": "arc", "r0": 17.0, "r1": 17.61, "t0": -0.16779723421980702, "t1": 0.3448755768401008, "y0": 0.5, "y1": 1.8}, {"k": "rect", "x0": 6.33, "x1": 6.62, "z0": 11.19, "z1": 11.33, "y0": 3.0, "y1": 5.6}], "arc": [-0.5, -6.9], "R0": 10.0, "pitch": 0.92, "rise": 0.1, "stair": {"z_bot": 4.2, "z_top": 1.2, "y0": 0.30000000000000004, "y1": 3.2, "rise": 0.19333333333333336, "run": 0.21428571428571427}, "rad": 0.18, "tol": 0.32}</script><script type="application/json" id="meta">{"views": [{"id": "art", "name": "原画定点", "pos": [-3.96, 2.25, 12.03], "tgt": [1.48, 2.25, 0.0], "fov": 48, "foot": 0.8}, {"id": "aisle", "name": "左通路", "pos": [-3.65, 2.25, 9.9], "tgt": [-2.7, 1.2, 2], "fov": 62, "foot": 0.8}, {"id": "arm", "name": "肘掛け近景", "pos": [-3.85, 2.15, 9.6], "tgt": [-2.3, 1.15, 8.6], "fov": 46, "foot": 0.7000000000000001}, {"id": "stage", "name": "舞台前", "pos": [-0.4, 1.45, 2.25], "tgt": [0.6, 2.5, -1], "fov": 70, "foot": 0.0}, {"id": "seats", "name": "舞台から客席", "pos": [0.2, 1.45, 2.2], "tgt": [0.6, 1.0, 9], "fov": 70, "foot": 0.0}, {"id": "stair", "name": "階段下", "pos": [4.5, 1.75, 5.2], "tgt": [5.7, 2.0, 1.5], "fov": 66, "foot": 0.30000000000000004}, {"id": "landing", "name": "踊り場", "pos": [5.65, 4.65, 0.45], "tgt": [0.5, 2.2, 6.5], "fov": 70, "foot": 3.2}, {"id": "corr", "name": "隠し廊下", "pos": [7.15, 4.65, 0.6], "tgt": [7.15, 4.3, 9], "fov": 68, "foot": 3.2}, {"id": "balc", "name": "2階席", "pos": [6.0, 4.85, 10.9], "tgt": [2.0, 3.0, 1.0], "fov": 66, "foot": 3.4}], "tour": [[-3.84, 11.92, 0.8], [-3.84, 11.84, 0.8], [-3.84, 11.76, 0.8], [-3.84, 11.68, 0.8], [-3.84, 11.6, 0.8], [-3.84, 11.52, 0.8], [-3.84, 11.44, 0.8], [-3.84, 11.36, 0.8], [-3.84, 11.28, 0.8], [-3.84, 11.2, 0.8], [-3.84, 11.12, 0.8], [-3.84, 11.04, 0.8], [-3.84, 10.96, 0.8], [-3.84, 10.88, 0.8], [-3.84, 10.8, 0.8], [-3.84, 10.72, 0.8], [-3.84, 10.64, 0.8], [-3.84, 10.56, 0.8], [-3.84, 10.48, 0.8], [-3.84, 10.4, 0.8], [-3.84, 10.32, 0.8], [-3.84, 10.24, 0.8], [-3.84, 10.16, 0.8], [-3.84, 10.08, 0.8], [-3.84, 10.0, 0.8], [-3.84, 9.92, 0.8], [-3.84, 9.84, 0.8], [-3.84, 9.76, 0.8], [-3.84, 9.68, 0.8], [-3.84, 9.6, 0.7], [-3.84, 9.52, 0.7], [-3.84, 9.44, 0.7], [-3.84, 9.36, 0.7], [-3.84, 9.28, 0.7], [-3.84, 9.2, 0.7], [-3.84, 9.12, 0.7], [-3.84, 9.04, 0.7], [-3.84, 8.96, 0.7], [-3.84, 8.88, 0.7], [-3.84, 8.8, 0.7], [-3.84, 8.72, 0.7], [-3.84, 8.64, 0.6], [-3.84, 8.56, 0.6], [-3.84, 8.48, 0.6], [-3.84, 8.4, 0.6], [-3.84, 8.32, 0.6], [-3.84, 8.24, 0.6], [-3.84, 8.16, 0.6], [-3.84, 8.08, 0.6], [-3.84, 8.0, 0.6], [-3.84, 7.92, 0.6], [-3.84, 7.84, 0.6], [-3.84, 7.76, 0.6], [-3.84, 7.68, 0.5], [-3.84, 7.6, 0.5], [-3.84, 7.52, 0.5], [-3.84, 7.44, 0.5], [-3.84, 7.36, 0.5], [-3.84, 7.28, 0.5], [-3.84, 7.2, 0.5], [-3.84, 7.12, 0.5], [-3.84, 7.04, 0.5], [-3.84, 6.96, 0.5], [-3.84, 6.88, 0.5], [-3.84, 6.8, 0.5], [-3.84, 6.72, 0.4], [-3.84, 6.64, 0.4], [-3.84, 6.56, 0.4], [-3.84, 6.48, 0.4], [-3.84, 6.4, 0.4], [-3.84, 6.32, 0.4], [-3.84, 6.24, 0.4], [-3.84, 6.16, 0.4], [-3.84, 6.08, 0.4], [-3.84, 6.0, 0.4], [-3.84, 5.92, 0.4], [-3.84, 5.84, 0.3], [-3.84, 5.76, 0.3], [-3.84, 5.68, 0.3], [-3.84, 5.6, 0.3], [-3.84, 5.52, 0.3], [-3.84, 5.44, 0.3], [-3.84, 5.36, 0.3], [-3.84, 5.28, 0.3], [-3.84, 5.2, 0.3], [-3.84, 5.12, 0.3], [-3.84, 5.04, 0.3], [-3.84, 4.96, 0.3], [-3.84, 4.88, 0.2], [-3.84, 4.8, 0.2], [-3.84, 4.72, 0.2], [-3.84, 4.64, 0.2], [-3.84, 4.56, 0.2], [-3.84, 4.48, 0.2], [-3.84, 4.4, 0.2], [-3.84, 4.32, 0.2], [-3.84, 4.24, 0.2], [-3.84, 4.16, 0.2], [-3.84, 4.08, 0.2], [-3.84, 4.0, 0.2], [-3.84, 3.92, 0.1], [-3.84, 3.84, 0.1], [-3.84, 3.76, 0.1], [-3.84, 3.68, 0.1], [-3.84, 3.6, 0.1], [-3.84, 3.52, 0.1], [-3.84, 3.44, 0.1], [-3.84, 3.36, 0.1], [-3.84, 3.28, 0.1], [-3.84, 3.2, 0.1], [-3.84, 3.12, 0.1], [-3.84, 3.04, 0.1], [-3.84, 2.96, 0.0], [-3.84, 2.88, 0.0], [-3.84, 2.8, 0.0], [-3.84, 2.72, 0.0], [-3.84, 2.64, 0.0], [-3.84, 2.56, 0.0], [-3.84, 2.48, 0.0], [-3.76, 2.48, 0.0], [-3.68, 2.48, 0.0], [-3.6, 2.4, 0.0], [-3.52, 2.32, 0.0], [-3.44, 2.24, 0.0], [-3.36, 2.16, 0.0], [-3.28, 2.08, 0.0], [-3.2, 2.08, 0.0], [-3.12, 2.08, 0.0], [-3.04, 2.08, 0.0], [-2.96, 2.08, 0.0], [-2.88, 2.08, 0.0], [-2.8, 2.08, 0.0], [-2.72, 2.08, 0.0], [-2.64, 2.08, 0.0], [-2.56, 2.08, 0.0], [-2.48, 2.08, 0.0], [-2.4, 2.08, 0.0], [-2.32, 2.08, 0.0], [-2.24, 2.08, 0.0], [-2.16, 2.08, 0.0], [-2.08, 2.08, 0.0], [-2.0, 2.08, 0.0], [-1.92, 2.08, 0.0], [-1.84, 2.08, 0.0], [-1.76, 2.08, 0.0], [-1.68, 2.08, 0.0], [-1.6, 2.08, 0.0], [-1.52, 2.08, 0.0], [-1.44, 2.08, 0.0], [-1.36, 2.08, 0.0], [-1.28, 2.08, 0.0], [-1.2, 2.08, 0.0], [-1.12, 2.08, 0.0], [-1.04, 2.08, 0.0], [-0.96, 2.08, 0.0], [-0.88, 2.08, 0.0], [-0.8, 2.08, 0.0], [-0.72, 2.08, 0.0], [-0.64, 2.08, 0.0], [-0.56, 2.08, 0.0], [-0.48, 2.08, 0.0], [-0.4, 2.08, 0.0], [-0.32, 2.08, 0.0], [-0.24, 2.08, 0.0], [-0.16, 2.08, 0.0], [-0.08, 2.08, 0.0], [0.0, 2.08, 0.0], [0.08, 2.08, 0.0], [0.16, 2.08, 0.0], [0.24, 2.08, 0.0], [0.32, 2.08, 0.0], [0.4, 2.08, 0.0], [0.48, 2.08, 0.0], [0.56, 2.08, 0.0], [0.64, 2.08, 0.0], [0.72, 2.08, 0.0], [0.8, 2.08, 0.0], [0.88, 2.08, 0.0], [0.96, 2.08, 0.0], [1.04, 2.08, 0.0], [1.12, 2.08, 0.0], [1.2, 2.08, 0.0], [1.28, 2.08, 0.0], [1.36, 2.08, 0.0], [1.44, 2.08, 0.0], [1.52, 2.08, 0.0], [1.6, 2.08, 0.0], [1.68, 2.08, 0.0], [1.76, 2.08, 0.0], [1.84, 2.08, 0.0], [1.92, 2.08, 0.0], [2.0, 2.08, 0.0], [2.08, 2.08, 0.0], [2.16, 2.08, 0.0], [2.24, 2.08, 0.0], [2.32, 2.08, 0.0], [2.4, 2.08, 0.0], [2.48, 2.08, 0.0], [2.56, 2.0, 0.0], [2.64, 2.0, 0.0], [2.72, 2.0, 0.0], [2.8, 1.92, 0.0], [2.88, 1.92, 0.0], [2.96, 1.84, 0.0], [3.04, 1.84, 0.0], [3.12, 1.92, 0.0], [3.2, 2.0, 0.0], [3.28, 2.08, 0.0], [3.36, 2.16, 0.0], [3.44, 2.24, 0.0], [3.52, 2.32, 0.0], [3.6, 2.4, 0.0], [3.68, 2.48, 0.0], [3.76, 2.56, 0.0], [3.84, 2.64, 0.1], [3.92, 2.72, 0.1], [4.0, 2.8, 0.1], [4.08, 2.88, 0.1], [4.16, 2.96, 0.1], [4.24, 3.04, 0.1], [4.32, 3.12, 0.1], [4.4, 3.2, 0.1], [4.48, 3.28, 0.1], [4.56, 3.36, 0.2], [4.56, 3.44, 0.2], [4.56, 3.52, 0.2], [4.56, 3.6, 0.2], [4.56, 3.68, 0.2], [4.56, 3.76, 0.2], [4.56, 3.84, 0.2], [4.56, 3.92, 0.2], [4.56, 4.0, 0.2], [4.56, 4.08, 0.2], [4.64, 4.16, 0.2], [4.72, 4.24, 0.3], [4.8, 4.32, 0.3], [4.88, 4.4, 0.3], [4.96, 4.48, 0.3], [5.04, 4.48, 0.3], [5.12, 4.48, 0.3], [5.2, 4.48, 0.3], [5.28, 4.4, 0.3], [5.36, 4.32, 0.3], [5.36, 4.24, 0.3], [5.36, 4.16, 0.433], [5.36, 4.08, 0.505], [5.36, 4.0, 0.577], [5.36, 3.92, 0.649], [5.36, 3.84, 0.721], [5.36, 3.76, 0.794], [5.36, 3.68, 0.866], [5.36, 3.6, 0.938], [5.36, 3.52, 1.01], [5.36, 3.44, 1.082], [5.36, 3.36, 1.155], [5.36, 3.28, 1.227], [5.36, 3.2, 1.299], [5.36, 3.12, 1.371], [5.36, 3.04, 1.443], [5.36, 2.96, 1.515], [5.36, 2.88, 1.588], [5.36, 2.8, 1.66], [5.36, 2.72, 1.732], [5.36, 2.64, 1.804], [5.36, 2.56, 1.876], [5.36, 2.48, 1.948], [5.36, 2.4, 2.021], [5.36, 2.32, 2.093], [5.36, 2.24, 2.165], [5.36, 2.16, 2.237], [5.36, 2.08, 2.309], [5.36, 2.0, 2.382], [5.36, 1.92, 2.454], [5.36, 1.84, 2.526], [5.36, 1.76, 2.598], [5.36, 1.68, 2.67], [5.36, 1.6, 2.742], [5.36, 1.52, 2.815], [5.36, 1.44, 2.887], [5.36, 1.36, 2.959], [5.36, 1.28, 3.031], [5.36, 1.2, 3.2], [5.36, 1.12, 3.2], [5.36, 1.04, 3.2], [5.36, 0.96, 3.2], [5.36, 0.88, 3.2], [5.44, 0.8, 3.2], [5.52, 0.72, 3.2], [5.52, 0.64, 3.2], [5.52, 0.56, 3.2], [5.52, 0.48, 3.2], [5.52, 0.4, 3.2], [5.52, 0.32, 3.2], [5.52, 0.24, 3.2], [5.52, 0.16, 3.2], [5.52, 0.08, 3.2], [5.52, -0.0, 3.2], [5.52, -0.08, 3.2], [5.52, -0.16, 3.2], [5.52, -0.24, 3.2], [5.52, -0.32, 3.2], [5.6, -0.4, 3.2], [5.68, -0.48, 3.2], [5.76, -0.56, 3.2], [5.84, -0.64, 3.2], [5.92, -0.72, 3.2], [6.0, -0.72, 3.2], [6.08, -0.72, 3.2], [6.16, -0.72, 3.2], [6.24, -0.72, 3.2], [6.32, -0.72, 3.2], [6.4, -0.72, 3.2], [6.48, -0.72, 3.2], [6.56, -0.64, 3.2], [6.64, -0.56, 3.2], [6.72, -0.48, 3.2], [6.8, -0.4, 3.2], [6.8, -0.32, 3.2], [6.8, -0.24, 3.2], [6.8, -0.16, 3.2], [6.8, -0.08, 3.2], [6.8, 0.0, 3.2], [6.8, 0.08, 3.2], [6.8, 0.16, 3.2], [6.8, 0.24, 3.2], [6.8, 0.32, 3.2], [6.8, 0.4, 3.2], [6.8, 0.48, 3.2], [6.8, 0.56, 3.2], [6.8, 0.64, 3.2], [6.8, 0.72, 3.2], [6.8, 0.8, 3.2], [6.8, 0.88, 3.2], [6.8, 0.96, 3.2], [6.8, 1.04, 3.2], [6.8, 1.12, 3.2], [6.8, 1.2, 3.2], [6.8, 1.28, 3.2], [6.8, 1.36, 3.2], [6.8, 1.44, 3.2], [6.8, 1.52, 3.2], [6.8, 1.6, 3.2], [6.8, 1.68, 3.2], [6.8, 1.76, 3.2], [6.8, 1.84, 3.2], [6.8, 1.92, 3.2], [6.8, 2.0, 3.2], [6.8, 2.08, 3.2], [6.8, 2.16, 3.2], [6.8, 2.24, 3.2], [6.8, 2.32, 3.2], [6.8, 2.4, 3.2], [6.8, 2.48, 3.2], [6.8, 2.56, 3.2], [6.8, 2.64, 3.2], [6.8, 2.72, 3.2], [6.8, 2.8, 3.2], [6.8, 2.88, 3.2], [6.8, 2.96, 3.2], [6.8, 3.04, 3.2], [6.8, 3.12, 3.2], [6.8, 3.2, 3.2], [6.8, 3.28, 3.2], [6.8, 3.36, 3.2], [6.8, 3.44, 3.2], [6.8, 3.52, 3.2], [6.8, 3.6, 3.2], [6.8, 3.68, 3.2], [6.8, 3.76, 3.2], [6.8, 3.84, 3.2], [6.8, 3.92, 3.2], [6.8, 4.0, 3.2], [6.8, 4.08, 3.2], [6.8, 4.16, 3.2], [6.8, 4.24, 3.2], [6.8, 4.32, 3.2], [6.8, 4.4, 3.2], [6.8, 4.48, 3.2], [6.8, 4.56, 3.2], [6.8, 4.64, 3.2], [6.8, 4.72, 3.2], [6.8, 4.8, 3.2], [6.8, 4.88, 3.2], [6.8, 4.96, 3.2], [6.8, 5.04, 3.3], [6.8, 5.12, 3.3], [6.8, 5.2, 3.3], [6.8, 5.28, 3.3], [6.8, 5.36, 3.3], [6.8, 5.44, 3.4], [6.8, 5.52, 3.4], [6.8, 5.6, 3.4], [6.8, 5.68, 3.4], [6.8, 5.76, 3.4], [6.8, 5.84, 3.4], [6.8, 5.92, 3.4], [6.8, 6.0, 3.4], [6.8, 6.08, 3.4], [6.8, 6.16, 3.4], [6.8, 6.24, 3.4], [6.8, 6.32, 3.4], [6.8, 6.4, 3.4], [6.8, 6.48, 3.4], [6.8, 6.56, 3.4], [6.8, 6.64, 3.4], [6.8, 6.72, 3.4], [6.8, 6.8, 3.4], [6.8, 6.88, 3.4], [6.8, 6.96, 3.4], [6.8, 7.04, 3.4], [6.8, 7.12, 3.4], [6.8, 7.2, 3.4], [6.8, 7.28, 3.4], [6.8, 7.36, 3.4], [6.8, 7.44, 3.4], [6.8, 7.52, 3.4], [6.8, 7.6, 3.4], [6.8, 7.68, 3.4], [6.88, 7.76, 3.4], [6.96, 7.84, 3.4], [7.04, 7.92, 3.4], [7.04, 8.0, 3.4], [7.04, 8.08, 3.4], [7.04, 8.16, 3.4], [7.04, 8.24, 3.4], [7.04, 8.32, 3.4], [7.04, 8.4, 3.4], [7.04, 8.48, 3.4], [7.04, 8.56, 3.4], [7.04, 8.64, 3.4], [7.04, 8.72, 3.4], [7.04, 8.8, 3.4], [7.04, 8.88, 3.4], [7.04, 8.96, 3.4], [7.04, 9.04, 3.4], [7.04, 9.12, 3.4], [7.04, 9.2, 3.4], [7.04, 9.28, 3.4], [7.04, 9.36, 3.4], [7.04, 9.44, 3.4], [7.04, 9.52, 3.4], [7.04, 9.6, 3.4], [7.04, 9.68, 3.4], [7.04, 9.76, 3.4], [7.04, 9.84, 3.4], [7.04, 9.92, 3.4], [7.04, 10.0, 3.4], [7.04, 10.08, 3.4], [7.04, 10.16, 3.4], [7.04, 10.24, 3.4], [7.04, 10.32, 3.4], [7.04, 10.4, 3.4], [7.04, 10.48, 3.4], [7.04, 10.56, 3.4], [7.04, 10.64, 3.4], [7.04, 10.72, 3.4], [7.04, 10.8, 3.4], [7.04, 10.88, 3.4], [7.04, 10.96, 3.4], [7.04, 11.04, 3.4], [7.04, 11.12, 3.4], [7.04, 11.2, 3.4], [6.96, 11.28, 3.4], [6.88, 11.36, 3.4], [6.8, 11.44, 3.4], [6.72, 11.52, 3.4], [6.64, 11.6, 3.4], [6.56, 11.68, 3.4], [6.48, 11.68, 3.4], [6.4, 11.68, 3.4], [6.32, 11.6, 3.4], [6.24, 11.52, 3.4], [6.16, 11.44, 3.4], [6.16, 11.36, 3.4], [6.08, 11.28, 3.4], [6.08, 11.2, 3.4], [6.08, 11.12, 3.4], [6.08, 11.04, 3.4], [6.08, 10.96, 3.4], [6.08, 10.88, 3.4], [6.08, 10.8, 3.4], [6.08, 10.72, 3.4], [6.08, 10.64, 3.4], [6.08, 10.56, 3.4], [6.08, 10.48, 3.4], [6.08, 10.4, 3.4], [6.08, 10.32, 3.4], [6.08, 10.24, 3.4], [6.08, 10.16, 3.4], [6.08, 10.08, 3.4], [6.08, 10.0, 3.4], [6.08, 9.92, 3.4], [6.08, 9.84, 3.4], [6.08, 9.76, 3.4], [6.08, 9.68, 3.4], [6.08, 9.6, 3.4], [6.08, 9.52, 3.4], [6.08, 9.44, 3.4], [6.08, 9.36, 3.4], [6.08, 9.28, 3.4], [6.08, 9.2, 3.4], [6.08, 9.12, 3.4], [6.08, 9.04, 3.4], [6.08, 8.96, 3.4], [6.08, 8.88, 3.4], [6.08, 8.8, 3.4], [6.08, 8.72, 3.4], [6.08, 8.64, 3.4], [6.08, 8.56, 3.4], [6.08, 8.48, 3.4], [6.08, 8.4, 3.4], [6.08, 8.32, 3.4], [6.08, 8.24, 3.4], [6.08, 8.16, 3.4], [6.08, 8.08, 3.4], [6.08, 8.0, 3.4], [6.08, 7.92, 3.4], [6.08, 7.84, 3.4], [6.08, 7.76, 3.4], [6.08, 7.68, 3.4], [6.08, 7.6, 3.4], [6.08, 7.52, 3.4], [6.08, 7.44, 3.4], [6.08, 7.36, 3.4], [6.08, 7.28, 3.4], [6.08, 7.2, 3.4], [6.08, 7.12, 3.4], [6.08, 7.04, 3.4], [6.08, 6.96, 3.4], [6.08, 6.88, 3.4], [6.08, 6.8, 3.4], [6.08, 6.72, 3.4], [6.08, 6.64, 3.4], [6.08, 6.56, 3.4], [6.08, 6.48, 3.4], [6.08, 6.4, 3.4], [6.08, 6.32, 3.4], [6.08, 6.24, 3.4], [6.08, 6.16, 3.4], [6.08, 6.08, 3.4], [6.08, 6.0, 3.4], [6.08, 5.92, 3.4], [6.08, 5.84, 3.4], [6.08, 5.76, 3.4], [6.08, 5.68, 3.4], [6.08, 5.6, 3.4], [6.08, 5.52, 3.4], [6.08, 5.44, 3.4], [6.08, 5.36, 3.4], [6.08, 5.28, 3.4], [6.08, 5.2, 3.4], [6.08, 5.12, 3.4], [6.08, 5.04, 3.4], [6.08, 4.96, 3.4], [6.08, 4.88, 3.4], [6.08, 4.8, 3.4], [6.08, 4.72, 3.4], [6.08, 4.64, 3.4], [6.08, 4.56, 3.4], [6.08, 4.48, 3.4], [6.08, 4.4, 3.4], [6.08, 4.32, 3.4], [6.08, 4.24, 3.4], [6.08, 4.16, 3.4], [6.08, 4.08, 3.4], [6.08, 4.0, 3.4]], "glows": [[-4.18, 2.5, 4.0, 0.2], [-4.18, 2.55, 8.8, 0.2], [-4.18, 2.65, 10.2, 0.2], [6.23, 2.3, 5.75, 0.2], [6.23, 5.05, 2.0, 0.2], [6.23, 5.12, 5.0, 0.2], [-2.25, 4.71, -0.2, 0.17], [-0.75, 4.71, -0.2, 0.17], [0.75, 4.71, -0.2, 0.17], [2.25, 4.71, -0.2, 0.17]], "hinge": {"1": {"x": 5.3, "z": -0.06, "cx": 5.725, "cz": -0.1, "y": 3.2, "open": 1.6}, "2": {"x": 6.455, "z": 11.28, "cx": 6.5, "cz": 11.78, "y": 3.4, "open": -1.55}}, "expo": 0.7}</script><script>"use strict";
+const $=s=>document.querySelector(s), Q=new URLSearchParams(location.search);
+const cv=$('#c'), gl=cv.getContext('webgl2',{antialias:true,preserveDrawingBuffer:!!Q.get('shot'),powerPreference:'high-performance'});
+window.__errors=[]; addEventListener('error',e=>__errors.push(String(e.message)));
+if(!gl){$('#msg').textContent='WebGL2 が使えないブラウザです';throw new Error('nowebgl2');}
+const VS=`#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aL; layout(location=3) in vec4 aD;
+uniform mat4 uVP; uniform mat4 uM; uniform vec3 uLo,uSc;
+out vec3 vP,vN,vL,vD; flat out int vM;
+void main(){ vec3 p=uLo+aP*uSc; vec4 w=uM*vec4(p,1.0); vP=w.xyz; vN=mat3(uM)*aN.xyz; vM=int(aN.w*127.0+0.5);
+ vL=aL.rgb*aL.rgb*8.0; vD=aD.xyz; gl_Position=uVP*w; }`;
+const FS=`#version 300 es
+precision highp float; precision highp int;
+in vec3 vP,vN,vL,vD; flat in int vM; out vec4 O;
+uniform vec3 uEye; uniform float uClay,uExpo,uEnvOn; uniform samplerCube uEnv;
+float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){return vn(p)*.55+vn(p*2.13)*.3+vn(p*4.6)*.15;}
+/* 画素より細い模様は平均へ寄せる（太らせない。IKO-R26 の面積平均の考え方） */
+float fine(vec3 p,float f,float fw){return mix(vn(p*f),.5,clamp(fw*f*1.4-.3,0.,1.));}
+float seam(float d,float w,float fw){ float a=max(w,fw); return (1.-smoothstep(a*.36,a*.91,abs(d)))*min(w/a,1.0); }
+vec3 bump(vec3 n,vec3 p,float f,float amp,float fw){ float k=1.-clamp(fw*f*1.6-.3,0.,1.); if(k<=0.)return n;
+ float e=.35/f; float c=vn(p*f); vec3 g=vec3(vn((p+vec3(e,0,0))*f)-c,vn((p+vec3(0,e,0))*f)-c,vn((p+vec3(0,0,e))*f)-c);
+ return normalize(n-amp*k*(g-n*dot(g,n))); }
+vec3 boxEnv(vec3 r,float rough){ vec3 lo=vec3(-4.35,0.,-.3),hi=vec3(6.4,6.6,12.6),c=vec3(.4,2.6,6.0);
+ vec3 rr=r+vec3(1e-4); vec3 t=max((hi-vP)/rr,(lo-vP)/rr); float d=min(min(t.x,t.y),t.z);
+ vec3 dir=all(greaterThan(vP,lo-.05))&&all(lessThan(vP,hi+.05))? vP+r*d-c : r;
+ return textureLod(uEnv,dir,rough*7.0).rgb*uEnvOn; }
+void main(){
+ vec3 V=normalize(uEye-vP); vec3 n=normalize(vN); if(dot(n,V)<0.0 && !gl_FrontFacing) n=-n;
+ float fw=max(length(dFdx(vP)),length(dFdy(vP)));
+ vec3 p=vP, alb=vec3(.5); float rough=.8, spec=.04, metal=0., sheen=0., env=0.; vec3 emit=vec3(0); vec3 sheenC=vec3(0);
+ int m=vM;
+ if(m==0){ alb=vec3(.56,.49,.39)*(.93+.14*fbm(p*2.3)); n=bump(n,p,70.,.05,fw); rough=.75; }
+ else if(m==1){ alb=vec3(.61,.54,.43)*(.95+.1*fbm(p*3.1)); rough=.45; spec=.04; env=.04; }
+ else if(m==15){ alb=vec3(.60,.53,.43)*(.95+.1*fbm(p*2.)); rough=.8; }
+ else if(m==2||m==9||m==19){ /* 木: 柾目に沿う縞 */
+   float along = abs(n.y)>.7? p.z : p.y; if(abs(n.y)>.7&&m!=9) along=p.x;
+   float across= abs(n.y)>.7? (m==9?p.x:p.z) : (abs(n.x)>.7? p.z:p.x);
+   float g=fbm(vec3(across*38., along*2.2, (p.x+p.z)*3.));
+   float g2=fine(vec3(across,along*.05,0.),260.,fw);
+   vec3 base = m==19? vec3(.040,.019,.012) : m==9? vec3(.095,.042,.020) : vec3(.072,.036,.019);
+   alb=base*(.62+.62*g+.22*g2); rough= m==9? .26 : .5; spec=.05; env= m==9? .14 : .06; }
+ else if(m==3||m==4){ /* 板張り: 幅 m3=110mm / m4=150mm、継ぎ目 3.22mm */
+   float w= m==3? .11 : .15; float u= m==3? p.x : p.z, v= m==3? p.z : p.x;
+   float id=floor(u/w); float off=h13(vec3(id,7.,1.))*1.9; float L=1.9; float id2=floor((v+off)/L);
+   float tone=h13(vec3(id,id2,3.)); float g=fbm(vec3(u*55.,(v+off)*1.6+tone*9.,tone*31.)); float g2=fine(vec3(u,v*.04,tone),300.,fw);
+   alb=vec3(.095,.050,.028)*(.7+.55*tone)*(.68+.5*g+.18*g2);
+   float du=(fract(u/w+.5)-.5)*w, dv=(fract((v+off)/L+.5)-.5)*L;
+   float s=max(seam(du,.00322,fw),seam(dv,.00322,fw)); alb*=1.-.8*s;
+   rough=.24+.14*fbm(p*vec3(3.,1.,5.)); spec=.05; env=.30; n=bump(n,p,9.,.012,fw); if(m==4){ alb=vec3(.19,.095,.045)*(.7+.55*tone)*(.68+.5*g+.18*g2)*(1.-.8*s); env=.42; rough=.2; } }
+ else if(m==5){ /* 座席ビロード */
+   float g=fine(p,420.,fw); float m1=fbm(p*9.);
+   float nap=fbm(p*vec3(38.,22.,38.)); alb=vec3(.082,.0068,.012)*(.62+.34*m1+.42*nap+.5*(g-.5)); n=bump(n,p,240.,.34,fw); n=bump(n,p,46.,.10,fw); sheen=1.; sheenC=vec3(.34,.040,.062)*(.6+.8*nap); rough=.9; spec=.008; }
+ else if(m==6){ float g=fine(p*vec3(1,.08,1),300.,fw); alb=vec3(.125,.011,.012)*(.82+.2*fbm(p*vec3(14.,.7,3.))+.18*(g-.5));
+   sheen=.9; sheenC=vec3(.40,.060,.045); rough=.85; spec=.006; }
+ else if(m==14){ alb=vec3(.12,.008,.012)*(.75+.5*fine(p,260.,fw)); n=bump(n,p,200.,.3,fw); sheen=.5; sheenC=vec3(.25,.03,.04); spec=.005; }
+ else if(m==7||m==13){ alb= m==7? vec3(.56,.39,.17):vec3(.34,.23,.10); metal=1.; rough= m==7? .22:.38;
+   if(m==13){ n=bump(n,p,60.,.3,fw); alb*=.8+.3*fbm(p*22.);} else alb*=.86+.28*fbm(p*14.); }
+ else if(m==8||m==17){ alb=vec3(.018,.015,.012); rough=.38; spec=.07; env=.08; }
+ else if(m==18){ alb=vec3(.008); rough=.45; spec=.04; }
+ else if(m==10){ float t=clamp((p.y-floor(p.y*0.)),0.,9.); float pleat=.86+.14*sin(atan(n.z,n.x)*46.);
+   emit=vec3(1.45,1.05,.62)*pleat*(.6+.5*max(dot(n,V),0.)); alb=vec3(.3,.25,.16); }
+ else if(m==11){ emit=vec3(9.,6.6,3.6); alb=vec3(0); }
+ else if(m==16){ emit=vec3(2.4,1.75,1.0); alb=vec3(0); }
+ else if(m==12){ /* 油彩（手続き生成の風景。原画の画像は使わない） */
+   vec2 q=vec2((11.78-p.z)/1.1,(p.y-2.42)/1.48);
+   float sky=smoothstep(.45,.95,q.y+.18*fbm(vec3(q*4.,1.)));
+   vec3 c=mix(vec3(.035,.022,.010),vec3(.17,.12,.055),sky);
+   c=mix(c,vec3(.014,.014,.007),smoothstep(.02,-.08,q.y-.5-.25*fbm(vec3(q*vec2(5,3),4.))+abs(q.x-.3)*.6));
+   alb=c*(.6+.8*fbm(vec3(q*38.,2.))); n=bump(n,p,160.,.2,fw); rough=.35; spec=.04; }
+ else if(m==20){ alb=vec3(.012,.008,.007); }
+ if(uClay>.5){ float d=.35+.65*abs(dot(n,normalize(vec3(.3,.8,.5)))); O=vec4(vec3(.62*d*(m==5||m==6?.6:1.)),1); return; }
+ vec3 irr=vL; vec3 Ld=normalize(vD+1e-5); float dl=clamp(length(vD),0.,1.);
+ /* 支配方向で法線の凹凸を明暗に */
+ float rel=clamp((max(dot(n,Ld),0.)+.25)/(max(dot(normalize(vN)*(gl_FrontFacing?1.:sign(dot(normalize(vN),V)+1e-4)),Ld),0.)+.25),.4,1.7);
+ irr*=mix(1.,rel,dl);
+ vec3 c=alb*irr*(1.-metal);
+ float nv=max(dot(n,V),1e-3);
+ if(sheen>0.){ float graze=pow(1.-nv,2.2); float nl=max(dot(n,Ld),0.); vec3 H=normalize(Ld+V);
+   float st=pow(1.-abs(dot(n,H)),2.0);
+   c+=sheenC*irr*sheen*(graze*.62+st*.20*dl+.02*nl); }
+ { vec3 H=normalize(Ld+V); float a=max(rough*rough,.03); float nh=max(dot(n,H),0.); float d=nh*nh*(a*a-1.)+1.; float D=a*a/(3.14159*d*d);
+   vec3 F0=mix(vec3(spec),alb,metal); vec3 F=F0+(1.-F0)*pow(1.-max(dot(V,H),0.),5.)*(metal>0.?1.:.35);
+   c+=F*D*.25*irr*max(dot(n,Ld),0.)*dl*3.14159*(1./max(nv,.25))*.6; }
+ if(metal>0.){ vec3 r=reflect(-V,n); c+=alb*(boxEnv(r,rough)*1.15+irr*.16); }
+ else if(env>0.){ vec3 r=reflect(-V,n); float F=.04+.96*pow(1.-nv,5.); c+=boxEnv(r,rough)*F*env*2.6; }
+ c+=emit; c*=uExpo;
+ /* フィルム調の階調 */
+ c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);
+ c=pow(c,vec3(1./2.2)); c+=(h13(vec3(gl_FragCoord.xy,3.))-.5)/255.;
+ O=vec4(c,1);
+}`;
+const GVS=`#version 300 es
+layout(location=0) in vec3 aC; layout(location=1) in vec3 aO; uniform mat4 uVP; uniform vec3 uR,uU,uF; out vec2 q; out float s;
+void main(){ q=aO.xy; s=aO.z; vec3 p=aC+(uR*aO.x+uU*aO.y)*aO.z-uF*.18; gl_Position=uVP*vec4(p,1); }`;
+const GFS=`#version 300 es
+precision highp float; in vec2 q; in float s; out vec4 O; uniform float uG;
+void main(){ float r=length(q); if(r>1.)discard; float a=pow(1.-r,2.6); O=vec4(vec3(1.,.66,.34)*a*uG*(s>.3?.26:.55),0.); }`;
+function prog(v,f){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h);}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+ const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name);}return {p,u};}
+const P=prog(VS,FS), GP=prog(GVS,GFS);
+async function unz(b64){const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));return new Uint8Array(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());}
+const sets={};
+async function load(q){
+ if(sets[q])return sets[q];
+ const el=document.getElementById('d_'+q); if(!el) return null;
+ const raw=await unz(el.textContent.trim()), hl=new DataView(raw.buffer).getUint32(0,true);
+ const H=JSON.parse(new TextDecoder().decode(raw.subarray(4,4+hl))); let off=4+hl; off+=(4-off%4)%4;
+ const take=(T,n)=>{const a=new T(raw.buffer,off,n);off+=a.byteLength;off+=(4-off%4)%4;return a;};
+ const groups=H.groups.map(g=>{
+  const pos=take(Uint16Array,g.nv*3), nrm=take(Int8Array,g.nv*4), lit=take(Uint8Array,g.nv*4), dir=take(Int8Array,g.nv*4), idx=take(Uint32Array,g.ni);
+  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+  [[pos,3,gl.UNSIGNED_SHORT,true],[nrm,4,gl.BYTE,true],[lit,4,gl.UNSIGNED_BYTE,true],[dir,4,gl.BYTE,true]].forEach(([d,n,t,nz],i)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,t,nz,0,0);});
+  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);gl.bindVertexArray(null);
+  return {vao,n:g.ni,lo:g.lo,sc:g.sc,door:g.door};
+ });
+ return sets[q]={H,groups};
+}
+const NAV=JSON.parse($('#nav').textContent), META=JSON.parse($('#meta').textContent);
+/* ---- 歩行（nav.py と同じ規則） ---- */
+const tier=(x,z)=>{const r=Math.hypot(x-NAV.arc[0],z-NAV.arc[1]);return NAV.rise*Math.max(0,Math.min(8,Math.floor((r-(NAV.R0-.5))/NAV.pitch)));};
+const stairY=z=>{const s=NAV.stair;return z>=s.z_bot?s.y0:Math.min(s.y1,s.y0+s.rise*((s.z_bot-z)/s.run+.5));};
+const apronZ=x=>1.8-.3*((x+.1)/4.25)**2;
+function floorAt(x,z,y){let best=null;for(const s of NAV.S){if(!(x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1))continue;
+  if(s.k==='tier'&&x>4.95&&z>=NAV.stair.z_top&&z<NAV.stair.z_bot)continue;
+  const h=s.k==='tier'?tier(x,z):s.k==='stair'?stairY(z):s.y; if(Math.abs(h-y)<=NAV.tol&&(best===null||Math.abs(h-y)<Math.abs(best-y)))best=h;}return best;}
+function blocked(x,z,y){for(const b of NAV.B){
+  if(b.k==='understair'){if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y<stairY(z)-.4)return true;continue;}
+  if(!(y>b.y0&&y<b.y1))continue;
+  if(b.k==='rect'){if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1)return true;}
+  else if(b.k==='apron'){if(x<4.2&&z<apronZ(x))return true;}
+  else{const dx=x-NAV.arc[0],dz=z-NAV.arc[1],r=Math.hypot(dx,dz),t=Math.atan2(dx,dz);if(r>b.r0&&r<b.r1&&t>b.t0&&t<b.t1)return true;}}return false;}
+function walk(x,z,y){let h=floorAt(x,z,y);if(h===null||blocked(x,z,h))return null;for(let i=0;i<8;i++){const a=i*Math.PI/4,px=x+NAV.rad*Math.cos(a),pz=z+NAV.rad*Math.sin(a);if(floorAt(px,pz,h)===null||blocked(px,pz,h))return null;}return h;}
+window.__walk=walk;
+/* ---- カメラ ---- */
+const EYE=1.45;
+let cam={x:0,y:0,z:0,yaw:0,pitch:0,fov:48,art:true,foot:0,free:true};
+function setView(id){const v=META.views.find(v=>v.id===id)||META.views[0];
+ cam.x=v.pos[0];cam.y=v.pos[1];cam.z=v.pos[2];const d=[v.tgt[0]-v.pos[0],v.tgt[1]-v.pos[1],v.tgt[2]-v.pos[2]];
+ cam.yaw=Math.atan2(d[0],-d[2]);cam.pitch=Math.atan2(d[1],Math.hypot(d[0],d[2]));cam.fov=v.fov||60;cam.art=v.id==='art';cam.foot=v.foot;tour=null;
+ document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v.id));dirty=true;}
+let dirty=true, quality=Q.get('q')||(window.LITE_ONLY||/iPhone|iPad|Android|Mobile/.test(navigator.userAgent)?'lite':'std'), cur=null, env=null, clay=Q.get('clay')?1:0;
+const doors={1:0,2:0};
+function matrices(w,h){
+ const asp=w/h, art=16/9; let fov=cam.fov*Math.PI/180;
+ if(asp<art){ fov=2*Math.atan(Math.tan(fov/2)*Math.min(art/asp, cam.art?art/asp:1.75)); }
+ const f=1/Math.tan(fov/2), near=.06, far=60;
+ /* 原画定点だけ主点を下へ 94/941（レビューの setViewOffset と同じ） */
+ const shift=cam.art? -2*94/941*Math.min(1,asp/art):0;
+ const Pm=[f/asp,0,0,0, 0,f,0,0, 0,shift,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0];
+ const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+ const F=[sy*cp,sp,-cy*cp],R=[cy,0,sy],U=[-sy*sp,cp,cy*sp],e=[cam.x,cam.y,cam.z],dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const Vm=[R[0],U[0],-F[0],0, R[1],U[1],-F[1],0, R[2],U[2],-F[2],0, -dt(R,e),-dt(U,e),dt(F,e),1];
+ return {VP:mul(Pm,Vm),R,U,F,e};
+}
+function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
+const I=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+function doorMat(g,a){ if(!g) return I; const h=META.hinge[g], t=a*h.open, c=Math.cos(t), s=Math.sin(t);
+ return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, h.x-c*h.x-s*h.z,0,h.z+s*h.x-c*h.z,1]); }
+function scene(M,envOn){
+ gl.useProgram(P.p);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(true);
+ gl.uniformMatrix4fv(P.u.uVP,false,M.VP);gl.uniform3fv(P.u.uEye,M.e);gl.uniform1f(P.u.uClay,clay);gl.uniform1f(P.u.uExpo,META.expo);gl.uniform1f(P.u.uEnvOn,envOn);
+ gl.uniform1i(P.u.uEnv,0);
+ for(const g of cur.groups){gl.uniformMatrix4fv(P.u.uM,false,doorMat(g.door,doors[g.door]||0));gl.uniform3fv(P.u.uLo,g.lo);gl.uniform3fv(P.u.uSc,g.sc);gl.bindVertexArray(g.vao);gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_INT,0);}
+}
+/* 発光のにじみ */
+const gv=gl.createVertexArray();{gl.bindVertexArray(gv);const C=[],O=[];const q=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+ for(const [x,y,z,s] of META.glows)for(const [a,b] of q){C.push(x,y,z);O.push(a,b,s);}
+ [C,O].forEach((d,i)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,0,0);});gl.bindVertexArray(null);}
+function glow(M){if(clay)return;gl.useProgram(GP.p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
+ gl.uniformMatrix4fv(GP.u.uVP,false,M.VP);gl.uniform3fv(GP.u.uR,M.R);gl.uniform3fv(GP.u.uU,M.U);gl.uniform3fv(GP.u.uF,M.F);gl.uniform1f(GP.u.uG,.55);
+ gl.bindVertexArray(gv);gl.drawArrays(gl.TRIANGLES,0,META.glows.length*6);gl.depthMask(true);}
+/* 反射用の環境（場内を起動時に一度撮る） */
+function makeEnv(){
+ const S=quality==='lite'?128:256, tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);
+ const black=gl.createTexture();gl.bindTexture(gl.TEXTURE_CUBE_MAP,black);for(let i=0;i<6;i++)gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+i,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ gl.bindTexture(gl.TEXTURE_CUBE_MAP,tex);for(let i=0;i<6;i++)gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+i,0,gl.RGBA,S,S,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ const fb=gl.createFramebuffer(),rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,S,S);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);gl.viewport(0,0,S,S);
+ const c=[.4,2.6,6.0],D=[[[1,0,0],[0,-1,0]],[[-1,0,0],[0,-1,0]],[[0,1,0],[0,0,1]],[[0,-1,0],[0,0,-1]],[[0,0,1],[0,-1,0]],[[0,0,-1],[0,-1,0]]];
+ D.forEach(([F,U],i)=>{const R=[F[1]*U[2]-F[2]*U[1],F[2]*U[0]-F[0]*U[2],F[0]*U[1]-F[1]*U[0]],dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const Vm=[R[0],U[0],-F[0],0,R[1],U[1],-F[1],0,R[2],U[2],-F[2],0,-dt(R,c),-dt(U,c),dt(F,c),1];
+  const n=.05,f=60,Pm=[1,0,0,0,0,1,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0];
+  gl.bindTexture(gl.TEXTURE_CUBE_MAP,black);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_CUBE_MAP_POSITIVE_X+i,tex,0);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  scene({VP:mul(Pm,Vm),e:c},0);});
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ /* 8bit の写り込みは表示値なので線形へ戻して持つ */
+ const fb2=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb2);const faces=[];
+ for(let i=0;i<6;i++){gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_CUBE_MAP_POSITIVE_X+i,tex,0);const px=new Uint8Array(S*S*4);gl.readPixels(0,0,S,S,gl.RGBA,gl.UNSIGNED_BYTE,px);faces.push(px);}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_CUBE_MAP,tex);
+ faces.forEach((px,i)=>gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+i,0,gl.SRGB8_ALPHA8,S,S,0,gl.RGBA,gl.UNSIGNED_BYTE,px));
+ gl.generateMipmap(gl.TEXTURE_CUBE_MAP);gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ gl.deleteTexture(black);env=tex;
+}
+let frames=0,lastMs=0;
+function draw(){
+ const w=cv.width,h=cv.height,M=matrices(w,h);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_CUBE_MAP,env);
+ scene(M,env?1:0);glow(M);frames++;
+}
+function resize(){const d=Math.min(devicePixelRatio||1,quality==='lite'?1.25:2);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);dirty=true;}
+addEventListener('resize',resize);
+/* ---- 操作 ---- */
+const keys={};let tour=null,stick=null,look=null;
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='KeyH')document.body.classList.toggle('hide');if(e.code.startsWith('Arrow'))e.preventDefault();});
+addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0;stick=look=null;});
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(e.pointerType==='touch'&&e.clientX<innerWidth*.45&&!stick)stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};else look={id:e.pointerId,x:e.clientX,y:e.clientY};});
+cv.addEventListener('pointermove',e=>{if(stick&&e.pointerId===stick.id){stick.dx=Math.max(-1,Math.min(1,(e.clientX-stick.x)/55));stick.dy=Math.max(-1,Math.min(1,(e.clientY-stick.y)/55));}
+ else if(look&&e.pointerId===look.id){cam.yaw+=(e.clientX-look.x)*.0042;cam.pitch=Math.max(-1.25,Math.min(1.25,cam.pitch-(e.clientY-look.y)*.0042));look.x=e.clientX;look.y=e.clientY;dirty=true;}});
+for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(stick&&e.pointerId===stick.id)stick=null;if(look&&e.pointerId===look.id)look=null;});
+for(const t of ['gesturestart','dblclick','contextmenu'])addEventListener(t,e=>e.preventDefault(),{passive:false});
+function startWalking(){ if(cam.art||cam.foot!==null){ cam.art=false; cam.fov=62; cam.y=cam.foot+EYE; document.querySelectorAll('[data-v]').forEach(b=>b.classList.remove('on')); } }
+function tryMove(dx,dz){let h=walk(cam.x+dx,cam.z+dz,cam.foot);if(h!==null){cam.x+=dx;cam.z+=dz;cam.foot=h;return true;}
+ for(const [a,b] of [[dx,0],[0,dz]]){h=walk(cam.x+a,cam.z+b,cam.foot);if(h!==null&&(a||b)){cam.x+=a;cam.z+=b;cam.foot=h;return true;}}return false;}
+function step(dt){
+ let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0), s=(keys.KeyD?1:0)-(keys.KeyA?1:0), turn=(keys.ArrowRight||keys.KeyE?1:0)-(keys.ArrowLeft||keys.KeyQ?1:0);
+ if(stick){f-=stick.dy;s+=stick.dx;}
+ if(turn){cam.yaw+=turn*1.8*dt;dirty=true;}
+ if(tour){const t=tour,p=t.path;let left=1.5*dt;while(left>0&&t.i<p.length){const q=p[t.i],dx=q[0]-cam.x,dz=q[1]-cam.z,d=Math.hypot(dx,dz);if(d<=left){cam.x=q[0];cam.z=q[1];cam.foot=q[2];left-=d;t.i++;}else{cam.x+=dx/d*left;cam.z+=dz/d*left;cam.foot=q[2];left=0;}}
+   const a=p[Math.min(p.length-1,t.i+14)];const want=Math.atan2(a[0]-cam.x,-(a[1]-cam.z));let df=Math.atan2(Math.sin(want-cam.yaw),Math.cos(want-cam.yaw));cam.yaw+=df*Math.min(1,dt*3);cam.pitch*=1-Math.min(1,dt*2);
+   cam.y+=(cam.foot+EYE-cam.y)*Math.min(1,dt*8);dirty=true;if(t.i>=p.length)tour=null; if(f||s)tour=null;}
+ else if(f||s){startWalking();const l=Math.max(1,Math.hypot(f,s)),v=1.5*dt/l,n=Math.ceil(v*l/.05)||1;const sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw);
+   for(let i=0;i<n;i++)tryMove((sy*f+cy*s)*v/n,(-cy*f+sy*s)*v/n);dirty=true;}
+ if(!cam.art&&Math.abs(cam.foot+EYE-cam.y)>.002&&!tour&&(f||s||cam.settle)){cam.y+=(cam.foot+EYE-cam.y)*Math.min(1,dt*8);dirty=true;}
+ cam.settle=!cam.art&&Math.abs(cam.foot+EYE-cam.y)>.002&&(f||s||cam.settle);
+ for(const g of [1,2]){const h=META.hinge[g];const near=Math.hypot(cam.x-h.cx,cam.z-h.cz)<1.7&&Math.abs(cam.foot-h.y)<.5&&!cam.art?1:0;
+   if(Math.abs(near-doors[g])>.001){doors[g]+=Math.sign(near-doors[g])*Math.min(Math.abs(near-doors[g]),dt*1.6);dirty=true;}}
+}
+let prev=performance.now();
+function loop(t){const dt=Math.min(.05,(t-prev)/1000);prev=t;step(dt);if(dirty&&cur){dirty=false;draw();}requestAnimationFrame(loop);}
+async function setQuality(q){$('#msg').textContent='読み込み中…';await new Promise(r=>setTimeout(r,20));let s=await load(q);if(!s){q='lite';s=await load(q);}quality=q;cur=s;env=null;resize();if(!clay)makeEnv();
+ $('#msg').textContent='';$('#q').textContent=q==='std'?'画質: 標準':'画質: 軽量';if(window.LITE_ONLY)$('#q').disabled=true;dirty=true;}
+(async()=>{
+ const bar=$('#views');for(const v of META.views){const b=document.createElement('button');b.textContent=v.name;b.dataset.v=v.id;b.onclick=()=>setView(v.id);bar.appendChild(b);}
+ const tb=document.createElement('button');tb.textContent='▶ 2階まで歩く';tb.onclick=()=>{setView('art');startWalking();cam.x=META.tour[0][0];cam.z=META.tour[0][1];cam.foot=META.tour[0][2];cam.y=cam.foot+EYE;tour={path:META.tour,i:1};};bar.appendChild(tb);
+ $('#q').onclick=()=>setQuality(quality==='std'?'lite':'std');
+ $('#h').onclick=()=>document.body.classList.toggle('hide');
+ setView(Q.get('v')||'art');
+ try{await setQuality(quality);}catch(e){__errors.push(String(e));$('#msg').textContent='読み込みに失敗しました: '+e.message;throw e;}
+ window.__api={setView,setQuality,draw,setClay:v=>{clay=v;if(!v&&!env)makeEnv();draw();},cam,doors,info:()=>({quality,frames,tris:cur.groups.reduce((a,g)=>a+g.n/3,0),err:gl.getError()}),
+  pose(x,z,foot,yaw,pitch,fov,door){Object.assign(cam,{x,z,foot,y:foot+EYE,yaw,pitch,fov:fov||62,art:false});doors[1]=door?door[0]:0;doors[2]=door?door[1]:0;draw();},
+  autorun(keyset,sec){for(let t=0;t<sec;t+=1/60){for(const k of keyset)keys[k]=1;step(1/60);}for(const k of keyset)keys[k]=0;return [cam.x,cam.z,cam.foot];},
+  startTour(){tb.click();},tickTour(sec){const log=[];for(let t=0;t<sec&&tour;t+=1/60){step(1/60);if((log.length===0)||Math.hypot(cam.x-log[log.length-1][0],cam.z-log[log.length-1][1])>.5)log.push([cam.x,cam.z,cam.foot,doors[1],doors[2]]);}return {done:!tour,end:[cam.x,cam.z,cam.foot],log};}};
+ window.__ready=1; if(!Q.get('shot'))requestAnimationFrame(loop); else draw();
+})();
+</script></body></html>
