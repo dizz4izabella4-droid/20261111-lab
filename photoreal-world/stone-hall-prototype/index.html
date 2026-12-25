@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<!-- 自作部分のみ：無許可の情報取得・抽出・分析・再現・再利用・改変・公開等は許諾しません。例外・正規制作AIの許諾範囲はRIGHTS参照。 Original portions only: unauthorized information acquisition, extraction, analysis, reproduction, reuse, modification or publication is not permitted where authorization is required. Ordinary play, existing permissions, third-party licenses, legal/GitHub rights and authorized production agents are unaffected. RIGHTS: https://github.com/dizz4izabella4-droid/20261111-lab/blob/main/RIGHTS.md -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>架空の石造ホール（試作）</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1d1f22;color:#fff;font:13px "Hiragino Sans","Yu Gothic","Meiryo","Noto Sans JP",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#top{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;padding:9px 12px;border:1px solid #fff8;border-radius:6px;background:#000b;color:#fff}
+#note{align-self:stretch;background:#000b;border-radius:6px;padding:6px 9px;line-height:1.6;pointer-events:none}
+#foot{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+#pad{display:grid;grid-template-columns:repeat(3,48px);grid-auto-rows:44px;gap:4px;pointer-events:auto}
+#pad button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:0}
+#msg{position:fixed;left:16px;right:16px;top:40%;text-align:center}
+[hidden]{display:none!important}
+</style></head><body>
+<canvas id="c" aria-label="架空の石造ホールの3D表示"></canvas>
+<div id="top"><button data-v="v1">視点1</button><button data-v="v2">視点2</button><button data-v="v3">視点3</button><button id="shadow">影</button></div>
+<div id="foot">
+<div id="pad"><span></span><button data-go="fwd" aria-label="前へ">▲</button><span></span><button data-go="left" aria-label="左へ">◀</button><button data-go="back" aria-label="後ろへ">▼</button><button data-go="right" aria-label="右へ">▶</button></div>
+<div id="note"><b>試作</b>｜架空の建物です。実在の場所の再現ではありません。<br>矢印ボタンかWASD・↑↓で移動｜画面をなぞる（ドラッグ）か←→で見回し</div>
+</div>
+<p id="msg" hidden></p>
+<noscript><p>表示にはJavaScriptが必要です。</p></noscript>
+<script>
+(()=>{
+'use strict';
+const cv=document.getElementById('c'),msg=document.getElementById('msg');
+const gl=cv.getContext('webgl2',{antialias:true,preserveDrawingBuffer:false});
+function fail(t){msg.textContent=t;msg.hidden=false;throw new Error(t)}
+if(!gl)fail('WebGL2が使えないため表示できません。');
+
+/* ---- 架空ホールの形（単位は任意） ---- */
+const W=6.4,L=10,EAVE=10.4,RIDGE=13.2;
+const P=[],N=[],M=[];                       // 位置・法線・材質
+function tri(a,b,c,m){
+ const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+ let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+ const l=Math.hypot(...n)||1;n=n.map(x=>x/l);
+ for(const p of[a,b,c]){P.push(...p);N.push(...n);M.push(m)}
+}
+const quad=(a,b,c,d,m)=>{tri(a,b,c,m);tri(a,c,d,m)};
+/* 壁の座標系：u=壁に沿う向き, y=高さ, d=室内へ出る量 */
+function frame(o,u,n){return (a,y,d)=>[o[0]+u[0]*a+n[0]*d,y,o[2]+u[2]*a+n[2]*d]}
+function box(F,u0,u1,y0,y1,d0,d1,m){
+ const p=(a,b,c)=>F(a?u1:u0,b?y1:y0,c?d1:d0);
+ quad(p(0,0,1),p(1,0,1),p(1,1,1),p(0,1,1),m);
+ quad(p(1,0,0),p(0,0,0),p(0,1,0),p(1,1,0),m);
+ quad(p(0,1,1),p(1,1,1),p(1,1,0),p(0,1,0),m);
+ quad(p(0,0,0),p(1,0,0),p(1,0,1),p(0,0,1),m);
+ quad(p(0,0,0),p(0,0,1),p(0,1,1),p(0,1,0),m);
+ quad(p(1,0,1),p(1,0,0),p(1,1,0),p(1,1,1),m);
+}
+/* 半円の上の壁、抱き、迫縁 */
+function arch(F,c,r,sy,top,depth){
+ const S=18;
+ for(let i=0;i<S;i++){
+  const a=Math.PI*(1-i/S),b=Math.PI*(1-(i+1)/S);
+  const x0=c+r*Math.cos(a),y0=sy+r*Math.sin(a),x1=c+r*Math.cos(b),y1=sy+r*Math.sin(b);
+  quad(F(x0,y0,0),F(x1,y1,0),F(x1,top,0),F(x0,top,0),0);
+  quad(F(x0,y0,-depth),F(x1,y1,-depth),F(x1,y1,0),F(x0,y0,0),0);
+  const R=r+.28,X0=c+R*Math.cos(a),Y0=sy+R*Math.sin(a),X1=c+R*Math.cos(b),Y1=sy+R*Math.sin(b),d=i%2?.12:.14;
+  quad(F(x0,y0,d),F(x1,y1,d),F(X1,Y1,d),F(X0,Y0,d),1);
+  quad(F(X0,Y0,d),F(X1,Y1,d),F(X1,Y1,0),F(X0,Y0,0),1);
+  quad(F(x0,y0,0),F(x1,y1,0),F(x1,y1,d),F(x0,y0,d),1);
+ }
+}
+function wall(F,len,bays){
+ const bw=len/bays,T=.45;
+ for(let i=0;i<bays;i++){
+  const c=(i+.5)*bw,r=bw*.29,x0=i*bw,x1=x0+bw,sy=3.5,at=5.6;
+  // 下段：アーチ形の凹み窓
+  box(F,x0,c-r,0,at,-T,0,0);box(F,c+r,x1,0,at,-T,0,0);
+  box(F,c-r,c+r,0,1.1,-T,0,0);
+  arch(F,c,r,sy,at,T);
+  quad(F(c-r,1.1,-T),F(c+r,1.1,-T),F(c+r,sy+r,-T),F(c-r,sy+r,-T),2);
+  box(F,c-.035,c+.035,1.1,sy+r-.02,-T,-T+.07,3);
+  for(const y of[2.2,3.5])box(F,c-r,c+r,y-.03,y+.03,-T,-T+.06,3);
+  box(F,c-r-.12,c+r+.12,.98,1.12,0,.2,1);
+  for(const s of[-1,1]){const e=c+s*r;box(F,Math.min(e,e+s*.36),Math.max(e,e+s*.36),sy-.16,sy,0,.18,1)}
+  // 上段：縦長の窓
+  const ww=bw*.19,y0=6.5,y1=8.9;
+  box(F,x0,c-ww,at,EAVE,-T,0,0);box(F,c+ww,x1,at,EAVE,-T,0,0);
+  box(F,c-ww,c+ww,at,y0,-T,0,0);box(F,c-ww,c+ww,y1,EAVE,-T,0,0);
+  quad(F(c-ww,y0,-.3),F(c+ww,y0,-.3),F(c+ww,y1,-.3),F(c-ww,y1,-.3),2);
+  box(F,c-.03,c+.03,y0,y1,-.3,-.24,3);box(F,c-ww,c+ww,7.95,8.01,-.3,-.24,3);
+  box(F,c-ww-.14,c-ww,y0,y1,0,.09,1);box(F,c+ww,c+ww+.14,y0,y1,0,.09,1);
+  box(F,c-ww-.24,c+ww+.24,y0-.16,y0,0,.18,1);
+  box(F,c-ww-.2,c+ww+.2,y1,y1+.16,0,.12,1);box(F,c-ww-.3,c+ww+.3,y1+.34,y1+.48,0,.26,1);
+ }
+ for(let i=0;i<=bays;i++){ // 付け柱
+  const x=i*bw,a=Math.max(0,x-.2),b=Math.min(len,x+.2);
+  box(F,a,b,0,5.55,0,.16,0);box(F,a,b,6.02,9.85,0,.09,0);
+ }
+ box(F,0,len,0,.35,0,.22,1);box(F,0,len,5.6,5.82,0,.24,1);box(F,0,len,5.82,6,0,.14,1);
+ box(F,0,len,9.85,10.05,0,.16,1);box(F,0,len,10.18,EAVE,0,.36,1);
+}
+wall(frame([-W,0,L],[0,0,-1],[1,0,0]),2*L,5);
+wall(frame([W,0,-L],[0,0,1],[-1,0,0]),2*L,5);
+wall(frame([-W,0,-L],[1,0,0],[0,0,1]),2*W,3);
+wall(frame([W,0,L],[-1,0,0],[0,0,-1]),2*W,3);
+/* 妻壁・床 */
+for(const z of[-L,L]){const s=z<0?1:-1;
+ const a=[-W*s,EAVE,z],b=[W*s,EAVE,z],c=[0,RIDGE,z];tri(a,b,c,0);}
+quad([-W,0,L],[W,0,L],[W,0,-L],[-W,0,-L],4);
+/* 切妻の天窓：桟だけを立体で作り、そのまま影も落とす */
+function beam(a,b,t){
+ const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(...d),e=d.map(x=>x/l);
+ let s=Math.abs(e[2])>.9?[1,0,0]:[0,0,1];
+ const q=[e[1]*s[2]-e[2]*s[1],e[2]*s[0]-e[0]*s[2],e[0]*s[1]-e[1]*s[0]];
+ const c=(p,i,j)=>[0,1,2].map(k=>p[k]+s[k]*i*t+q[k]*j*t);
+ for(const[i,j,m,n]of[[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]])
+  quad(c(a,i,j),c(b,i,j),c(b,m,n),c(a,m,n),3);
+}
+for(const s of[-1,1]){
+ for(let i=0;i<=4;i++){const f=i/4,x=s*W*(1-f),y=EAVE+(RIDGE-EAVE)*f;beam([x,y,-L],[x,y,L],i%4?.045:.09)}
+ for(let k=0;k<=12;k++){const z=-L+k*2*L/12;beam([s*W,EAVE,z],[0,RIDGE,z],.045)}
+}
+/* 代理形（抽象的な置物） */
+const PED=[[-3.1,-4.2],[3.1,2.6]];
+for(const[x,z]of PED){
+ const F=frame([x,0,z],[1,0,0],[0,0,1]);
+ box(F,-.8,.8,0,.25,-.8,.8,1);box(F,-.62,.62,.25,1.35,-.62,.62,0);box(F,-.74,.74,1.35,1.52,-.74,.74,1);
+ const R=.55,cy=2.1,U=20,V=12,pt=(i,j)=>{const a=i/U*2*Math.PI,b=j/V*Math.PI-Math.PI/2;
+  return[x+R*Math.cos(b)*Math.cos(a),cy+R*Math.sin(b),z-R*Math.cos(b)*Math.sin(a)]};
+ for(let i=0;i<U;i++)for(let j=0;j<V;j++)quad(pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j+1),5);
+}
+
+/* ---- 描画 ---- */
+function prog(vs,fs){
+ const p=gl.createProgram();
+ for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+  const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;\n'+s);gl.compileShader(o);
+  if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))fail('表示の準備に失敗しました。');
+  gl.attachShader(p,o);
+ }
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))fail('表示の準備に失敗しました。');
+ return p;
+}
+const main=prog(`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in float m;
+uniform mat4 vp,lp;out vec3 w,nn;out vec4 s;flat out int mt;
+void main(){w=p;nn=n;mt=int(m+.5);s=lp*vec4(p,1.);gl_Position=vp*vec4(p,1.);}`,
+`in vec3 w,nn;in vec4 s;flat in int mt;out vec4 o;uniform vec3 sun,eye;uniform float sh;uniform highp sampler2DShadow map;
+float h(vec2 v){return fract(sin(dot(v,vec2(12.9898,78.233)))*43758.5453);}
+vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+void main(){
+ vec3 n=normalize(nn);if(dot(n,eye-w)<0.)n=-n;
+ vec3 c=lin(vec3(.83,.75,.61));
+ if(mt==1)c=lin(vec3(.87,.80,.68));
+ if(mt==2)c=lin(vec3(.17,.18,.20));
+ if(mt==3)c=lin(vec3(.25,.23,.21));
+ if(mt==5)c=lin(vec3(.66,.66,.64));
+ if(mt==0||mt==1||mt==4){
+  vec2 q=mt==4?w.xz/1.6:vec2((abs(n.x)>abs(n.z)?w.z:w.x)/1.25,w.y/.55);
+  if(abs(n.y)>.7&&mt!=4)q=w.xz/1.25;
+  q.x+=mod(floor(q.y),2.)*.5;
+  vec2 f=fract(q),d=fwidth(q),e=min(f,1.-f);
+  float joint=1.-min(smoothstep(0.,d.x*1.4+.008,e.x),smoothstep(0.,d.y*1.4+.012,e.y));
+  c*=.9+.18*h(floor(q));c*=1.-.3*joint;
+  c*=.97+.06*h(floor(w.xz*38.+w.y*23.));
+  if(mt==4)c*=.85;
+ }
+ float lit=max(dot(n,sun),0.);
+ if(sh>.5&&lit>0.){
+  vec3 u=s.xyz/s.w*.5+.5;float a=0.;vec2 t=1./vec2(textureSize(map,0));
+  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)a+=texture(map,vec3(u.xy+vec2(i,j)*t,u.z-.0012));
+  lit*=a/9.;
+ }
+ vec3 amb=mix(vec3(.50,.47,.43),vec3(.66,.69,.74),n.y*.5+.5);
+ o=vec4(pow(c*(amb+vec3(1.02,.96,.86)*lit),vec3(1./2.2)),1.);
+}`);
+const dep=prog(`layout(location=0)in vec3 p;uniform mat4 lp;void main(){gl_Position=lp*vec4(p,1.);}`,`void main(){}`);
+const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+[[P,3],[N,3],[M,1]].forEach(([a,k],i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,k,gl.FLOAT,false,0,0)});
+const norm=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function view(e,f){const r=norm(cross(f,[0,1,0])),u=cross(r,f);
+ return[r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1]}
+function mul(a,b){const o=new Array(16).fill(0);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o}
+const sun=norm([-.34,.80,.49]),mid=[0,6,0];
+const R=17.5,ortho=[1/R,0,0,0,0,1/R,0,0,0,0,-2/60,0,0,0,-1,1];
+const LP=mul(ortho,view(mid.map((x,i)=>x+sun[i]*30),sun.map(x=>-x)));
+const SIZE=Math.min(matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<600?1024:2048,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SIZE,SIZE);
+for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,tex,0);
+const shadowOK=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+gl.enable(gl.DEPTH_TEST);
+if(shadowOK){gl.viewport(0,0,SIZE,SIZE);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(dep);
+ gl.uniformMatrix4fv(gl.getUniformLocation(dep,'lp'),false,LP);gl.drawArrays(gl.TRIANGLES,0,M.length)}
+gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+const U=n=>gl.getUniformLocation(main,n),uvp=U('vp'),uey=U('eye'),ush=U('sh');
+gl.useProgram(main);gl.uniformMatrix4fv(U('lp'),false,LP);gl.uniform3fv(U('sun'),sun);
+
+/* ---- 操作：矢印ボタンとキーで歩き、画面をなぞって見回す ---- */
+const VIEWS={v1:[0,8.6,0,.2],v2:[4.4,6.5,-.55,.24],v3:[-1.2,1.5,.12,.62]};
+const cam={x:0,z:8.6,yaw:0,pitch:.2},EYE=1.6,RAD=.35;
+let shadows=shadowOK,bg=[.66,.75,.84],dirty=true,drag=null;
+const keyDown={},padDown={},sbtn=document.getElementById('shadow');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function turn(dy,dp){cam.yaw+=dy;cam.pitch=clamp(cam.pitch+dp,-.9,1.3);dirty=true}
+function blocked(x,z){return PED.some(([a,b])=>Math.abs(x-a)<.8+RAD&&Math.abs(z-b)<.8+RAD)}
+function move(dx,dz){
+ const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.05));
+ for(let i=0;i<n;i++){
+  const x=clamp(cam.x+dx/n,-W+.6,W-.6);if(!blocked(x,cam.z))cam.x=x;
+  const z=clamp(cam.z+dz/n,-L+.6,L-.6);if(!blocked(cam.x,z))cam.z=z;
+ }
+ dirty=true;
+}
+function release(){for(const o of[keyDown,padDown])for(const k in o)delete o[k];drag=null}
+cv.onpointerdown=ev=>{if(drag)return;drag={id:ev.pointerId,px:ev.clientX,py:ev.clientY,dir:ev.pointerType==='mouse'?-1:1};
+ if(cv.hasPointerCapture&&ev.isTrusted)cv.setPointerCapture(drag.id)};
+cv.onpointermove=ev=>{if(!drag||drag.id!==ev.pointerId)return;
+ const gain=drag.dir*1.3/cv.clientHeight;turn((ev.clientX-drag.px)*gain,(drag.py-ev.clientY)*gain);
+ drag.px=ev.clientX;drag.py=ev.clientY};
+cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=ev=>{if(drag&&drag.id===ev.pointerId)drag=null};
+for(const btn of document.querySelectorAll('[data-go]')){
+ const dir=btn.dataset.go;
+ btn.onpointerdown=ev=>{ev.preventDefault();padDown[dir]=ev.pointerId;btn.setPointerCapture(ev.pointerId)};
+ btn.onpointerup=btn.onpointercancel=btn.onlostpointercapture=()=>{delete padDown[dir]};
+ btn.oncontextmenu=ev=>ev.preventDefault();
+}
+const KEYMAP={KeyW:'fwd',ArrowUp:'fwd',KeyS:'back',ArrowDown:'back',KeyA:'left',KeyD:'right',ArrowLeft:'tl',ArrowRight:'tr'};
+addEventListener('keydown',ev=>{const k=KEYMAP[ev.code];if(k){keyDown[ev.code]=k;ev.preventDefault()}});
+addEventListener('keyup',ev=>{delete keyDown[ev.code]});
+addEventListener('blur',release);document.addEventListener('visibilitychange',release);
+for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>{release();const[x,z,y,p]=VIEWS[b.dataset.v];Object.assign(cam,{x,z,yaw:y,pitch:p});dirty=true;b.blur()};
+sbtn.onclick=()=>{shadows=shadowOK&&!shadows;label();dirty=true;sbtn.blur()};
+function label(){sbtn.textContent=shadowOK?(shadows?'影：あり':'影：なし'):'影：非対応'}
+label();
+function draw(){
+ const d=Math.min(devicePixelRatio||1,1.75),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+ const asp=w/h,t=Math.tan((asp<1?78:64)*Math.PI/360),n=.1,f=80;
+ const proj=[1/(t*asp),0,0,0,0,1/t,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0];
+ const e=[cam.x,EYE,cam.z],cp=Math.cos(cam.pitch),fw=[Math.sin(cam.yaw)*cp,Math.sin(cam.pitch),-Math.cos(cam.yaw)*cp];
+ gl.viewport(0,0,w,h);gl.clearColor(...bg,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.useProgram(main);gl.uniformMatrix4fv(uvp,false,mul(proj,view(e,fw)));gl.uniform3fv(uey,e);gl.uniform1f(ush,shadows?1:0);
+ gl.drawArrays(gl.TRIANGLES,0,M.length);
+}
+let last=performance.now();
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ const on=new Set([...Object.values(keyDown),...Object.keys(padDown)]);
+ const f=(on.has('fwd')?1:0)-(on.has('back')?1:0),r=(on.has('right')?1:0)-(on.has('left')?1:0);
+ if(on.has('tr'))turn(1.5*dt,0);if(on.has('tl'))turn(-1.5*dt,0);
+ if(f||r){const len=Math.hypot(f,r),step=3*dt/len,sn=Math.sin(cam.yaw),cs=Math.cos(cam.yaw);
+  move((sn*f+cs*r)*step,(-cs*f+sn*r)*step)}
+ if(dirty||cv.width!==Math.round(cv.clientWidth*Math.min(devicePixelRatio||1,1.75))){dirty=false;draw()}
+ requestAnimationFrame(loop);
+}
+addEventListener('resize',()=>{release();dirty=true});
+draw();requestAnimationFrame(loop);
+})();
+</script></body></html>
