@@ -1,0 +1,45 @@
+#touch{--s:1;--u:calc(58px * var(--s));--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);
+  position:fixed;inset:0;z-index:20;pointer-events:none;display:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#touch.on{display:block}
+#touch .tz{position:absolute;top:56px;bottom:0;pointer-events:auto;touch-action:none}
+#touch .tzL{left:0;width:42%}
+#touch .tzR{right:0;width:58%}
+/* 左スティックの置き場所（触っていない間）。[2026-12-22] 薄い点線（22%）だけで、Galaxy で「左側が表示されない」と言われたので、右のボタンと同じ濃さの台座＋つまみにした。
+   外側の暗い縁は、雪原・雲など明るい背景でも見えるように */
+#touch .tghost{position:absolute;left:calc(var(--sl) + 28px + var(--u) * .4);bottom:calc(var(--sb) + 30px);width:calc(var(--u) * 2);height:calc(var(--u) * 2);
+  box-sizing:border-box;border-radius:50%;border:2px solid rgba(120,220,255,.7);background:rgba(10,30,40,.38);box-shadow:0 0 0 1.5px rgba(0,15,25,.5);pointer-events:none;transition:opacity .2s}
+#touch .tgk{position:absolute;inset:0;margin:auto;width:calc(var(--u) * .9);height:calc(var(--u) * .9);box-sizing:border-box;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font:600 calc(13px * var(--s))/1 'Hiragino Sans',system-ui,sans-serif;color:#cff;background:rgba(20,70,90,.6);border:1.5px solid rgba(120,240,255,.8)}
+#touch .tzL.held .tghost{opacity:0}
+#touch b{position:relative;pointer-events:auto;touch-action:none;width:var(--u);height:var(--u);border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;
+  font:600 calc(13px * var(--s))/1.1 'Hiragino Sans',system-ui,sans-serif;letter-spacing:.02em;color:#cff;background:rgba(10,30,40,.42);border:1.5px solid rgba(120,220,255,.55);
+  box-sizing:border-box;box-shadow:0 0 10px rgba(80,200,255,.15) inset}
+#touch b.on{background:rgba(80,200,255,.6);color:#012;transform:scale(.94)}
+#touch b.sm{width:auto;min-width:calc(var(--u) * .95);height:calc(var(--u) * .62);padding:0 10px;border-radius:calc(var(--u) * .31);font-size:calc(12px * var(--s))}
+#touch .tbar{position:absolute;top:8px;display:flex;gap:8px}
+#touch .tbarL{left:calc(var(--sl) + 10px)}#touch .tbarR{right:calc(var(--sr) + 10px)}
+#touch .tbar b.xf{border-color:rgba(255,210,120,.7);color:#ffe2a8}
+#touch #tPause{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:48px;height:36px;border-radius:8px;font-size:15px}
+/* MSのロール（巡航ではヨー）：左の親指の上、スティックの邪魔にならない高さ */
+#touch .troll{position:absolute;left:calc(var(--sl) + 10px);top:64px;display:flex;gap:8px}
+/* 右下：親指で届くボタンの束。位置は右下の角からの距離（ボタン1個ぶん = --u） */
+#touch .tclu{position:absolute;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 8px);width:0;height:0}
+#touch .tclu .k{position:absolute;transform-origin:center}
+#touch .tclu .k.on{transform:scale(.94)}
+#touch .main{right:calc(var(--u) * .15);bottom:calc(var(--u) * .15);width:calc(var(--u) * 1.45);height:calc(var(--u) * 1.45);font-size:calc(15px * var(--s));
+  border-width:2px;border-color:rgba(120,240,255,.8);background:rgba(20,70,90,.45)}
+#touch .s1{right:calc(var(--u) * 1.85);bottom:calc(var(--u) * .1)}
+#touch .s2{right:calc(var(--u) * .35);bottom:calc(var(--u) * 1.85)}
+#touch .s3{right:calc(var(--u) * 1.6);bottom:calc(var(--u) * 1.35)}
+#touch .wl{right:calc(var(--u) * .25);bottom:calc(var(--u) * 3.05);width:calc(var(--u) * 1.15);height:calc(var(--u) * 1.15);border-color:rgba(255,130,235,.8);color:#ffc4f4;background:rgba(60,10,55,.42)}
+#touch .wm{right:calc(var(--u) * 1.6);bottom:calc(var(--u) * 2.6);border-color:rgba(255,150,130,.75);color:#ffd0c4;background:rgba(60,20,10,.4)}
+#touch .tbase{position:absolute;width:calc(var(--u) * 2);height:calc(var(--u) * 2);margin:calc(var(--u) * -1) 0 0 calc(var(--u) * -1);border-radius:50%;border:2px solid rgba(120,220,255,.45);background:rgba(10,30,40,.25);pointer-events:none}
+#touch .tknob{position:absolute;left:calc(var(--u) * .6);top:calc(var(--u) * .6);width:calc(var(--u) * .8);height:calc(var(--u) * .8);border-radius:50%;background:rgba(120,220,255,.5);border:1px solid rgba(200,240,255,.8)}
+/* 発艦前・着艦中など、飛んでいない間は武器を薄く */
+#touch .w2{border-color:rgba(255,150,130,.75);color:#ffd0c4;background:rgba(60,20,10,.4)}
+#touch:not([data-mode="flight"]) .wl,#touch:not([data-mode="flight"]) .wm,#touch:not([data-mode="flight"]) .w2{opacity:.35}
+body.touchmode #padmap,body.touchmode #perf,body.touchmode #edge{display:none!important}
+/* スマホではボタンと重なる右上の得点を下げる */
+body.touchmode #score{top:52px}
+#tHint{display:none;position:fixed;inset:0;z-index:30;align-items:center;justify-content:center;background:rgba(0,0,0,.85);color:#9ef;font:600 20px system-ui;letter-spacing:.15em}
+@media (orientation:portrait){body.touchmode #tHint{display:flex}}
