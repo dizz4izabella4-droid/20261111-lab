@@ -241,6 +241,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 #opening-list .ep-list{width:100%}
 .app.daily-short .person.person-text-only{grid-template-columns:1fr}.app.daily-short .side{display:flex;flex-direction:column}.app.daily-short .tabs,.app.daily-short #pane-items{display:none!important}.app.daily-short #pane-cast{display:block;flex:1;border:0}
 
+
+/* Narrow portrait reader: two equally sized character cards; keep the cast pane scrollable. */
+@media (min-width:320px) and (max-width:599px) and (orientation:portrait){
+ .lay-phone.narrow #cast-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:stretch}
+ .lay-phone.narrow #cast-list .person{margin:0;min-width:0;min-height:44px;align-items:start}
+ .lay-phone.narrow #cast-list .person>div:last-child{min-width:0;overflow-wrap:anywhere}
+ .lay-phone.narrow #cast-list .person .face{flex:none}
+}
+@media (max-width:319px) and (orientation:portrait){
+ .lay-phone.narrow #cast-list .person{min-width:0}
+ .lay-phone.narrow #cast-list .person>div:last-child{min-width:0;overflow-wrap:anywhere}
+}
 </style>
 <!--IZ-GAME-BASE:START-->
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
