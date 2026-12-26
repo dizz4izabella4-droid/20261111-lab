@@ -84,6 +84,11 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font-f
 body.touchmode #prompt{bottom:auto;top:42%;font-size:12px;letter-spacing:.04em;line-height:1.35;max-width:52vw;width:max-content;text-align:center;animation:none;transition:opacity .8s}
 body.touchmode #prompt.dim{opacity:0}
 @keyframes pulse{50%{opacity:.55}}
+/* [2026-12-26] ORBITAL-STARTUP-UI-01 本人「中央のスキップ表示につい押してしまう」→ 起動演出の間の「Enter で…飛ばす」は右上に小さく控えめに（見た目は既存の .lbl：11px・薄い緑）。点滅なし */
+#skiphint{position:absolute;right:28px;top:6px;text-align:right;white-space:nowrap;opacity:.8;text-shadow:0 0 6px rgba(0,0,0,.9)}
+/* スマホ：右上の「変形」ボタンの左隣に置き、中央の案内（.dim）と同じく出てから6秒で消す */
+body.touchmode #skiphint{top:20px;right:96px;font-size:10px;letter-spacing:.06em;animation:skiphintOut 6.8s forwards}
+@keyframes skiphintOut{0%,88%{opacity:.8}100%{opacity:0}}
 
 /* ---------- radio subtitles ---------- */
 #subs{position:fixed;left:50%;bottom:16vh;transform:translateX(-50%);transform-origin:50% 100%;max-width:min(880px,90vw);text-align:center;   /* [2026-12-10] PC版は等倍（半分にしていたのを2倍に戻した）。スマホ（touchmode）は従来どおり半分 */

@@ -511,7 +511,7 @@ async function boot() {
   weapons.props = arms.props = propMux; hostiles.onBlast = (p, R, dmg) => { arms.blast(p, R, dmg); feel.blast(p, R / 20); }; // [CINE G22] // [2026-12-13] 浮遊物の当たり判定と、燃料タンクの誘爆
   // [2026-12-13] バイザー表示：自分の状態（速度・推力・ブースト・耐久・武装・警告など）を #visor にまとめる。照準・印・ロック枠は #hud の直下（スクリーン側）
   const visorEl = document.createElement('div'); visorEl.id = 'visor'; $('hud').appendChild(visorEl);
-  for (const id of ['leftCol', 'rightCol', 'modes', 'status', 'score', 'nearmiss', 'xform', 'warn', 'prompt', 'wpn', 'wsetFlash', 'acefx']) { const e = $(id); if (e) visorEl.appendChild(e); }
+  for (const id of ['leftCol', 'rightCol', 'modes', 'status', 'score', 'nearmiss', 'xform', 'warn', 'prompt', 'skiphint', 'wpn', 'wsetFlash', 'acefx']) { const e = $(id); if (e) visorEl.appendChild(e); }
   const graze = new GrazeCombo(visorEl, { phone: !!PHONE_TUNE });   // [2026-12-16] すれすれ通過のコンボ表示（graze.js）
   const reticleEl = $('reticle'), stickEl = $('stick');
   // [2026-12-19] 照準の下に、照準の先の敵までの距離（細いレーザーは遠いほど強い）
@@ -2047,6 +2047,10 @@ async function boot() {
     if (rescue && S.mode === 'flight') { try { rescue.update(dt); } catch (e) { console.error('[RESCUE] 止めました', e); try { rescue.reset(); } catch (_) {} rescue = null; } }   // [RESCUE G10] [作業側] イベントの不具合で飛行を止めない
 
     if (descent && descent.autoOn) { warn = ''; prompt = ''; } // [EMBER G7]
+    // [2026-12-26] ORBITAL-STARTUP-UI-01: move only the launch cinematic skip hint out of the central prompt.
+    let skipHint = '';
+    if (S.mode === 'prep' && S.lift && S.lift !== 'pending') { const m = /^(.*?)[\s\u3000]*[（(]?(Enter で[^）)]*)[）)]?$/.exec(prompt || ''); if (m) { prompt = m[1]; skipHint = m[2]; } }
+    if (skipHint !== S.skipHint) { S.skipHint = skipHint; const e = $('skiphint'); if (e) { e.textContent = skipHint; e.classList.toggle('hidden', !skipHint); } }
     S.warn = warn; S.prompt = prompt;
   }
 
