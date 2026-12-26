@@ -1,0 +1,3 @@
+Third-party runtime assets: CC0 1.0 (ambientCG Bricks089, Ground106, Planks001, Planks009, Concrete042C; Poly Haven Kloppenheim 03 Pure Sky).
+Three.js 0.180: see THREE-LICENSE.txt (MIT).
+Other original work: see repository rights notice.
