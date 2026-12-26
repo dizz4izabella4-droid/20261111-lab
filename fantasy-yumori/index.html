@@ -1707,7 +1707,7 @@ var YS = (function () {
   var keys = {}; addEventListener('keydown', function (e) { keys[e.key.toLowerCase()] = true; if (e.key.toLowerCase() === 'r') setFrom(V0); }); addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
   document.querySelectorAll('#pad button').forEach(function (b) { var k = b.dataset.k; b.addEventListener('pointerdown', function (e) { e.preventDefault(); if (k === 'r') setFrom(V0); else keys[k] = true; }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, function () { keys[k] = false; }); }); });
   var drag = null; canvas.addEventListener('pointerdown', function (e) { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', function (e) { if (!drag) return; yaw += (e.clientX - drag[0]) * 0.004; pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY - drag[1]) * 0.004)); drag = [e.clientX, e.clientY]; });
+  canvas.addEventListener('pointermove', function (e) { if (!drag) return; yaw -= (e.clientX - drag[0]) * 0.004; pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY - drag[1]) * 0.004)); drag = [e.clientX, e.clientY]; });
   canvas.addEventListener('pointerup', function () { drag = null; });
   addEventListener('resize', function () { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
   var H = window.__labMake({ THREE: THREE, renderer: renderer, cam: cam, hide: ['info', 'pad', 'load'], scene: function () { return W.scene; }, apply: function () {} });
