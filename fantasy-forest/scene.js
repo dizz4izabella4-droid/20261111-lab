@@ -26917,7 +26917,7 @@ canvas.addEventListener("pointermove", (e) => {
     kn.style.transform = `translate(${dx * 34}px,${dy * 34}px)`;
   } else if (drag?.id === e.pointerId) {
     const k = e.pointerType === "mouse" ? 26e-4 : 42e-4;
-    const dir = e.pointerType === "mouse" ? 1 : -1;
+    const dir = -1;
     P.yaw += (e.clientX - drag.x) * k * dir;
     P.pitch += (e.clientY - drag.y) * k * dir;
     drag.x = e.clientX;

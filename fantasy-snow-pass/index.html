@@ -45206,7 +45206,7 @@ function createInput(el, stick, cb) {
     const s = e.pointerId;
     const t = ms?.id === s ? ms : lk?.id === s ? lk : null;
     if (t) {
-      const g = t === ms ? 26e-4 : -52e-4;
+      const g = t === ms ? -26e-4 : -52e-4;
       ax -= (e.clientX - t.x) * g;
       ay -= (e.clientY - t.y) * g;
       t.x = e.clientX;
