@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><!-- 自作部分のみ：無許可の情報取得・抽出・分析・再現・再利用・改変・公開等は許諾しません。例外・正規制作AIの許諾範囲はRIGHTS参照。 Original portions only: unauthorized information acquisition, extraction, analysis, reproduction, reuse, modification or publication is not permitted where authorization is required. Ordinary play, existing permissions, third-party licenses, legal/GitHub rights and authorized production agents are unaffected. RIGHTS: https://github.com/dizz4izabella4-droid/20261111-lab/blob/main/RIGHTS.md -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>空間・記憶ミニゲーム集（67ステージ／3系統＋特殊3種） | izのおもちゃ箱</title><meta name="claude:search" content="宇宙を飛ぶ操縦で遊ぶ、1〜3分の短いミニゲーム集の試作。光った順に飛ぶ記憶、消えた出発点へ戻る帰り道、破片が絵に揃う地点探し、入れ替わるコンテナの追跡、間違い探しなど。暗い宇宙に仮の形が浮かぶ低画質の3D。空間認識と記憶のパズル、フライトシム風。">
+<title>空間・記憶ミニゲーム集（68ステージ／3系統＋特殊4種） | izのおもちゃ箱</title><meta name="claude:search" content="宇宙を飛ぶ操縦で遊ぶ、1〜3分の短いミニゲーム集の試作。光った順に飛ぶ記憶、消えた出発点へ戻る帰り道、破片が絵に揃う地点探し、入れ替わるコンテナの追跡、間違い探しなど。暗い宇宙に仮の形が浮かぶ低画質の3D。空間認識と記憶のパズル、フライトシム風。">
 
 
 <style>/* オービタル ミニゲーム集（試作）の画面。低画質・仮形状の前提で、文字と枠だけ */
@@ -45533,7 +45533,7 @@ void main() {
   <div id="hud" hidden><div id="frame"></div><div id="cross"></div><div id="info"></div><div id="msg"></div><div id="big"></div>
     <div id="spd"></div><div id="btns"><button id="bRetry">\u3084\u308A\u76F4\u3059</button><button id="bPause">\u4E00\u6642\u505C\u6B62</button></div>
     <div id="arrow" hidden><svg viewBox="-20 -20 40 40"><path d="M18 0 L-9 -13 L-3 0 L-9 13 Z" fill="currentColor" stroke="#000" stroke-width="2"/></svg><span></span></div></div>
-  <div id="menu" class="panel" hidden><div class="card"><h1>空間・記憶ミニゲーム集（67ステージ／3系統＋特殊3種）</h1>
+  <div id="menu" class="panel" hidden><div class="card"><h1>空間・記憶ミニゲーム集（68ステージ／3系統＋特殊4種）</h1>
     <p class="sub">\u672C\u7DE8\u3068\u540C\u3058\u64CD\u7E26\u3067\u3001\u6C17\u697D\u306B\u3055\u304F\u3063\u3068\u904A\u3079\u308B\u77ED\u3044\u904A\u3073\uFF08\u8A66\u4F5C\u30FB\u4EEE\u306E\u5F62\uFF09\u3002\u6B66\u5668\u306F\u4F7F\u3044\u307E\u305B\u3093\u3002</p>
     <div class="list" id="mlist"></div><p class="sub" id="mnote"></p></div></div>
   <div id="title" class="panel" hidden><div class="card"><h1 id="tName"></h1><p id="tDesc"></p><p class="sub" id="tTime"></p>
@@ -54648,15 +54648,138 @@ nagenawa_default = {
 
   }
 
+  // orbital-minigames/games/waon.js
+  var waon_default;
+  {
+    const THREE = three_module_exports;
+// 光の和音：灯台が一定の拍で光の殻（ふくらむ球）を放つ。殻が自機を通ると、その灯台の音が鳴る。
+//   どの灯台の殻も「同じ瞬間に」自分を通る場所を探して和音を鳴らす。距離のずれ＝音のずれ。
+//   2026-12-27 ORBITAL-MINIGAME-SPACE-09 で追加
+
+
+
+const LIMIT = 180;                 // 制限時間（秒）
+const T = 2.0, V = 600;            // 拍の長さ（秒）・殻のふくらむ速さ(m/s)。波長は T×V＝1200m
+const STAGES = [                   // 灯台の数・和音と数えるずれの幅（秒）・鳴らす和音の回数
+  { n: 2, w: 0.14, need: 2 },
+  { n: 3, w: 0.17, need: 2 },
+  { n: 4, w: 0.21, need: 2 },
+];
+const SHELLS = 3, RMAX = SHELLS * T * V;   // 見える殻の数・いちばん外の殻の半径
+const COLS = [0xff8ad8, 0x7ff3ff, 0xffd36b, 0x9dff7a];
+const CSS = ['#ff8ad8', '#7ff3ff', '#ffd36b', '#9dff7a'];
+const NAMES = ['桃', '水', '金', '緑'];
+const NOTE = [523.25, 659.25, 783.99, 1046.5];   // ド・ミ・ソ・ド
+const frac = (x) => x - Math.floor(x);
+
+waon_default = {
+  id: 'waon', title: '光の和音', minutes: '2〜3分',
+  short: '灯台の光の波が同時に自分を通る場所を探して、和音を鳴らす。',
+  desc: '灯台はそれぞれ<b>同じ拍</b>で光の殻（ふくらむ球）を放ちます。殻が自機を通ると、その灯台の音が鳴ります。<br>どの殻も<b>同じ瞬間に</b>自分を通る場所に立てば<b>和音</b>。音が遅れる灯台には近づき、早い灯台からは離れて、ずれをそろえます。<br>灯台は 2→3→4 基と増え、それぞれ和音2回で次へ。3分まで、時間が記録。',
+  keys: 'ふつうに飛ぶ。アサルト形態で止まって、少しずつ動くのがこつ。左上の表示に、各灯台の音の早い・遅いが出ます。',
+  diff: '新しい操作なし。「拍と距離」の遊び：見えた形を合わせるのではなく、音と光の届く時刻をそろえる。',
+
+  start(c) {
+    const s = c.state = { t: 0, st: 0, got: 0, done: false, end: 0, lastChord: -9, flash: 0 };
+    s.group = new THREE.Group(); c.world.add(s.group);
+    c.spawn(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -500), 'ms', 0);
+    this.stage(c);
+  },
+  stage(c) {   // 灯台を並べ直す
+    const s = c.state, P = c.player, g = STAGES[s.st];
+    while (s.group.children.length) s.group.remove(s.group.children[0]);
+    s.bea = [];
+    const fwd = P.fwd.clone(); fwd.y = 0; if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1); fwd.normalize();
+    const side = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    for (let i = 0; i < g.n; i++) {
+      const a = (i / g.n - 0.5) * 2.2 + (c.rand() - 0.5) * 0.4, d = 1300 + c.rand() * 900;
+      const pos = P.pos.clone().addScaledVector(fwd, Math.cos(a) * d).addScaledVector(side, Math.sin(a) * d).add(new THREE.Vector3(0, (c.rand() - 0.5) * 700, 0));
+      const b = new THREE.Group(); b.position.copy(pos);
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(40), new THREE.MeshBasicMaterial({ color: COLS[i] }));
+      const halo = new THREE.Mesh(new THREE.SphereGeometry(90, 12, 8), new THREE.MeshBasicMaterial({ color: COLS[i], transparent: true, opacity: 0.25, depthWrite: false }));
+      b.add(core, halo, c.dot(COLS[i], 9));
+      const shells = [];
+      for (let k = 0; k < SHELLS; k++) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), new THREE.MeshBasicMaterial({ color: COLS[i], wireframe: true, transparent: true, opacity: 0.2, depthWrite: false }));
+        m.frustumCulled = false; b.add(m); shells.push(m);
+      }
+      s.group.add(b);
+      s.bea.push({ pos, b, halo, shells, ph: c.rand() * T, prev: null, last: -9 });
+    }
+    // 始めの位置でたまたまそろわないよう、1基目の拍を半拍ずらす
+    const b0 = s.bea[0], b1 = s.bea[1];
+    b0.ph = frac((b1.ph + (b1.pos.distanceTo(P.pos) - b0.pos.distanceTo(P.pos)) / V + T * 0.5) / T) * T;
+    s.got = 0;
+    c.msg(`${s.st + 1}つ目：灯台 ${g.n} 基の和音を ${g.need} 回`, '#7ff3ff', 2.2);
+  },
+  // 灯台 i の殻が、いまの位置に届く拍のなかの位置（0〜1）
+  arr(s, i, p) { const b = s.bea[i]; return frac((b.ph + p.distanceTo(b.pos) / V) / T); },
+  // 各灯台の「音のずれ（秒）」：+は遅い（遠すぎ）、−は早い（近すぎ）
+  offs(s, p) {
+    let cx = 0, cy = 0; const th = s.bea.map((_, i) => this.arr(s, i, p) * Math.PI * 2);
+    th.forEach((a) => { cx += Math.cos(a); cy += Math.sin(a); });
+    const m = Math.atan2(cy, cx);
+    return th.map((a) => { let d = a - m; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; return d / (Math.PI * 2) * T; });
+  },
+  update(c, dt) {
+    const s = c.state, P = c.player, g = STAGES[s.st];
+    if (s.done) { if ((s.end -= dt) <= 0) this.end(c); return; }
+    s.t += dt;
+    s.bea.forEach((b, i) => {
+      const age = frac((s.t - b.ph) / T) * T;   // いちばん新しい殻が出てからの秒
+      b.halo.material.opacity = 0.15 + 0.6 * Math.max(0, 1 - age * 3);
+      b.shells.forEach((m, k) => { const r = V * (age + k * T); m.scale.setScalar(Math.max(1, r)); m.material.opacity = 0.28 * (1 - r / RMAX); });
+      // 殻が自機を通ったか：届く位置が 1→0 へ回ったら通過
+      const a = frac((s.t - b.ph) / T - P.pos.distanceTo(b.pos) / (V * T));
+      if (b.prev !== null && b.prev > 0.75 && a < 0.25) { b.last = s.t; tone(NOTE[i], 0, 0.18, 0.18); this.check(c); }
+      b.prev = a;
+    });
+    if (s.done) return;
+    if (s.t >= LIMIT) { s.done = true; s.end = 1.0; return; }
+    const o = this.offs(s, P.pos), lim = g.w;
+    let worst = 0; o.forEach((x, i) => { if (Math.abs(x) > Math.abs(o[worst])) worst = i; });
+    const rows = o.map((x, i) => {
+      const k = Math.max(-10, Math.min(10, Math.round(x / 0.05))), bar = '·'.repeat(10 + k) + '●' + '·'.repeat(10 - k);
+      return `<span style="color:${CSS[i]}">${NAMES[i]} ${bar} ${x >= 0 ? '+' : ''}${x.toFixed(2)}</span>`;
+    }).join('<br>');
+    const ok = o.every((x) => Math.abs(x) <= lim / 2);
+    const hint = ok ? 'そろっている。このまま拍を待つ' : `${NAMES[worst]}の音が${o[worst] > 0 ? '遅い → 近づく' : '早い → 離れる'}`;
+    c.info(`<span class="big">${s.st + 1} / ${STAGES.length}　和音 ${s.got} / ${g.need}</span>　${(LIMIT - s.t).toFixed(0)} 秒<br><span style="font-family:monospace">${rows}</span><br>${hint}`);
+    let far = -1, fd = 0; s.bea.forEach((b, i) => { const d = P.pos.distanceTo(b.pos); if (d > fd) { fd = d; far = i; } });
+    c.arrow(fd > 4200 ? s.bea[far].pos : null, '灯台');
+  },
+  check(c) {   // 通過のたびに、全部の灯台の音が幅のなかにそろったかを見る
+    const s = c.state, g = STAGES[s.st];
+    if (s.t - s.lastChord < T * 0.5) return;
+    if (!s.bea.every((b) => s.t - b.last <= g.w)) return;
+    s.lastChord = s.t; s.got++;
+    s.bea.forEach((b, i) => tone(NOTE[i], 0.02, 0.6, 0.12));
+    c.msg(`和音！ ${s.got} / ${g.need}`, '#5dff9a', 1.1);
+    if (s.got < g.need) return;
+    sfx.clear();
+    if (++s.st >= STAGES.length) { s.done = true; s.end = 1.4; return; }
+    this.stage(c);
+  },
+  end(c) {
+    const s = c.state, all = s.st >= STAGES.length;
+    c.finish({ title: all ? '響きの航法士' : s.st >= 2 ? 'いい耳' : 'もう一度',
+      lines: [`<div class="grid"><div><small>そろえた灯台の組</small><b>${s.st}</b><small>/ ${STAGES.length}</small></div><div><small>時間</small><b>${s.t.toFixed(1)}</b><small>秒</small></div></div>`],
+      score: { value: all ? s.t : 1000 - s.st * 10 - s.got, text: all ? `${s.t.toFixed(1)} 秒` : `${s.st} 組`, better: 'low' } });
+  },
+};
+
+  }
+
   // orbital-minigames/games/index.js
   var CATS = [
+    ["拍と光（追加）", ["waon"]],
     ["動かす・囲む（追加）", ["nagenawa"]],
     ["\u98DB\u3076\u611F\u899A\uFF08\u8FFD\u52A0\uFF09", ["doppler", "zanzou"]],
     ["\u8A18\u61B6\u3059\u308B", ["hoshijun", "suuji", "seiza", "shinkei", "machigai", "kieta", "irekae", "muki", "nazori", "ookisa", "ooi", "hikatta", "dochuu", "rittai", "tenkai", "tokei", "surikae", "hentai", "chizu", "meiro", "kaiten", "michikatachi"]],
     ["\u7A7A\u9593\u3068\u8DDD\u96E2", ["kaerimichi", "mokusoku", "enkin", "sankaku", "shisen", "kagami", "nisshoku", "icchi", "shashin", "hougaku", "juushin", "toukyori", "kagee", "aite", "zahyou", "uragawa", "danmen", "takasa", "nagasa", "kasa", "mannaka", "sukima", "houi", "heimen", "futari", "yottsume", "mawaru", "shiji", "sanmoku", "ueshita"]],
     ["\u898B\u901A\u3059\u30FB\u5148\u3092\u8AAD\u3080", ["monokage", "meguri", "hansha", "rakka", "kagenushi", "shikaku", "ito", "ashiato", "eisei", "sonar", "kakurenbo", "kazoe"]]
   ];
-  var ALL = [nagenawa_default, doppler_default, zanzou_default, hoshijun_default, kaerimichi_default, icchi_default, surikae_default, machigai_default, monokage_default, rittai_default, mokusoku_default, ashiato_default, kakurenbo_default, sankaku_default, chizu_default, enkin_default, kazoe_default, meiro_default, shinkei_default, hougaku_default, kagami_default, hentai_default, shisen_default, sonar_default, dochuu_default, nisshoku_default, eisei_default, shashin_default, suuji_default, seiza_default, juushin_default, toukyori_default, kagee_default, aite_default, meguri_default, zahyou_default, hansha_default, kaiten_default, rakka_default, michikatachi_default, shikaku_default, uragawa_default, tenkai_default, kieta_default, danmen_default, takasa_default, muki_default, nagasa_default, ito_default, mannaka_default, nazori_default, sukima_default, ookisa_default, houi_default, heimen_default, kagenushi_default, futari_default, tokei_default, mawaru_default, shiji_default, ooi_default, hikatta_default, sanmoku_default, kasa_default, ueshita_default, yottsume_default, irekae_default];
+  var ALL = [waon_default, nagenawa_default, doppler_default, zanzou_default, hoshijun_default, kaerimichi_default, icchi_default, surikae_default, machigai_default, monokage_default, rittai_default, mokusoku_default, ashiato_default, kakurenbo_default, sankaku_default, chizu_default, enkin_default, kazoe_default, meiro_default, shinkei_default, hougaku_default, kagami_default, hentai_default, shisen_default, sonar_default, dochuu_default, nisshoku_default, eisei_default, shashin_default, suuji_default, seiza_default, juushin_default, toukyori_default, kagee_default, aite_default, meguri_default, zahyou_default, hansha_default, kaiten_default, rakka_default, michikatachi_default, shikaku_default, uragawa_default, tenkai_default, kieta_default, danmen_default, takasa_default, muki_default, nagasa_default, ito_default, mannaka_default, nazori_default, sukima_default, ookisa_default, houi_default, heimen_default, kagenushi_default, futari_default, tokei_default, mawaru_default, shiji_default, ooi_default, hikatta_default, sanmoku_default, kasa_default, ueshita_default, yottsume_default, irekae_default];
   for (const g of ALL) g.cat = (CATS.find(([, ids]) => ids.includes(g.id)) || ["\u305D\u306E\u307B\u304B"])[0];
   var rank = (g) => {
     const k = CATS.findIndex(([, ids]) => ids.includes(g.id));
