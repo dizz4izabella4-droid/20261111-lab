@@ -428,6 +428,31 @@ export class AudioSys {
     const o = this.ctx.createOscillator(); o.frequency.value = fr; const g = this.ctx.createGain(); this._env(g, 0.004, vol, dur);
     o.connect(g); g.connect(this.world); o.start(); o.stop(this.t + dur + 0.05); // [EMBER G3]
   }
+  /** Obstacle proximity only: retain the familiar combo tone, add a directional air-shear transient.
+   * Deliberately separate from graze(), which is also consumed by unrelated features. */
+  obstacleGraze(n = 1, razor = false, pan = 0) {
+    if (!this.ready) return;
+    this.graze(n, razor, pan);
+    const c = this.ctx, t = this.t, strength = Math.min(1, Math.max(0, (n - 1) / 12));
+    const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan * 0.85)); p.connect(this.world);
+    const s = this._src(), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'bandpass'; f.Q.value = razor ? 1.45 : 0.9;
+    f.frequency.setValueAtTime(razor ? 4200 : 2900, t);
+    f.frequency.exponentialRampToValueAtTime(620, t + 0.19);
+    this._env(g, 0.018, (razor ? 0.125 : 0.085) + 0.035 * strength, 0.22);
+    s.connect(f); f.connect(g); g.connect(p); s.stop(t + 0.3);
+    s.onended = () => { s.disconnect(); f.disconnect(); g.disconnect(); p.disconnect(); };
+  }
+  /** Reward confirmation, with a restrained tactile UI snap above the existing cue. */
+  obstacleGrazeEnd(n = 2) {
+    if (!this.ready) return;
+    this.grazeEnd(n);
+    const c = this.ctx, t = this.t, s = this._src(), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.value = 1550;
+    this._env(g, 0.004, n >= 10 ? 0.075 : 0.05, 0.07);
+    s.connect(f); f.connect(g); g.connect(this.world); s.stop(t + 0.12);
+    s.onended = () => { s.disconnect(); f.disconnect(); g.disconnect(); };
+  }
   /** [2026-12-16] すれすれ通過のコンボ（graze.js）。n＝何回目か：音の高さが五音音階で上がっていく（2オクターブで頭打ち）。razor は上に光る音を重ねる。pan＝かすめた側 */
   graze(n = 1, razor = false, pan = 0) {
     if (!this.ready) return;

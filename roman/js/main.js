@@ -927,7 +927,7 @@ async function boot() {
     if (player.nitroGauge != null) player.nitroGauge = Math.min(1, player.nitroGauge + (razor ? FLIGHT.nitroRazorGain : FLIGHT.nitroGrazeGain));   // [2026-12-18] すれすれで避けるとブーストのゲージが溜まる
     S.score.pts += gained;
     // [2026-12-16] コンボ：画面上の大きな数字・残り時間の帯・画面の縁の光と、回数で上がっていく音
-    { const up = graze.hit(S.score.chain, gained, razor); audio.graze?.(S.score.chain, razor, pan); if (up) audio.grazeEnd?.(S.score.chain);
+    { const up = graze.hit(S.score.chain, gained, razor); audio.obstacleGraze?.(S.score.chain, razor, pan); if (up) audio.obstacleGrazeEnd?.(S.score.chain);
       if (up) grazeSay(['', 'gz_hot', 'gz_wild', 'gz_ace'][graze.tier] || 'gz_ace'); else grazeSay(razor ? 'gz_razor' : 'gz_near', razor ? 0.5 : 0.3); }   // [2026-12-16] 僚機のひと言
     hud.nearMiss(minGap, S.score.chain, razor); mlog(`${razor ? 'RAZOR' : 'GRAZE'} ${minGap.toFixed(1)}m`, 'g');
     audio.whoosh(pan, razor ? 1.2 : 0.8);
@@ -2494,7 +2494,7 @@ async function boot() {
       weapons.hud(camera, S.mode === 'flight', _nose);
       arms.hud(input.sel || 'msl');
       if (!WEAPONS_OLD && ++_rdF % 3 === 0) { const d = S.mode === 'flight' ? weapons.aimDist(player) : Infinity, tx = d < Infinity ? (d >= 1000 ? (d / 1000).toFixed(1) + 'km' : Math.round(d) + 'm') : ''; if (tx !== retDist._t) { retDist._t = tx; retDist.textContent = tx; } }
-      { const gEnd = graze.update(dt, GRAZE.window - (S.time - S.score.lastT)); if (gEnd >= 3) { audio.grazeEnd?.(gEnd); grazeSay('gz_end'); } }   // [2026-12-16] コンボの残り時間・締め
+      { const gEnd = graze.update(dt, GRAZE.window - (S.time - S.score.lastT)); if (gEnd >= 3) { audio.obstacleGrazeEnd?.(gEnd); grazeSay('gz_end'); } }   // [2026-12-16] コンボの残り時間・締め
       hud.update({
         pos: player.pos, vel: player.vel, speed: player.speed, stick: input.stick, g: player.g, throttle: player.throttle,
         boost: player.boost, boostLock: player.boostLock, nitro: { g: player.nitroGauge ?? 1, on: player.nitroT > 0, t: (player.nitroT || 0) / FLIGHT.nitroTime }, drift: player.drift, boosting: player.boosting, brake: player.brake,
