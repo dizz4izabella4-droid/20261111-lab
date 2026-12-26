@@ -2049,7 +2049,7 @@ async function boot() {
     if (descent && descent.autoOn) { warn = ''; prompt = ''; } // [EMBER G7]
     // [2026-12-26] ORBITAL-STARTUP-UI-01: move only the launch cinematic skip hint out of the central prompt.
     let skipHint = '';
-    if (S.lift && S.lift !== 'pending' && !S.lift.done) { const m = /^(.*?)[\s\u3000]*[（(]?(Enter で[^）)]*)[）)]?$/.exec(prompt || ''); if (m) { prompt = m[1]; skipHint = m[2]; } }
+    if (S.mode === 'prep' && S.lift && S.lift !== 'pending') { const m = /^(.*?)[\s\u3000]*[（(]?(Enter で[^）)]*)[）)]?$/.exec(prompt || ''); if (m) { prompt = m[1]; skipHint = m[2]; } }
     if (skipHint !== S.skipHint) { S.skipHint = skipHint; const e = $('skiphint'); if (e) { e.textContent = skipHint; e.classList.toggle('hidden', !skipHint); } }
     S.warn = warn; S.prompt = prompt;
   }
