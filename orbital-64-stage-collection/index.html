@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><!-- 自作部分のみ：無許可の情報取得・抽出・分析・再現・再利用・改変・公開等は許諾しません。例外・正規制作AIの許諾範囲はRIGHTS参照。 Original portions only: unauthorized information acquisition, extraction, analysis, reproduction, reuse, modification or publication is not permitted where authorization is required. Ordinary play, existing permissions, third-party licenses, legal/GitHub rights and authorized production agents are unaffected. RIGHTS: https://github.com/dizz4izabella4-droid/20261111-lab/blob/main/RIGHTS.md -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>空間・記憶ミニゲーム集（64ステージ／3系統） | izのおもちゃ箱</title><meta name="claude:search" content="宇宙を飛ぶ操縦で遊ぶ、1〜3分の短いミニゲーム集の試作。光った順に飛ぶ記憶、消えた出発点へ戻る帰り道、破片が絵に揃う地点探し、入れ替わるコンテナの追跡、間違い探しなど。暗い宇宙に仮の形が浮かぶ低画質の3D。空間認識と記憶のパズル、フライトシム風。">
+<title>空間・記憶ミニゲーム集（66ステージ／3系統＋特殊2種） | izのおもちゃ箱</title><meta name="claude:search" content="宇宙を飛ぶ操縦で遊ぶ、1〜3分の短いミニゲーム集の試作。光った順に飛ぶ記憶、消えた出発点へ戻る帰り道、破片が絵に揃う地点探し、入れ替わるコンテナの追跡、間違い探しなど。暗い宇宙に仮の形が浮かぶ低画質の3D。空間認識と記憶のパズル、フライトシム風。">
 
 
 <style>/* オービタル ミニゲーム集（試作）の画面。低画質・仮形状の前提で、文字と枠だけ */
@@ -45533,7 +45533,7 @@ void main() {
   <div id="hud" hidden><div id="frame"></div><div id="cross"></div><div id="info"></div><div id="msg"></div><div id="big"></div>
     <div id="spd"></div><div id="btns"><button id="bRetry">\u3084\u308A\u76F4\u3059</button><button id="bPause">\u4E00\u6642\u505C\u6B62</button></div>
     <div id="arrow" hidden><svg viewBox="-20 -20 40 40"><path d="M18 0 L-9 -13 L-3 0 L-9 13 Z" fill="currentColor" stroke="#000" stroke-width="2"/></svg><span></span></div></div>
-  <div id="menu" class="panel" hidden><div class="card"><h1>空間・記憶ミニゲーム集（64ステージ／3系統）</h1>
+  <div id="menu" class="panel" hidden><div class="card"><h1>空間・記憶ミニゲーム集（66ステージ／3系統＋特殊2種）</h1>
     <p class="sub">\u672C\u7DE8\u3068\u540C\u3058\u64CD\u7E26\u3067\u3001\u6C17\u697D\u306B\u3055\u304F\u3063\u3068\u904A\u3079\u308B\u77ED\u3044\u904A\u3073\uFF08\u8A66\u4F5C\u30FB\u4EEE\u306E\u5F62\uFF09\u3002\u6B66\u5668\u306F\u4F7F\u3044\u307E\u305B\u3093\u3002</p>
     <div class="list" id="mlist"></div><p class="sub" id="mnote"></p></div></div>
   <div id="title" class="panel" hidden><div class="card"><h1 id="tName"></h1><p id="tDesc"></p><p class="sub" id="tTime"></p>
@@ -54141,13 +54141,419 @@ void main() {
     },
   };
 
+  // orbital-minigames/games/doppler.js
+  var N18 = 10;
+  var GAP5 = 680;
+  var R4 = 85;
+  var TGT = [100, 140, 180, 220, 260];
+  var TOL0 = 32;
+  var TOL1 = 22;
+  var MOVE_FROM = 5;
+  var BEEP = 0.2;
+  var _v24 = new Vector3();
+  var _c = new Color();
+  var doppler_default = {
+    id: "doppler",
+    title: "\u30C9\u30C3\u30D7\u30E9\u30FC\u306E\u9580",
+    minutes: "\u7D041\u5206",
+    short: "\u9580\u306E\u8272\u3068\u97F3\u306F\u8FD1\u3065\u304F\u901F\u3055\u3067\u5909\u308F\u308B\u3002\u7DD1\u306B\u5149\u308B\u901F\u3055\u306B\u5408\u308F\u305B\u3066\u304F\u3050\u308B\u3002",
+    desc: '\u9580\u306E\u8272\u3068\u97F3\u306F\u3001\u3042\u306A\u305F\u304C\u9580\u306B<b>\u8FD1\u3065\u304F\u901F\u3055</b>\u3067\u5909\u308F\u308A\u307E\u3059\u3002\u9045\u3044\u3068<b style="color:#ff6b5a">\u8D64\u304F\u4F4E\u3044\u97F3</b>\u3001\u901F\u3044\u3068<b style="color:#6b9bff">\u9752\u304F\u9AD8\u3044\u97F3</b>\u3002\u9580\u3054\u3068\u306B\u6C7A\u307E\u3063\u305F\u901F\u3055\u306B\u3074\u3063\u305F\u308A\u5408\u3046\u3068<b style="color:#5dff9a">\u7DD1\u306B\u5149\u308A</b>\u3001\u548C\u97F3\u304C\u9CF4\u308A\u307E\u3059\u3002\u7DD1\u306E\u307E\u307E\u304F\u3050\u308C\u3070\u300C\u5171\u9CF4\u300D\u3067\u70B9\u304C\u5165\u308A\u307E\u3059\u3002<br>\u901F\u3055\u306E\u6570\u5B57\u306F\u51FA\u307E\u305B\u3093\u3002\u8272\u3068\u97F3\u3060\u3051\u304C\u983C\u308A\u3067\u3059\u3002\u5F8C\u534A\u306E\u9580\u306F\u3001\u81EA\u5206\u304B\u3089\u3053\u3061\u3089\u3078\u8FD1\u3065\u3044\u3066\u6765\u305F\u308A\u3001\u9003\u3052\u305F\u308A\u3057\u307E\u3059\u300210\u500B\u306E\u9580\u306E\u5408\u8A08\u70B9\u3002',
+    keys: "\u52A0\u901F\u30FB\u6E1B\u901F\u3067\u901F\u3055\u3092\u5408\u308F\u305B\u308B\uFF08\u30D6\u30EC\u30FC\u30AD\u306F\u6025\u306B\u9045\u304F\u306A\u308A\u3059\u304E\u308B\u306E\u3067\u6CE8\u610F\uFF09\u3002\u9580\u3092\u5916\u3057\u3066\u3082\u6B21\u3078\u9032\u3080\u3002",
+    diff: "\u65B0\u3057\u3044\u64CD\u4F5C\u306A\u3057\u3002\u901F\u3055\u306E\u6570\u5B57\u3092\u96A0\u3057\u3001\u8272\u3068\u97F3\u306E\u5909\u5316\u3060\u3051\u3067\u300C\u9580\u3068\u306E\u76F8\u5BFE\u306E\u901F\u3055\u300D\u3092\u5408\u308F\u305B\u308B\u3002",
+    hideSpeed: true,
+    start(c) {
+      const s = c.state = { k: 0, pts: 0, tuned: 0, log: [], last: null, beep: 0 };
+      const g = s.group = new Group();
+      c.world.add(g);
+      c.spawn(new Vector3(0, 0, 700), new Vector3(0, 0, 0), "cruise", 120);
+      let p = new Vector3(0, 0, 700), d = new Vector3(0, 0, -1), prevT = -1;
+      s.gates = [];
+      for (let i = 0; i < N18; i++) {
+        d = d.clone().add(new Vector3((c.rand() - 0.5) * 0.5, (c.rand() - 0.5) * 0.3, 0)).normalize();
+        p = p.clone().addScaledVector(d, GAP5);
+        let ti;
+        do
+          ti = Math.floor(c.rand() * TGT.length);
+        while (ti === prevT);
+        prevT = ti;
+        const tgt = TGT[ti];
+        let gv = 0;
+        if (i >= MOVE_FROM) {
+          for (let k = 0; k < 20; k++) {
+            gv = (c.rand() < 0.5 ? -1 : 1) * (50 + c.rand() * 60);
+            if (tgt + gv >= 70 && tgt + gv <= 280) break;
+            gv = 0;
+          }
+        }
+        const ring = new Mesh(new TorusGeometry(R4, 7, 8, 40), new MeshBasicMaterial({ color: 4872812 }));
+        const disk = new Mesh(new CircleGeometry(R4 - 7, 32), new MeshBasicMaterial({ color: 4872812, transparent: true, opacity: 0.08, side: DoubleSide, depthWrite: false }));
+        const root = new Group();
+        root.add(ring, disk);
+        root.position.copy(p);
+        root.lookAt(_v24.copy(p).add(d));
+        if (gv) {
+          for (const sgn of [-1, 1]) {
+            const cone = new Mesh(new ConeGeometry(14, 34, 6), new MeshBasicMaterial({ color: 16765786 }));
+            cone.position.set(sgn * (R4 + 26), 0, 0);
+            cone.rotation.x = gv > 0 ? Math.PI / 2 : -Math.PI / 2;
+            root.add(cone);
+          }
+        }
+        root.add(c.dot(9413560, 7));
+        root.visible = i < 2;
+        g.add(root);
+        s.gates.push({ root, ring, disk, n: d.clone(), base: p.clone(), tgt, gv, tol: TOL0 + (TOL1 - TOL0) * i / (N18 - 1), done: false });
+      }
+      c.msg("\u9580\u304C\u7DD1\u306B\u5149\u308B\u901F\u3055\u306B\u5408\u308F\u305B\u3066\u3001\u304F\u3050\u308C", "#5dff9a", 2.4);
+    },
+    // 門との相対の「近づく速さ」(m/s)：門の正面の向き n に沿った成分
+    rel(c, G2) {
+      return c.player.vel.dot(G2.n) - G2.gv;
+    },
+    // ずれ e（-1..1）から色：赤(遅い) → 緑(ぴったり) → 青(速い)
+    paint(G2, e, on) {
+      const a = Math.abs(e), hue = e < 0 ? 0.33 - 0.33 * Math.min(1, a) : 0.33 + 0.3 * Math.min(1, a);
+      _c.setHSL(hue, 0.9, on ? a < 0.34 ? 0.62 : 0.5 : 0.25);
+      G2.ring.material.color.copy(_c);
+      G2.disk.material.color.copy(_c);
+      G2.disk.material.opacity = on && a < 0.34 ? 0.28 : 0.08;
+    },
+    update(c, dt) {
+      const s = c.state, P = c.player;
+      if (s.phase === "done") {
+        if ((s.dt -= dt) <= 0) this.end(c);
+        return;
+      }
+      const G2 = s.gates[s.k];
+      if (G2.gv) G2.root.position.addScaledVector(G2.n, G2.gv * dt);
+      const nx = s.gates[s.k + 1];
+      if (nx) nx.root.visible = true;
+      const v2 = this.rel(c, G2), e = (v2 - G2.tgt) / (G2.tol * 3), tuned = Math.abs(v2 - G2.tgt) <= G2.tol;
+      const dist = P.pos.distanceTo(G2.root.position);
+      this.paint(G2, e, true);
+      if ((s.beep -= dt) <= 0 && dist < 1600) {
+        s.beep = BEEP;
+        const vol = 0.08 + 0.16 * (1 - dist / 1600);
+        if (tuned) {
+          tone(660, 0, 0.16, vol);
+          tone(990, 0, 0.16, vol * 0.7);
+        } else tone(660 * Math.pow(2, Math.max(-1, Math.min(1, e))), 0, 0.12, vol, "sine");
+      }
+      const side = _v24.copy(P.pos).sub(G2.root.position).dot(G2.n);
+      if (s.last !== null && s.last < 0 && side >= 0) {
+        const t = s.last / (s.last - side), hit = s.lp.clone().lerp(P.pos, MathUtils.clamp(t, 0, 1));
+        const off = hit.sub(G2.root.position).addScaledVector(G2.n, -hit.dot(G2.n)).length();
+        const err = Math.abs(v2 - G2.tgt);
+        let p = 0, word;
+        if (off > R4) {
+          word = "\u306F\u305A\u308C";
+          sfx.bad();
+          c.msg("\u9580\u306E\u5916\uFF01", "#ff7b7b", 1);
+        } else if (err <= G2.tol) {
+          p = Math.round(100 - 40 * err / G2.tol);
+          s.tuned++;
+          word = "\u5171\u9CF4";
+          sfx.clear();
+          c.msg(`\u5171\u9CF4\uFF01 +${p}`, "#5dff9a", 1.1);
+        } else if (err <= G2.tol * 2) {
+          p = 30;
+          word = v2 < G2.tgt ? "\u304A\u3057\u3044\uFF08\u9045\u3044\uFF09" : "\u304A\u3057\u3044\uFF08\u901F\u3044\uFF09";
+          sfx.ok();
+          c.msg(`${word} +30`, "#ffd35a", 1.1);
+        } else {
+          word = v2 < G2.tgt ? "\u9045\u3059\u304E" : "\u901F\u3059\u304E";
+          tone(220, 0, 0.3, 0.35);
+          c.msg(word, v2 < G2.tgt ? "#ff7b7b" : "#8fb4ff", 1.1);
+        }
+        s.pts += p;
+        s.log.push({ word, p, gap: Math.round(v2 - G2.tgt) });
+        G2.done = true;
+        G2.root.visible = false;
+        s.k++;
+        s.last = null;
+        s.lp = P.pos.clone();
+        if (s.k >= N18) {
+          s.phase = "done";
+          s.dt = 1;
+          return;
+        }
+        const ng = s.gates[s.k];
+        ng.root.position.copy(ng.base);
+        return;
+      }
+      s.last = side;
+      s.lp = P.pos.clone();
+      const back = side > 250;
+      c.arrow(back || dist > 2200 ? G2.root.position : null, back ? "\u623B\u3063\u3066\u304F\u3050\u308B" : "\u9580");
+      c.info(`<span class="big">${s.k + 1} / ${N18}\u9580</span>\u3000\u70B9 <b>${s.pts}</b>\u3000\u5171\u9CF4 ${s.tuned}<br><span style="color:#ff6b5a">\u8D64\uFF1D\u9045\u3044</span>\u3000<span style="color:#5dff9a">\u7DD1\uFF1D\u3074\u3063\u305F\u308A</span>\u3000<span style="color:#6b9bff">\u9752\uFF1D\u901F\u3044</span>${G2.gv ? `<br><b style="color:#ffd35a">${G2.gv < 0 ? "\u3053\u306E\u9580\u306F\u8FD1\u3065\u3044\u3066\u6765\u308B" : "\u3053\u306E\u9580\u306F\u9003\u3052\u3066\u3044\u304F"}</b>` : ""}`);
+    },
+    end(c) {
+      const s = c.state;
+      const row = s.log.map((l, i) => `${i + 1}:${l.word}`).join("\u3000");
+      c.finish({
+        title: s.tuned >= 8 ? "\u7D76\u5BFE\u901F\u5EA6\u611F\uFF01" : s.tuned >= 5 ? "\u3044\u3044\u8033\u3068\u76EE" : "\u3082\u3046\u5C11\u3057",
+        lines: [`<div class="grid"><div><small>\u70B9</small><b>${s.pts}</b><small>/ ${N18 * 100}</small></div><div><small>\u5171\u9CF4</small><b>${s.tuned}</b><small>/ ${N18}\u9580</small></div></div>`, `<small>${row}</small>`],
+        score: { value: s.pts, text: `${s.pts} \u70B9`, better: "high" }
+      });
+    },
+  };
+
+  // orbital-minigames/games/zanzou.js
+  var N19 = 6;
+  var GAP6 = 640;
+  var R5 = 75;
+  var SYNC = 0.5;
+  var NEAR3 = 1.2;
+  var REC_MAX = 50;
+  var DUO_MAX = 65;
+  var TRAIL2 = 80;
+  var _v25 = new Vector3();
+  var _q6 = new Quaternion();
+  var BLUE = 4892927;
+  var ORANGE = 16753226;
+  var DIM = 3951194;
+  var zanzou_default = {
+    id: "zanzou",
+    title: "\u904E\u53BB\u306E\u81EA\u5206\u3068",
+    minutes: "1\u301C2\u5206",
+    short: "1\u56DE\u76EE\u306E\u81EA\u5206\u304C\u6B8B\u50CF\u306B\u306A\u3063\u3066\u98DB\u3076\u3002\u53CC\u5B50\u306E\u9580\u3092\u6B8B\u50CF\u3068\u540C\u6642\u306B\u304F\u3050\u308B\u3002",
+    desc: '<b>1\u56DE\u76EE</b>\uFF1A<b style="color:#4aa8ff">\u9752\u3044\u9580</b>\u3092\u9806\u306B\u304F\u3050\u3063\u3066\u98DB\u3073\u307E\u3059\u3002\u305D\u306E\u98DB\u3073\u65B9\u306F\u8A18\u9332\u3055\u308C\u307E\u3059\u3002<br><b>2\u56DE\u76EE</b>\uFF1A1\u56DE\u76EE\u306E\u3042\u306A\u305F\u304C\u5149\u306E<b>\u6B8B\u50CF</b>\u306B\u306A\u3063\u3066\u3001\u540C\u3058\u9053\u3092\u540C\u3058\u901F\u3055\u3067\u98DB\u3073\u307E\u3059\u3002\u3042\u306A\u305F\u306F\u96A3\u306E<b style="color:#ffa24a">\u30AA\u30EC\u30F3\u30B8\u306E\u9580</b>\u3092\u304F\u3050\u3063\u3066\u304F\u3060\u3055\u3044\u3002\u6B8B\u50CF\u304C\u9752\u3092\u3001\u3042\u306A\u305F\u304C\u30AA\u30EC\u30F3\u30B8\u3092<b>\u540C\u6642\u306B</b>\uFF080.5\u79D2\u4EE5\u5185\uFF09\u304F\u3050\u308B\u3068\u3001\u9580\u306E\u9593\u306B\u5149\u306E\u6A4B\u304C\u304B\u304B\u308A\u307E\u3059\u3002<br>1\u56DE\u76EE\u306E\u901F\u3055\u306E\u51FA\u3057\u65B9\u304C\u30012\u56DE\u76EE\u306E\u30EA\u30BA\u30E0\u306B\u306A\u308A\u307E\u3059\u3002\u30AA\u30EC\u30F3\u30B8\u306E\u9580\u306F\u9752\u3088\u308A\u9060\u56DE\u308A\u306E\u3053\u3068\u3082\u3042\u308B\u306E\u3067\u30011\u56DE\u76EE\u304B\u3089\u5148\u3092\u8003\u3048\u3066\u98DB\u3076\u306E\u304C\u3053\u3064\u3002',
+    keys: "\u3075\u3064\u3046\u306B\u98DB\u3076\u3060\u3051\u30022\u56DE\u76EE\u306F\u753B\u9762\u306B\u300C\u6B8B\u50CF\u304C\u3042\u3068\u4F55\u79D2\u3067\u9752\u3092\u304F\u3050\u308B\u304B\u300D\u304C\u51FA\u308B\u3002",
+    diff: "\u65B0\u3057\u3044\u64CD\u4F5C\u306A\u3057\u3002\u81EA\u5206\u306E\u904E\u53BB\u306E\u98DB\u3073\u65B9\u3068\u606F\u3092\u5408\u308F\u305B\u308B\uFF08\u8A18\u9332\u3068\u518D\u751F\uFF09\u3002",
+    start(c) {
+      const s = c.state = { phase: "rec", t: 0, rec: [], tb: [], tp: [], pts: 0, sync: 0, k: 0, gk: 0, last: null, ri: 0, gates: [] };
+      const g = s.group = new Group();
+      c.world.add(g);
+      s.start = new Vector3(0, 0, 700);
+      s.look = new Vector3(0, 0, 0);
+      let p = s.start.clone(), d = new Vector3(0, 0, -1);
+      for (let i = 0; i < N19; i++) {
+        d = d.clone().add(new Vector3((c.rand() - 0.5) * 0.45, (c.rand() - 0.5) * 0.25, 0)).normalize();
+        p = p.clone().addScaledVector(d, GAP6);
+        const up = new Vector3(0, 1, 0).addScaledVector(d, -d.y).normalize();
+        const ax = new Vector3().crossVectors(d, up).normalize();
+        const half = 130 + c.rand() * 90, sgn = c.rand() < 0.5 ? 1 : -1;
+        const bp = p.clone().addScaledVector(ax, sgn * half).addScaledVector(up, (c.rand() - 0.5) * 120);
+        const op = p.clone().addScaledVector(ax, -sgn * half).addScaledVector(up, (c.rand() - 0.5) * 320);
+        const mk = (pos, col) => {
+          const m = new Mesh(new TorusGeometry(R5, 7, 8, 36), new MeshBasicMaterial({ color: col }));
+          m.position.copy(pos);
+          m.lookAt(_v25.copy(pos).add(d));
+          m.add(c.dot(col, 7));
+          g.add(m);
+          return m;
+        };
+        const G2 = { n: d.clone(), mid: p.clone(), b: mk(bp, BLUE), o: mk(op, DIM) };
+        G2.b.visible = G2.o.visible = i < 3;
+        s.gates.push(G2);
+      }
+      const gh = s.ghost = new Group();
+      const body = new Mesh(new ConeGeometry(10, 36, 6), new MeshBasicMaterial({ color: 10483967, transparent: true, opacity: 0.75 }));
+      body.rotation.x = -Math.PI / 2;
+      gh.add(body);
+      gh.add(c.dot(10483967, 9));
+      gh.visible = false;
+      c.world.add(gh);
+      s.trail = [];
+      for (let i = 0; i < TRAIL2; i++) s.trail.push(new Vector3());
+      s.line = new Line(new BufferGeometry().setFromPoints(s.trail), new LineBasicMaterial({ color: 10483967, transparent: true, opacity: 0.5 }));
+      s.line.frustumCulled = false;
+      s.line.visible = false;
+      c.world.add(s.line);
+      c.spawn(s.start.clone(), s.look, "cruise", 140);
+      c.msg("1\u56DE\u76EE\uFF1A\u9752\u3044\u9580\u3092\u304F\u3050\u308C\uFF08\u98DB\u3073\u65B9\u3092\u8A18\u9332\u4E2D\uFF09", "#4aa8ff", 2.4);
+    },
+    // 門の面 i を「前のフレーム→今」で横切ったか。横切ったら {hit, frac} を返す
+    cross(G2, lp, pos, last) {
+      const side = _v25.copy(pos).sub(G2.mid).dot(G2.n);
+      if (last !== null && last < 0 && side >= 0) {
+        const f = MathUtils.clamp(last / (last - side), 0, 1);
+        return { side, hit: lp.clone().lerp(pos, f), f };
+      }
+      return { side };
+    },
+    showGates(s, from) {
+      s.gates.forEach((G2, i) => {
+        const on = i >= from && i < from + 3;
+        G2.b.visible = G2.o.visible = on;
+      });
+    },
+    update(c, dt) {
+      const s = c.state, P = c.player;
+      if (s.phase === "done") {
+        if ((s.dt -= dt) <= 0) this.end(c);
+        return;
+      }
+      if (s.phase === "gap") {
+        if ((s.dt -= dt) <= 0) this.beginDuo(c);
+        c.info('<span class="big">2\u56DE\u76EE\u306E\u6E96\u5099</span><br>\u904E\u53BB\u306E\u3042\u306A\u305F\u3068\u3001\u3044\u3063\u3057\u3087\u306B\u98DB\u3073\u307E\u3059');
+        return;
+      }
+      const t0 = s.t;
+      s.t += dt;
+      const G2 = s.gates[s.k];
+      if (s.phase === "rec") {
+        s.rec.push({ t: s.t, p: P.pos.clone(), q: P.quat.clone() });
+        const r2 = this.cross(G2, s.lp, P.pos, s.last);
+        if (r2.hit) {
+          const tc = t0 + r2.f * dt, ok = r2.hit.distanceTo(G2.b.position) <= R5;
+          s.tb[s.k] = ok ? tc : null;
+          ok ? (sfx.ok(), c.msg(`\u9752 ${s.k + 1} \u901A\u904E`, "#4aa8ff", 0.9)) : (tone(200, 0, 0.3, 0.4), c.msg("\u9752\u3092\u5916\u3057\u305F\uFF08\u3053\u306E\u9580\u306F2\u56DE\u76EE\u306B\u70B9\u306B\u306A\u3089\u306A\u3044\uFF09", "#ff7b7b", 1.4));
+          G2.b.material.color.set(DIM);
+          s.k++;
+          s.last = null;
+          s.lp = P.pos.clone();
+          this.showGates(s, s.k);
+          if (s.k >= N19 || s.t > REC_MAX) return this.endRec(c);
+          return;
+        }
+        s.last = r2.side;
+        s.lp = P.pos.clone();
+        if (s.t > REC_MAX) return this.endRec(c);
+        const back2 = r2.side > 250;
+        c.arrow(back2 || P.pos.distanceTo(G2.b.position) > 2e3 ? G2.b.position : null, back2 ? "\u623B\u3063\u3066\u304F\u3050\u308B" : "\u9752\u3044\u9580");
+        c.info(`<span class="big">1\u56DE\u76EE\u3000${s.k + 1} / ${N19}</span>\u3000<span style="color:#4aa8ff">\u9752\u3044\u9580</span>\u3092\u304F\u3050\u308B<br>\u8A18\u9332 ${s.t.toFixed(1)} \u79D2\u3000<small>\u3053\u306E\u901F\u3055\u304C2\u56DE\u76EE\u306E\u30EA\u30BA\u30E0\u306B\u306A\u308B</small>`);
+        return;
+      }
+      this.placeGhost(c, s.t);
+      while (s.gk < N19 && s.tb[s.gk] !== void 0 && (s.tb[s.gk] === null || s.tb[s.gk] <= s.t)) {
+        const H3 = s.gates[s.gk];
+        if (s.tb[s.gk] !== null) {
+          tone(1180, 0.2, 0.12, 0.35);
+          H3.b.material.color.set(10483967);
+        }
+        s.gk++;
+      }
+      const r = this.cross(G2, s.lp, P.pos, s.last);
+      if (r.hit) {
+        const tc = t0 + r.f * dt, ok = r.hit.distanceTo(G2.o.position) <= R5, tb2 = s.tb[s.k];
+        let p = 0;
+        if (!ok) {
+          tone(200, 0, 0.3, 0.4);
+          c.msg("\u30AA\u30EC\u30F3\u30B8\u3092\u5916\u3057\u305F", "#ff7b7b", 1.1);
+        } else if (tb2 === null || tb2 === void 0) {
+          sfx.ok();
+          c.msg("\u901A\u904E\uFF08\u6B8B\u50CF\u306F\u9752\u3092\u5916\u3057\u3066\u3044\u305F\uFF09", "#ffd35a", 1.2);
+        } else {
+          const e = tc - tb2, a = Math.abs(e);
+          if (a <= SYNC) {
+            p = Math.round(100 - 80 * a / SYNC);
+            s.sync++;
+            sfx.clear();
+            c.msg(`\u540C\u6642\uFF01 +${p}`, "#5dff9a", 1.2);
+            this.bridge(c, G2);
+          } else if (a <= NEAR3) {
+            p = 20;
+            sfx.ok();
+            c.msg(`${e < 0 ? "\u306F\u3084\u3044" : "\u304A\u305D\u3044"} ${a.toFixed(1)}\u79D2 +20`, "#ffd35a", 1.2);
+          } else {
+            tone(220, 0, 0.3, 0.35);
+            c.msg(`${e < 0 ? "\u306F\u3084\u3059\u304E" : "\u304A\u305D\u3059\u304E"} ${a.toFixed(1)}\u79D2`, "#ff9a7b", 1.2);
+          }
+        }
+        s.pts += p;
+        s.tp[s.k] = ok ? tc : null;
+        G2.o.material.color.set(DIM);
+        s.k++;
+        s.last = null;
+        s.lp = P.pos.clone();
+        this.showGates(s, s.k);
+        if (s.k < N19) s.gates[s.k].o.material.color.set(ORANGE);
+        if (s.k >= N19) {
+          s.phase = "done";
+          s.dt = 1.2;
+        }
+        return;
+      }
+      s.last = r.side;
+      s.lp = P.pos.clone();
+      if (s.t > DUO_MAX) {
+        s.phase = "done";
+        s.dt = 0.5;
+        return;
+      }
+      const back = r.side > 250, tb = s.tb[s.k];
+      c.arrow(back || P.pos.distanceTo(G2.o.position) > 2e3 ? G2.o.position : null, back ? "\u623B\u3063\u3066\u304F\u3050\u308B" : "\u30AA\u30EC\u30F3\u30B8\u306E\u9580");
+      const sp = Math.max(1, P.vel.dot(G2.n)), mine = -r.side / sp;
+      const ghostTxt = tb === null || tb === void 0 ? "\u6B8B\u50CF\u306F\u3053\u306E\u9752\u3092\u5916\u3057\u305F" : tb > s.t ? `\u6B8B\u50CF\u306F \u3042\u3068 <b>${(tb - s.t).toFixed(1)}</b> \u79D2` : "\u6B8B\u50CF\u306F\u3082\u3046\u901A\u3063\u305F";
+      c.info(`<span class="big">2\u56DE\u76EE\u3000${s.k + 1} / ${N19}</span>\u3000\u70B9 <b>${s.pts}</b>\u3000\u6A4B ${s.sync}<br>${ghostTxt}\u3000\uFF0F\u3000\u3042\u306A\u305F\u306F \u7D04 ${r.side < 0 && mine < 60 ? mine.toFixed(1) : "\uFF0D"} \u79D2`);
+    },
+    placeGhost(c, t) {
+      const s = c.state, R22 = s.rec;
+      if (!R22.length) return;
+      while (s.ri < R22.length - 2 && R22[s.ri + 1].t < t) s.ri++;
+      const a = R22[s.ri], b = R22[Math.min(R22.length - 1, s.ri + 1)];
+      if (t >= R22[R22.length - 1].t) {
+        s.ghost.visible = false;
+        s.line.visible = false;
+        return;
+      }
+      const f = b.t > a.t ? MathUtils.clamp((t - a.t) / (b.t - a.t), 0, 1) : 0;
+      s.ghost.position.lerpVectors(a.p, b.p, f);
+      s.ghost.quaternion.copy(_q6.copy(a.q).slerp(b.q, f));
+      const arr = s.line.geometry.attributes.position.array;
+      arr.copyWithin(3, 0, arr.length - 3);
+      arr[0] = s.ghost.position.x;
+      arr[1] = s.ghost.position.y;
+      arr[2] = s.ghost.position.z;
+      s.line.geometry.attributes.position.needsUpdate = true;
+    },
+    bridge(c, G2) {
+      const ln = new Mesh(new CylinderGeometry(5, 5, G2.b.position.distanceTo(G2.o.position), 6), new MeshBasicMaterial({ color: 6160282 }));
+      ln.position.lerpVectors(G2.b.position, G2.o.position, 0.5);
+      ln.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), _v25.subVectors(G2.o.position, G2.b.position).normalize());
+      c.state.group.add(ln);
+      G2.b.material.color.set(6160282);
+      G2.o.material.color.set(6160282);
+    },
+    endRec(c) {
+      const s = c.state;
+      for (let i = 0; i < N19; i++) if (s.tb[i] === void 0) s.tb[i] = null;
+      s.phase = "gap";
+      s.dt = 1.6;
+      sfx.clear();
+      c.msg("\u8A18\u9332\u3057\u305F\u3002\u6B21\u306F\u904E\u53BB\u306E\u3042\u306A\u305F\u3068\u3044\u3063\u3057\u3087\u306B", "#9ff8ff", 1.8);
+    },
+    beginDuo(c) {
+      const s = c.state;
+      s.phase = "duo";
+      s.t = 0;
+      s.k = 0;
+      s.gk = 0;
+      s.ri = 0;
+      s.last = null;
+      s.gates.forEach((G2, i) => {
+        G2.b.material.color.set(s.tb[i] == null ? DIM : 3108776);
+        G2.o.material.color.set(i === 0 ? ORANGE : 9067050);
+      });
+      this.showGates(s, 0);
+      s.ghost.visible = true;
+      s.line.visible = true;
+      const p0 = s.rec[0].p;
+      s.trail.forEach((p) => p.copy(p0));
+      s.line.geometry.setFromPoints(s.trail);
+      c.spawn(s.start.clone(), s.look, "cruise", 140);
+      s.lp = s.start.clone();
+      c.msg("2\u56DE\u76EE\uFF1A\u6B8B\u50CF\u3068\u540C\u6642\u306B\u3001\u30AA\u30EC\u30F3\u30B8\u306E\u9580\u3092", "#ffa24a", 2.2);
+    },
+    end(c) {
+      const s = c.state;
+      c.finish({
+        title: s.sync >= 5 ? "\u606F\u3074\u3063\u305F\u308A\u306E\u4E8C\u4EBA\uFF08\u3072\u3068\u308A\uFF09\uFF01" : s.sync >= 3 ? "\u3044\u3044\u30B3\u30F3\u30D3" : "\u3059\u308C\u3061\u304C\u3044",
+        lines: [`<div class="grid"><div><small>\u70B9</small><b>${s.pts}</b><small>/ ${N19 * 100}</small></div><div><small>\u5149\u306E\u6A4B</small><b>${s.sync}</b><small>/ ${N19}</small></div><div><small>1\u56DE\u76EE\u306E\u8A18\u9332</small><b>${(s.rec.length ? s.rec[s.rec.length - 1].t : 0).toFixed(1)}</b><small>\u79D2</small></div></div>`],
+        score: { value: s.pts, text: `${s.pts} \u70B9\uFF08\u6A4B ${s.sync}\uFF09`, better: "high" }
+      });
+    },
+  };
+
   // orbital-minigames/games/index.js
   var CATS = [
+    ["\u98DB\u3076\u611F\u899A\uFF08\u8FFD\u52A0\uFF09", ["doppler", "zanzou"]],
     ["\u8A18\u61B6\u3059\u308B", ["hoshijun", "suuji", "seiza", "shinkei", "machigai", "kieta", "irekae", "muki", "nazori", "ookisa", "ooi", "hikatta", "dochuu", "rittai", "tenkai", "tokei", "surikae", "hentai", "chizu", "meiro", "kaiten", "michikatachi"]],
     ["\u7A7A\u9593\u3068\u8DDD\u96E2", ["kaerimichi", "mokusoku", "enkin", "sankaku", "shisen", "kagami", "nisshoku", "icchi", "shashin", "hougaku", "juushin", "toukyori", "kagee", "aite", "zahyou", "uragawa", "danmen", "takasa", "nagasa", "kasa", "mannaka", "sukima", "houi", "heimen", "futari", "yottsume", "mawaru", "shiji", "sanmoku", "ueshita"]],
     ["\u898B\u901A\u3059\u30FB\u5148\u3092\u8AAD\u3080", ["monokage", "meguri", "hansha", "rakka", "kagenushi", "shikaku", "ito", "ashiato", "eisei", "sonar", "kakurenbo", "kazoe"]]
   ];
-  var ALL = [hoshijun_default, kaerimichi_default, icchi_default, surikae_default, machigai_default, monokage_default, rittai_default, mokusoku_default, ashiato_default, kakurenbo_default, sankaku_default, chizu_default, enkin_default, kazoe_default, meiro_default, shinkei_default, hougaku_default, kagami_default, hentai_default, shisen_default, sonar_default, dochuu_default, nisshoku_default, eisei_default, shashin_default, suuji_default, seiza_default, juushin_default, toukyori_default, kagee_default, aite_default, meguri_default, zahyou_default, hansha_default, kaiten_default, rakka_default, michikatachi_default, shikaku_default, uragawa_default, tenkai_default, kieta_default, danmen_default, takasa_default, muki_default, nagasa_default, ito_default, mannaka_default, nazori_default, sukima_default, ookisa_default, houi_default, heimen_default, kagenushi_default, futari_default, tokei_default, mawaru_default, shiji_default, ooi_default, hikatta_default, sanmoku_default, kasa_default, ueshita_default, yottsume_default, irekae_default];
+  var ALL = [doppler_default, zanzou_default, hoshijun_default, kaerimichi_default, icchi_default, surikae_default, machigai_default, monokage_default, rittai_default, mokusoku_default, ashiato_default, kakurenbo_default, sankaku_default, chizu_default, enkin_default, kazoe_default, meiro_default, shinkei_default, hougaku_default, kagami_default, hentai_default, shisen_default, sonar_default, dochuu_default, nisshoku_default, eisei_default, shashin_default, suuji_default, seiza_default, juushin_default, toukyori_default, kagee_default, aite_default, meguri_default, zahyou_default, hansha_default, kaiten_default, rakka_default, michikatachi_default, shikaku_default, uragawa_default, tenkai_default, kieta_default, danmen_default, takasa_default, muki_default, nagasa_default, ito_default, mannaka_default, nazori_default, sukima_default, ookisa_default, houi_default, heimen_default, kagenushi_default, futari_default, tokei_default, mawaru_default, shiji_default, ooi_default, hikatta_default, sanmoku_default, kasa_default, ueshita_default, yottsume_default, irekae_default];
   for (const g of ALL) g.cat = (CATS.find(([, ids]) => ids.includes(g.id)) || ["\u305D\u306E\u307B\u304B"])[0];
   var rank = (g) => {
     const k = CATS.findIndex(([, ids]) => ids.includes(g.id));
