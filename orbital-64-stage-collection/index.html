@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><!-- 自作部分のみ：無許可の情報取得・抽出・分析・再現・再利用・改変・公開等は許諾しません。例外・正規制作AIの許諾範囲はRIGHTS参照。 Original portions only: unauthorized information acquisition, extraction, analysis, reproduction, reuse, modification or publication is not permitted where authorization is required. Ordinary play, existing permissions, third-party licenses, legal/GitHub rights and authorized production agents are unaffected. RIGHTS: https://github.com/dizz4izabella4-droid/20261111-lab/blob/main/RIGHTS.md -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>空間・記憶ミニゲーム集（66ステージ／3系統＋特殊2種） | izのおもちゃ箱</title><meta name="claude:search" content="宇宙を飛ぶ操縦で遊ぶ、1〜3分の短いミニゲーム集の試作。光った順に飛ぶ記憶、消えた出発点へ戻る帰り道、破片が絵に揃う地点探し、入れ替わるコンテナの追跡、間違い探しなど。暗い宇宙に仮の形が浮かぶ低画質の3D。空間認識と記憶のパズル、フライトシム風。">
+<title>空間・記憶ミニゲーム集（67ステージ／3系統＋特殊3種） | izのおもちゃ箱</title><meta name="claude:search" content="宇宙を飛ぶ操縦で遊ぶ、1〜3分の短いミニゲーム集の試作。光った順に飛ぶ記憶、消えた出発点へ戻る帰り道、破片が絵に揃う地点探し、入れ替わるコンテナの追跡、間違い探しなど。暗い宇宙に仮の形が浮かぶ低画質の3D。空間認識と記憶のパズル、フライトシム風。">
 
 
 <style>/* オービタル ミニゲーム集（試作）の画面。低画質・仮形状の前提で、文字と枠だけ */
@@ -45533,7 +45533,7 @@ void main() {
   <div id="hud" hidden><div id="frame"></div><div id="cross"></div><div id="info"></div><div id="msg"></div><div id="big"></div>
     <div id="spd"></div><div id="btns"><button id="bRetry">\u3084\u308A\u76F4\u3059</button><button id="bPause">\u4E00\u6642\u505C\u6B62</button></div>
     <div id="arrow" hidden><svg viewBox="-20 -20 40 40"><path d="M18 0 L-9 -13 L-3 0 L-9 13 Z" fill="currentColor" stroke="#000" stroke-width="2"/></svg><span></span></div></div>
-  <div id="menu" class="panel" hidden><div class="card"><h1>空間・記憶ミニゲーム集（66ステージ／3系統＋特殊2種）</h1>
+  <div id="menu" class="panel" hidden><div class="card"><h1>空間・記憶ミニゲーム集（67ステージ／3系統＋特殊3種）</h1>
     <p class="sub">\u672C\u7DE8\u3068\u540C\u3058\u64CD\u7E26\u3067\u3001\u6C17\u697D\u306B\u3055\u304F\u3063\u3068\u904A\u3079\u308B\u77ED\u3044\u904A\u3073\uFF08\u8A66\u4F5C\u30FB\u4EEE\u306E\u5F62\uFF09\u3002\u6B66\u5668\u306F\u4F7F\u3044\u307E\u305B\u3093\u3002</p>
     <div class="list" id="mlist"></div><p class="sub" id="mnote"></p></div></div>
   <div id="title" class="panel" hidden><div class="card"><h1 id="tName"></h1><p id="tDesc"></p><p class="sub" id="tTime"></p>
@@ -54546,14 +54546,117 @@ void main() {
     },
   };
 
+  // orbital-minigames/games/nagenawa.js (ORBITAL-MINIGAME-SPACE-07)
+  var nagenawa_default;
+  {
+    const THREE = three_module_exports;
+// 光の投げ縄：漂う光のくらげの「軸」のまわりを、光の筒の中でぐるっと1周飛ぶと捕まえられる。
+//   筒から出ると縄がほどけてやり直し。後半は軸が傾き、筒が細くなる。2026-12-27 ORBITAL-MINIGAME-SPACE-07 で追加
+
+
+
+const N = 5, LIMIT = 150;                   // くらげの数・制限時間（秒）
+const RAD = [560, 520, 480, 450, 420];      // 筒の半径(m)。だんだん細く
+const TILT = [0, 0.2, 0.55, 0.9, 1.3];       // 軸の傾き(rad)
+const HALF = 320, INNER = 60;               // 筒の高さの半分(m)・中心に近すぎる所（角度が数えにくいので数えない）
+const _v = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3();
+const CYAN = 0x7ff3ff, PINK = 0xff8ad8, GREEN = 0x5dff9a;
+
+nagenawa_default = {
+  id: 'nagenawa', title: '光の投げ縄', minutes: '1〜2分',
+  short: '光のくらげの軸のまわりを、光の筒の中でぐるっと1周。縄がかかれば捕まえる。',
+  desc: '漂う光の<b>くらげ</b>には、まっすぐな<b>軸</b>と、それを包む<b style="color:#7ff3ff">光の筒</b>があります。<br>筒の中にいるあいだ、軸のまわりを回った角度が数えられ、<b>ぐるっと1周（360°）</b>すると縄がかかって捕まえられます。筒から出ると縄はほどけて0から。<br>後半は軸が傾き、筒も細くなります。5匹を捕まえる時間が記録（2分30秒まで）。',
+  keys: 'ふつうに飛ぶだけ。大きく曲がり続けるのがこつ。アサルト形態で横へ動きながら回ってもよい。',
+  diff: '新しい操作なし。「囲む」遊び：自分の飛んだ道で相手を1周くるむ。',
+
+  start(c) {
+    const s = c.state = { t: 0, k: 0, ang: 0, prev: null, done: false, end: 0, best: 0 };
+    s.group = new THREE.Group(); c.world.add(s.group);
+    s.trail = []; for (let i = 0; i < 160; i++) s.trail.push(new THREE.Vector3());
+    s.line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(s.trail), new THREE.LineBasicMaterial({ color: PINK, transparent: true, opacity: 0.8 }));
+    s.line.frustumCulled = false; s.line.visible = false; c.world.add(s.line);
+    c.spawn(new THREE.Vector3(0, 0, 900), new THREE.Vector3(0, 0, 0), 'cruise', 120);
+    this.next(c);
+  },
+  next(c) {   // 次のくらげを出す
+    const s = c.state, P = c.player;
+    if (s.jelly) s.group.remove(s.jelly);
+    const R = RAD[s.k], j = s.jelly = new THREE.Group();
+    const fwd = P.fwd.clone(); fwd.y *= 0.3; fwd.normalize();
+    j.position.copy(P.pos).addScaledVector(fwd, 900 + c.rand() * 300).add(new THREE.Vector3(0, (c.rand() - 0.5) * 200, 0));
+    const ax = new THREE.Vector3(0, 1, 0).applyAxisAngle(new THREE.Vector3(c.rand() - 0.5, 0, c.rand() - 0.5).normalize(), TILT[s.k]);
+    j.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
+    const body = new THREE.Mesh(new THREE.SphereGeometry(45, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: PINK, transparent: true, opacity: 0.85 }));
+    j.add(body);
+    for (let i = 0; i < 6; i++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 110, 4), new THREE.MeshBasicMaterial({ color: PINK })); t.position.set(Math.cos(i) * 28, -55, Math.sin(i) * 28); j.add(t); }
+    const axis = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, HALF * 2, 6), new THREE.MeshBasicMaterial({ color: CYAN })); j.add(axis);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(R, R, HALF * 2, 32, 1, true), new THREE.MeshBasicMaterial({ color: CYAN, wireframe: true, transparent: true, opacity: 0.18 }));
+    j.add(tube); s.tube = tube;
+    for (const y of [-HALF, HALF]) { const r = new THREE.Mesh(new THREE.TorusGeometry(R, 5, 6, 64), new THREE.MeshBasicMaterial({ color: CYAN })); r.rotation.x = Math.PI / 2; r.position.y = y; j.add(r); }
+    j.add(c.dot(PINK, 9));
+    s.group.add(j);
+    s.ax = ax; s.R = R; s.ang = 0; s.prev = null; s.drift = new THREE.Vector3(c.rand() - 0.5, (c.rand() - 0.5) * 0.4, c.rand() - 0.5).setLength(12 + s.k * 4);
+    s.u = new THREE.Vector3(1, 0, 0).applyQuaternion(j.quaternion); s.w = new THREE.Vector3().crossVectors(ax, s.u);
+    s.line.visible = false;
+    c.msg(`${s.k + 1}匹目：筒の中で軸のまわりを1周`, '#7ff3ff', 2.0);
+  },
+  update(c, dt) {
+    const s = c.state, P = c.player;
+    if (s.done) { if ((s.end -= dt) <= 0) this.end(c); return; }
+    s.t += dt;
+    const j = s.jelly; j.position.addScaledVector(s.drift, dt);
+    j.children[0].scale.y = 1 + Math.sin(s.t * 3) * 0.15;
+    _v.subVectors(P.pos, j.position);
+    const h = _v.dot(s.ax); _u.copy(_v).addScaledVector(s.ax, -h); const r = _u.length();
+    const inside = Math.abs(h) <= HALF && r <= s.R;
+    if (inside && r > INNER) {
+      const a = Math.atan2(_u.dot(s.w), _u.dot(s.u));
+      if (s.prev !== null) { let d = a - s.prev; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; s.ang += d; }
+      s.prev = a;
+      if (!s.line.visible) { s.line.visible = true; s.trail.forEach((p) => p.copy(P.pos)); }
+      const arr = s.line.geometry.attributes.position.array; arr.copyWithin(3, 0, arr.length - 3); arr[0] = P.pos.x; arr[1] = P.pos.y; arr[2] = P.pos.z; s.line.geometry.attributes.position.needsUpdate = true;
+      const deg = Math.abs(s.ang) * 180 / Math.PI;
+      if (Math.floor(deg / 90) > Math.floor(s.best / 90)) tone(440 + Math.floor(deg / 90) * 160, 0.1, 0.12, 0.25);
+      s.best = Math.max(s.best, deg);
+      s.tube.material.opacity = 0.18 + 0.4 * Math.min(1, deg / 360);
+      if (deg >= 360) return this.catch(c);
+    } else if (!inside) {
+      if (s.prev !== null && Math.abs(s.ang) > 0.6) { tone(220, 0, 0.25, 0.3); c.msg('縄がほどけた（筒の外へ出た）', '#ff9a7b', 1.2); }
+      s.prev = null; s.ang = 0; s.best = 0; s.line.visible = false; s.tube.material.opacity = 0.18;
+    }
+    if (s.t >= LIMIT) { s.done = true; s.end = 1.0; return; }
+    const far = P.pos.distanceTo(j.position) > s.R + 1400;
+    c.arrow(far ? j.position : null, 'くらげ');
+    const deg = Math.round(Math.abs(s.ang) * 180 / Math.PI);
+    const bar = '■'.repeat(Math.min(8, Math.floor(deg / 45))) + '□'.repeat(8 - Math.min(8, Math.floor(deg / 45)));
+    c.info(`<span class="big">${s.k + 1} / ${N} 匹目</span>　${(LIMIT - s.t).toFixed(0)} 秒<br>${inside ? `縄 ${bar} ${deg}°` : '光の筒の中へ'}`);
+  },
+  catch(c) {
+    const s = c.state;
+    s.k++; sfx.clear(); c.msg(`捕まえた！ ${s.k} / ${N}`, '#5dff9a', 1.3);
+    s.jelly.children[0].material.color.set(GREEN); s.line.visible = false;
+    if (s.k >= N) { s.done = true; s.end = 1.2; return; }
+    this.next(c);
+  },
+  end(c) {
+    const s = c.state, all = s.k >= N;
+    c.finish({ title: all ? '投げ縄の名人' : s.k >= 3 ? 'いい腕' : 'もう一度',
+      lines: [`<div class="grid"><div><small>捕まえた</small><b>${s.k}</b><small>/ ${N}</small></div><div><small>時間</small><b>${s.t.toFixed(1)}</b><small>秒</small></div></div>`],
+      score: { value: all ? s.t : 1000 - s.k, text: all ? `${s.t.toFixed(1)} 秒` : `${s.k} 匹`, better: 'low' } });
+  },
+};
+
+  }
+
   // orbital-minigames/games/index.js
   var CATS = [
+    ["動かす・囲む（追加）", ["nagenawa"]],
     ["\u98DB\u3076\u611F\u899A\uFF08\u8FFD\u52A0\uFF09", ["doppler", "zanzou"]],
     ["\u8A18\u61B6\u3059\u308B", ["hoshijun", "suuji", "seiza", "shinkei", "machigai", "kieta", "irekae", "muki", "nazori", "ookisa", "ooi", "hikatta", "dochuu", "rittai", "tenkai", "tokei", "surikae", "hentai", "chizu", "meiro", "kaiten", "michikatachi"]],
     ["\u7A7A\u9593\u3068\u8DDD\u96E2", ["kaerimichi", "mokusoku", "enkin", "sankaku", "shisen", "kagami", "nisshoku", "icchi", "shashin", "hougaku", "juushin", "toukyori", "kagee", "aite", "zahyou", "uragawa", "danmen", "takasa", "nagasa", "kasa", "mannaka", "sukima", "houi", "heimen", "futari", "yottsume", "mawaru", "shiji", "sanmoku", "ueshita"]],
     ["\u898B\u901A\u3059\u30FB\u5148\u3092\u8AAD\u3080", ["monokage", "meguri", "hansha", "rakka", "kagenushi", "shikaku", "ito", "ashiato", "eisei", "sonar", "kakurenbo", "kazoe"]]
   ];
-  var ALL = [doppler_default, zanzou_default, hoshijun_default, kaerimichi_default, icchi_default, surikae_default, machigai_default, monokage_default, rittai_default, mokusoku_default, ashiato_default, kakurenbo_default, sankaku_default, chizu_default, enkin_default, kazoe_default, meiro_default, shinkei_default, hougaku_default, kagami_default, hentai_default, shisen_default, sonar_default, dochuu_default, nisshoku_default, eisei_default, shashin_default, suuji_default, seiza_default, juushin_default, toukyori_default, kagee_default, aite_default, meguri_default, zahyou_default, hansha_default, kaiten_default, rakka_default, michikatachi_default, shikaku_default, uragawa_default, tenkai_default, kieta_default, danmen_default, takasa_default, muki_default, nagasa_default, ito_default, mannaka_default, nazori_default, sukima_default, ookisa_default, houi_default, heimen_default, kagenushi_default, futari_default, tokei_default, mawaru_default, shiji_default, ooi_default, hikatta_default, sanmoku_default, kasa_default, ueshita_default, yottsume_default, irekae_default];
+  var ALL = [nagenawa_default, doppler_default, zanzou_default, hoshijun_default, kaerimichi_default, icchi_default, surikae_default, machigai_default, monokage_default, rittai_default, mokusoku_default, ashiato_default, kakurenbo_default, sankaku_default, chizu_default, enkin_default, kazoe_default, meiro_default, shinkei_default, hougaku_default, kagami_default, hentai_default, shisen_default, sonar_default, dochuu_default, nisshoku_default, eisei_default, shashin_default, suuji_default, seiza_default, juushin_default, toukyori_default, kagee_default, aite_default, meguri_default, zahyou_default, hansha_default, kaiten_default, rakka_default, michikatachi_default, shikaku_default, uragawa_default, tenkai_default, kieta_default, danmen_default, takasa_default, muki_default, nagasa_default, ito_default, mannaka_default, nazori_default, sukima_default, ookisa_default, houi_default, heimen_default, kagenushi_default, futari_default, tokei_default, mawaru_default, shiji_default, ooi_default, hikatta_default, sanmoku_default, kasa_default, ueshita_default, yottsume_default, irekae_default];
   for (const g of ALL) g.cat = (CATS.find(([, ids]) => ids.includes(g.id)) || ["\u305D\u306E\u307B\u304B"])[0];
   var rank = (g) => {
     const k = CATS.findIndex(([, ids]) => ids.includes(g.id));
