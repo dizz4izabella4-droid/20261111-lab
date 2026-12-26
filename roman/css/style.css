@@ -59,6 +59,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font-f
 .mk.edge .d{border:none;width:0;height:0;margin:-8px 0 0 -8px;transform:rotate(var(--a));
   border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:14px solid var(--hud)}
 .mk.wing .d{width:18px;height:12px;transform:none;margin:-6px 0 0 -9px;border-color:#9fd6ff;border-radius:2px}
+#w2.mk.wing:not(.edge)>.d,#w3.mk.wing:not(.edge)>.d{visibility:hidden}
 .mk.wing span{color:#9fd6ff;left:12px;top:-16px}
 /* [2026-12-11] 向かってくる敵ドローン：赤い大きめの四角（画面外は端の赤い矢印）。600m 以内は点滅 */
 .mk.threat{color:#ff4a3a;font-size:13px;font-weight:bold}
