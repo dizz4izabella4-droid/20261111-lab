@@ -363,7 +363,7 @@ async function boot() {
   const radioEp = new RadioEpisodes(radio); radioEp.load();   // [2026-12-11] 追加無線56話（字幕のみ）
   // [2026-12-14 試遊] 特別な場面（EMBER LINE の各話・降下・ランダムイベントなど S.evtQuiet）の最中は、普段の会話（僚機の雑談・定型無線・機体AIの実況・追加無線）を流さない。場面の台本（radio.external）だけ
   const evtQuiet = () => !!(S.evtQuiet || S.mini || (ember && ember.active));   // [2026-12-27] S.mini：ミニゲームの間（startDest で決める）
-  { const _say = radio.say.bind(radio), _ep = radio.episode.bind(radio); radio.say = (k, p, f) => (evtQuiet() && !(S.mini && k.startsWith('gz_')) ? false : _say(k, p, f));   /* ミニゲームでは、すれすれ通過のリンの声だけ通す */ radio.episode = (e) => (evtQuiet() ? false : _ep(e)); }
+  { const _say = radio.say.bind(radio), _ep = radio.episode.bind(radio); radio.say = (k, p, f) => (evtQuiet() && !(S.mini && k.startsWith('gz_')) ? false : _say(k, p, f));   /* ミニゲームでは、すれすれ通過のハルとリンの声だけ通す */ radio.episode = (e) => (evtQuiet() ? false : _ep(e)); }
   const bgm = new Bgm(audio);
   const input = new Input(canvas);
   cmfSync(cmf.get()); cmf.subscribe(cmfSync);   // [2026-12-15] 演出の強さ：振動と点滅を本体へ伝える
@@ -902,7 +902,7 @@ async function boot() {
   function startDest(id) {
     const gate = warp.gates.find(g => g.d.id === id); if (!gate) return false;
     tlog.note('dest', id);   // [2026-12-15] 不具合の控え
-    S.mini = !!(epByStart(id) || {}).mini; document.body.classList.toggle('mini', S.mini); radio.onlyWho = S.mini ? 'L3' : null; if (S.mini) radio.clear();   // [2026-12-27] ミニゲーム：普段の会話と字幕の窓を止め、すれすれ通過のリンの声だけ残す
+    S.mini = !!(epByStart(id) || {}).mini; document.body.classList.toggle('mini', S.mini); if (S.mini) radio.clear();   // [2026-12-27] ミニゲーム：普段の会話と字幕の窓を止め、すれすれ通過のハルとリンの声だけ残す
     setupLaunch();
     S.mode = 'flight'; S.t = 0; S.flightT = 0; cockpit.setBoot(1.1);
     flog.start({ episodeId: S.episode });   // [2026-12-15] 出撃記録

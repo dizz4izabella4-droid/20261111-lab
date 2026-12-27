@@ -231,8 +231,7 @@ export class Radio {
     const now = performance.now() / 1000;
     if (pri >= 2 && LINES[key]) this.cutEpisode();   // [2026-12-11] 必須の無線が来たら、追加無線（雑談）は打ち切る
     if (!force && this.cool[key] && now < this.cool[key]) return false;
-    let vars = LINES[key]; if (!vars) return false;
-    if (this.onlyWho) { vars = vars.filter(v => v.every(l => l.s === this.onlyWho)); if (!vars.length) return false; }   // [2026-12-27] ミニゲーム：この話者だけの案から選ぶ
+    const vars = LINES[key]; if (!vars) return false;
     if (this.queue.length >= 6) {
       const low = this.queue.reduce((a, b) => (a.pri <= b.pri ? a : b));
       if (low.pri >= pri) return false;
@@ -243,9 +242,9 @@ export class Radio {
     // cycle variants so repeats are rare
     let i;
     if (key.startsWith('gz_')) {   // [2026-12-16] すれすれ通過の台詞：場面ごとに全部を一度ずつ使い切るまで同じ台詞を出さない（順番は毎回まぜる。区切りでも直前の台詞は続けない）
-      const bk = key + (this.onlyWho || ''), bag = (this.bag || (this.bag = {}));   // bk：話者を絞ったときは別の袋
-      let b = bag[bk];
-      if (!b || !b.length) { b = bag[bk] = vars.map((_, k) => k); for (let k = b.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [b[k], b[r]] = [b[r], b[k]]; } if (b.length > 1 && b[b.length - 1] === this.idx[key]) [b[0], b[b.length - 1]] = [b[b.length - 1], b[0]]; }
+      const bag = (this.bag || (this.bag = {}));
+      let b = bag[key];
+      if (!b || !b.length) { b = bag[key] = vars.map((_, k) => k); for (let k = b.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [b[k], b[r]] = [b[r], b[k]]; } if (b.length > 1 && b[b.length - 1] === this.idx[key]) [b[0], b[b.length - 1]] = [b[b.length - 1], b[0]]; }
       i = this.idx[key] = b.pop();
     } else i = (this.idx[key] = ((this.idx[key] ?? Math.floor(Math.random() * vars.length)) + 1) % vars.length);
     for (const line of vars[i]) this.queue.push({ ...line, pri, key });   // key：顔の表情を選ぶため

@@ -614,5 +614,5 @@ body.touchmode #grazeGlow{box-shadow:inset 0 0 50px 8px var(--gc)}
 #title #episodes .eptab{flex:1;margin:0;padding:12px 8px;border:1px solid rgba(140,220,255,.25);border-bottom-width:3px;background:rgba(20,40,60,.4);color:#9ab;font:inherit;font-size:16px;letter-spacing:.1em;text-align:center;cursor:pointer}
 #title #episodes .eptab.sel{color:#fff;border-color:var(--hud,#7fd);background:rgba(40,110,100,.55)}
 @media (max-height:480px){ #title #episodes .eptab{padding:7px 6px;font-size:14px} }
-/* [2026-12-27] ミニゲームの間は、字幕と顔の窓を出さない（リンの声だけ残す） */
+/* [2026-12-27] ミニゲームの間は、字幕と顔の窓を出さない（すれすれ通過のハルとリンの声だけ残す） */
 body.mini #subs{display:none!important}
