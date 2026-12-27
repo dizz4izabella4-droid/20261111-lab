@@ -36,6 +36,7 @@ export const DESTS = [
   { id: 'comet', label: '彗星の尾', credit: 'G28', color: 0x8ce8ff, load: () => import('./stage/comet/comet_dest.js'), gate: [700, 250, -2200], base: [-360000, 0, 0], wingFollow: true, episode: true },
   { id: 'drydock', label: '建造ドック', credit: 'G29', color: 0xffd23c, load: () => import('./stage/drydock/drydock_dest.js'), gate: [700, 250, -2200], base: [-360000, 0, 360000], wingFollow: true, episode: true },
   { id: 'starmine', label: 'スターマイン', credit: '花火の祭り', color: 0xffd070, load: () => import('./stage/starmine/starmine_dest.js'), gate: [700, 250, -2200], base: [360000, 0, -360000], wingFollow: true, episode: true },   // [2026-12-27] 舞台は millring を借りる
+  { id: 'perihelion', label: '彗星の目覚め', credit: '光の尾', color: 0x8ce8ff, load: () => import('./stage/perihelion/perihelion_dest.js'), gate: [700, 250, -2200], base: [-360000, 0, -360000], wingFollow: true, episode: true },   // [2026-12-27] 舞台は comet を借りる
 ];
 const GATE_R = 140;       // 輪の半径（太さの中心）
 const GATE_TUBE = 9;      // 輪の太さ（半径）

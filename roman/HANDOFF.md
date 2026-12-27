@@ -1102,3 +1102,11 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 本体の変更：一覧に1件ずつ（warp.js・episodes.js・episodes/index.js）と、main.js の僚機の演出カメラの敵の数え方に notFoe（花火玉を敵に数えない）を1か所。
 - 試験：node tests/stage/starmine/starmine.test.mjs（three が要る）。
 - 残り：専用の台詞なし。花火玉を撃つと既存の撃破の台詞（「10秒後に再出現します」など）が出る。実機の速さ・スマホ実機は未確認。
+
+## 2026-12-27 PERIHELION（ペリヘリオン・試作）：眠る彗星を目覚めさせる
+- 遊び：彗星の地表を低く飛ぶ・レーザーで撃つと、そこから氷の結晶と光の脈が広がる（低いほど広い）。凍った噴き口14を撃つと、氷の光が噴き上がり、まわりも一気に目覚める → 目覚めが核を走り抜けて尾が生まれる → 虹色の尾の中を下流へ → ふり返ると彗星に光の暈（かさ）。起こした場所の色が、尾の色と明るさになる。失敗は無く、何もしなくても終わる。約2分半〜3分半。
+- 入り方：開発者モードの各話選択、または `?dest=perihelion`。途中から：`&stagephase=1〜4`。ふつうの各話選択には出ない（episodes.js の dev: true）。
+- 中身：js/stage/perihelion/（config＝数字、game＝遊び、ice＝結晶と光の脈、tail＝噴き上がる柱・尾・暈、dest＝行き先）。舞台は comet_world.js の buildWorld を借り、この行き先で組んだものだけ 2.6 倍に拡大・核の形を細かく・色を夜の氷にする（comet のファイルは変えていない）。敵・装置・煙の噴流は組み立てない。
+- 本体の変更：一覧に1件ずつ（warp.js・episodes.js・episodes/index.js）だけ。main.js は変えていない。
+- 試験：node tests/stage/perihelion/perihelion.test.mjs（three が要る）。
+- 残り：専用の台詞なし（噴き口を撃つと既存の撃破の台詞が出ることがある）。実機の速さ・手ざわり・スマホ実機は未確認。
