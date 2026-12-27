@@ -19,7 +19,7 @@ export const EPISODES = [
   { id: 'long-line', code: 'LONG LINE', kana: 'ロング・ライン', desc: '軌道エレベーターのリボンを守りながら地球へ下る宇宙ステージ', start: 'tether', thick: 'open', dev: true }, // [STAGE G20]
   { id: 'drydock', code: 'DRYDOCK', kana: 'ドライドック', desc: '月を背にした建造ドックで、乗っ取られた建造中の巨大艦を止める宇宙ステージ', start: 'drydock', thick: 'open', dev: true },
   { id: 'starmine', code: 'STARMINE', kana: 'スターマイン', desc: '採掘環のお祭り。火の輪をくぐり、花火玉を撃って夜空に咲かせる遊覧ステージ', start: 'starmine', thick: 'open', mini: true },   // [2026-12-27]
-  { id: 'perihelion', code: 'PERIHELION', kana: 'ペリヘリオン', desc: '眠る彗星の地表すれすれを飛んで氷の光を目覚めさせ、虹色の尾を咲かせる遊覧ステージ', start: 'perihelion', thick: 'open', dev: true },   // [2026-12-27]
+  { id: 'perihelion', code: 'PERIHELION', kana: 'ペリヘリオン', desc: '眠る彗星の地表すれすれを飛んで氷の光を目覚めさせ、虹色の尾を咲かせる遊覧ステージ', start: 'perihelion', thick: 'open', mini: true },   // [2026-12-27]
   { id: 'no-orders', code: 'NO ORDERS', kana: 'ノー・オーダーズ', desc: 'フリーフライト。母艦から発進して自由に飛ぶ', start: 'free', thick: 'cleared' },
 ];
 // [2026-12-14] 本人「まだ人に見せられる完成度ではなかったから、ファーストフェザー　スピアポイント　スチールガーデン　ノーオーダーズ以外は開発者モードのときだけ見えるようにして。」（スチールガーデン＝エンバーラインの言い間違い、本人確認済み）：dev: true の話は開発者モードのときだけ各話選択に出す
