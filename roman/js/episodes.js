@@ -18,11 +18,13 @@ export const EPISODES = [
   { id: 'azure-span', code: 'AZURE SPAN', kana: 'アズール・スパン', desc: '明るい洋上の空で、巨大な空中母艦と戦う', start: 'ocean', thick: 'open', dev: true }, // [STAGE G17]
   { id: 'long-line', code: 'LONG LINE', kana: 'ロング・ライン', desc: '軌道エレベーターのリボンを守りながら地球へ下る宇宙ステージ', start: 'tether', thick: 'open', dev: true }, // [STAGE G20]
   { id: 'drydock', code: 'DRYDOCK', kana: 'ドライドック', desc: '月を背にした建造ドックで、乗っ取られた建造中の巨大艦を止める宇宙ステージ', start: 'drydock', thick: 'open', dev: true },
-  { id: 'starmine', code: 'STARMINE', kana: 'スターマイン', desc: '採掘環のお祭り。火の輪をくぐり、花火玉を撃って夜空に咲かせる遊覧ステージ', start: 'starmine', thick: 'open', dev: true },   // [2026-12-27]
+  { id: 'starmine', code: 'STARMINE', kana: 'スターマイン', desc: '採掘環のお祭り。火の輪をくぐり、花火玉を撃って夜空に咲かせる遊覧ステージ', start: 'starmine', thick: 'open', mini: true },   // [2026-12-27]
   { id: 'perihelion', code: 'PERIHELION', kana: 'ペリヘリオン', desc: '眠る彗星の地表すれすれを飛んで氷の光を目覚めさせ、虹色の尾を咲かせる遊覧ステージ', start: 'perihelion', thick: 'open', dev: true },   // [2026-12-27]
   { id: 'no-orders', code: 'NO ORDERS', kana: 'ノー・オーダーズ', desc: 'フリーフライト。母艦から発進して自由に飛ぶ', start: 'free', thick: 'cleared' },
 ];
 // [2026-12-14] 本人「まだ人に見せられる完成度ではなかったから、ファーストフェザー　スピアポイント　スチールガーデン　ノーオーダーズ以外は開発者モードのときだけ見えるようにして。」（スチールガーデン＝エンバーラインの言い間違い、本人確認済み）：dev: true の話は開発者モードのときだけ各話選択に出す
+// [2026-12-27] 本人「本編をストーリーモードとして、ミニゲームは別枠で選べるように」：mini: true の話は「ミニゲーム」の枠に出す（ふつうの人にも見える）。
+// ミニゲームの間は僚機・機体AIの普段の会話と字幕の窓を出さない（main.js の S.mini）。本編の「次の話」にも入らない
 /** 各話選択に並べる話（hidden の話は出さない。dev の話は main.js が開発者モードのときだけ見せる） */
 export const EPISODES_SHOWN = EPISODES.filter(e => !e.hidden);
 export const epById = (id) => EPISODES.find(e => e.id === id) || null;

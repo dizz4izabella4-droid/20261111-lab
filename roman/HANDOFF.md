@@ -1110,3 +1110,8 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 本体の変更：一覧に1件ずつ（warp.js・episodes.js・episodes/index.js）だけ。main.js は変えていない。
 - 試験：node tests/stage/perihelion/perihelion.test.mjs（three が要る）。
 - 残り：専用の台詞なし（噴き口を撃つと既存の撃破の台詞が出ることがある）。実機の速さ・手ざわり・スマホ実機は未確認。
+
+## 2026-12-27 ストーリーモードとミニゲームを分けた
+- 各話選択の上に札（ストーリーモード／ミニゲーム）。← →・A/D・パッドの左右でも切り替わる。ミニゲームから戻るとミニゲームの札で開く。
+- ミニゲームを足すとき：episodes.js の行に `mini: true` を付ける（`dev: true` は外す。付けると開発者モードだけ）。start は warp.js の行き先の id と同じにする。
+- ミニゲームの間（S.mini。startDest で決まる）：僚機の会話・追加無線・機体AIの実況と、字幕・顔の窓を出さない。すれすれ通過（gz_…）のリンの声だけ流す（radio.onlyWho = 'L3'）。極太レーザーの発射の声と発射画面は残る。

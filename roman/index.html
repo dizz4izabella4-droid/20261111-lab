@@ -131,7 +131,7 @@
     <button id="start" disabled>START</button>
     <!-- [2026-12-13] 本人「タイトル進んだら、チュートリアル　第一話　そしてフリーフライトと選べるように」「テレビアニメのような各話制」。テストしやすいよう最初から全部選べる -->
     <div id="episodes" class="hidden"><div class="epbox">
-      <div class="eph">各話選択</div>
+      <div class="eptabs" role="tablist"><button type="button" class="eptab sel" data-m="story" role="tab">ストーリーモード</button><button type="button" class="eptab" data-m="mini" role="tab">ミニゲーム</button></div>
       <!-- [2026-12-13] 各話のボタンは js/episodes.js の一覧から作る（コード名・並び順はそこだけ） -->
       <button type="button" id="epBack">タイトルへ戻る</button>
     </div></div>

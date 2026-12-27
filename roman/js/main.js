@@ -362,8 +362,8 @@ async function boot() {
   const flogKind = (t) => !t ? 'target' : t.swarm ? 'swarm' : t.warden ? 'warden' : t.enemy ? 'enemy' : t.drone ? 'drone' : 'target';
   const radioEp = new RadioEpisodes(radio); radioEp.load();   // [2026-12-11] 追加無線56話（字幕のみ）
   // [2026-12-14 試遊] 特別な場面（EMBER LINE の各話・降下・ランダムイベントなど S.evtQuiet）の最中は、普段の会話（僚機の雑談・定型無線・機体AIの実況・追加無線）を流さない。場面の台本（radio.external）だけ
-  const evtQuiet = () => !!(S.evtQuiet || (ember && ember.active));
-  { const _say = radio.say.bind(radio), _ep = radio.episode.bind(radio); radio.say = (k, p, f) => (evtQuiet() ? false : _say(k, p, f)); radio.episode = (e) => (evtQuiet() ? false : _ep(e)); }
+  const evtQuiet = () => !!(S.evtQuiet || S.mini || (ember && ember.active));   // [2026-12-27] S.mini：ミニゲームの間（startDest で決める）
+  { const _say = radio.say.bind(radio), _ep = radio.episode.bind(radio); radio.say = (k, p, f) => (evtQuiet() && !(S.mini && k.startsWith('gz_')) ? false : _say(k, p, f));   /* ミニゲームでは、すれすれ通過のリンの声だけ通す */ radio.episode = (e) => (evtQuiet() ? false : _ep(e)); }
   const bgm = new Bgm(audio);
   const input = new Input(canvas);
   cmfSync(cmf.get()); cmf.subscribe(cmfSync);   // [2026-12-15] 演出の強さ：振動と点滅を本体へ伝える
@@ -902,6 +902,7 @@ async function boot() {
   function startDest(id) {
     const gate = warp.gates.find(g => g.d.id === id); if (!gate) return false;
     tlog.note('dest', id);   // [2026-12-15] 不具合の控え
+    S.mini = !!(epByStart(id) || {}).mini; document.body.classList.toggle('mini', S.mini); radio.onlyWho = S.mini ? 'L3' : null; if (S.mini) radio.clear();   // [2026-12-27] ミニゲーム：普段の会話と字幕の窓を止め、すれすれ通過のリンの声だけ残す
     setupLaunch();
     S.mode = 'flight'; S.t = 0; S.flightT = 0; cockpit.setBoot(1.1);
     flog.start({ episodeId: S.episode });   // [2026-12-15] 出撃記録
@@ -973,7 +974,7 @@ async function boot() {
   let descent = null, ember = null;   // [2026-12-13] EMBER LINE の降下（下で作る）   // [EMBER 骨組み] ember：第二話の進行役（下で作る）
   const curStart = () => { const e = epById(S.episode); return e ? e.start : null; };   // [2026-12-13] 今の話の始め方（episodes.js の start）
   /** [2026-12-16] 各話の並びで次の話（各話選択に出ている並び。開発者モードでは開発中の話も入る）。最後の話なら null */
-  const nextEpOf = (id) => { const list = EPISODES_SHOWN.filter(e => !e.dev || devMode()); const i = list.findIndex(e => e.id === id); return i >= 0 ? list[i + 1] || null : null; };
+  const nextEpOf = (id) => { const list = EPISODES_SHOWN.filter(e => !e.mini && (!e.dev || devMode())); const i = list.findIndex(e => e.id === id); return i >= 0 ? list[i + 1] || null : null; };
   // [2026-12-13] 開発者モード：タイトル画面右下の ⚙ で切り替え。オンの間は初回任務のクリア前でも全部解放（クリアの記録 roman.m1Cleared は書き換えない）
   const devMode = isDevMode;   // [2026-12-16] オン判定は devmode.js の1か所に
   { const b = document.getElementById('devBtn');
@@ -997,8 +998,9 @@ async function boot() {
    *  p<1（1回ずつのかすめ）：その確率で、しかも無線が空いていて前の僚機の反応から6秒あいているときだけ
    *  同じ場面の台詞は、全部を一度ずつ使い切るまで同じものを出さない（radio.js の say） */
   function grazeSay(key, p = 1) {
-    if (inM1() || S.range || (tut && tut.active) || S.mode !== 'flight' || !withWing() || evtQuiet()) return false;
-    if (p < 1) return wingSay(key, 1, p);
+    if (inM1() || S.range || (tut && tut.active) || S.mode !== 'flight' || !withWing() || (evtQuiet() && !S.mini)) return false;
+    if (p < 1 && S.mini) { if (Math.random() > p || S.time < (S.wingReactT || 0)) return false; }   // [2026-12-27] ミニゲーム：間引き方は wingSay と同じ
+    else if (p < 1) return wingSay(key, 1, p);
     if (radio.episodeActive()) return false;
     const ok = radio.say(key, 1.5);   // 1.5：雑談は打ち切らない（2以上で打ち切る）、話し中でも後ろに並ぶ（1以下だと捨てる）
     if (ok) S.wingReactT = S.time + 6;
@@ -2298,7 +2300,8 @@ async function boot() {
         const eb = [...$('episodes').querySelectorAll('.epbtn')].filter(x => x.style.display !== 'none'), en = eb.length;   // [2026-12-14] 開発者モードで隠した話は飛ばす   // [2026-12-13] 話の数は episodes.js の一覧から
         if (g.down) { S.epSel = (S.epSel + 1) % en; eb.forEach((b, i) => b.classList.toggle('sel', i === S.epSel)); }
         if (g.up) { S.epSel = (S.epSel + en - 1) % en; eb.forEach((b, i) => b.classList.toggle('sel', i === S.epSel)); }
-        if (g.a && !S.starting) { S.starting = true; eb[S.epSel].click(); }
+        if (lr && !S.epLr) epSwap(); S.epLr = lr;   // [2026-12-27] 左右でストーリーモード／ミニゲーム
+        if (g.a && !S.starting) { S.starting = true; epBtns[S.epSel].click(); }
         if (g.b) { $('epBack').click(); }
       }
       return;
@@ -2542,6 +2545,7 @@ async function boot() {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'epbtn'; b.dataset.ep = e.id;
     b.innerHTML = `<div class="epn"><b></b><i></i></div><span></span>`;
     b.querySelector('b').textContent = e.code; b.querySelector('i').textContent = e.kana; b.querySelector('span').textContent = e.desc;
+    if (e.mini) b.dataset.mini = '1';   // [2026-12-27] ミニゲームの枠に出す話
     if (e.dev) b.dataset.dev = '1';   // [2026-12-14] 開発者モードのときだけ出す話
     if (e.id === 'first-feather' || e.id === 'no-orders') b.classList.add('epsub');   // [2026-12-14] 本人「チュートリアルと　フリーフライト　枠を小さくして　通常ミッションと差別化して」
     epBox.querySelector('.epbox').insertBefore(b, $('epBack'));
@@ -2550,10 +2554,17 @@ async function boot() {
   let epBtns = epAll;   // [2026-12-14] 今見えているボタン（開くたびに開発者モードで選び直す）
   S.epSel = 0;
   const epMark = () => epBtns.forEach((b, i) => b.classList.toggle('sel', i === S.epSel));
+  // [2026-12-27] 本人「本編をストーリーモードとして、ミニゲームは別枠で選べるようにして」：上の札で切り替える（← →・A/D・十字キー左右でも）
+  const epTabs = [...epBox.querySelectorAll('.eptab')];
+  const epMode = (m) => { S.epMode = m === 'mini' ? 'mini' : 'story'; const dev = devMode();
+    epTabs.forEach(t => { const on = t.dataset.m === S.epMode; t.classList.toggle('sel', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    epAll.forEach(b => { b.style.display = (!!b.dataset.mini !== (S.epMode === 'mini')) || (b.dataset.dev && !dev) ? 'none' : ''; });
+    epBtns = epAll.filter(b => b.style.display !== 'none'); if (S.epSel >= epBtns.length) S.epSel = 0; epMark(); };
+  epTabs.forEach(t => t.addEventListener('click', (e) => { e.stopPropagation(); S.epSel = 0; epMode(t.dataset.m); }));
+  const epSwap = () => { S.epSel = 0; epMode(S.epMode === 'mini' ? 'story' : 'mini'); };
   const epOpen = (on) => { epBox.classList.toggle('hidden', !on); S.epOpen = on;
     const tEl = $('title'); tEl.classList.toggle('epopen', on); if (on) { tEl.scrollTop = 0; epBox.scrollTop = 0; }   // [2026-12-17] 開いている間は後ろのタイトルをスライドさせない（iPhone で選んだ行と違う話へ行った）
-    if (on) { const dev = devMode(); epAll.forEach(b => { b.style.display = (b.dataset.dev && !dev) ? 'none' : ''; });
-      epBtns = epAll.filter(b => b.style.display !== 'none'); if (S.epSel >= epBtns.length) S.epSel = 0; epMark(); } };
+    if (on) epMode(S.epMode); };
   const epGo = (id) => { // [CINE G24]
     if (epGoing) return; // [CINE G24]
     epGoing = true; // [CINE G24]
@@ -2582,10 +2593,11 @@ async function boot() {
     if (!S.title || !S.epOpen) return;
     if (e.code === 'ArrowDown' || e.code === 'KeyS') { S.epSel = (S.epSel + 1) % epBtns.length; epMark(); e.preventDefault(); }
     else if (e.code === 'ArrowUp' || e.code === 'KeyW') { S.epSel = (S.epSel + epBtns.length - 1) % epBtns.length; epMark(); e.preventDefault(); }
+    else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'KeyA' || e.code === 'KeyD') { if (!e.repeat) epSwap(); e.preventDefault(); }
     else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { epGo(epBtns[S.epSel].dataset.ep); e.preventDefault(); }
     else if (e.code === 'Escape') epOpen(false);
   });
-  startBtn.addEventListener('click', () => { if (BOARD_Q) return storyBegin(BOARD_Q); if (DEST_Q) { S.episode = epByStart(DEST_Q === 'icarus' ? 'icarus' : 'free').id; return startFree(); } epOpen(true); });
+  startBtn.addEventListener('click', () => { if (BOARD_Q) return storyBegin(BOARD_Q); if (DEST_Q) { S.episode = epByStart(DEST_Q === 'icarus' || (epByStart(DEST_Q) || {}).mini ? DEST_Q : 'free').id; return startFree(); } epOpen(true); });
   function startFree() { return carrierEnter(EPG); }   // [2026-12-16] 中身は js/episodes/carrier_entry.js（母艦から発進。?dest= のときもここ）
 
 
@@ -2695,7 +2707,7 @@ async function boot() {
   };
   { const lb = $('launchGo'); if (lb) lb.addEventListener('click', (e) => { e.stopPropagation(); goLaunch(); }); }
   { const db = $('destBack'); if (db) db.addEventListener('click', (e) => { e.stopPropagation();   // [2026-12-13] 各話選択へ戻る（ページを読み直して、開いたら各話選択を出す）
-    try { sessionStorage.setItem('roman.openEp', '1'); } catch (_) {}
+    try { sessionStorage.setItem('roman.openEp', S.mini ? 'mini' : '1'); } catch (_) {}
     const q = new URLSearchParams(location.search); q.delete('dest'); const qs = q.toString();
     fade(true); setTimeout(() => location.replace(location.pathname + (qs ? '?' + qs : '')), 400); }); }
   // [2026-12-11] ?dest=<id>：別の公開URLとして、スタートからその行き先へ入る
@@ -2743,7 +2755,7 @@ async function boot() {
     audio.init(); bgm.set('title');
   }
   if (shoot) shoot.ready();   // [2026-12-16] 撮影：?shoot=demo（お手本）・?shoot=play（撮影ツールの再生役）ならここで場面へ
-  try { if (sessionStorage.getItem('roman.openEp')) { sessionStorage.removeItem('roman.openEp'); epOpen(true); } } catch (_) {}   // [2026-12-13] 「各話選択へ」で戻ってきたとき
+  try { if (sessionStorage.getItem('roman.openEp')) { S.epMode = sessionStorage.getItem('roman.openEp') === 'mini' ? 'mini' : 'story'; sessionStorage.removeItem('roman.openEp'); epOpen(true); } } catch (_) {}   // [2026-12-13] 「各話選択へ」で戻ってきたとき
   window.__game = { startNoOrders: () => { S.episode = epByStart('free').id; return startFree(); }, startEp: (st) => { S.episode = epByStart(st).id; return EP_ENTRY[st] ? EP_ENTRY[st].enter(EPG) : startFree(); }, get radar() { return radar; }, get shoot() { return shoot; }, get mission() { return mission; }, arms, world, warp, leaveDest, audio, collapse, drones, radioEp, get range() { return range; }, bgm, radio, weapons, targets, quality, rayObstacle, touch, setupRange, FLIGHT, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { input.poll(player.form); if (tut) tut.override(input.out); if (window.__inj) Object.assign(input.out, window.__inj); simulate(dt); input.endFrame(); window.__inj = null; } }, input, S, player, camera, tut, renderer, field, wing, carrier, space, composer, scene, cockpit, finalPass, bloom };
 }
 
