@@ -439,7 +439,7 @@ async function boot() {
     }
     if (S.dest && S.stageHost && S.stageHost.foes) {
       const sf = S.stageHost.foes;
-      for (let i = 0; i < sf.length; i++) if (sf[i].alive && sf[i].pos && sf[i].pos.distanceToSquared(pp) <= r2) foesNear++;
+      for (let i = 0; i < sf.length; i++) if (sf[i].alive && !sf[i].notFoe && sf[i].pos && sf[i].pos.distanceToSquared(pp) <= r2) foesNear++;   // [2026-12-27] notFoe：花火玉（STARMINE）は敵に数えない
     }
     if (rescue && rescue.foes) {
       const rf = rescue.foes;

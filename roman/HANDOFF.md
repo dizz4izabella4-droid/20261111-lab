@@ -1094,3 +1094,11 @@ Three.js（r187、jsdelivr の importmap）の3D宇宙フライト。コック�
 - 触っていないときの左スティックの目安が薄い点線（22%）だけだったので、右のボタンと同じ濃さの台座＋つまみ（オービット「向き」・アサルト「移動」）にした。
 - 指が途切れた・一時停止したときは、スティックを必ず離した状態へ戻す（`dropSticks`、`lostpointercapture`）。
 - 点検：tests/touch/t_touch_lock.mjs。ヘッドレスの Chrome（Galaxy 相当の画面・タッチ）で確かめた。実機の Galaxy は未確認。
+
+## 2026-12-27 STARMINE（スターマイン・試作）：採掘環の花火の祭り
+- 遊び：火の輪24をくぐる → 花火玉を撃つ（近くの玉へ誘爆） → 環の内側の尺玉12 → 観覧の位置で砲身から上がる大玉5 → 灯した数だけ増えるスターマイン → 点火数と等級。失敗は無い。約2〜3分。
+- 入り方：開発者モードの各話選択、または `?dest=starmine`。途中から：`&stagephase=1〜5`。ふつうの各話選択には出ない（episodes.js の dev: true）。
+- 中身：js/stage/starmine/（config＝数字、game＝遊び、fireworks＝花火、dest＝行き先）。舞台は millring の build と MillringActors をそのまま借りる（millring のファイルは変えていない）。砲台・群れは眠らせて出さない。
+- 本体の変更：一覧に1件ずつ（warp.js・episodes.js・episodes/index.js）と、main.js の僚機の演出カメラの敵の数え方に notFoe（花火玉を敵に数えない）を1か所。
+- 試験：node tests/stage/starmine/starmine.test.mjs（three が要る）。
+- 残り：専用の台詞なし。花火玉を撃つと既存の撃破の台詞（「10秒後に再出現します」など）が出る。実機の速さ・スマホ実機は未確認。
