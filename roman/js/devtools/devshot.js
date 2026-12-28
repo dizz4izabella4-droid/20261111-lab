@@ -9,7 +9,7 @@
 export const DEVSHOT = Object.freeze({ autoMin: 4, autoMax: 14, quality: 0.9, maxInFlight: 2, dlGapMs: 1500 });
 
 /**
- * @param {object} o - { canvas, isDevMode, S, player, camera, input, quality, fetch, now, random, download }
+ * @param {object} o - { canvas, isDevMode, S, player, camera, input, quality, phone, fetch, now, random, download }
  */
 export function createDevShot(o) {
   const S = o.S, player = o.player, camera = o.camera, input = o.input;
@@ -32,6 +32,7 @@ export function createDevShot(o) {
 
   /** 毎コマ、入力を読んだ後に呼ぶ */
   function frame(raw) {
+    if (o.phone) return;   // [2026-12-28] 本人「スマホだと毎度止まるので、無い方がいい」：スマホでは自動も R3／F8 も撮らない（問い合わせ・知らせも出さない）
     if (!o.isDevMode()) { pending = null; return; }
     if (!pinged) ping();
     const manual = (input.hit && (input.hit('F8'))) ? 'f8' : (input.gpHit && input.gpHit.r3) ? 'r3' : null;

@@ -11,7 +11,7 @@ const R = path.resolve(process.argv[2] || '.');
 let ok = true; const check = (name, cond, extra = '') => { console.log(`${cond ? 'PASS' : 'FAIL'} | ${name}${extra ? ' — ' + extra : ''}`); if (!cond) ok = false; };
 const { createDevShot, DEVSHOT } = await import(path.join(R, 'js/devtools/devshot.js'));
 
-function rig(dev) {
+function rig(dev, phone = false) {
   const S = { title: false, paused: false, mode: 'flight', episode: 'azure-span', dest: { gate: { d: { id: 'ocean' } } }, perf: { fps: 60, calls: 120 } };
   const player = { pos: new THREE.Vector3(10, 20, 30), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, 1.1, -0.4, 'YXZ')), form: 'cruise' };
   const camera = new THREE.PerspectiveCamera(70); camera.position.set(1, 2, 3);
@@ -19,13 +19,19 @@ function rig(dev) {
   const fetches = [], files = [], blobs = [], dlBlobs = [];
   const canvas = { width: 1280, height: 720, toBlob: (cb, type, q) => { blobs.push([type, q]); cb(new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type })); } };
   const d = { on: dev };
-  const shot = createDevShot({ canvas, isDevMode: () => d.on, S, player, camera, input, quality: { level: 'high' }, fetch: (u) => { fetches.push(u); return Promise.reject(new Error('x')); }, random: () => 0.5, dlGap: 0, download: (b, n) => { files.push(n); dlBlobs.push(b); }, now: () => '2026-12-17T13:00:00.000Z' });
+  const shot = createDevShot({ canvas, isDevMode: () => d.on, S, player, camera, input, quality: { level: 'high' }, phone, fetch: (u) => { fetches.push(u); return Promise.reject(new Error('x')); }, random: () => 0.5, dlGap: 0, download: (b, n) => { files.push(n); dlBlobs.push(b); }, now: () => '2026-12-17T13:00:00.000Z' });
   return { S, player, input, keys, fetches, files, blobs, dlBlobs, shot, d };
 }
 // 1
 { const r = rig(false); r.keys.add('F8'); r.input.gpHit.r3 = true;
   for (let i = 0; i < 1200; i++) { r.shot.frame(1 / 60); r.shot.afterRender(); }
   check('オフ：撮らない・問い合わせない', r.blobs.length === 0 && r.fetches.length === 0 && r.files.length === 0); }
+// 1b [2026-12-28] スマホ：開発者モードがオンでも、自動・R3・F8 のどれでも撮らない
+{ const r = rig(true, true);
+  for (let i = 0; i < 60 * 60; i++) { r.shot.frame(1 / 60); r.shot.afterRender(); }
+  r.keys.add('F8'); r.shot.frame(1 / 60); r.shot.afterRender(); r.keys.clear(); r.input.gpHit.r3 = true; r.shot.frame(1 / 60); r.shot.afterRender();
+  await r.shot.flush();
+  check('スマホ：開発者モードでも撮らない・問い合わせない・落とさない', r.blobs.length === 0 && r.fetches.length === 0 && r.files.length === 0); }
 // 2
 { const r = rig(true);   // node なので location が無い＝受け取り役なし → ダウンロード
   const gap = DEVSHOT.autoMin + 0.5 * (DEVSHOT.autoMax - DEVSHOT.autoMin);
