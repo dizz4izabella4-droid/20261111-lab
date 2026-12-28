@@ -2653,7 +2653,7 @@ async function boot() {
     getPlace: () => ({ episode: S.episode || null, dest: S.dest && S.dest.gate ? S.dest.gate.d.id : null, mode: S.mode, form: player.form, pos: [player.pos.x, player.pos.y, player.pos.z] }),
     tuneGroups: TUNE_GROUPS });   // [2026-12-16] 並べる表は js/tuning.js の TUNE_GROUPS
   S.devMenu = devMenu;
-  devShot = createDevShot({ canvas, isDevMode, S, player, camera, input, quality });   // [2026-12-17] 試し撮り
+  devShot = createDevShot({ canvas, isDevMode, S, player, camera, input, quality, phone: IS_PHONE && !/Windows NT/.test(navigator.userAgent) });   // [2026-12-17] 試し撮り   // [2026-12-28] スマホ・タブレットでは撮らない（タッチ付きの Windows PC は今まで通り撮る）
   // [2026-12-16] 撮影モード。本人「オービタルでは操作記録を保存。別ツールで、操作記録から動画に録画」（js/shoot/、撮影ツールは shoot.html）
   shoot = createShoot({ THREE, S, player, input, cockpit, wing, field, world, weapons, renderer, canvas, audio, rayObstacle, resize, quality, isDevMode, mlog,
     phone: IS_PHONE, DEST_R, get destQ() { return DEST_Q; }, curStart,
