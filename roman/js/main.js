@@ -79,6 +79,7 @@ import { createShoot } from './shoot/shoot_game.js';   // [2026-12-16] 撮影モ
 import { StoryRunner } from './story/story_runner.js';   // [2026-12-16] ストーリーボード（開発者モードの ?board= だけ）
 import { createStoryPanel } from './story/story_panel.js';
 import { stageEnter } from './episodes/stage_entry.js';
+import { showBrief } from './mini_brief.js';   // [2026-12-28] ミニゲームの開始前の説明
 import { TUNE_GROUPS, WEAPONS_OLD, LASER_V2, NEEDLE_V2 } from './tuning.js';   // [2026-12-16] 調整値の表（開発者メニューのスライダー）
 import { EP_ENTRY } from './episodes/index.js'; import * as EP_SPEARPOINT from './episodes/spearpoint.js'; import * as EP_EMBER from './episodes/ember_line.js'; import { carrierEnter } from './episodes/carrier_entry.js';   // [2026-12-16] 各話の入口を話ごとのファイルに
 import { KeyConfig } from './keycfg.js';
@@ -2291,7 +2292,7 @@ async function boot() {
     const g = input.gpHit;
     // [2026-12-14] 本人「メニューも全部コントローラーで選べるように」：手前に開いている画面から順に、十字キーで選んでⒶで押す・Ⓑで戻る（js/padnav.js）
     const lr = input.pad ? (input.pad.buttons[15]?.pressed || input.pad.axes[0] > 0.6 ? 1 : input.pad.buttons[14]?.pressed || input.pad.axes[0] < -0.6 ? -1 : 0) : 0;
-    const over = padNav.pick([...document.querySelectorAll(MOD_ROOTS), $('kcfg'), $('qsel'), $('courses'), $('warps')]);   // [2026-12-15] 追加部品の画面がいちばん手前
+    const over = padNav.pick([...document.querySelectorAll(MOD_ROOTS), $('kcfg'), $('qsel'), $('miniBrief'), $('courses'), $('warps')]);   // [2026-12-15] 追加部品の画面がいちばん手前
     if (over) { padNav.update(over, g, lr); return; }
     if (S.title) {
       if (!S.epOpen) { if (startBtn.disabled) padNav.clear(); else padNav.update($('title'), g, lr, startBtn); return; }
@@ -2565,8 +2566,11 @@ async function boot() {
   const epOpen = (on) => { epBox.classList.toggle('hidden', !on); S.epOpen = on;
     const tEl = $('title'); tEl.classList.toggle('epopen', on); if (on) { tEl.scrollTop = 0; epBox.scrollTop = 0; }   // [2026-12-17] 開いている間は後ろのタイトルをスライドさせない（iPhone で選んだ行と違う話へ行った）
     if (on) epMode(S.epMode); };
-  const epGo = (id) => { // [CINE G24]
+  // [2026-12-28] 本人「既存ミニゲーム含め、開始時の説明が少ないので開始前に表示」：説明があれば出して true。「はじめる」で go、「戻る」で各話選択（または題字）へ
+  const briefFirst = (ep, go) => showBrief(ep, { kind: input.pad ? 'pad' : IS_PHONE ? 'touch' : 'key', km: input.km, onStart: go, onBack: () => { S.starting = false; } });
+  const epGo = (id, briefed) => { // [CINE G24]
     if (epGoing) return; // [CINE G24]
+    if (briefed !== true && briefFirst(epById(id), () => epGo(id, true))) return;
     epGoing = true; // [CINE G24]
     if (audio && audio.init) audio.init(); // [CINE G24]
     const run = () => { epGoing = false; S.episode = id; wingShots.resetEpisode(); // [CINE G24][CINE G25]
@@ -2597,7 +2601,7 @@ async function boot() {
     else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { epGo(epBtns[S.epSel].dataset.ep); e.preventDefault(); }
     else if (e.code === 'Escape') epOpen(false);
   });
-  startBtn.addEventListener('click', () => { if (BOARD_Q) return storyBegin(BOARD_Q); if (DEST_Q) { S.episode = epByStart(DEST_Q === 'icarus' || (epByStart(DEST_Q) || {}).mini ? DEST_Q : 'free').id; return startFree(); } epOpen(true); });
+  startBtn.addEventListener('click', () => { if (BOARD_Q) return storyBegin(BOARD_Q); if (DEST_Q) { S.episode = epByStart(DEST_Q === 'icarus' || (epByStart(DEST_Q) || {}).mini ? DEST_Q : 'free').id; if (briefFirst(epById(S.episode), startFree)) return; return startFree(); } epOpen(true); });
   function startFree() { return carrierEnter(EPG); }   // [2026-12-16] 中身は js/episodes/carrier_entry.js（母艦から発進。?dest= のときもここ）
 
 

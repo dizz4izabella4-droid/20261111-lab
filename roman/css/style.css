@@ -616,3 +616,23 @@ body.touchmode #grazeGlow{box-shadow:inset 0 0 50px 8px var(--gc)}
 @media (max-height:480px){ #title #episodes .eptab{padding:7px 6px;font-size:14px} }
 /* [2026-12-27] ミニゲームの間は、字幕と顔の窓を出さない（すれすれ通過のハルとリンの声だけ残す） */
 body.mini #subs{display:none!important}
+/* [2026-12-28] ミニゲームの開始前の説明（js/mini_brief.js） */
+#miniBrief{position:fixed;inset:0;z-index:60;display:flex;justify-content:center;background:rgba(0,4,10,.97);font-family:'Hiragino Sans',system-ui,sans-serif;color:#cde;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:3vh max(4vw,env(safe-area-inset-right)) 3vh max(4vw,env(safe-area-inset-left));text-align:left}
+#miniBrief .mbbox{width:min(640px,100%);margin:auto 0;display:flex;flex-direction:column;gap:12px}
+#miniBrief .mbhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;border-bottom:1px solid rgba(140,220,255,.25);padding-bottom:8px}
+#miniBrief .mbhead b{font:600 24px var(--mono,monospace);letter-spacing:.1em;color:#fff}
+#miniBrief .mbhead i{font-style:normal;font-size:13px;opacity:.75}
+#miniBrief p{margin:0;line-height:1.6}
+#miniBrief .mbgoal{font-size:17px;color:#fff}
+#miniBrief ol{margin:0;padding-left:1.6em;font-size:15px;line-height:1.6}
+#miniBrief li{margin:3px 0}
+#miniBrief li::marker{color:var(--hud,#7fd);font-weight:600}
+#miniBrief .mbtip{font-size:13px;color:#ffdf9a}
+#miniBrief .mbctl{display:flex;flex-wrap:wrap;gap:6px 18px;padding:9px 12px;background:rgba(20,40,60,.55);font-size:13px}
+#miniBrief .mbctl span{opacity:.7;margin-right:7px}
+#miniBrief .mbctl b{color:#fff;font-weight:600}
+#miniBrief .mbrow{display:flex;gap:10px;position:sticky;bottom:0}
+#miniBrief button{padding:12px 20px;border:1px solid rgba(140,220,255,.35);background:#12283a;color:#cde;font:inherit;font-size:15px;cursor:pointer}
+#miniBrief .mbgo{flex:1;font-size:18px;letter-spacing:.12em;color:#fff;background:#1c6a5e;border-color:var(--hud,#7fd)}
+#miniBrief button:focus-visible,#miniBrief button.padsel{outline:2px solid #fff;outline-offset:2px}
+@media (max-height:480px){ #miniBrief .mbbox{width:min(760px,100%);gap:6px} #miniBrief .mbhead{padding-bottom:4px} #miniBrief .mbhead b{font-size:18px} #miniBrief .mbgoal{font-size:14px} #miniBrief ol{font-size:13px;line-height:1.4} #miniBrief li{margin:1px 0} #miniBrief .mbtip,#miniBrief .mbctl{font-size:12px} #miniBrief .mbctl{padding:5px 10px} #miniBrief button{padding:8px 16px} }

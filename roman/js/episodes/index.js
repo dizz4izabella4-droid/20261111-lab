@@ -16,6 +16,7 @@ import * as longLine from './long_line.js';
 import * as drydock from './drydock.js';
 import * as starmine from './starmine.js';
 import * as perihelion from './perihelion.js';
+import * as fullsail from './fullsail.js';
 import * as emberLine from './ember_line.js';
 import * as noOrders from './no_orders.js';
 
@@ -32,6 +33,7 @@ export const EP_ENTRY = {
   drydock: drydock,
   starmine: starmine,
   perihelion: perihelion,
+  fullsail: fullsail,
   descent: emberLine,
   free: noOrders,
 };
